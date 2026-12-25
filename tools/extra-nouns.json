@@ -4,6 +4,7 @@
     "خۇرسەن": "adjective"
   },
   "standard": {
+    "تۇلۇق": "تولۇق",
     "بۇۋاي": "بوۋاي",
     "تۇققان": "تۇغقان",
     "قۇۋەت": "قۇۋۋەت",
@@ -139,7 +140,8 @@
     "ھەمە": "ھەممە",
     "مەنەۋىي": "مەنىۋى"
   },
-  "words": [["تەجرىبىلىك","adjective",["experienced"]],
+  "words": [["مايماق", "adjective", ["crooked, lopsided"]],
+    ["تەجرىبىلىك","adjective",["experienced"]],
     ["چوڭقۇرلۇق","noun",["depth"]],
     ["قولايلىق","adjective",["convenient, handy"]],
     ["تۇتقا","noun",["handle"]],

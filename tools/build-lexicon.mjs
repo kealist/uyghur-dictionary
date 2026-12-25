@@ -108,7 +108,7 @@ for (const stem of [...Object.keys(handMeanings.verbs), ...JSON.parse(readFileSy
 // The word lists have some verbs that are only slips: بۇلۇپ is بولۇپ "being", and
 // كىلەتتى and بىرىش are كېلەتتى "used to come" and بېرىش "giving".
 const slips = new Map(Object.entries({ بۇل: "بول", كۈر: "كۆر", تۇل: "تول", تۇش: "توش", سۇق: "سوق", سۇز: "سوز", سۇلا: "سولا", چۈچۈ: "چۆچۈ" }));
-for (const stem of [...slips.keys(), "كىلە", "بىرا"]) verbs.delete(encode(stem));
+for (const stem of [...slips.keys(), "كىلە", "بىرا", "بۇق"]) verbs.delete(encode(stem));
 for (const [code, entry] of verbs) if (!entry.meanings.length) entry.meanings = handMeanings.verbs[entry.stem] ?? [];
 
 // 6. The dictionary builds ئىشلەت from ئىشلە by rule, so such verbs are listed only
