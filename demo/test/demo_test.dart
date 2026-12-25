@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
@@ -61,6 +62,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining(RegExp(r'^yardem bermek  /')), findsOneWidget);
     expect(find.textContaining(RegExp(r'^men  /')), findsOneWidget);
+  });
+
+  testWidgets('offers close words for a misspelt one', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'بولىشى');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Did you mean'), findsOneWidget);
+    expect(find.textContaining('بولۇش'), findsWidgets);
   });
 
   testWidgets('finds a word by its English meaning', (tester) async {

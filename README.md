@@ -8,7 +8,7 @@ The JS, Dart (Flutter) and C# versions share one grammar and one word list, and
 give identical answers.
 
 ```js
-import { analyze, conjugate, convert, decline, lookup, search } from "uyghur-dictionary";
+import { analyze, conjugate, convert, decline, lookup, search, suggest } from "uyghur-dictionary";
 
 analyze("ئوقۇيالمايمەن")[0];
 // lemma: ئوقۇماق, meanings: ["to read", "to learn"],
@@ -19,6 +19,7 @@ analyze("بالىلىرىمىز")[0].tags;        // ["plural", "our"], from ب�
 decline("باش", ["his-her-its-their"]); // ["بېشى"]
 lookup("كەل");                        // dictionary entry for كەلمەك
 search("house")[0].lemma;             // "ئۆي"
+suggest("بولىشى")[0];                 // "بولۇشى", for a misspelt word
 ```
 
 ```dart

@@ -49,6 +49,11 @@ export interface Dictionary {
   analyze(word: string): Reading[];
   /** The words of a text in order, each with its place and its readings. */
   analyzeText(text: string): TextWord[];
+  /**
+   * Known words one letter away from a word that cannot be read, likeliest first,
+   * in Arabic script; at most five unless you say otherwise. Empty for a word that can be read.
+   */
+  suggest(word: string, most?: number): string[];
   /** Dictionary entries for a word, verb stem or infinitive. */
   lookup(word: string): Entry[];
   /** Entries with an English word or phrase among their meanings, closest first. */
@@ -65,6 +70,7 @@ export interface Dictionary {
 
 export const analyze: Dictionary["analyze"];
 export const analyzeText: Dictionary["analyzeText"];
+export const suggest: Dictionary["suggest"];
 export const lookup: Dictionary["lookup"];
 export const search: Dictionary["search"];
 export const conjugate: Dictionary["conjugate"];

@@ -85,6 +85,15 @@ Each entry holds:
 
 `Lookup` returns entries directly, so there it is `Lemma`, not `Entry.Lemma`.
 
+## Suggest a spelling: `Suggest`
+
+For a word that cannot be read, returns known words one letter away, likeliest
+first, in Arabic script. The list is empty if the word can be read or nothing is close.
+
+```csharp
+uyghur.Suggest("كامىر"); // → ["كامىل","كامېر","كامار","كادىر","كامىرى"]
+```
+
 ## Search in English: `Search`
 
 Takes an English word or phrase and returns the entries with that meaning, closest

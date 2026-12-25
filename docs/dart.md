@@ -87,6 +87,15 @@ Each entry holds:
 
 `lookup` returns entries directly, so there it is `lemma`, not `entry.lemma`.
 
+## Suggest a spelling: `suggest`
+
+For a word that cannot be read, returns known words one letter away, likeliest
+first, in Arabic script. The list is empty if the word can be read or nothing is close.
+
+```dart
+uyghur.suggest('كامىر'); // → ["كامىل","كامېر","كامار","كادىر","كامىرى"]
+```
+
 ## Search in English: `search`
 
 Takes an English word or phrase and returns the entries with that meaning, closest

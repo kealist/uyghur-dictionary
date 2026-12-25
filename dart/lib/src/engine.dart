@@ -432,6 +432,11 @@ class UyghurDictionary {
       : _scripts = Scripts(grammar),
         _startStates = (grammar['start'] as Map).cast<String, String>(),
         _numbers = grammar['numbers'] as Map<String, dynamic>,
+        _confused = (grammar['confused'] as List).cast<String>(),
+        _alphabet = {
+          for (final ch in (grammar['alphabet'] as Map).values)
+            if (ch != ' ' && ch != "'") ch as String,
+        }.toList(),
         _rare = _ranking(grammar, 'rare'),
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _english = grammar['english'] as Map<String, dynamic>,
@@ -464,6 +469,7 @@ class UyghurDictionary {
   }
 
   final Scripts _scripts;
+  final List<String> _confused, _alphabet;
   final Map<String, String> _startStates;
   final _Arc _citation;
   final Map<String, List<_Arc>> _arcs = {};
@@ -837,6 +843,69 @@ class UyghurDictionary {
   // So does a bare command: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
   // A rare word that looks like a form of a common one counts as two steps further:
   // ئېلىپ is more often "taking" than "alif".
+  /// How common each word is, by "pos|stem".
+  late final Map<String, int> _commonness = () {
+    final out = <String, int>{};
+    for (final word in _words) {
+      final key = '${word.pos}|${word.stem}';
+      if (word.common >= (out[key] ?? 0)) out[key] = word.common;
+    }
+    return out;
+  }();
+
+  /// Every spelling one letter away, with 1 for a slip that is easily made and 2
+  /// for any other.
+  Map<String, int> _slips(String code) {
+    final out = <String, int>{};
+    void add(String text, bool easy) {
+      final cost = easy ? 1 : 2;
+      if (text != code && cost < (out[text] ?? 3)) out[text] = cost;
+    }
+
+    for (var i = 0; i <= code.length; i++) {
+      final start = code.substring(0, i);
+      final ch = i < code.length ? code[i] : '';
+      final rest = i < code.length ? code.substring(i + 1) : '';
+      final before = i > 0 ? code[i - 1] : '';
+      for (final letter in _alphabet) {
+        if (ch.isNotEmpty) {
+          add(
+              start + letter + rest,
+              _confused.any(
+                  (group) => group.contains(ch) && group.contains(letter)));
+        }
+        add(start + letter + ch + rest,
+            letter == before || letter == ch || letter == 'i');
+      }
+      if (ch.isNotEmpty) add(start + rest, ch == before || ch == 'i');
+      if (rest.isNotEmpty) {
+        add(start + rest[0] + ch + rest.substring(1), false);
+      }
+    }
+    return out;
+  }
+
+  /// Known words one letter away from a word that cannot be read, likeliest
+  /// first, in Arabic script: for كامىر, كامېر. Empty for a word that can be read.
+  List<String> suggest(String word, {int most = 5}) {
+    final code =
+        _scripts.candidates(word).expand((codes) => codes).firstOrNull ?? '';
+    if (code.length < 3 || analyze(word).isNotEmpty) return [];
+    final costs = _slips(code), scores = <String, int>{};
+    for (final r in _readingsOf(costs.keys.toList())) {
+      if (r.entry.meanings.isEmpty || r.tags.contains('old-spelling')) continue;
+      final text = r.steps.last;
+      final score = 4 * costs[_encode(text)]! +
+          2 * _distance(r) -
+          (_commonness['${r.entry.pos}|${r.entry.stem}'] ?? 0);
+      if (score < (scores[text] ?? score + 1)) scores[text] = score;
+    }
+    final best = scores.keys.toList()
+      ..sort((a, b) =>
+          scores[a] != scores[b] ? scores[a]! - scores[b]! : a.compareTo(b));
+    return best.take(most).toList();
+  }
+
   int _distance(Reading r) =>
       r.steps.length +
       (_rare.contains('${r.entry.pos}|${r.entry.stem}') ? 2 : 0) +

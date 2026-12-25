@@ -19,6 +19,11 @@ foreach (var line in File.ReadAllText(args[0]).Split('\n')[..^1])
         output.Append($"{line} = {string.Join(" # ", dictionary.AnalyzeText(line[1..]).Select(w => $"{w.Start}|{w.Text}|{string.Join(';', w.Readings.Select(r => r.Entry.Lemma))}"))}\n");
         continue;
     }
+    if (line.StartsWith('~'))
+    {
+        output.Append($"{line} = {string.Join(' ', dictionary.Suggest(line[1..]))}\n");
+        continue;
+    }
     if (line.StartsWith('?'))
     {
         output.Append($"{line} = {string.Join(" # ", dictionary.Search(line[1..]).Select(e => $"{e.Pos}|{e.Lemma}|{string.Join(';', e.Meanings)}"))}\n");

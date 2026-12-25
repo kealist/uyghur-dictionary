@@ -86,6 +86,12 @@ void main() {
     });
   }
 
+  for (final [String word, String best] in shared['suggest']) {
+    test('suggests "$best" for "$word"', () {
+      expect(uyghur.suggest(word), best.isEmpty ? isEmpty : contains(best));
+    });
+  }
+
   for (final [String english, List lemmas] in shared['search']) {
     test('finds "$english" by meaning', () {
       expect(uyghur.search(english).take(1).map((e) => e.lemma), lemmas);

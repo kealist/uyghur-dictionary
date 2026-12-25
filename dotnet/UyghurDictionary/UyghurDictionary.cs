@@ -43,6 +43,9 @@ public sealed partial class UyghurDictionary
     private readonly Arc _citation;
     private readonly (Regex Find, string Put)[][] _spellingStages;
     private readonly string[] _ones, _tens;
+    private readonly string[] _confused;
+    private readonly char[] _alphabet;
+    private readonly Lazy<Dictionary<string, int>> _commonness;
     private readonly HashSet<string> _rare, _nounEndings, _firstOfTwo;
     private readonly Dictionary<string, string> _zeros;
     private readonly Dictionary<string, string> _irregular;
@@ -78,6 +81,11 @@ public sealed partial class UyghurDictionary
         _scripts = new Scripts(grammar);
         _citation = new Arc(grammar.GetProperty("citation").GetString()!, []);
         _spellingStages = SpellingStages(grammar.GetProperty("oldSpellings"));
+
+        _confused = Strings(grammar, "confused");
+        _alphabet = [.. grammar.GetProperty("alphabet").EnumerateObject()
+            .Select(p => p.Value.GetString()![0]).Where(ch => ch is not (' ' or '\'')).Distinct()];
+        _commonness = new(() => _words.GroupBy(w => $"{w.Pos}|{w.Stem}").ToDictionary(g => g.Key, g => g.Max(w => w.Common)));
 
         var ranking = grammar.GetProperty("ranking");
         _rare = [.. Strings(ranking, "rare")];
@@ -288,6 +296,52 @@ public sealed partial class UyghurDictionary
     // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
     // A rare word that looks like a form of a common one counts as two steps further:
     // ئېلىپ is more often "taking" than "alif".
+    /// <summary>Every spelling one letter away, with 1 for a slip that is easily made and 2 for any other.</summary>
+    private Dictionary<string, int> Slips(string code)
+    {
+        var slips = new Dictionary<string, int>(StringComparer.Ordinal);
+        void Add(string text, bool easy)
+        {
+            var cost = easy ? 1 : 2;
+            if (text != code && cost < slips.GetValueOrDefault(text, 3)) slips[text] = cost;
+        }
+        for (var i = 0; i <= code.Length; i++)
+        {
+            var start = code[..i];
+            var before = i > 0 ? code[i - 1] : '\0';
+            var ch = i < code.Length ? code[i] : '\0';
+            var rest = i < code.Length ? code[(i + 1)..] : "";
+            foreach (var letter in _alphabet)
+            {
+                if (ch != '\0') Add($"{start}{letter}{rest}", _confused.Any(group => group.Contains(ch) && group.Contains(letter)));
+                Add($"{start}{letter}{code[i..]}", letter == before || letter == ch || letter == 'i');
+            }
+            if (ch != '\0') Add(start + rest, ch == before || ch == 'i');
+            if (rest.Length > 0) Add($"{start}{rest[0]}{ch}{rest[1..]}", false);
+        }
+        return slips;
+    }
+
+    /// <summary>
+    /// Known words one letter away from a word that cannot be read, likeliest first,
+    /// in Arabic script: for كامىر, كامېر. Empty for a word that can be read.
+    /// </summary>
+    public IReadOnlyList<string> Suggest(string word, int most = 5)
+    {
+        var code = _scripts.Candidates(word).SelectMany(codes => codes).FirstOrDefault() ?? "";
+        if (code.Length < 3 || Analyze(word).Count > 0) return [];
+        var costs = Slips(code);
+        var scores = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var r in ReadingsOf(costs.Keys))
+        {
+            if (r.Entry.Meanings.Count == 0 || r.Tags.Contains("old-spelling")) continue;
+            var text = r.Steps[^1];
+            var score = 4 * costs[_scripts.Encode(text)!] + 2 * Distance(r) - _commonness.Value.GetValueOrDefault($"{r.Entry.Pos}|{r.Entry.Stem}");
+            if (score < scores.GetValueOrDefault(text, int.MaxValue)) scores[text] = score;
+        }
+        return scores.OrderBy(s => s.Value).ThenBy(s => s.Key, StringComparer.Ordinal).Take(most).Select(s => s.Key).ToList();
+    }
+
     private int Distance(Reading r) =>
         r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 ? 1 : 0)
         // So does a bare command: ياغ is more often "fat" than "rain!", بارمۇ "is there?".

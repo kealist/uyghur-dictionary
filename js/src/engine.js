@@ -80,6 +80,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
   }
 
+  const commonness = new Map();
+  for (const { pos, stem, common = 0 } of words) commonness.set(`${pos}|${stem}`, Math.max(common, commonness.get(`${pos}|${stem}`) ?? 0));
+  const alphabet = [...new Set(Object.values(grammar.alphabet))].filter((ch) => ch !== " " && ch !== "'");
+
   const describe = (verb) => {
     const code = citation(verb);
     return {
@@ -183,6 +187,39 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
     const particle = (r) => parts.length > 0 && r.pos === "particle";
     return [...readings.filter(particle), ...readings.filter((r) => !particle(r))];
+  }
+
+  /** Every spelling one letter away, with 1 for a slip that is easily made and 2 for any other. */
+  function slips(code) {
+    const out = new Map();
+    const add = (text, cost) => text !== code && out.set(text, Math.min(cost, out.get(text) ?? cost));
+    for (let i = 0; i <= code.length; i++) {
+      const start = code.slice(0, i), ch = code[i] ?? "", rest = code.slice(i + 1), before = code[i - 1] ?? "";
+      for (const letter of alphabet) {
+        if (ch) add(start + letter + rest, grammar.confused.some((group) => group.includes(ch) && group.includes(letter)) ? 1 : 2);
+        add(start + letter + ch + rest, letter === before || letter === ch || letter === "i" ? 1 : 2);
+      }
+      if (ch) add(start + rest, ch === before || ch === "i" ? 1 : 2);
+      if (rest) add(start + rest[0] + ch + rest.slice(1), 2);
+    }
+    return out;
+  }
+
+  /**
+   * Known words one letter away from a word that cannot be read, likeliest first:
+   * for كامىر, كامېر. Nothing for a word that can be read.
+   */
+  function suggest(word, most = 5) {
+    const code = [...candidates(word)].flat()[0] ?? "";
+    if (code.length < 3 || analyze(word).length) return [];
+    const costs = slips(code), scores = new Map();
+    for (const r of readingsOf([...costs.keys()])) {
+      if (!r.meanings.length || r.tags.includes("old-spelling")) continue;
+      const text = r.steps.at(-1);
+      const score = 4 * costs.get(encode(text)) + 2 * distance(r) - (commonness.get(`${r.pos}|${r.stem}`) ?? 0);
+      if (!(scores.get(text) <= score)) scores.set(text, score);
+    }
+    return [...scores].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).slice(0, most).map(([text]) => text);
   }
 
   const firstOfTwo = new Set(words.filter((w) => w.code.includes(" ")).map((w) => w.code.split(" ")[0]));
@@ -355,5 +392,5 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       .map(({ word }) => describe(word));
   }
 
-  return { analyze, analyzeText, lookup, search, conjugate, decline, convert, size: words.length };
+  return { analyze, analyzeText, suggest, lookup, search, conjugate, decline, convert, size: words.length };
 }

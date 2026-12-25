@@ -106,6 +106,17 @@ public class CasesTests
         Assert.Equal((lemma, before, tags), (reading.Entry.Lemma, reading.Before, string.Join(' ', reading.Tags)));
     }
 
+    [Fact]
+    public void SuggestsWordsOneLetterAway()
+    {
+        foreach (var c in Shared.GetProperty("suggest").EnumerateArray())
+        {
+            var (word, best) = (c[0].GetString()!, c[1].GetString()!);
+            if (best == "") Assert.Empty(Dictionary.Suggest(word));
+            else Assert.Contains(best, Dictionary.Suggest(word));
+        }
+    }
+
     public static TheoryData<string, string> Searches()
     {
         var data = new TheoryData<string, string>();

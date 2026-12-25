@@ -18,7 +18,7 @@ list is 1.7 MB, about 250 KB compressed.
 ## Quick start
 
 ```js
-import { analyze, analyzeText, conjugate, convert, decline, lookup, search, withMeanings } from "uyghur-dictionary";
+import { analyze, analyzeText, conjugate, convert, decline, lookup, search, suggest, withMeanings } from "uyghur-dictionary";
 
 const reading = analyze("كەلدۇق")[0];
 reading.lemma; // → "كەلمەك"
@@ -80,6 +80,15 @@ Each entry holds:
 | `uncertain` | True when the sources disagree on how the word changes, so its forms may be wrong |
 
 `lookup` returns these fields on their own; `analyze` puts them beside `tags`, `steps` and `before`.
+
+## Suggest a spelling: `suggest`
+
+For a word that cannot be read, returns known words one letter away, likeliest
+first, in Arabic script. The list is empty if the word can be read or nothing is close.
+
+```js
+suggest("كامىر"); // → ["كامىل","كامېر","كامار","كادىر","كامىرى"]
+```
 
 ## Search in English: `search`
 

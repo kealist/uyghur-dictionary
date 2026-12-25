@@ -307,7 +307,7 @@ class Readings extends StatelessWidget {
       final known = words.where((w) => w.readings.isNotEmpty).length;
       return words.length > 1 && known * 2 >= words.length
           ? _WordByWord(words, script)
-          : _NotFound(word);
+          : _NotFound(word, script);
     }
     return ResultList(
       title: matches.length == 1
@@ -347,18 +347,33 @@ class _WordByWord extends StatelessWidget {
 }
 
 class _NotFound extends StatelessWidget {
-  const _NotFound(this.word);
+  const _NotFound(this.word, this.script);
 
-  final String word;
+  final String word, script;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) {
+    final close = uyghur.suggest(word);
+    final message = close.isEmpty
+        ? '“$word” is not in the dictionary. Check the spelling, '
+            'or try the word without its endings.'
+        : '“$word” is not in the dictionary.';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Text(
-            '“$word” is not in the dictionary. Check the spelling, '
-            'or try the word without its endings.',
-            style: Theme.of(context).textTheme.bodyLarge),
-      );
+        child: Text(message, style: Theme.of(context).textTheme.bodyLarge),
+      ),
+      if (close.isNotEmpty)
+        ResultList(
+          title: 'Did you mean one of these?',
+          children: [
+            for (final other in close)
+              _MatchTile(matchesFor(other).first, script,
+                  key: ValueKey((word, other)), open: false, showWritten: true),
+          ],
+        ),
+    ]);
+  }
 }
 
 /// Rows in one outlined card, with a line between them.
