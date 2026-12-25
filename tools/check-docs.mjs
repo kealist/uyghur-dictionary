@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs every example in docs/ and compares it with the answer written after "// →".
+// Runs every example in README.md and docs/ and compares it with the answer written after "// →".
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,8 +13,8 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const dir = mkdtempSync(join(tmpdir(), "uyghur-docs-"));
 
 /** The guide's examples as one program: imports on top, then a print for each answer. */
-function program(file, fence, print) {
-  const blocks = [...read(`docs/${file}.md`).matchAll(/```(\w+)\n([\s\S]*?)```/g)]
+function program(files, fence, print) {
+  const blocks = [...[files].flat().map(read).join("\n").matchAll(/```(\w+)\n([\s\S]*?)```/g)]
     .filter(([, lang, code]) => lang === fence && !code.includes("package:flutter")).flatMap(([, , code]) => code.split("\n"));
   const isImport = (line) => /^(import|using) /.test(line);
   const expected = [];
@@ -24,25 +24,27 @@ function program(file, fence, print) {
     expected.push([code, answer]);
     return print(code);
   });
-  return { imports: blocks.filter(isImport).join("\n"), body: body.join("\n"), expected };
+  return { imports: [...new Set(blocks.filter(isImport))].join("\n"), body: body.join("\n"), expected };
 }
 
 const run = promisify(execFile);
+async function javascript(file) {
+  const p = program(file, "js", (code) => `console.log(JSON.stringify(${code}));`);
+  const path = join(dir, `${file.replace(/\W/g, "-")}.mjs`);
+  writeFileSync(path, `${p.imports.replace("uyghur-dictionary", new URL("../js/src/index.js", import.meta.url).href)}\n${p.body}`);
+  return [p, await run("node", [path])];
+}
 const guides = {
-  async javascript() {
-    const p = program("javascript", "js", (code) => `console.log(JSON.stringify(${code}));`);
-    const path = join(dir, "docs.mjs");
-    writeFileSync(path, `${p.imports.replace("uyghur-dictionary", new URL("../js/src/index.js", import.meta.url).href)}\n${p.body}`);
-    return [p, await run("node", [path])];
-  },
+  readme: () => javascript("README.md"),
+  javascript: () => javascript("docs/javascript.md"),
   async dart() {
-    const p = program("dart", "dart", (code) => `print(jsonEncode(${code}));`);
+    const p = program(["docs/dart.md", "README.md"], "dart", (code) => `print(jsonEncode(${code}));`);
     const path = join(dir, "docs.dart");
     writeFileSync(path, `import 'dart:convert';\n${p.imports}\nvoid main() {\n${p.body}\n}\n`);
     return [p, await run("dart", [`--packages=${join(root, "dart/.dart_tool/package_config.json")}`, path])];
   },
   async csharp() {
-    const p = program("csharp", "csharp", (code) => `Show(${code});`);
+    const p = program(["docs/csharp.md", "README.md"], "csharp", (code) => `Show(${code});`);
     writeFileSync(join(dir, "docs.csproj"), `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
 <ItemGroup><ProjectReference Include="${join(root, "dotnet/UyghurDictionary/UyghurDictionary.csproj")}" /></ItemGroup></Project>`);
     writeFileSync(join(dir, "Program.cs"), `using System.Text.Encodings.Web;\nusing System.Text.Json;\n${p.imports}

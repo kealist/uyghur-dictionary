@@ -10,26 +10,31 @@ give identical answers.
 ```js
 import { analyze, conjugate, convert, decline, lookup, search, suggest } from "uyghur-dictionary";
 
-analyze("ئوقۇيالمايمەن")[0];
-// lemma: ئوقۇماق, meanings: ["to read", "to learn"],
-// tags: ["ability", "negative", "present-future", "1sg"]
+// "I can't read"
+analyze("ئوقۇيالمايمەن")[0].lemma; // → "ئوقۇماق"
+analyze("ئوقۇيالمايمەن")[0].tags; // → ["ability","negative","present-future","1sg"]
+lookup("ئوقۇماق")[0].meanings; // → ["to read","to learn"]
 
-conjugate("كەلمەك", ["past", "1pl"]); // ["كەلدۇق"]
-analyze("بالىلىرىمىز")[0].tags;        // ["plural", "our"], from بالا "child"
-decline("باش", ["his-her-its-their"]); // ["بېشى"]
-lookup("كەل");                        // dictionary entry for كەلمەك
-search("house")[0].lemma;             // "ئۆي"
-suggest("بولىشى")[0];                 // "بولۇشى", for a misspelt word
+// "our children", from بالا "child"
+analyze("بالىلىرىمىز")[0].tags; // → ["plural","our"]
+
+// Build a form
+conjugate("كەلمەك", ["past", "1pl"]); // → ["كەلدۇق"]
+decline("باش", ["his-her-its-their"]); // → ["بېشى"]
+
+// Search in English, and correct a misspelt word
+search("house")[0].lemma; // → "ئۆي"
+suggest("بولىشى")[0]; // → "بولۇشى"
 ```
 
 ```dart
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
-uyghur.analyze('كەلدۇق').first.entry.lemma; // كەلمەك
+uyghur.analyze('كەلدۇق').first.entry.lemma; // → "كەلمەك"
 ```
 
 ```csharp
 using Uyghur;
-UyghurDictionary.Default.Analyze("كەلدۇق")[0].Entry.Lemma; // كەلمەك
+UyghurDictionary.Default.Analyze("كەلدۇق")[0].Entry.Lemma; // → "كەلمەك"
 ```
 
 ## Documentation
@@ -54,9 +59,11 @@ Answers are in Arabic script; `convert` rewrites a word or a whole text.
 | `ipa` (pronunciation, only written) | ʔujʁurt͡ʃɛ |
 
 ```js
-analyze("кәлдим")[0].lemma;                  // "كەلمەك"
-convert("ئۇيغۇرچە", "cyrillic");             // "уйғурчә"
-convert("uyğurçe", "arabic", "turkish");     // name the script when Latin is ambiguous
+analyze("кәлдим")[0].lemma; // → "كەلمەك"
+convert("ئۇيغۇرچە", "cyrillic"); // → "уйғурчә"
+
+// Name the script when Latin is ambiguous
+convert("uyğurçe", "arabic", "turkish"); // → "ئۇيغۇرچە"
 ```
 
 ## Layout
@@ -105,7 +112,7 @@ bun run test
 (cd dart && dart test)
 dotnet test dotnet/UyghurDictionary.Tests
 tools/parity.sh words.txt   # one word per line; compares all three versions
-node tools/check-docs.mjs   # runs every example in docs/
+node tools/check-docs.mjs   # runs every example in this file and docs/
 ```
 
 `tools/evaluate.mjs` scores a Universal Dependencies file and
@@ -125,12 +132,16 @@ Dart copy.
 - Spellings found in older books (باشلىغى, بولۇب) and some spellings by ear
   (بولۇدۇغان, كىلىدۇ) are read as the standard word and tagged `old-spelling`.
 - The Persian ی is read as ي beside a vowel and as ى elsewhere.
-- Hyphenated words are described by their last part, the one with the endings
-  (`before` has the rest), and so are words stuck to a number (1934يىلى).
-- About 120 common two-word entries, such as ياردەم بەرمەك "to help", are read and
+- Common pairs such as ئاتا-ئانا "parents" are entries of their own. Other hyphenated
+  words are described by their last part, the one with the endings (`before` has the
+  rest), and so are words stuck to a number (1934يىلى).
+- About 200 common two-word entries, such as ياردەم بەرمەك "to help", are read and
   conjugated like one word. They are listed in `tools/phrases.json`. `analyzeText`
   reads a whole text and finds them in it.
-- Most words have no English meaning yet.
+- Most entries, some 14,000 of 22,000, have no English meaning yet. They are mostly rare
+  words: in running text, about nine words in ten get a meaning.
+- Nearly half of the meanings were written for this project and have not been checked
+  by a Uyghur speaker.
 - `uncertain` marks words whose vowel changes the sources do not settle.
   `analyze` tries each possibility; `decline` and `conjugate` give the likelier.
 - The test cases have not been reviewed by a Uyghur speaker.
