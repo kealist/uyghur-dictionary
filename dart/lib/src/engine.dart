@@ -423,9 +423,15 @@ class UyghurDictionary {
       return [];
     }
     final before = parts.map((p) => convert(p, 'arabic')).join('-');
-    return [
+    final readings = [
       for (final r in _readWord(last))
         Reading(r.entry, r.tags, r.steps, before: before),
+    ];
+    // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
+    bool particle(Reading r) => parts.isNotEmpty && r.entry.pos == 'particle';
+    return [
+      ...readings.where(particle),
+      ...readings.where((r) => !particle(r)),
     ];
   }
 

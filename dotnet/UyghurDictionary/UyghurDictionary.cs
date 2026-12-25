@@ -109,7 +109,11 @@ public sealed partial class UyghurDictionary
         var parts = Hyphens().Split(Scripts.TrimWord(word));
         if (!parts[..^1].All(p => Number().IsMatch(p) || ReadSingle(p).Count > 0)) return [];
         var before = string.Join('-', parts[..^1].Select(p => Convert(p, "arabic")));
-        return ReadSingle(parts[^1]).ConvertAll(r => r with { Before = before });
+        // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
+        return ReadSingle(parts[^1])
+            .Select(r => r with { Before = before })
+            .OrderBy(r => parts.Length > 1 && r.Entry.Pos == "particle" ? 0 : 1)
+            .ToList();
     }
 
     [GeneratedRegex("[-‐‑–—]+")]

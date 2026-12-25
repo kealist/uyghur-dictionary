@@ -234,7 +234,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const last = parts.pop();
     if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return [];
     const before = parts.map((part) => convert(part, "arabic")).join("-");
-    return readWord(last).map((reading) => ({ ...reading, before }));
+    const readings = readWord(last).map((reading) => ({ ...reading, before }));
+    // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
+    const particle = (r) => parts.length > 0 && r.pos === "particle";
+    return [...readings.filter(particle), ...readings.filter((r) => !particle(r))];
   }
 
   function readWord(word) {
