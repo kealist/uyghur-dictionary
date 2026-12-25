@@ -33,7 +33,8 @@ A word it does not know gives an empty array.
 ```js
 analyze("ئوقۇيالمايمەن")[0].tags; // → ["ability","negative","present-future","1sg"]
 analyze("بالىلىرىمىز")[0].steps; // → ["بالا","بالىلار","بالىلىرىمىز"]
-analyze("ئاتا-ئانىسى")[0].before; // → "ئاتا"
+analyze("قاش-كۆزلىرى")[0].before; // → "قاش"
+analyze("ئاتا-ئانىسى")[0].lemma; // → "ئاتا-ئانا"
 analyze("ياردەم بەردى")[0].lemma; // → "ياردەم بەرمەك"
 analyze("zzz").length; // → 0
 ```

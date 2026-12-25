@@ -3,7 +3,7 @@
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createDictionary } from "../js/src/engine.js";
-import { decode, encode, extended, grammar, handMeanings, headwords, lines, phrases, repair, root, treebankClasses, treebankWords, verbForms, withCommon } from "./sources.mjs";
+import { decode, encode, extended, grammar, handMeanings, headwords, lines, pairs, phrases, repair, root, treebankClasses, treebankWords, verbForms, withCommon } from "./sources.mjs";
 
 const [listFolder, wiktPath, trainPath] = process.argv.slice(2);
 const POS = { noun: "noun", name: "name", adj: "adjective" };
@@ -244,7 +244,7 @@ for (let i = list.length - 1; i >= 0; i--) {
   if (built) list.splice(i, 1), byRule++;
 }
 
-list.push(...phrases("noun", list));
+list.push(...phrases("noun", list), ...pairs(list));
 list.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : 0));
 writeFileSync(
   new URL("data/nouns.json", root),

@@ -39,7 +39,8 @@ A word it does not know gives an empty list.
 ```dart
 uyghur.analyze('ئوقۇيالمايمەن').first.tags; // → ["ability","negative","present-future","1sg"]
 uyghur.analyze('بالىلىرىمىز').first.steps; // → ["بالا","بالىلار","بالىلىرىمىز"]
-uyghur.analyze('ئاتا-ئانىسى').first.before; // → "ئاتا"
+uyghur.analyze('قاش-كۆزلىرى').first.before; // → "قاش"
+uyghur.analyze('ئاتا-ئانىسى').first.entry.lemma; // → "ئاتا-ئانا"
 uyghur.analyze('ياردەم بەردى').first.entry.lemma; // → "ياردەم بەرمەك"
 uyghur.analyze('zzz').length; // → 0
 ```

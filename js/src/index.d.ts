@@ -30,7 +30,7 @@ export interface Reading extends Entry {
   tags: string[];
   /** The word as it grows, one ending at a time, from the stem. */
   steps: string[];
-  /** In a hyphenated word such as ئاتا-ئانىسى, the parts before the last (ئاتا). */
+  /** In a hyphenated word such as قاش-كۆزلىرى, the parts before the last (قاش). */
   before: string;
 }
 

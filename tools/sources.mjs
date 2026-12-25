@@ -32,6 +32,13 @@ export const verbForms = new Set(JSON.parse(readFileSync(new URL("tools/extra-no
 export const handMeanings = JSON.parse(readFileSync(new URL("tools/hand-meanings.json", root)));
 /** The meanings of an entry, with those that the sources missed added by hand, or put right by hand ("instead"). */
 export const extended = (pos, stem, meanings) => [...new Set([...(handMeanings.instead[`${pos}|${stem}`] ?? meanings), ...(handMeanings.also[`${pos}|${stem}`] ?? [])])];
+/** Pairs with a hyphen: ئاتا-ئانا. The last word decides the endings, unless it is no entry of that class. */
+export const pairs = (list) =>
+  JSON.parse(readFileSync(new URL("phrases.json", import.meta.url))).pair.map(([first, last, meanings, pos = "noun", harmony]) => {
+    const { short, ...base } = list.find((entry) => entry.stem === last && entry.pos === pos)
+      ?? { harmony: harmony ?? (/[ەۆۈ][^اوۇۆۈە]*$/.test(last) ? "front" : "back") };
+    return { ...base, ...(short ? { short: `${first}-${short}` } : {}), stem: `${first}-${last}`, pos, meanings };
+  });
 /** Two-word entries of a class, made from the entry of their last word: ياردەم قىل from قىل. */
 export const phrases = (pos, list) =>
   JSON.parse(readFileSync(new URL("phrases.json", import.meta.url)))[pos].map(([first, last, meanings]) => {
@@ -46,7 +53,7 @@ export const phrases = (pos, list) =>
 const common = JSON.parse(readFileSync(new URL("common.json", import.meta.url)));
 /** Adds how common an entry is, from 1 to 8. Two-word entries are not counted, so they get a middling 4. */
 export const withCommon = (entry, pos = entry.pos) => {
-  const level = entry.stem.includes(" ") ? 4 : common[`${pos}|${entry.stem}`];
+  const level = /[ -]/.test(entry.stem) ? 4 : common[`${pos}|${entry.stem}`];
   return level && !entry.lemma ? { ...entry, common: level } : entry;
 };
 export const lines = (path) => readFileSync(path, "utf8").split("\n");

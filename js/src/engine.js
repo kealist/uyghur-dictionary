@@ -30,13 +30,19 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     (arcs[name] ??= grammar.states[name].flatMap((arc) => (arc.use ? expand(arc.use) : [{ ...arc, first: firstLetters(arc.form) }])));
   Object.keys(grammar.states).forEach(expand);
 
+  // Pairs such as ئاتا-ئانا "parents" are matched like two words, and shown with their hyphen.
+  const HYPHENS = /[-‐‑–—]+/g;
+  const open = (word) => word.replace(HYPHENS, " ");
+  const isPair = (word) => word.stem.includes("-");
+  const show = (word, text) => (isPair(word) ? text.replaceAll(" ", "-") : text);
+
   const words = [
     ...lexicon.verbs.map((verb) => ({
       ...verb, pos: "verb", meanings: verb.meanings ?? extraMeanings[verb.stem],
     })),
     ...lexicon.nouns,
     ...lexicon.functionWords,
-  ].map((word) => ({ ...word, code: encode(word.stem), shortCode: word.short ? encode(word.short) : null }));
+  ].map((word) => ({ ...word, code: encode(open(word.stem)), shortCode: word.short ? encode(open(word.short)) : null }));
   const startOf = (word) => stemState(word.code, word.harmony, word.fixed, word.shortCode, word.pos, word.root);
   const stateOf = (word) => word.start ?? grammar.start[word.pos];
   const byStart = new Map();
@@ -88,8 +94,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const code = citation(verb);
     return {
       pos: verb.pos,
-      lemma: decode(code),
-      latin: write(code, "latin"),
+      lemma: show(verb, decode(code)),
+      latin: show(verb, write(code, "latin")),
       ipa: write(code, "ipa"),
       stem: verb.stem,
       meanings: verb.meanings ?? [],
@@ -107,7 +113,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (word.harmonyGuessed) {
       options = ["front", "back"].map((harmony) => {
         const code = word.code.replace(/[ae]$/, harmony === "back" ? "a" : "e");
-        return { ...word, harmony, code, stem: decode(code) };
+        return { ...word, harmony, code, stem: show(word, decode(code)) };
       });
     }
     if (word.fixedGuessed) return options.flatMap((o) => [o, { ...o, fixed: !o.fixed }]);
@@ -140,7 +146,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
             readings.set(key, {
               ...describe(option),
               tags: hit.tags,
-              steps: hit.steps.map(decode),
+              steps: hit.steps.map((step) => show(option, decode(step))),
             });
           }
         }
@@ -174,19 +180,21 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /**
    * Every reading of a conjugated or declined word in any script, simplest first.
-   * In a word such as ئاتا-ئانىسى the last part carries the endings, so that is
-   * the part described; "before" holds the rest (ئاتا).
+   * In a word such as قاش-كۆزلىرى the last part carries the endings, so that is
+   * the part described; "before" holds the rest (قاش). A pair that is an entry
+   * of its own, such as ئاتا-ئانا "parents", comes first, as one word.
    */
   function analyze(word) {
-    const parts = trim(word).split(/[-‐‑–—]+/);
+    const parts = trim(word).split(HYPHENS);
+    const pairs = parts.length > 1 ? readWord(parts.join(" ")).filter(isPair).map((r) => ({ ...r, before: "" })) : [];
     const last = parts.pop();
-    if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return [];
+    if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return pairs;
     const before = parts.map((part) => convert(part, "arabic")).join("-");
     const readings = (/^[0-9]/.test(last) ? readNumber(last) : readWord(last))
       .map((r) => ({ ...r, before: [before, r.before].filter(Boolean).join("-") }));
     // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
     const particle = (r) => parts.length > 0 && r.pos === "particle";
-    return [...readings.filter(particle), ...readings.filter((r) => !particle(r))];
+    return [...pairs, ...readings.filter(particle), ...readings.filter((r) => !particle(r))];
   }
 
   /** Every spelling one letter away, with 1 for a slip that is easily made and 2 for any other. */
@@ -216,7 +224,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (const r of readingsOf([...costs.keys()])) {
       if (!r.meanings.length || r.tags.includes("old-spelling")) continue;
       const text = r.steps.at(-1);
-      const score = 4 * costs.get(encode(text)) + 2 * distance(r) - (commonness.get(`${r.pos}|${r.stem}`) ?? 0);
+      const score = 4 * costs.get(encode(open(text))) + 2 * distance(r) - (commonness.get(`${r.pos}|${r.stem}`) ?? 0);
       if (!(scores.get(text) <= score)) scores.set(text, score);
     }
     return [...scores].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).slice(0, most).map(([text]) => text);
@@ -309,7 +317,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function find(word) {
-    for (const codes of candidates(word)) {
+    for (const codes of candidates(open(word))) {
       const found = words.filter((w) => codes.includes(w.code) || codes.includes(citation(w)));
       if (found.length) return found;
     }
@@ -339,7 +347,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (const entry of [...entries].sort((a, b) => (b.common ?? 0) - (a.common ?? 0))) {
       for (const hit of walk(startOf(entry), stateOf(entry), entry.tags ?? [], [], asked)) {
         if ([...hit.tags].sort().join(" ") === wanted)
-          (hit.tags.join(" ") === tags.join(" ") ? forms : others).add(decode(hit.text));
+          (hit.tags.join(" ") === tags.join(" ") ? forms : others).add(show(entry, decode(hit.text)));
       }
     }
     return [...new Set([...forms, ...others])];

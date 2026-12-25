@@ -21,7 +21,7 @@ public sealed record Entry(
 /// <param name="Entry">The word it comes from.</param>
 /// <param name="Tags">What the suffixes mean, in order.</param>
 /// <param name="Steps">The word as it grows, one suffix at a time, from the stem.</param>
-/// <param name="Before">In a hyphenated word such as ئاتا-ئانىسى, the parts before the last (ئاتا).</param>
+/// <param name="Before">In a hyphenated word such as قاش-كۆزلىرى, the parts before the last (قاش).</param>
 public sealed record Reading(
     Entry Entry, IReadOnlyList<string> Tags, IReadOnlyList<string> Steps, string Before = "");
 
@@ -124,13 +124,20 @@ public sealed partial class UyghurDictionary
         _firstOfTwo = [.. _words.Where(w => w.Code.Contains(' ')).Select(w => w.Code.Split(' ')[0])];
     }
 
+    // Pairs such as ئاتا-ئانا "parents" are matched like two words, and shown with their hyphen.
+    private static string Open(string word) => Hyphens().Replace(word, " ");
+
+    private static bool IsPair(string stem) => stem.Contains('-');
+
+    private static string Show(string stem, string text) => IsPair(stem) ? text.Replace(' ', '-') : text;
+
     private Word ReadWord(JsonElement json, string pos)
     {
         var stem = Text(json, "stem")!;
         var shortStem = Text(json, "short");
         return new Word(
-            pos, Encode(stem)!, stem, Text(json, "harmony")!, Flag(json, "harmonyGuessed"),
-            Flag(json, "fixed"), Flag(json, "fixedGuessed"), shortStem is null ? null : Encode(shortStem),
+            pos, Encode(Open(stem))!, stem, Text(json, "harmony")!, Flag(json, "harmonyGuessed"),
+            Flag(json, "fixed"), Flag(json, "fixedGuessed"), shortStem is null ? null : Encode(Open(shortStem)),
             shortStem is not null, Strings(json, "meanings"),
             Text(json, "lemma"), Text(json, "start") ?? _startStates[pos], Strings(json, "tags"),
             json.TryGetProperty("common", out var common) ? common.GetInt32() : 0);
@@ -148,19 +155,21 @@ public sealed partial class UyghurDictionary
 
     /// <summary>
     /// Every reading of a conjugated or declined word in any script, simplest first.
-    /// In a word such as ئاتا-ئانىسى the last part carries the endings, so that is
-    /// the part described; <see cref="Reading.Before"/> holds the rest (ئاتا).
+    /// In a word such as قاش-كۆزلىرى the last part carries the endings, so that is
+    /// the part described; <see cref="Reading.Before"/> holds the rest (قاش).
+    /// A pair that is an entry of its own, such as ئاتا-ئانا "parents", comes first, as one word.
     /// </summary>
     public IReadOnlyList<Reading> Analyze(string word)
     {
         var parts = Hyphens().Split(Scripts.TrimWord(word));
-        if (!parts[..^1].All(p => Number().IsMatch(p) || ReadSingle(p).Count > 0)) return [];
+        var pairs = parts.Length > 1 ? ReadSingle(string.Join(' ', parts)).Where(r => IsPair(r.Entry.Stem)) : [];
+        if (!parts[..^1].All(p => Number().IsMatch(p) || ReadSingle(p).Count > 0)) return [.. pairs];
         var before = string.Join('-', parts[..^1].Select(p => Convert(p, "arabic")));
         // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
         var last = parts[^1];
-        return (last.Length > 0 && char.IsAsciiDigit(last[0]) ? ReadNumber(last) : ReadSingle(last))
+        return pairs.Concat((last.Length > 0 && char.IsAsciiDigit(last[0]) ? ReadNumber(last) : ReadSingle(last))
             .Select(r => r with { Before = string.Join('-', new[] { before, r.Before }.Where(p => p.Length > 0)) })
-            .OrderBy(r => parts.Length > 1 && r.Entry.Pos == "particle" ? 0 : 1)
+            .OrderBy(r => parts.Length > 1 && r.Entry.Pos == "particle" ? 0 : 1))
             .ToList();
     }
 
@@ -336,7 +345,7 @@ public sealed partial class UyghurDictionary
         {
             if (r.Entry.Meanings.Count == 0 || r.Tags.Contains("old-spelling")) continue;
             var text = r.Steps[^1];
-            var score = 4 * costs[_scripts.Encode(text)!] + 2 * Distance(r) - _commonness.Value.GetValueOrDefault($"{r.Entry.Pos}|{r.Entry.Stem}");
+            var score = 4 * costs[_scripts.Encode(Open(text))!] + 2 * Distance(r) - _commonness.Value.GetValueOrDefault($"{r.Entry.Pos}|{r.Entry.Stem}");
             if (score < scores.GetValueOrDefault(text, int.MaxValue)) scores[text] = score;
         }
         return scores.OrderBy(s => s.Value).ThenBy(s => s.Key, StringComparer.Ordinal).Take(most).Select(s => s.Key).ToList();
@@ -396,7 +405,7 @@ public sealed partial class UyghurDictionary
             {
                 if (!found.TryGetValue(hit.Text, out var readings)
                     || !seen.Add($"{hit.Text}|{option.Pos}|{option.Stem}|{option.Variant}|{string.Join(' ', hit.Tags)}")) continue;
-                readings.Add(new Reading(Describe(option), hit.Tags, hit.Steps.ConvertAll(Decode)));
+                readings.Add(new Reading(Describe(option), hit.Tags, hit.Steps.ConvertAll(step => Show(option.Stem, Decode(step)))));
             }
         }
         return targets.SelectMany(target => found[target]).ToList();
@@ -481,10 +490,11 @@ public sealed partial class UyghurDictionary
         // his + in + being gives قولىدىكى before قولدىكىسى.
         return entries
             .OrderByDescending(entry => entry.Common)
-            .SelectMany(entry => Walk(State.ForStem(entry), entry.Start, [.. entry.Tags], [], Asked))
+            .SelectMany(entry => Walk(State.ForStem(entry), entry.Start, [.. entry.Tags], [], Asked)
+                .Select(hit => hit with { Text = Show(entry.Stem, Decode(hit.Text)) }))
             .Where(hit => hit.Tags.Count == tags.Length)
             .OrderByDescending(hit => hit.Tags.SequenceEqual(tags))
-            .Select(hit => Decode(hit.Text))
+            .Select(hit => hit.Text)
             .Distinct()
             .ToList();
     }
@@ -547,7 +557,7 @@ public sealed partial class UyghurDictionary
 
     private IEnumerable<Word> Find(string word)
     {
-        foreach (var codes in _scripts.Candidates(word))
+        foreach (var codes in _scripts.Candidates(Open(word)))
         {
             var found = _words.FindAll(w => codes.Contains(w.Code) || codes.Contains(LemmaCode(w)));
             if (found.Count > 0) return found;
@@ -563,7 +573,7 @@ public sealed partial class UyghurDictionary
     {
         var code = LemmaCode(verb);
         return new Entry(
-            verb.Pos, Decode(code), _scripts.Write(code, "latin"), _scripts.Write(code, "ipa"), verb.Stem, verb.Meanings,
+            verb.Pos, Show(verb.Stem, Decode(code)), Show(verb.Stem, _scripts.Write(code, "latin")), _scripts.Write(code, "ipa"), verb.Stem, verb.Meanings,
             verb.HarmonyGuessed || verb.FixedGuessed);
     }
 

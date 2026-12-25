@@ -396,7 +396,7 @@ class Reading {
   /// The word as it grows, one suffix at a time, starting from the stem.
   final List<String> steps;
 
-  /// In a hyphenated word such as ئاتا-ئانىسى, the parts before the last (ئاتا).
+  /// In a hyphenated word such as قاش-كۆزلىرى, the parts before the last (قاش).
   final String before;
 }
 
@@ -479,12 +479,19 @@ class UyghurDictionary {
   /// Number of words in the dictionary.
   int get size => _words.length;
 
+  // Pairs such as ئاتا-ئانا "parents" are matched like two words, and shown with
+  // their hyphen.
+  static final _hyphens = RegExp('[-‐‑–—]+');
+  String _open(String word) => word.replaceAll(_hyphens, ' ');
+  String _show(String stem, String text) =>
+      stem.contains('-') ? text.replaceAll(' ', '-') : text;
+
   void _add(String pos, Map<String, dynamic> json) {
     final stem = json['stem'] as String;
     final short = json['short'] as String?;
     final word = _Word(
-        pos, _encode(stem)!, stem, json['harmony'] as String, json,
-        short: short == null ? null : _encode(short),
+        pos, _encode(_open(stem))!, stem, json['harmony'] as String, json,
+        short: short == null ? null : _encode(_open(short)),
         fixed: json['fixed'] == true);
     _words.add(word);
     // Where the lexicon only guesses, the vowel may weaken: list the word under
@@ -514,8 +521,8 @@ class UyghurDictionary {
     final code = _lemma(verb);
     return Entry(
       pos: verb.pos,
-      lemma: _decode(code),
-      latin: _scripts.write(code, 'latin'),
+      lemma: _show(verb.stem, _decode(code)),
+      latin: _show(verb.stem, _scripts.write(code, 'latin')),
       ipa: _scripts.write(code, 'ipa'),
       stem: verb.stem,
       meanings: verb.strings('meanings'),
@@ -584,7 +591,8 @@ class UyghurDictionary {
           () {
             final code = word.code
                 .replaceFirst(RegExp(r'[ae]$'), harmony == 'back' ? 'a' : 'e');
-            return _Word(word.pos, code, _decode(code), harmony, word.json,
+            return _Word(word.pos, code, _show(word.stem, _decode(code)),
+                harmony, word.json,
                 short: word.short, fixed: word.fixed);
           }(),
       ];
@@ -647,14 +655,20 @@ class UyghurDictionary {
   }
 
   /// Every reading of a conjugated or declined word in any script, simplest first.
-  /// In a word such as ئاتا-ئانىسى the last part carries the endings, so that is
-  /// the part described; [Reading.before] holds the rest (ئاتا).
+  /// In a word such as قاش-كۆزلىرى the last part carries the endings, so that is
+  /// the part described; [Reading.before] holds the rest (قاش). A pair that is an entry
+  /// of its own, such as ئاتا-ئانا "parents", comes first, as one word.
   List<Reading> analyze(String word) {
-    final parts = trimWord(word).split(RegExp('[-‐‑–—]+'));
+    final parts = trimWord(word).split(_hyphens);
+    final pairs = [
+      if (parts.length > 1)
+        for (final r in _readWord(parts.join(' ')))
+          if (r.entry.stem.contains('-')) r,
+    ];
     final last = parts.removeLast();
     final number = RegExp(r'^\p{N}+$', unicode: true);
     if (!parts.every((p) => number.hasMatch(p) || _readWord(p).isNotEmpty)) {
-      return [];
+      return pairs;
     }
     final before = parts.map((p) => convert(p, 'arabic')).join('-');
     final readings = [
@@ -667,6 +681,7 @@ class UyghurDictionary {
     // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
     bool particle(Reading r) => parts.isNotEmpty && r.entry.pos == 'particle';
     return [
+      ...pairs,
       ...readings.where(particle),
       ...readings.where((r) => !particle(r)),
     ];
@@ -823,8 +838,9 @@ class UyghurDictionary {
             found[hit.text]?.putIfAbsent(
               '${option.pos}|${option.stem}|${option.json['short'] ?? ''}|'
               '${hit.tags.join(' ')}',
-              () => Reading(
-                  _describe(option), hit.tags, hit.steps.map(_decode).toList()),
+              () => Reading(_describe(option), hit.tags, [
+                for (final step in hit.steps) _show(option.stem, _decode(step)),
+              ]),
             );
           }
         }
@@ -895,7 +911,7 @@ class UyghurDictionary {
     for (final r in _readingsOf(costs.keys.toList())) {
       if (r.entry.meanings.isEmpty || r.tags.contains('old-spelling')) continue;
       final text = r.steps.last;
-      final score = 4 * costs[_encode(text)]! +
+      final score = 4 * costs[_encode(_open(text))]! +
           2 * _distance(r) -
           (_commonness['${r.entry.pos}|${r.entry.stem}'] ?? 0);
       if (score < (scores[text] ?? score + 1)) scores[text] = score;
@@ -954,7 +970,7 @@ class UyghurDictionary {
   }
 
   List<_Word> _find(String word) {
-    for (final codes in _scripts.candidates(word)) {
+    for (final codes in _scripts.candidates(_open(word))) {
       final found = [
         for (final entry in _words)
           if (codes.contains(entry.code) || codes.contains(_lemma(entry)))
@@ -1087,7 +1103,7 @@ class UyghurDictionary {
           entry.strings('tags'), [], asked)) {
         if (hit.tags.length != tags.length) continue;
         final inOrder = hit.tags.join(' ') == tags.join(' ');
-        (inOrder ? forms : others).add(_decode(hit.text));
+        (inOrder ? forms : others).add(_show(entry.stem, _decode(hit.text)));
       }
     }
     return {...forms, ...others}.toList();
