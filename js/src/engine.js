@@ -265,6 +265,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return (main.length ? main : all).map(describe);
   };
 
+  /** What to build forms of: for ماڭا or the spelling شۇئار, the words مەن and شوئار. */
+  function mainOf(word) {
+    const found = find(word);
+    return found.length && found.every((w) => w.lemma) ? find(found[0].lemma) : found;
+  }
+
   function inflect(entries, tags) {
     const wanted = [...tags].sort().join(" ");
     // The grammar has loops, so only follow suffixes that were asked for.
@@ -283,10 +289,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   /** The forms of a verb carrying exactly these tags, e.g. conjugate("كەلمەك", ["past", "1sg"]). */
-  const conjugate = (word, tags) => inflect(find(word).filter((w) => w.pos === "verb"), tags);
+  const conjugate = (word, tags) => inflect(mainOf(word).filter((w) => w.pos === "verb"), tags);
 
   /** The same for everything that is not a verb, e.g. decline("بالا", ["plural", "dative"]). */
-  const decline = (word, tags) => inflect(find(word).filter((w) => w.pos !== "verb"), tags);
+  const decline = (word, tags) => inflect(mainOf(word).filter((w) => w.pos !== "verb"), tags);
 
   /** "To go" and "a house" are found as "go" and "house". */
   const bare = (english) =>

@@ -399,11 +399,18 @@ public sealed partial class UyghurDictionary
 
     /// <summary>The forms of a verb carrying exactly these tags, e.g. "past", "1sg".</summary>
     public IReadOnlyList<string> Conjugate(string word, params string[] tags) =>
-        Inflect(Find(word).Where(w => w.Pos == "verb"), tags);
+        Inflect(MainOf(word).Where(w => w.Pos == "verb"), tags);
 
     /// <summary>The same for everything that is not a verb, e.g. "plural", "dative".</summary>
     public IReadOnlyList<string> Decline(string word, params string[] tags) =>
-        Inflect(Find(word).Where(w => w.Pos != "verb"), tags);
+        Inflect(MainOf(word).Where(w => w.Pos != "verb"), tags);
+
+    /// <summary>What to build forms of: for ماڭا or the spelling شۇئار, the words مەن and شوئار.</summary>
+    private IEnumerable<Word> MainOf(string word)
+    {
+        List<Word> found = [.. Find(word)];
+        return found.Count > 0 && found.All(w => w.Lemma is not null) ? Find(found[0].Lemma!) : found;
+    }
 
     private List<string> Inflect(IEnumerable<Word> entries, string[] tags)
     {

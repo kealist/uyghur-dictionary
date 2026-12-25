@@ -133,6 +133,8 @@
     ["cyrillic", "уйғур тили, саәт нәччә? башланғуч мәктәп йеңи журнал"]
   ],
   "built": [
+    ["شۇئار", ["plural"], "شوئارلار"],
+    ["ماڭا", ["accusative"], "مېنى"],
     ["قول", ["his-her-its-their", "locative", "attributive"], "قولىدىكى"],
     ["ياش", ["plural", "locative", "attributive"], "ياشلاردىكى"],
     ["بولماق", ["present-future", "question", "3"], "بولامدۇ"],
@@ -208,6 +210,9 @@
     ["بۇلار", "بۇ"]
   ],
   "spellings": [
+    ["شۇئارلار", "شوئار", ["old-spelling", "plural"]],
+    ["چۇڭ", "چوڭ", ["old-spelling"]],
+    ["گېنىرالنىڭ", "گېنېرال", ["old-spelling", "genitive"]],
     ["ناھىيەسى", "ناھىيە", ["his-her-its-their"]],
     ["سورۇدۇم", "سورىماق", ["old-spelling", "past", "1sg"]],
     ["توختۇتۇپ", "توختاتماق", ["old-spelling", "converb", "and-then"]],
@@ -265,6 +270,7 @@
     ["", []]
   ],
   "search": [
+    ["slogan", ["شوئار"]],
     ["Sunday", ["يەكشەنبە"]],
     ["key", ["ئاچقۇچ"]],
     ["plane", ["ئايروپىلان"]],

@@ -124,7 +124,7 @@ you can pass them in any order.
 | Label | Means |
 |---|---|
 | `old-form` | An older form of the ending |
-| `old-spelling` | An older or loose spelling (باشلىغى, بولۇدۇغان), read as the standard word. Only `analyze` returns it |
+| `old-spelling` | An older or loose spelling (باشلىغى, بولۇدۇغان, شۇئار for شوئار), read as the standard word. Only `analyze` returns it |
 | `reported-pluperfect` | Apparently had done |
 | `supposed` | Presumably |
 | `spoken` | A spoken form, such as ئۆزەم for ئۆزۈم |

@@ -207,6 +207,8 @@ for (const entry of words.values()) {
   const byHand = handMeanings[pos === "name" ? "names" : "others"][item.stem];
   if (entry.meanings.length) item.meanings = extended(item.pos, item.stem, entry.meanings);
   else if (byHand) item.meanings = byHand;
+  // شۇئار is read as شوئار, and an English search gives only the standard spelling.
+  if (pos !== "name" && extra.standard[item.stem]) Object.assign(item, { lemma: extra.standard[item.stem], tags: ["old-spelling"] });
   list.push(item);
   if (entry.fromPrint && !item.meanings) printOnly.add(item);
 }

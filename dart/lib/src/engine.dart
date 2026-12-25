@@ -955,12 +955,21 @@ class UyghurDictionary {
   /// The forms of a verb carrying exactly these tags,
   /// e.g. `conjugate('كەلمەك', ['past', '1sg'])`.
   List<String> conjugate(String word, List<String> tags) =>
-      _inflect(_find(word).where((w) => w.pos == 'verb'), tags);
+      _inflect(_mainOf(word).where((w) => w.pos == 'verb'), tags);
 
   /// The same for everything that is not a verb,
   /// e.g. `decline('بالا', ['plural', 'dative'])`.
   List<String> decline(String word, List<String> tags) =>
-      _inflect(_find(word).where((w) => w.pos != 'verb'), tags);
+      _inflect(_mainOf(word).where((w) => w.pos != 'verb'), tags);
+
+  /// What to build forms of: for ماڭا or the spelling شۇئار,
+  /// the words مەن and شوئار.
+  Iterable<_Word> _mainOf(String word) {
+    final found = _find(word);
+    return found.isNotEmpty && found.every((w) => w.lemma != null)
+        ? _find(found.first.lemma!)
+        : found;
+  }
 
   List<String> _inflect(Iterable<_Word> entries, List<String> tags) {
     int count(List<String> list, String tag) =>
