@@ -1,12 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 import 'package:uyghur_dictionary_demo/labels.dart';
 import 'package:uyghur_dictionary_demo/main.dart';
 
 void main() {
+  // Each widget test must load the proverbs afresh.
+  setUp(rootBundle.clear);
+
   test('the dictionary reads every word of the proverbs', () {
     final proverbs =
         jsonDecode(File('assets/proverbs.json').readAsStringSync()) as List;
@@ -25,6 +29,26 @@ void main() {
     for (final tags in nounTable.values) {
       expect(uyghur.decline('بالا', tags), isNotEmpty, reason: '$tags');
     }
+  });
+
+  test('one match per dictionary word, with its senses together', () {
+    final child = matchesFor('بالىلىرىمىز').first;
+    expect(child.lemma, 'بالا');
+    expect(child.senses.map((e) => e.pos), ['noun', 'adjective']);
+    expect(matchesFor('kordum').map((m) => m.lemma), ['كورد', 'كۆرمەك']);
+  });
+
+  testWidgets('switches between words with the same spelling', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('kordum'));
+    await tester.pumpAndSettle();
+    expect(find.text('körmek'), findsNothing);
+    await tester.tap(find.text('كۆرمەك'));
+    await tester.pumpAndSettle();
+    expect(find.text('körmek'), findsOneWidget);
+    expect(find.text('kördüm'), findsWidgets);
   });
 
   testWidgets('shows the look-up and forms pages', (tester) async {

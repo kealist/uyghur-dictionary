@@ -246,89 +246,217 @@ class _ProverbState extends State<_Proverb> {
   }
 }
 
-/// Every way the dictionary reads one word.
-class Readings extends StatelessWidget {
-  const Readings({super.key, required this.word, required this.script});
+/// A dictionary word that fits what was typed, with its senses and its form.
+class WordMatch {
+  WordMatch(this.lemma, this.latin, this.written, this.tags, this.steps);
+
+  final String lemma, latin;
+
+  /// The word as typed, in Arabic script: kordum is كۆردۈم when it means “I saw”.
+  final String written;
+  final List<String> tags, steps;
+  final senses = <Entry>[];
+
+  List<String> get _meanings => senses
+      .expand((e) => e.meanings.isEmpty ? e.approximateMeanings : e.meanings)
+      .toList();
+
+  /// A few words that tell this match from the others.
+  String get hint => _meanings.isEmpty
+      ? senses.first.pos
+      : _meanings.first.split(RegExp('[,;(]')).first.trim();
+}
+
+/// One match per dictionary word, likeliest first. A word's noun and adjective
+/// senses go together; its less likely grammar is left out.
+List<WordMatch> matchesFor(String word) {
+  final found = <String, WordMatch>{};
+  for (final Reading(:entry, :tags, :steps, :before) in uyghur.analyze(word)) {
+    final match = found.putIfAbsent(
+        entry.lemma,
+        () => WordMatch(
+            entry.lemma,
+            entry.latin,
+            before.isEmpty ? steps.last : uyghur.convert(word, 'arabic'),
+            tags,
+            steps));
+    if (!listEquals(match.tags, tags)) continue;
+    // With endings, the noun is likelier: “our children”, not “our childish”.
+    final first = tags.isNotEmpty && entry.pos == 'noun';
+    match.senses.insert(first ? 0 : match.senses.length, entry);
+  }
+  final explained =
+      found.values.where((match) => match._meanings.isNotEmpty).toList();
+  return explained.isEmpty ? found.values.take(1).toList() : explained;
+}
+
+/// What one word means and how it is built. When the spelling fits several
+/// dictionary words, a row of choices on top switches between them.
+class Readings extends StatefulWidget {
+  const Readings(
+      {super.key,
+      required this.word,
+      required this.script,
+      this.allScripts = false});
 
   final String word, script;
 
+  /// Whether to add the word as written in every script.
+  final bool allScripts;
+
+  @override
+  State<Readings> createState() => _ReadingsState();
+}
+
+class _ReadingsState extends State<Readings> {
+  late var _matches = matchesFor(widget.word);
+  var _chosen = 0;
+
+  @override
+  void didUpdateWidget(Readings old) {
+    super.didUpdateWidget(old);
+    if (old.word == widget.word) return;
+    _matches = matchesFor(widget.word);
+    _chosen = 0;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final readings = uyghur.analyze(word);
-    if (readings.isEmpty) {
+    final theme = Theme.of(context);
+    if (_matches.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Text('The dictionary does not know “$word”.'),
+        child: Text(
+            widget.word.contains(RegExp(r'\s'))
+                ? 'Type one word at a time.'
+                : '“${widget.word}” is not in the dictionary. Check the spelling, or try the word without its endings.',
+            style: theme.textTheme.bodyLarge),
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _ReadingView(readings.first, script),
-      if (readings.length > 1) ...[
-        Padding(
-          padding: const EdgeInsets.only(top: 20, bottom: 4),
-          child: Text('It could also be',
-              style: Theme.of(context).textTheme.titleSmall),
-        ),
-        for (final reading in readings.skip(1).take(5)) ...[
-          const Divider(height: 24),
-          _ReadingView(reading, script),
-        ],
+      if (_matches.length > 1) ...[
+        Text('${_matches.length} words fit this spelling. Choose one:',
+            style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (i, match) in _matches.indexed)
+            ChoiceChip(
+              selected: i == _chosen,
+              showCheckmark: false,
+              onSelected: (_) => setState(() => _chosen = i),
+              label: Row(mainAxisSize: MainAxisSize.min, children: [
+                Uyghur(match.lemma, widget.script, size: 15),
+                const SizedBox(width: 8),
+                Flexible(
+                    child: Text(match.hint, overflow: TextOverflow.ellipsis)),
+              ]),
+            ),
+        ]),
+        const SizedBox(height: 16),
+      ],
+      _MatchView(_matches[_chosen], widget.script),
+      if (widget.allScripts) ...[
+        const SizedBox(height: 28),
+        Text('In each script', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        for (final MapEntry(:key, :value) in scripts.entries)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(children: [
+              SizedBox(width: 130, child: Text(value)),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Uyghur(_matches[_chosen].written, key),
+                ),
+              ),
+            ]),
+          ),
       ],
     ]);
   }
 }
 
-class _ReadingView extends StatelessWidget {
-  const _ReadingView(this.reading, this.script);
+class _MatchView extends StatelessWidget {
+  const _MatchView(this.match, this.script);
 
-  final Reading reading;
+  final WordMatch match;
   final String script;
 
   @override
   Widget build(BuildContext context) {
-    final Reading(:entry, :tags, :steps) = reading;
     final theme = Theme.of(context);
-    final meanings =
-        entry.meanings.isEmpty ? entry.approximateMeanings : entry.meanings;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Uyghur(entry.lemma, script, size: 26, weight: FontWeight.w600),
-        if (script == 'arabic')
-          Text(entry.latin, style: theme.textTheme.titleMedium),
-        Text(entry.pos,
-            style: theme.textTheme.labelLarge
-                ?.copyWith(color: theme.colorScheme.tertiary)),
-      ]),
-      Text(
-        meanings.isEmpty
-            ? 'No English meaning yet.'
-            : '${entry.meanings.isEmpty ? 'Perhaps: ' : ''}${meanings.take(4).join('; ')}',
-        style: theme.textTheme.bodyLarge,
-      ),
-      if (tags.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final tag in tags)
-            Chip(
-                label: Text(labelFor(tag)),
-                visualDensity: VisualDensity.compact),
-        ]),
-      ],
-      if (steps.length > 1) ...[
-        const SizedBox(height: 8),
-        Wrap(
-            spacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final (i, step) in steps.indexed) ...[
-                if (i > 0)
-                  Icon(Icons.arrow_forward,
-                      size: 16, color: theme.colorScheme.outline),
-                Uyghur(step, script, size: 18),
-              ],
+    return Card.outlined(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Wrap(
+              spacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Uyghur(match.lemma, script, size: 28, weight: FontWeight.w600),
+                if (script == 'arabic')
+                  Text(match.latin, style: theme.textTheme.titleMedium),
+              ]),
+          for (final entry in match.senses)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                      text: '${entry.pos}  ',
+                      style: TextStyle(color: theme.colorScheme.tertiary)),
+                  TextSpan(text: _meaning(entry)),
+                ]),
+                style: theme.textTheme.bodyLarge,
+              ),
+            ),
+          if (match.tags.isNotEmpty) ...[
+            const Divider(height: 36),
+            Text('What the endings add', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final tag in match.tags)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(labelFor(tag),
+                      style: TextStyle(
+                          color: theme.colorScheme.onSecondaryContainer)),
+                ),
             ]),
-      ],
-    ]);
+          ],
+          if (match.steps.length > 1) ...[
+            const SizedBox(height: 20),
+            Text('Built one ending at a time',
+                style: theme.textTheme.titleSmall),
+            Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (final (i, step) in match.steps.indexed) ...[
+                    if (i > 0)
+                      Icon(Icons.arrow_forward,
+                          size: 16, color: theme.colorScheme.outline),
+                    Uyghur(step, script, size: 18),
+                  ],
+                ]),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  static String _meaning(Entry entry) {
+    if (entry.meanings.isNotEmpty) return entry.meanings.take(4).join('; ');
+    if (entry.approximateMeanings.isEmpty) return 'No English meaning yet.';
+    return 'perhaps ${entry.approximateMeanings.take(2).join('; ')}';
   }
 }
 
@@ -354,10 +482,22 @@ class _WordField extends StatelessWidget {
           autocorrect: false,
           style: const TextStyle(fontSize: 20),
           decoration: InputDecoration(
-              labelText: label, border: const OutlineInputBorder()),
+              labelText: label,
+              border: const OutlineInputBorder(),
+              suffixIcon: controller.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear',
+                      icon: const Icon(Icons.close),
+                      onPressed: () {
+                        controller.clear();
+                        onChanged();
+                      },
+                    )),
         ),
         const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          const Text('Try'),
           for (final example in examples)
             ActionChip(
               label: Text(example),
@@ -393,29 +533,14 @@ class _LookupPageState extends State<LookupPage> {
       ListView(padding: const EdgeInsets.all(20), children: [
         _WordField(
           controller: _word,
-          label: 'One word, in any script',
+          label: 'Uyghur word, in any script',
           examples: const ['بالىلىرىمىز', 'kelduq', 'кәлдим', 'uyƣurqə', 'kordum', 'باشلىغى'],
           onChanged: () => setState(() {}),
         ),
-        const SizedBox(height: 28),
-        if (_word.text.trim().isNotEmpty) ...[
-          Readings(word: _word.text.trim(), script: widget.script),
-          const Divider(height: 48),
-          for (final MapEntry(:key, :value) in scripts.entries)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(children: [
-                SizedBox(width: 130, child: Text(value)),
-                Expanded(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Uyghur(
-                        uyghur.convert(_word.text.trim(), 'arabic'), key),
-                  ),
-                ),
-              ]),
-            ),
-        ],
+        const SizedBox(height: 24),
+        if (_word.text.trim().isNotEmpty)
+          Readings(
+              word: _word.text.trim(), script: widget.script, allScripts: true),
       ]);
 }
 
