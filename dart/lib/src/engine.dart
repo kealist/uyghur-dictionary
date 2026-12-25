@@ -517,6 +517,24 @@ class UyghurDictionary {
     );
   }
 
+  /// The endings of a state that can come next, remembered by the letters that follow.
+  final Map<String, List<_Arc>> _following = {};
+  List<_Arc> _arcsAfter(String name, _State state, List<String>? letters) {
+    if (letters == null) return _arcs[name]!;
+    final at = state.text.length;
+    final next = at < letters.length ? letters[at] : '';
+    final vowel = _isVowel(_last(state.text));
+    bool fits(String? first) =>
+        first == null || next.split('').any(first.contains);
+    return _following['$name ${vowel ? 'V' : 'C'}$next'] ??= [
+      for (final arc in _arcs[name]!)
+        if (arc.drop ||
+            arc.possessive ||
+            fits(vowel ? arc.afterVowel : arc.afterConsonant))
+          arc,
+    ];
+  }
+
   Iterable<_Hit> _walk(
     _State state,
     String name,
@@ -526,8 +544,10 @@ class UyghurDictionary {
     // What the words being read have at each place, if any are being read.
     List<String>? letters,
   ]) sync* {
-    for (final arc in _arcs[name]!) {
-      if (letters != null && !state.mayFollow(arc, letters)) continue;
+    for (final arc in _arcsAfter(name, state, letters)) {
+      if (letters != null && arc.possessive && !state.mayFollow(arc, letters)) {
+        continue;
+      }
       if (!state.allows(arc)) continue;
       final next = state.attach(arc);
       final nextTags = [...tags, ...arc.tags];
@@ -830,7 +850,8 @@ class UyghurDictionary {
   // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
   bool _isUnlikely(Reading r) =>
       r.tags.contains('that') ||
-      (r.entry.pos == 'adverb' && r.tags.any(_nounEndings.contains));
+      (r.entry.pos == 'adverb' &&
+          r.tags.any((tag) => tag == 'is' || _nounEndings.contains(tag)));
 
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
   List<Reading> _simplestFirst(List<Reading> found) {

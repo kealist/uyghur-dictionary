@@ -52,10 +52,24 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const citation = (word) =>
     word.lemma ? encode(word.lemma) : word.pos === "verb" ? attach(startOf(word), { form: grammar.citation }).text : word.code;
 
+  /** The endings of a state that can come next, remembered by the letters that follow. */
+  const following = new Map();
+  function arcsAfter(name, { text }, letters) {
+    if (!letters) return arcs[name];
+    const next = letters[text.length] ?? "", vowel = isVowel(text.at(-1));
+    const key = `${name} ${vowel ? "V" : "C"}${next}`;
+    let list = following.get(key);
+    if (!list) {
+      list = arcs[name].filter((arc) => arc.drop || arc.poss || mayFollow({ text: vowel ? "a" : "b" }, arc, ["", next || undefined]));
+      following.set(key, list);
+    }
+    return list;
+  }
+
   /** letters: what the words being read have at each place, if any are being read. */
   function* walk(state, name, tags, parts, keep, letters) {
-    for (const arc of arcs[name]) {
-      if (letters && !mayFollow(state, arc, letters)) continue;
+    for (const arc of arcsAfter(name, state, letters)) {
+      if (letters && arc.poss && !mayFollow(state, arc, letters)) continue;
       if (!allowed(state, arc)) continue;
       const next = attach(state, arc);
       const nextTags = [...tags, ...arc.tags, ...(arc.add ?? [])];
@@ -139,7 +153,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const rare = new Set(grammar.ranking.rare), nounEndings = new Set(grammar.ranking.nounEndings);
   // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
   // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
-  const isUnlikely = (r) => r.tags.includes("that") || (r.pos === "adverb" && r.tags.some((tag) => nounEndings.has(tag)));
+  const isUnlikely = (r) => r.tags.includes("that") || (r.pos === "adverb" && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
   const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 1)
     + (r.tags[0] === "imperative" && r.tags.length === r.steps.length + 1 ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".

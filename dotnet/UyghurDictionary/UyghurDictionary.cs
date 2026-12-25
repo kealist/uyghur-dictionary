@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -296,7 +297,7 @@ public sealed partial class UyghurDictionary
     // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
     // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
     private bool IsUnlikely(Reading r) =>
-        r.Tags.Contains("that") || (r.Entry.Pos == "adverb" && r.Tags.Any(_nounEndings.Contains));
+        r.Tags.Contains("that") || (r.Entry.Pos == "adverb" && r.Tags.Any(tag => tag == "is" || _nounEndings.Contains(tag)));
 
     // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
     private IEnumerable<Reading> SimplestFirst(List<Reading> readings)
@@ -436,14 +437,27 @@ public sealed partial class UyghurDictionary
 
     private sealed record Hit(string Text, List<string> Tags, List<string> Steps);
 
+    /// <summary>The endings of a state that can come next, remembered by the letters that follow.</summary>
+    private readonly ConcurrentDictionary<(string Name, bool Vowel, string Next), List<Arc>> _following = [];
+
+    private List<Arc> ArcsAfter(string name, State state, IReadOnlyList<string>? letters)
+    {
+        if (letters is null) return _arcs[name];
+        var next = state.Text.Length < letters.Count ? letters[state.Text.Length] : "";
+        return _following.GetOrAdd((name, state.EndsInVowel, next), key => _arcs[key.Name]
+            .Where(arc => arc.Drop || arc.Possessive || (key.Vowel ? arc.AfterVowel : arc.AfterConsonant) is not { } first
+                || key.Next.AsSpan().IndexOfAny(first) >= 0)
+            .ToList());
+    }
+
     private IEnumerable<Hit> Walk(
         State state, string name, List<string> tags, List<string> steps, Func<State, List<string>, bool> keep,
         IReadOnlyList<string>? letters = null)
     {
-        foreach (var arc in _arcs[name])
+        foreach (var arc in ArcsAfter(name, state, letters))
         {
             // letters: what the words being read have at each place, if any are being read.
-            if (letters is not null && !state.MayFollow(arc, letters)) continue;
+            if (letters is not null && arc.Possessive && !state.MayFollow(arc, letters)) continue;
             if (!state.Allows(arc)) continue;
             var next = state.Attach(arc);
             List<string> nextTags = [.. tags, .. arc.Tags];
