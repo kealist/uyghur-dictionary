@@ -451,7 +451,15 @@
 "adjective": [
  {"use": "nominal"},
  {"form": "", "tags": [], "hold": true, "to": "nominal"},
- {"form": "rAQ", "tags": ["comparative"], "to": "nominal"}
+ {"form": "rAQ", "tags": ["comparative"], "to": "nominal"},
+ {"form": "Di", "tags": ["is", "past", "3"], "to": "finite"},
+ {"form": "Dim", "tags": ["is", "past", "1sg"], "to": "finite"},
+ {"form": "Diñ", "tags": ["is", "past", "2sg"], "to": "finite"},
+ {"form": "Duq", "tags": ["is", "past", "1pl"], "harmony": "back", "to": "finite"},
+ {"form": "idi", "tags": ["is", "past", "3"], "after": "C", "keep": "closed", "to": "finite"},
+ {"form": "idim", "tags": ["is", "past", "1sg"], "after": "C", "keep": "closed", "to": "finite"},
+ {"form": "idiñ", "tags": ["is", "past", "2sg"], "after": "C", "keep": "closed", "to": "finite"},
+ {"form": "iduq", "tags": ["is", "past", "1pl"], "after": "C", "keep": "closed", "harmony": "back", "to": "finite"}
 ],
 "adverb": [
  {"use": "case"},
