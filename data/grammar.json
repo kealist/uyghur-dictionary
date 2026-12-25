@@ -56,6 +56,8 @@
   "states": {
     "numeral": [
       { "form": { "c": "inci", "v": "nci" }, "tags": ["ordinal"], "to": "nominal" },
+      { "form": "lAp", "tags": ["in-numbers-of"], "to": "clitic", "after": "consonant" },
+      { "form": "liGAn", "tags": ["in-numbers-of"], "to": "nominal", "after": "consonant" },
       { "form": { "c": "eylen", "v": "ylen" }, "tags": ["together"], "to": "nominal", "harmony": "front" },
       { "use": "nominal" }
     ],

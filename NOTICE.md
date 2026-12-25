@@ -18,6 +18,7 @@ change, these sources:
 `tools/extra-verbs.json` and `tools/book-vowels.json` list single words settled by
 counting spellings in printed Uyghur books. No text from those books is included.
 
-The meanings in `tools/hand-meanings.json` and `tools/extra-verbs.json`, and many of
+The meanings in `tools/hand-meanings.json`, `tools/extra-nouns.json` and
+`tools/extra-verbs.json`, and many of
 those in `data/function-words.json`, were written for this project and have not
 been checked by a Uyghur speaker.

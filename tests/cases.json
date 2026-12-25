@@ -129,6 +129,15 @@
     ["بالىلار", "بالا"]
   ],
   "spellings": [
+    ["بۇرنىنى", "بۇرۇن", ["his-her-its-their", "accusative"]],
+    ["بوينىغا", "بويۇن", ["his-her-its-their", "dative"]],
+    ["قەددىنى", "قەد", ["his-her-its-their", "accusative"]],
+    ["سىڭلىسىغا", "سىڭىل", ["his-her-its-their", "dative"]],
+    ["مىڭلاپ", "مىڭ", ["in-numbers-of"]],
+    ["يۈزلىگەن", "يۈز", ["in-numbers-of"]],
+    ["بالدۇرراق", "بالدۇر", ["comparative"]],
+    ["مېنىڭدىن", "مەن", ["spoken", "ablative"]],
+    ["ئېگىپ", "ئەگمەك", ["converb", "and-then"]],
     ["ئاتا-ئانىسىنى", "ئانا", ["his-her-its-their", "accusative"]],
     ["ata-anisini", "ئانا", ["his-her-its-their", "accusative"]],
     ["2015-يىلى", "يىل", ["his-her-its-their"]],

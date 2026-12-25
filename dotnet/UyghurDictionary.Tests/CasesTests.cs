@@ -81,6 +81,10 @@ public class CasesTests
         Assert.Equal(lemma, Dictionary.Analyze(word)[0].Entry.Lemma);
 
     [Fact]
+    public void ListsANounThatCanLoseAVowelOnlyOnce() =>
+        Assert.Single(Dictionary.Analyze("كۆڭۈلنى"));
+
+    [Fact]
     public void ConvertKeepsCapitalsAndOtherTextAndRejectsUnknownScripts()
     {
         Assert.Equal("Qeshqer 1,5 km", Dictionary.Convert("Қәшқәр 1,5 km", "latin"));

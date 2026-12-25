@@ -57,6 +57,10 @@ for (const [word, lemma] of shared.first) {
   test(`${word} is first read as ${lemma}`, () => assert.equal(analyze(word)[0].lemma, lemma));
 }
 
+test("lists a noun that can lose a vowel only once", () => {
+  assert.equal(analyze("كۆڭۈلنى").length, 1);
+});
+
 test("convert keeps capitals and other text, and rejects unknown scripts", () => {
   assert.equal(convert("Қәшқәр 1,5 km", "latin"), "Qeshqer 1,5 km");
   assert.throws(() => convert("a", "greek"));

@@ -463,7 +463,7 @@ class UyghurDictionary {
             if (hit.text != target) continue;
             found.putIfAbsent(
               '${option.pos}|${option.stem}|${option.json['short'] ?? ''}|'
-              '${option.short == null}|${hit.tags.join(' ')}',
+              '${hit.tags.join(' ')}',
               () => Reading(_describe(option), hit.tags,
                   hit.steps.map(_decode).toList()),
             );

@@ -207,7 +207,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         for (const option of optionsFor(verb)) {
           for (const hit of walk(startOf(option), stateOf(option), option.tags ?? [], [option.code], keep)) {
             if (hit.text !== target) continue;
-            const key = `${option.pos}|${option.stem}|${option.short ?? ""}|${hit.tags.join(" ")}`;
+            const key = `${option.pos}|${option.stem}|${verb.short ?? ""}|${hit.tags.join(" ")}`;
             if (found.has(key)) continue;
             found.set(key, {
               ...describe(option),

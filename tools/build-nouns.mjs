@@ -53,6 +53,19 @@ for (const line of lines(wiktPath)) {
   entry.meanings.push(...glosses.filter((g) => !entry.meanings.includes(g)));
 }
 
+// Words the sources lack, and nouns that lose a vowel (بۇرۇن, بۇرنى) or double a
+// consonant (قەد, قەددى) before a possessive. Checked against printed books.
+const extra = JSON.parse(readFileSync(new URL("extra-nouns.json", import.meta.url)));
+for (const [stem, pos, meanings] of extra.words) {
+  const entry = entryFor(pos, encode(stem));
+  if (!entry.meanings.length) entry.meanings = meanings;
+}
+for (const stem of extra.weakens) for (const pos of Object.values(POS)) {
+  const entry = words.get(`${pos}|${encode(stem)}`);
+  if (entry) entry.weakens = true;
+}
+const [drops, doubles] = [extra.drops, extra.doubles].map((list) => new Set(list.map(encode)));
+
 // 3. Turkish translations for words with no direct meaning.
 const turkish = { noun: turkishWords(dixPath, "n"), adjective: turkishWords(dixPath, "adj") };
 const [nounMeanings, adjectiveMeanings] = await Promise.all([
@@ -106,11 +119,12 @@ function changesOf(entry, harmony) {
   // Apertium marks these unweakened, but text has ناھىيىسى and پائالىيىتى.
   if (/iyet?$/.test(code)) return {};
   const last = code.at(-1);
+  if (doubles.has(code)) return { fixed: true, short: code + last };
   if (isVowel(last)) {
     const short = code + "y";
     if (tables.has("süyi")) return { short: "süy" };
-    if (seen.has(short + "i") || (entry.fixed && tables.has(short + "i"))) return { fixed: true, short };
-    if (!"ae".includes(last)) return {};
+    if (!entry.weakens && seen.has(short + "i") || (entry.fixed && tables.has(short + "i"))) return { fixed: true, short };
+    if (!"ae".includes(last) || entry.weakens) return {};
     if (entry.fixed) return { fixed: true };
     return tables.has(code.slice(0, -1) + "isi") ? {} : guess(code, harmony, [...possessive, "lAr", ""]);
   }
@@ -118,7 +132,7 @@ function changesOf(entry, harmony) {
   if (!isVowel(code[vowelAt])) return {};
   const short = code.slice(0, vowelAt) + last;
   const canDrop = [...code].filter(isVowel).length > 1 && !isVowel(code[vowelAt - 1]);
-  if (canDrop && (entry.drops || tables.has(short + "i"))) return { short };
+  if (canDrop && (entry.drops || drops.has(code) || tables.has(short + "i"))) return { short };
   // Without a source that says so, a dropped i, u or ü needs two forms seen in
   // text, and no other word that would explain them (ئالما for ئالم-).
   const explained = ["", "a", "e", "i", "u"].some((end) => known.has(short + end));

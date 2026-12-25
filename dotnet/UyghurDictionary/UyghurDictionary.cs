@@ -228,7 +228,7 @@ public sealed partial class UyghurDictionary
         if (word.FixedGuessed) return options.SelectMany(o => new[] { o, o with { Fixed = true } });
         // Some writers keep the vowel that others drop: تەرىپى beside تەرپى.
         return word.Short is not null && !State.IsVowel(word.Code[^1])
-            ? options.SelectMany(o => new[] { o, o with { Short = null, Variant = false } })
+            ? options.SelectMany(o => new[] { o, o with { Short = null } })
             : options;
     }
 

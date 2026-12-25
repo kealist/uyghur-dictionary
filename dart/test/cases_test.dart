@@ -50,6 +50,10 @@ void main() {
         () => expect(uyghur.analyze(word).first.entry.lemma, lemma));
   }
 
+  test('lists a noun that can lose a vowel only once', () {
+    expect(uyghur.analyze('كۆڭۈلنى'), hasLength(1));
+  });
+
   test('convert keeps capitals and other text, and rejects unknown scripts', () {
     expect(uyghur.convert('Қәшқәр 1,5 km', 'latin'), 'Qeshqer 1,5 km');
     expect(() => uyghur.convert('a', 'greek'), throwsArgumentError);

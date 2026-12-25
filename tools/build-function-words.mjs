@@ -45,11 +45,23 @@ add("pronoun", "موشۇ", ["this"], { lemma: "مۇشۇ", tags: ["spoken"], star
 add("pronoun", "مونۇ", ["this one"], { lemma: "مۇنۇ", tags: ["spoken"], start: "demonstrative" });
 add("pronoun", "ھىچكىم", ["nobody"], { lemma: "ھېچكىم", tags: ["old-spelling"] });
 add("determiner", "ھىچ", ["no", "any"], { lemma: "ھېچ", tags: ["old-spelling"] });
+for (const [stem, lemma, meaning] of [["مېنىڭ", "مەن", "I"], ["سېنىڭ", "سەن", "you (singular, informal)"]]) {
+  add("pronoun", `${stem}دىن`, [meaning], { lemma, tags: ["spoken", "ablative"], start: "clitic" });
+  add("pronoun", `${stem}دە`, [meaning], { lemma, tags: ["spoken", "locative"], start: "clitic" });
+}
+table("pronoun", "بىرنېمە=something, بىرنەرسە=something, بىرەرسى=any one (of them), كىمدۇ=someone, قانداقتۇ=some kind of/somehow, ئاللىقانداق=some unknown kind of, ئۇيان=that side/that way, ئۇياق=that side/that way");
+table("determiner", "ھېچبىر=not any, قايسىبىر=a certain/some");
+for (const [stem, meaning] of [["بالدۇر", "early"], ["كېيىن", "later"], ["بۇرۇن", "earlier"]])
+  add("adverb", `${stem}راق`.replace("كېيىنراق", "كېيىنرەك"), [meaning], { lemma: stem, tags: ["comparative"] });
+table("adverb", "باياتىن=a while ago/just now, ئەگىپ=around (going around something), كاشكى=if only, ھەرھالدا=in any case, نېمانداق=how/what a, قاياققا=where to, ئوڭدىسىغا=on one's back, نېمىدەپ=why, شۇنچىۋالا=so much, بۇنچىۋالا=this much, ئۇنچىۋالا=that much, لەپپىدە=in a flash/suddenly");
+table("interjection", "ئەسسالام=peace (be upon you), ۋەئەلەيكۇم=and upon you");
+add("noun", "سىڭلىسى", ["younger sister"], { lemma: "سىڭىل", tags: ["his-her-its-their"], start: "case", harmony: "back" });
 add("particle", "دە", ["and then", "(adds emphasis)"]);
 table("determiner", "ھەر=every, ھېچ=no/any, بەزى=some, بىرنەچچە=several, بىرقانچە=several, بىرمۇنچە=quite a few, نەچچە=how many/several, قانچە=how many/how much, قانچىلىك=how much, شۇنچە=so much, بۇنچە=this much, مۇنچە=this much, ئۇنچە=that much, شۇنچىلىك=so much, ھەرقانداق=any, قانداق=how/what kind of, قانداقتۇر=some kind of, مۇنداق=like this, بۇنداق=like this, ئۇنداق=like that, شۇنداق=like that/yes, مۇشۇنداق=like this, ئاشۇنداق=like that, ھېچقانداق=no kind of");
 
 // Numbers. A few ordinals weaken the final vowel, which the rules do not cover.
-table("numeral", "نۆل=zero, بىر=one/a, ئىككى=two, ئۈچ=three, تۆت=four, تۆرت=four, سەككىز=eight, توققۇز=nine, ئون=ten, ئوتتۇز=thirty, قىرىق=forty, ئەللىك=fifty, ئاتمىش=sixty, ئالتمىش=sixty, يەتمىش=seventy, سەكسەن=eighty, توقسان=ninety, يۈز=hundred, مىڭ=thousand, مىليون=million, مىليارد=billion, يېرىم=half");
+table("numeral", "نۆل=zero, بىر=one/a, ئىككى=two, ئۈچ=three, تۆت=four, تۆرت=four, سەككىز=eight, توققۇز=nine, ئون=ten, ئوتتۇز=thirty, قىرىق=forty, ئەللىك=fifty, ئاتمىش=sixty, ئالتمىش=sixty, يەتمىش=seventy, سەكسەن=eighty, توقسان=ninety, يۈز=hundred, مىليون=million, مىليارد=billion, يېرىم=half");
+table("numeral", "مىڭ=thousand", { harmony: "back" });
 table("numeral", "بەش=five", { fixed: true });
 for (const [stem, meaning] of [["ئالتە", "six"], ["يەتتە", "seven"], ["يىگىرمە", "twenty"]]) {
   add("numeral", stem, [meaning]);
