@@ -166,12 +166,13 @@
     ["ئەسلىگە","كەلتۈر",["to restore"]],
     ["پېنسىيەگە","چىق",["to retire"]],
     ["تەۋبە","قىل",["to repent"]],
-    ["نەشر","قىل",["to publish"]], ["چازا","قۇر",["to sit cross-legged"]], ["ئەيۋەشكە","كەل",["to come round, to be got under control"]],
+    ["نەشر","قىل",["to publish"]], ["چازا","قۇر",["to sit cross-legged"]], ["جۇش","ئۇر",["to surge, to well up"]], ["جور","بول",["to join in, to accompany (a singer)"]], ["ئەيۋەشكە","كەل",["to come round, to be got under control"]],
     ["تىلاۋەت","قىل",["to recite (the Qur'an)"]],
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
     ["كالا","گۆشى",["beef"]],
+    ["داش","قازان",["large cauldron"]],
     ["چوشقا","گۆشى",["pork"]],
     ["چىش","دوختۇرى",["dentist"]],
     ["چىش","چوتكىسى",["toothbrush"]],
@@ -228,6 +229,11 @@
     ["تۆت","كوچا",["crossroads"]]
   ],
   "pair": [
+    ["دەككە","دۈككە",["fear, anxiety"]],
+    ["ئاستىن","ئۈستۈن",["upside down, in chaos"]],
+    ["توي","تۆكۈن",["wedding festivities"]],
+    ["ئاز","ماز",["a little"]],
+    ["غىل","پال",["faintly, dimly"]],
     ["ئاتا","ئانا",["parents"]],
     ["پەن","تېخنىكا",["science and technology"]],
     ["ئەر","خوتۇن",["husband and wife, married couple"]],

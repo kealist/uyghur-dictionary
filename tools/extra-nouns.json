@@ -4,6 +4,7 @@
     "خۇرسەن": "adjective"
   },
   "standard": {
+    "ئۈرە": "ئۆرە",
     "تۇلۇق": "تولۇق",
     "بۇۋاي": "بوۋاي",
     "تۇققان": "تۇغقان",
@@ -140,7 +141,10 @@
     "ھەمە": "ھەممە",
     "مەنەۋىي": "مەنىۋى"
   },
-  "words": [["مايماق", "adjective", ["crooked, lopsided"]],
+  "words": [["قارماق","noun",["fish-hook"]],
+    ["سىرتماق","noun",["noose, snare"]],
+    ["ئۆزۈر","noun",["excuse, apology"]],
+    ["مايماق", "adjective", ["crooked, lopsided"]],
     ["تەجرىبىلىك","adjective",["experienced"]],
     ["چوڭقۇرلۇق","noun",["depth"]],
     ["قولايلىق","adjective",["convenient, handy"]],
