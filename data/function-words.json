@@ -113,6 +113,7 @@
 {"stem":"ئەگەردە","pos":"conjunction","harmony":"front","meanings":["if"],"common":1},
 {"stem":"ئەۋۋەلەن","pos":"adverb","harmony":"front","meanings":["first of all"]},
 {"stem":"بار","pos":"adverb","harmony":"back","meanings":["all"]},
+{"stem":"باردۇ","pos":"adjective","harmony":"back","lemma":"بار","tags":["is","supposed"],"meanings":["there probably is"]},
 {"stem":"بارغانسىرى","pos":"adverb","harmony":"back","meanings":["more and more"],"common":3},
 {"stem":"بارغانسېرى","pos":"adverb","harmony":"back","meanings":["more and more"],"common":4},
 {"stem":"بارغانچە","pos":"adverb","harmony":"front","meanings":["more and more"],"common":3},
@@ -259,6 +260,7 @@
 {"stem":"سەن","pos":"pronoun","harmony":"front","start":"pronoun-irregular","meanings":["you (singular, informal)"],"common":8},
 {"stem":"سەنلەر","pos":"pronoun","harmony":"front","start":"case","meanings":["you (plural, informal)"],"common":4},
 {"stem":"شۇ","pos":"pronoun","harmony":"back","start":"demonstrative","meanings":["that"],"common":8},
+{"stem":"شۇغىنىسى","pos":"adverb","harmony":"back","meanings":["only","the trouble is"]},
 {"stem":"شۇنداق","pos":"determiner","harmony":"back","meanings":["like that","yes"],"common":8},
 {"stem":"شۇنداقلا","pos":"adverb","harmony":"back","meanings":["as well as"],"common":5},
 {"stem":"شۇندىلا","pos":"adverb","harmony":"back","meanings":["only then"],"common":3},
@@ -388,6 +390,7 @@
 {"stem":"ياق","pos":"interjection","harmony":"back","meanings":["no"],"common":7},
 {"stem":"ياكى","pos":"conjunction","harmony":"back","meanings":["or"],"common":8},
 {"stem":"يالاڭئاياق","pos":"adverb","harmony":"back","meanings":["barefoot"]},
+{"stem":"يوقسۇ","pos":"interjection","harmony":"back","meanings":["not at all","no indeed"]},
 {"stem":"يىللاپ","pos":"adverb","harmony":"back","meanings":["for years"]},
 {"stem":"يىگىرمىنچى","pos":"numeral","harmony":"front","lemma":"يىگىرمە","tags":["ordinal"],"start":"nominal","meanings":["twenty"]},
 {"stem":"يىگىرمە","pos":"numeral","harmony":"front","meanings":["twenty"],"common":4},
@@ -411,6 +414,7 @@
 {"stem":"پەخەس","pos":"adverb","harmony":"front","meanings":["carefully, with attention"],"common":2},
 {"stem":"پەقەت","pos":"adverb","harmony":"front","meanings":["only"],"common":7},
 {"stem":"پەقەتلا","pos":"adverb","harmony":"back","meanings":["only"],"common":4},
+{"stem":"چورت","pos":"adverb","harmony":"back","meanings":["flatly","abruptly"]},
 {"stem":"چوقۇم","pos":"adverb","harmony":"back","meanings":["certainly, surely, definitely"],"common":6},
 {"stem":"چۇقۇم","pos":"adverb","harmony":"back","meanings":["certainly","definitely"],"common":2},
 {"stem":"چۇنكى","pos":"conjunction","harmony":"back","meanings":["because"]},
@@ -472,5 +476,6 @@
 {"stem":"ۋاھ","pos":"interjection","harmony":"back","meanings":["wow"],"common":3},
 {"stem":"ۋۇي","pos":"interjection","harmony":"back","meanings":["oh","wow"],"common":3},
 {"stem":"ۋە","pos":"conjunction","harmony":"front","meanings":["and"],"common":8},
-{"stem":"ۋەئەلەيكۇم","pos":"interjection","harmony":"back","meanings":["and upon you"],"common":2}
+{"stem":"ۋەئەلەيكۇم","pos":"interjection","harmony":"back","meanings":["and upon you"],"common":2},
+{"stem":"ۋەسسالام","pos":"interjection","harmony":"back","meanings":["and that is all"]}
 ]}

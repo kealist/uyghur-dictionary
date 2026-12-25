@@ -59,6 +59,7 @@ for (const [stem, lemma, meaning, tag] of [["مىنىڭ", "مەن", "I", "geniti
 add("pronoun", "سىلى", ["you (respectful, spoken)"], { start: "case" });
 add("adverb", "ئاڭغىچە", ["meanwhile, until then"], { lemma: "ئۇنىڭغىچە", tags: ["spoken"] });
 add("postposition", "كۆرە", ["rather than, than"]);
+add("adjective", "باردۇ", ["there probably is"], { lemma: "بار", tags: ["is", "supposed"] });
 add("adverb", "دايىم", ["always"], { lemma: "دائىم", tags: ["old-spelling"] });
 add("determiner", "موشۇنداق", ["like this"], { lemma: "مۇشۇنداق", tags: ["spoken"] });
 for (const [stem, lemma, meaning] of [["مېنىڭ", "مەن", "I"], ["سېنىڭ", "سەن", "you (singular, informal)"]]) {
@@ -69,8 +70,8 @@ table("pronoun", "بىرنېمە=something, بىرنەرسە=something, بىرە
 table("determiner", "بارلىق=all, ھېچبىر=not any, قايسىبىر=a certain/some");
 for (const [stem, meaning] of [["بالدۇر", "early"], ["كېيىن", "later"], ["بۇرۇن", "earlier"]])
   add("adverb", `${stem}راق`.replace("كېيىنراق", "كېيىنرەك"), [meaning], { lemma: stem, tags: ["comparative"] });
-table("adverb", "باياتىن=a while ago/just now, ئەگىپ=around (going around something), كاشكى=if only, ھەرھالدا=in any case, نېمانداق=how/what a, قاياققا=where to, يېنىشلاپ=again and again, ئوڭدىسىغا=on one's back, نېمىدەپ=why, شۇنچىۋالا=so much, بۇنچىۋالا=this much, ئۇنچىۋالا=that much, لەپپىدە=in a flash/suddenly");
-table("interjection", "بەللى=well done/bravo, ۋاييەي=ouch/oh dear, ئەسسالام=peace (be upon you), ۋەئەلەيكۇم=and upon you");
+table("adverb", "باياتىن=a while ago/just now, ئەگىپ=around (going around something), كاشكى=if only, ھەرھالدا=in any case, نېمانداق=how/what a, قاياققا=where to, يېنىشلاپ=again and again, شۇغىنىسى=only/the trouble is, چورت=flatly/abruptly, ئوڭدىسىغا=on one's back, نېمىدەپ=why, شۇنچىۋالا=so much, بۇنچىۋالا=this much, ئۇنچىۋالا=that much, لەپپىدە=in a flash/suddenly");
+table("interjection", "يوقسۇ=not at all/no indeed, ۋەسسالام=and that is all, بەللى=well done/bravo, ۋاييەي=ouch/oh dear, ئەسسالام=peace (be upon you), ۋەئەلەيكۇم=and upon you");
 add("noun", "سىڭلىسى", ["younger sister"], { lemma: "سىڭىل", tags: ["his-her-its-their"], start: "case", harmony: "back" });
 add("particle", "دە", ["and then", "(adds emphasis)"]);
 table("determiner", "ھەر=every, ھېچ=no/any, بەزى=some, بىرنەچچە=several, بىرقانچە=several, بىرمۇنچە=quite a few, نەچچە=how many/several, قانچە=how many/how much, قانچىلىك=how much, شۇنچە=so much, بۇنچە=this much, مۇنچە=this much, ئۇنچە=that much, شۇنچىلىك=so much, ھەرقانداق=any, قانداق=how/what kind of, قانداقتۇر=some kind of, مۇنداق=like this, بۇنداق=like this, ئۇنداق=like that, شۇنداق=like that/yes, مۇشۇنداق=like this, ئاشۇنداق=like that, ھېچقانداق=no kind of");

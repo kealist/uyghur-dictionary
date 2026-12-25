@@ -4,6 +4,7 @@
     "خۇرسەن": "adjective"
   },
   "standard": {
+    "ئوغۇرلۇق": "ئوغرىلىق",
     "يوقىرى": "يۇقىرى",
     "يوقۇرى": "يۇقىرى",
     "ئۈرە": "ئۆرە",
@@ -143,7 +144,10 @@
     "ھەمە": "ھەممە",
     "مەنەۋىي": "مەنىۋى"
   },
-  "words": [["قارماق","noun",["fish-hook"]],
+  "words": [["تىرەن","adjective",["deep, profound"]],
+    ["سۈرۈن","adjective",["cool, shady","stern (of a face)"]],
+    ["مەستخۇش","adjective",["tipsy, intoxicated with joy"]],
+    ["قارماق","noun",["fish-hook"]],
     ["سىرتماق","noun",["noose, snare"]],
     ["ئۆزۈر","noun",["excuse, apology"]],
     ["مايماق", "adjective", ["crooked, lopsided"]],
