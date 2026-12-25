@@ -3,6 +3,8 @@
 
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]/g;
 const WORD = /[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*/gu;
+/** Persian keyboards have one letter for ي and ى: beside a vowel it is ي. */
+const PERSIAN_YEH = /(?<=[اەېىوۇۆۈ])\u06cc|\u06cc(?=[اەېىوۇۆۈ])/gu;
 const EDGES = /^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu;
 /** Drops quotation marks and other punctuation around a word. */
 export const trim = (word) => word.replace(EDGES, "");
@@ -18,6 +20,8 @@ export function createScripts(grammar) {
     const clean = word
       .replace(INVISIBLE, "")
       .replace(/\u064a\u0654/g, "\u0626")
+      .replace(PERSIAN_YEH, "ي")
+      .replaceAll("\u06cc", "ى")
       .replace(/[\u06a9\ufb50-\ufefe]/g, (ch) => grammar.normalize[ch] ?? ch)
       .replace(/\s+/g, " ")
       .trim();

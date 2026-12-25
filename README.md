@@ -117,8 +117,9 @@ Dart copy.
   ö, ü or ë: `kordum` gives كوردۇم before كۆردۈم.
 - Cyrillic drops the hamza after a consonant (хәлқаралиқ), so a few words do
   not come back exactly.
-- Spellings found in older books (باشلىغى, بولۇب) are read as the modern word and
-  tagged `old-spelling`.
+- Spellings found in older books (باشلىغى, بولۇب) and some spellings by ear
+  (بولۇدۇغان, كىلىدۇ) are read as the standard word and tagged `old-spelling`.
+- The Persian ی is read as ي beside a vowel and as ى elsewhere.
 - Hyphenated words are described by their last part, the one with the endings
   (`before` has the rest), and so are words stuck to a number (1934يىلى).
 - About 120 common two-word entries, such as ياردەم بەرمەك "to help", are read and

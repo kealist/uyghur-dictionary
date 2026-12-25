@@ -11,6 +11,9 @@ final _word =
 final _plain = RegExp(r"^[a-z'’ʼ‘` ]+$");
 final _space = RegExp(r'\s+');
 
+/// Persian keyboards have one letter for ي and ى: beside a vowel it is ي.
+final _persianYeh = RegExp(r'(?<=[اەېىوۇۆۈ])\u06cc|\u06cc(?=[اەېىوۇۆۈ])');
+
 final _edges = RegExp(r'^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$', unicode: true);
 
 /// Drops quotation marks and other punctuation around a word.
@@ -45,6 +48,8 @@ class Scripts {
     final clean = word
         .replaceAll(_invisible, '')
         .replaceAll('\u064a\u0654', '\u0626')
+        .replaceAll(_persianYeh, 'ي')
+        .replaceAll('\u06cc', 'ى')
         .split('')
         .map((ch) => _normalize[ch] ?? ch)
         .join()

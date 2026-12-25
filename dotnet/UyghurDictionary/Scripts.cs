@@ -52,6 +52,7 @@ internal sealed partial class Scripts
     public string? Encode(string word)
     {
         var clean = Invisible().Replace(word, "").Replace("\u064a\u0654", "\u0626", StringComparison.Ordinal);
+        clean = PersianYeh().Replace(clean, "ي").Replace('\u06cc', 'ى');
         var text = string.Concat(clean.Select(ch => _normalize.TryGetValue(ch, out var s) ? s : ch.ToString()));
         text = Space().Replace(text, " ").Trim();
         var result = new StringBuilder(text.Length);
@@ -82,6 +83,10 @@ internal sealed partial class Scripts
 
     private static string Lower(string word) =>
         Space().Replace(Invisible().Replace(word, "").Replace('İ', 'i').ToLowerInvariant(), " ").Trim();
+
+    // Persian keyboards have one letter for ي and ى: beside a vowel it is ي.
+    [GeneratedRegex(@"(?<=[اەېىوۇۆۈ])\u06cc|\u06cc(?=[اەېىوۇۆۈ])")]
+    private static partial Regex PersianYeh();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Space();

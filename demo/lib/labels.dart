@@ -49,7 +49,7 @@ const tagLabels = {
   'also-or-question': 'also, or a question',
   'future-possible': 'may do, will do',
   'old-form': 'older form',
-  'old-spelling': 'older spelling',
+  'old-spelling': 'older or loose spelling',
 };
 
 String labelFor(String tag) => tagLabels[tag] ?? tag.replaceAll('-', ' ');

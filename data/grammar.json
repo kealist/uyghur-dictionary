@@ -68,6 +68,12 @@
     ["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi])g(?=[iü])", "k"],
     ["(?<=[aeouöüéi])b$", "p"]
   ],
+  "looseSpellings": [
+    ["(?<=[ae])yt(?=[iu])", "ytt"],
+    ["[uü]d[uüi](?=ğan|ken)", "idi"],
+    ["[uü]du$", "idu"],
+    ["(?<=^[^aeouöüéi]*)i(?=[^aeouöüéi][aeiuü])", "é"]
+  ],
   "citation": "mAK",
   "start": {
     "verb": "stem", "noun": "noun", "name": "noun", "adjective": "adjective",
@@ -210,6 +216,10 @@
       { "form": "GAyd", "tags": ["optative", "past"], "to": "idi" },
       { "form": "sid", "tags": ["conditional", "past"], "to": "idi" },
       { "form": "mAKtid", "tags": ["be-doing", "past"], "to": "idi" },
+      { "form": "mAKti", "tags": ["be-doing"], "to": "speaker" },
+      { "form": "mAKtA", "tags": ["be-doing", "3"], "to": "clitic" },
+      { "form": "Giyd", "tags": ["optative", "past"], "to": "idi" },
+      { "form": "Giytt", "tags": ["optative", "past"], "to": "idi" },
 
       { "form": { "c": "Uš", "v": "š", "v1": "yiš", "v1r": "yUš" }, "tags": ["verbal-noun"], "to": "nominal" },
       { "form": "mAK", "tags": ["infinitive"], "to": "nominal" },
@@ -231,6 +241,7 @@
       { "form": { "c": "Ay", "v": "y" }, "tags": ["imperative", "1sg"], "to": "particle" },
       { "form": "Gin", "tags": ["imperative", "2sg"], "to": "particle" },
       { "form": { "c": "Uñ", "v": "ñ" }, "tags": ["imperative", "2sg-polite"], "to": "particle" },
+      { "form": { "c": "Uña", "v": "ña" }, "tags": ["imperative", "2sg-polite", "emphasis"], "to": "particle" },
       { "form": { "c": "Uñlar", "v": "ñlar" }, "tags": ["imperative", "2pl"], "to": "particle" },
       { "form": "silA", "tags": ["imperative", "2sg-honorific"], "to": "particle" },
       { "form": "sun", "tags": ["imperative", "3"], "to": "particle" },
@@ -296,7 +307,18 @@
       { "form": "", "tags": ["3"], "to": "clitic" },
       { "form": "miz", "tags": ["1pl"], "to": "clitic", "keep": true },
       { "form": "siler", "tags": ["2pl"], "to": "clitic", "keep": true },
-      { "form": "Du", "tags": ["3", "supposed"], "to": "clitic" }
+      { "form": "Du", "tags": ["3", "supposed"], "to": "clitic" },
+      { "form": "Dimen", "tags": ["1sg", "supposed"], "to": "clitic" },
+      { "form": "Disen", "tags": ["2sg", "supposed"], "to": "clitic" },
+      { "form": "Disiz", "tags": ["2sg-polite", "supposed"], "to": "clitic" },
+      { "form": "Dimiz", "tags": ["1pl", "supposed"], "to": "clitic" }
+    ],
+    "speaker": [
+      { "form": "men", "tags": ["1sg"], "to": "clitic", "keep": true },
+      { "form": "sen", "tags": ["2sg"], "to": "clitic", "keep": true },
+      { "form": "siz", "tags": ["2sg-polite"], "to": "clitic", "keep": true },
+      { "form": "miz", "tags": ["1pl"], "to": "clitic", "keep": true },
+      { "form": "siler", "tags": ["2pl"], "to": "clitic", "keep": true }
     ],
     "predicate": [
       { "form": "men", "tags": ["is", "1sg"], "to": "clitic" },

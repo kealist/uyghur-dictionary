@@ -311,10 +311,11 @@ class UyghurDictionary {
         _rare = _ranking(grammar, 'rare'),
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _english = grammar['english'] as Map<String, dynamic>,
-        _oldSpellings = [
-          for (final rule in grammar['oldSpellings'] as List)
-            (RegExp(rule[0] as String, unicode: true), rule[1] as String),
-        ],
+        _oldSpellings = _rules(grammar['oldSpellings'] as List),
+        _looseSpellings = _rules([
+          ...grammar['oldSpellings'] as List,
+          ...grammar['looseSpellings'] as List,
+        ]),
         _citation = _Arc.plain(grammar['citation'] as String) {
     final states = grammar['states'] as Map<String, dynamic>;
     List<_Arc> expand(String name) => _arcs[name] ??= [
@@ -494,7 +495,7 @@ class UyghurDictionary {
     ];
   }
 
-  final List<(RegExp, String)> _oldSpellings;
+  final List<(RegExp, String)> _oldSpellings, _looseSpellings;
   final Set<String> _rare, _nounEndings;
   final Map<String, dynamic> _numbers;
 
@@ -553,12 +554,21 @@ class UyghurDictionary {
   }
 
   /// Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ.
-  List<Reading> _readOldSpelling(String word) {
+  /// If that does not explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى.
+  List<Reading> _readOldSpelling(String word) =>
+      _readSpelling(word, _oldSpellings) ?? _readSpelling(word, _looseSpellings) ?? [];
+
+  static List<(RegExp, String)> _rules(List<dynamic> list) => [
+        for (final rule in list)
+          (RegExp(rule[0] as String, unicode: true), rule[1] as String),
+      ];
+
+  List<Reading>? _readSpelling(String word, List<(RegExp, String)> spellings) {
     for (final codes in _scripts.candidates(word)) {
       final changed = <String>[];
       for (final code in codes) {
         var modern = code;
-        for (final (find, put) in _oldSpellings) {
+        for (final (find, put) in spellings) {
           modern = modern.replaceAll(find, put);
         }
         if (modern != code) changed.add(modern);
@@ -571,7 +581,7 @@ class UyghurDictionary {
         ];
       }
     }
-    return [];
+    return null;
   }
 
   List<Reading> _readWord(String word) {

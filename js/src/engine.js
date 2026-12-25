@@ -320,12 +320,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return readWord(rest).map((r) => ({ ...r, before: number }));
   }
 
-  const oldSpellings = grammar.oldSpellings.map(([find, put]) => [new RegExp(find, "gu"), put]);
+  const rules = (list) => list.map(([find, put]) => [new RegExp(find, "gu"), put]);
+  const oldSpellings = rules(grammar.oldSpellings);
+  const looseSpellings = [...oldSpellings, ...rules(grammar.looseSpellings)];
 
-  /** Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ. */
+  /**
+   * Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ. If that does not
+   * explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى.
+   */
   function readOldSpelling(word) {
-    for (const codes of candidates(word)) {
-      const modern = codes.map((code) => oldSpellings.reduce((text, [find, put]) => text.replace(find, put), code));
+    for (const spellings of [oldSpellings, looseSpellings]) for (const codes of candidates(word)) {
+      const modern = codes.map((code) => spellings.reduce((text, [find, put]) => text.replace(find, put), code));
       const found = readingsOf(modern.filter((code, i) => code !== codes[i]));
       if (found.length) return simplestFirst(found).map((r) => ({ ...r, tags: ["old-spelling", ...r.tags] }));
     }
