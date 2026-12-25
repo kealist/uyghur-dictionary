@@ -4,7 +4,7 @@
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { attach, stemState } from "../js/src/engine.js";
-import { decode, encode, extended, grammar, handMeanings, lines, phrases, repair, root, treebankWords, turkishMeanings, turkishWords, wrongHints } from "./sources.mjs";
+import { decode, encode, extended, grammar, handMeanings, lines, phrases, repair, root, treebankWords, turkishMeanings, turkishWords, withCommon, wrongHints } from "./sources.mjs";
 
 const [lexcPath, wiktPath, trainPath, dixPath, turkishPath] = process.argv.slice(2);
 
@@ -176,7 +176,7 @@ const list = [...verbs]
   .sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
 writeFileSync(
   new URL("data/verbs.json", root),
-  `{"verbs":[\n${list.map((v) => JSON.stringify(v)).join(",\n")}\n]}\n`,
+  `{"verbs":[\n${list.map((v) => JSON.stringify(withCommon(v, "verb"))).join(",\n")}\n]}\n`,
 );
 console.log({
   verbs: list.length,

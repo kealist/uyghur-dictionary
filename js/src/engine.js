@@ -407,14 +407,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const terms = [wanted, ...(Object.hasOwn(irregular, wanted) ? [irregular[wanted]] : []),
       ...englishEndings.map(([find, put]) => wanted.replace(find, put)).filter((term) => term.length > 1)];
     const term = terms.find((t) => meaningParts.some(({ parts }) => parts.includes(t))) ?? wanted;
+    // Words that mean it, then words that mention it, then words with only a
+    // hint. Within each, common words first; a word's later meanings count less.
     const mean = [], mention = [], hinted = [];
     for (const { word, parts, hints } of meaningParts) {
-      const at = parts.indexOf(term);
-      if (at >= 0) (mean[at] ??= []).push(word);
-      else if (parts.some((part) => ` ${part} `.includes(` ${term} `))) mention.push(word);
-      else if (hints.includes(term)) hinted.push(word);
+      const at = parts.indexOf(term), common = word.common ?? 0;
+      if (at >= 0) mean.push({ word, common, score: common - 2 * at });
+      else if (parts.some((part) => ` ${part} `.includes(` ${term} `))) mention.push({ word, common, score: common });
+      else if (hints.includes(term)) hinted.push({ word, common, score: common });
     }
-    return [...mean.flat(), ...mention, ...hinted].map(describe);
+    return [mean, mention, hinted]
+      .flatMap((found) => found.sort((a, b) => b.score - a.score || b.common - a.common))
+      .map(({ word }) => describe(word));
   }
 
   return { analyze, analyzeText, lookup, search, conjugate, decline, convert, size: words.length };

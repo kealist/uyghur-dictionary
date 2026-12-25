@@ -122,7 +122,8 @@ public sealed partial class UyghurDictionary
             pos, Encode(stem)!, stem, Text(json, "harmony")!, Flag(json, "harmonyGuessed"),
             Flag(json, "fixed"), Flag(json, "fixedGuessed"), shortStem is null ? null : Encode(shortStem),
             shortStem is not null, Strings(json, "meanings"), Strings(json, "approx"), Text(json, "turkish"),
-            Text(json, "lemma"), Text(json, "start") ?? _startStates[pos], Strings(json, "tags"));
+            Text(json, "lemma"), Text(json, "start") ?? _startStates[pos], Strings(json, "tags"),
+            json.TryGetProperty("common", out var common) ? common.GetInt32() : 0);
     }
 
     private void Add(Word word)
@@ -349,16 +350,18 @@ public sealed partial class UyghurDictionary
         if (_irregular.TryGetValue(wanted, out var irregular)) terms.Add(irregular);
         terms.AddRange(_englishEndings.Select(e => e.Find.Replace(wanted, e.Put, 1)).Where(t => t.Length > 1));
         var term = terms.Find(t => _meaningParts.Value.Any(m => m.Parts.Contains(t))) ?? wanted;
-        const int mention = int.MaxValue - 1, hinted = int.MaxValue;
-        var found = new List<(int Rank, Word Word)>();
+        // Words that mean it, then words that mention it, then words with only a
+        // hint. Within each, common words first; a word's later meanings count less.
+        var found = new List<(int Group, int Score, Word Word)>();
         foreach (var (word, parts, hints) in _meaningParts.Value)
         {
             var at = parts.IndexOf(term);
-            if (at >= 0) found.Add((at, word));
-            else if (parts.Exists(part => $" {part} ".Contains($" {term} ", StringComparison.Ordinal))) found.Add((mention, word));
-            else if (hints.Contains(term)) found.Add((hinted, word));
+            if (at >= 0) found.Add((0, word.Common - 2 * at, word));
+            else if (parts.Exists(part => $" {part} ".Contains($" {term} ", StringComparison.Ordinal))) found.Add((1, word.Common, word));
+            else if (hints.Contains(term)) found.Add((2, word.Common, word));
         }
-        return found.OrderBy(f => f.Rank).Select(f => Describe(f.Word)).ToList();
+        return found.OrderBy(f => f.Group).ThenByDescending(f => f.Score).ThenByDescending(f => f.Word.Common)
+            .Select(f => Describe(f.Word)).ToList();
     }
 
     private static List<string> PartsOf(string[] meanings) =>

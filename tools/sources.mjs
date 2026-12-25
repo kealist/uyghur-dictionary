@@ -43,6 +43,12 @@ export const phrases = (pos, list) =>
     const { turkish, approx, ...rest } = base;
     return { ...rest, stem: `${first} ${last}`, meanings };
   });
+const common = JSON.parse(readFileSync(new URL("common.json", import.meta.url)));
+/** Adds how common an entry is, from 1 to 8. Two-word entries are not counted, so they get a middling 4. */
+export const withCommon = (entry, pos = entry.pos) => {
+  const level = entry.stem.includes(" ") ? 4 : common[`${pos}|${entry.stem}`];
+  return level && !entry.lemma ? { ...entry, common: level } : entry;
+};
 export const lines = (path) => readFileSync(path, "utf8").split("\n");
 
 /** Words the treebank tags with one of these word classes. */

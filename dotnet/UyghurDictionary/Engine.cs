@@ -16,7 +16,7 @@ internal sealed record Arc(
 internal sealed record Word(
     string Pos, string Code, string Stem, string Harmony, bool HarmonyGuessed, bool Fixed, bool FixedGuessed,
     string? Short, bool Variant, string[] Meanings, string[] Approximate, string? Turkish,
-    string? Lemma, string Start, string[] Tags);
+    string? Lemma, string Start, string[] Tags, int Common);
 
 internal readonly partial record struct State(string Text, string Harmony, bool Single, bool Fixed, string? Short)
 {

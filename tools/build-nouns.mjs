@@ -4,7 +4,7 @@
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { attach, stemState } from "../js/src/engine.js";
-import { decode, encode, extended, grammar, handMeanings, lines, phrases, repair, root, treebankWords, turkishMeanings, turkishWords, verbForms, wrongHints } from "./sources.mjs";
+import { decode, encode, extended, grammar, handMeanings, lines, phrases, repair, root, treebankWords, turkishMeanings, turkishWords, verbForms, withCommon, wrongHints } from "./sources.mjs";
 
 const [lexcPath, wiktPath, trainPath, dixPath, turkishNouns, turkishAdjectives] = process.argv.slice(2);
 const POS = { noun: "noun", name: "name", adj: "adjective" };
@@ -39,6 +39,8 @@ for (const line of lines(wiktPath)) {
     .map((s) => s.glosses.at(-1))
     .filter((g) => !/transcription of|romani[sz]ation of/i.test(g));
   if (!glosses.length) continue;
+  // Wiktionary files a few infinitives as nouns: كەتمەك "to go". They are in verbs.json.
+  if (/(maq|mek)$/.test(code) && glosses.every((g) => /^to /.test(g))) continue;
   const entry = entryFor(POS[item.pos], code);
   const form = (...tags) =>
     encode(item.forms?.find((f) => f.tags && tags.every((t) => f.tags.includes(t)))?.form ?? "");
@@ -178,7 +180,7 @@ list.push(...phrases("noun", list));
 list.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : 0));
 writeFileSync(
   new URL("data/nouns.json", root),
-  `{"nouns":[\n${list.map((v) => JSON.stringify(v)).join(",\n")}\n]}\n`,
+  `{"nouns":[\n${list.map((v) => JSON.stringify(withCommon(v))).join(",\n")}\n]}\n`,
 );
 const n = (test) => list.filter(test).length;
 console.log({

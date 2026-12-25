@@ -86,7 +86,7 @@ cd demo && flutter run -d chrome
 ## Your own meanings
 
 Each version can load extra English meanings, as JSON that maps a stem to a
-list: `{ "شورا": ["to absorb"] }`. They fill gaps and never replace built-in ones.
+list: `{ "ئۆگەيسىن": ["to feel like an outsider"] }`. They fill gaps and never replace built-in ones.
 
 - JS: `withMeanings(extra)`
 - Dart: `withMeanings(extra)`
@@ -109,7 +109,8 @@ node tools/check-docs.mjs   # runs every example in docs/
 `tools/evaluate.mjs` scores a Universal Dependencies file and
 `tools/evaluate-interlinear.mjs` a parsed Adverbum `.interlinear` text.
 
-After changing anything in `data/`, run `node tools/sync-data.mjs` to update the
+`tools/count-words.mjs` counts how common each word is, for the order of English
+search results. After changing anything in `data/`, run `node tools/sync-data.mjs` to update the
 Dart copy.
 
 ## Known limits

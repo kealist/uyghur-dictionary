@@ -221,6 +221,8 @@ class _Word {
 
   /// The word that this irregular form (ماڭا) belongs to (مەن).
   String? get lemma => json['lemma'] as String?;
+  /// How common the word is, from 0 to 8.
+  int get common => json['common'] as int? ?? 0;
   bool get harmonyGuessed => json['harmonyGuessed'] == true;
   bool get fixedGuessed => json['fixedGuessed'] == true;
 
@@ -728,22 +730,26 @@ class UyghurDictionary {
     final term = terms.firstWhere(
         (term) => _meaningParts.any((m) => m.$2.contains(term)),
         orElse: () => wanted);
-    final mean = <int, List<_Word>>{}, mention = <_Word>[], hinted = <_Word>[];
-    for (final (word, parts, hints) in _meaningParts) {
+    // Words that mean it, then words that mention it, then words with only a
+    // hint. Within each, common words first; a word's later meanings count less.
+    final found = <(int group, int score, int order, _Word word)>[];
+    for (final (order, (word, parts, hints)) in _meaningParts.indexed) {
       final at = parts.indexOf(term);
       if (at >= 0) {
-        (mean[at] ??= []).add(word);
+        found.add((0, word.common - 2 * at, order, word));
       } else if (parts.any((part) => ' $part '.contains(' $term '))) {
-        mention.add(word);
+        found.add((1, word.common, order, word));
       } else if (hints.contains(term)) {
-        hinted.add(word);
+        found.add((2, word.common, order, word));
       }
     }
-    return [
-      for (final at in mean.keys.toList()..sort()) ...mean[at]!,
-      ...mention,
-      ...hinted,
-    ].map(_describe).toList();
+    found.sort((a, b) => [
+          a.$1 - b.$1,
+          b.$2 - a.$2,
+          b.$4.common - a.$4.common,
+          a.$3 - b.$3,
+        ].firstWhere((difference) => difference != 0, orElse: () => 0));
+    return [for (final (_, _, _, word) in found) _describe(word)];
   }
 
   final Map<String, dynamic> _english;

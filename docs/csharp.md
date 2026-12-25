@@ -90,7 +90,7 @@ Each entry holds:
 ## Search in English: `Search`
 
 Takes an English word or phrase and returns the entries with that meaning, closest
-first. Forms such as "went" and "cities" work too. Words whose only link is an
+and most common first. Forms such as "went" and "cities" work too. Words whose only link is an
 approximate meaning come last: their `Meanings` is empty, so show `ApproximateMeanings` as a hint.
 
 ```csharp

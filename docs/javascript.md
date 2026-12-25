@@ -86,7 +86,7 @@ Each entry holds:
 ## Search in English: `search`
 
 Takes an English word or phrase and returns the entries with that meaning, closest
-first. Forms such as "went" and "cities" work too. Words whose only link is an
+and most common first. Forms such as "went" and "cities" work too. Words whose only link is an
 approximate meaning come last: their `meanings` is empty, so show `approximateMeanings` as a hint.
 
 ```js

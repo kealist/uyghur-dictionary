@@ -4,7 +4,7 @@
 //   node tools/build-function-words.mjs <uig.lexc> <kaikki Uyghur .jsonl>
 // Then run tools/sync-data.mjs.
 import { writeFileSync } from "node:fs";
-import { decode, encode, handMeanings, lines, root, verbForms } from "./sources.mjs";
+import { decode, encode, handMeanings, lines, root, verbForms, withCommon } from "./sources.mjs";
 
 const [lexcPath, wiktPath] = process.argv.slice(2);
 const words = [];
@@ -111,7 +111,7 @@ for (const [code, { pos, glosses }] of found) if (glosses.length || !verbForms.h
 words.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
 writeFileSync(
   new URL("data/function-words.json", root),
-  `{"functionWords":[\n${words.map((w) => JSON.stringify(w)).join(",\n")}\n]}\n`,
+  `{"functionWords":[\n${words.map((w) => JSON.stringify(withCommon(w))).join(",\n")}\n]}\n`,
 );
 const by = {};
 for (const w of words) by[w.pos] = (by[w.pos] ?? 0) + 1;
