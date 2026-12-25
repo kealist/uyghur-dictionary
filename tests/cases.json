@@ -135,6 +135,9 @@
     ["cyrillic", "уйғур тили, саәт нәччә? башланғуч мәктәп йеңи журнал"]
   ],
   "built": [
+    ["سىڭىل", ["his-her-its-their"], "سىڭلىسى"],
+    ["سىڭىل", ["his-her-its-their", "dative"], "سىڭلىسىغا"],
+    ["ھەممە", ["your-plural"], "ھەممىڭلار"],
     ["ئۇكا", ["his-her-its-their"], "ئۇكىسى"],
     ["بوۋا", ["his-her-its-their", "dative"], "بوۋىسىغا"],
     ["سەپ", ["his-her-its-their", "locative"], "سېپىدە"],

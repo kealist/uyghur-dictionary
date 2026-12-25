@@ -486,10 +486,11 @@ public sealed partial class UyghurDictionary
         // The grammar has loops, so only follow suffixes that were asked for.
         bool Asked(State state, List<string> used) =>
             used.All(t => used.Count(u => u == t) <= tags.Count(u => u == t));
-        // Common words first; then endings in the order asked for, so that
+        // Listed exceptions (سىڭلىسى) first, then common words; then endings in the order asked for, so that
         // his + in + being gives قولىدىكى before قولدىكىسى.
         return entries
-            .OrderByDescending(entry => entry.Common)
+            .OrderByDescending(IsException)
+            .ThenByDescending(entry => entry.Common)
             .SelectMany(entry => Walk(State.ForStem(entry), entry.Start, [.. entry.Tags], [], Asked)
                 .Select(hit => hit with { Text = Show(entry.Stem, Decode(hit.Text)) }))
             .Where(hit => hit.Tags.Count == tags.Length)
@@ -498,6 +499,10 @@ public sealed partial class UyghurDictionary
             .Distinct()
             .ToList();
     }
+
+    /// <summary>An irregular form listed under its word, not just another spelling.</summary>
+    private static bool IsException(Word word) =>
+        word.Lemma is not null && !word.Tags.Any(tag => tag is "old-spelling" or "spoken" or "old-form");
 
     private sealed record Hit(string Text, List<string> Tags, List<string> Steps);
 

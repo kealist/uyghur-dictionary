@@ -1086,17 +1086,25 @@ class UyghurDictionary {
         : found;
   }
 
+  /// An irregular form listed under its word, not just another spelling.
+  static bool _isException(_Word word) =>
+      word.lemma != null &&
+      !word
+          .strings('tags')
+          .any(const {'old-spelling', 'spoken', 'old-form'}.contains);
+
   List<String> _inflect(Iterable<_Word> entries, List<String> tags) {
     int count(List<String> list, String tag) =>
         list.where((t) => t == tag).length;
     // The grammar has loops, so only follow suffixes that were asked for.
     bool asked(_State _, List<String> used) =>
         used.every((t) => count(used, t) <= count(tags, t));
-    // Common words first; then endings in the order asked for, so that
+    // Listed exceptions (سىڭلىسى) first, then common words; then endings in the order asked for, so that
     // his + in + being gives قولىدىكى before قولدىكىسى.
+    int rank(_Word word) => word.common + (_isException(word) ? 100 : 0);
     final byCommon = entries.indexed.toList()
       ..sort((a, b) =>
-          a.$2.common != b.$2.common ? b.$2.common - a.$2.common : a.$1 - b.$1);
+          rank(a.$2) != rank(b.$2) ? rank(b.$2) - rank(a.$2) : a.$1 - b.$1);
     final forms = <String>{}, others = <String>{};
     for (final (_, entry) in byCommon) {
       for (final hit in _walk(_State.stem(entry), _stateOf(entry),

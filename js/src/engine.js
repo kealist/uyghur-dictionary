@@ -336,15 +336,19 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return found.length && found.every((w) => w.lemma) ? find(found[0].lemma) : found;
   }
 
+  /** An irregular form listed under its word, not just another spelling. */
+  const isException = (word) =>
+    Number(Boolean(word.lemma) && !["old-spelling", "spoken", "old-form"].some((tag) => word.tags?.includes(tag)));
+
   function inflect(entries, tags) {
     const wanted = [...tags].sort().join(" ");
     // The grammar has loops, so only follow suffixes that were asked for.
     const count = (list, tag) => list.filter((t) => t === tag).length;
     const asked = (_, used) => used.every((t) => count(used, t) <= count(tags, t));
-    // Common words first; then endings in the order asked for, so that
+    // Listed exceptions (سىڭلىسى) first, then common words; then endings in the order asked for, so that
     // his + in + being gives قولىدىكى before قولدىكىسى.
     const forms = new Set(), others = new Set();
-    for (const entry of [...entries].sort((a, b) => (b.common ?? 0) - (a.common ?? 0))) {
+    for (const entry of [...entries].sort((a, b) => isException(b) - isException(a) || (b.common ?? 0) - (a.common ?? 0))) {
       for (const hit of walk(startOf(entry), stateOf(entry), entry.tags ?? [], [], asked)) {
         if ([...hit.tags].sort().join(" ") === wanted)
           (hit.tags.join(" ") === tags.join(" ") ? forms : others).add(show(entry, decode(hit.text)));
