@@ -359,8 +359,6 @@ class Entry {
     required this.ipa,
     required this.stem,
     required this.meanings,
-    required this.approximateMeanings,
-    required this.turkish,
     required this.uncertain,
   });
 
@@ -376,10 +374,6 @@ class Entry {
   final String ipa;
   final String stem;
   final List<String> meanings;
-
-  /// Reached through a Turkish translation, so only a hint.
-  final List<String> approximateMeanings;
-  final String? turkish;
 
   /// True when the sources do not settle how this word changes, so forms made
   /// from it may be wrong.
@@ -509,8 +503,6 @@ class UyghurDictionary {
       ipa: _scripts.write(code, 'ipa'),
       stem: verb.stem,
       meanings: verb.strings('meanings'),
-      approximateMeanings: verb.strings('approx'),
-      turkish: verb.json['turkish'] as String?,
       uncertain: verb.harmonyGuessed || verb.fixedGuessed,
     );
   }
@@ -669,8 +661,6 @@ class UyghurDictionary {
                   ipa: '',
                   stem: number,
                   meanings: [number],
-                  approximateMeanings: r.entry.approximateMeanings,
-                  turkish: r.entry.turkish,
                   uncertain: r.entry.uncertain,
                 ),
                 r.tags,
@@ -799,9 +789,7 @@ class UyghurDictionary {
   int _distance(Reading r) =>
       r.steps.length +
       (_rare.contains('${r.entry.pos}|${r.entry.stem}') ? 2 : 0) +
-      (r.entry.meanings.isEmpty && r.entry.approximateMeanings.isEmpty
-          ? 1
-          : 0) +
+      (r.entry.meanings.isEmpty ? 1 : 0) +
       (r.steps.length == 1 && r.tags.firstOrNull == 'imperative' ? 1 : 0);
 
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
@@ -855,8 +843,8 @@ class UyghurDictionary {
   }
 
   /// Entries with an English word or phrase among their meanings. First those that
-  /// mean just that, main meanings before later ones; then those that mention it,
-  /// and last those that only have it as an approximate meaning. A form such as
+  /// mean just that, main meanings before later ones; then those that mention it.
+  /// A form such as
   /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
   List<Entry> search(String english) {
     final wanted = _bare(english);
@@ -871,17 +859,15 @@ class UyghurDictionary {
     final term = terms.firstWhere(
         (term) => _meaningParts.any((m) => m.$2.contains(term)),
         orElse: () => wanted);
-    // Words that mean it, then words that mention it, then words with only a
-    // hint. Within each, common words first; a word's later meanings count less.
+    // Words that mean it, then words that mention it. Within each, common words
+    // first; a word's later meanings count less.
     final found = <(int group, int score, int order, _Word word)>[];
-    for (final (order, (word, parts, hints)) in _meaningParts.indexed) {
+    for (final (order, (word, parts)) in _meaningParts.indexed) {
       final at = parts.indexOf(term);
       if (at >= 0) {
         found.add((0, word.common - 2 * at, order, word));
       } else if (parts.any((part) => ' $part '.contains(' $term '))) {
         found.add((1, word.common, order, word));
-      } else if (hints.contains(term)) {
-        found.add((2, word.common, order, word));
       }
     }
     found.sort((a, b) => [
@@ -895,18 +881,16 @@ class UyghurDictionary {
 
   final Map<String, dynamic> _english;
 
-  /// Each word with its meanings and approximate meanings, made by the first search.
-  late final List<(_Word, List<String>, List<String>)> _meaningParts = [
+  /// Each word with its meanings, made by the first search.
+  late final List<(_Word, List<String>)> _meaningParts = [
     for (final word in _words)
       if (word.lemma == null)
-        if ((_partsOf(word, 'meanings'), _partsOf(word, 'approx'))
-            case (final parts, final hints)
-            when parts.isNotEmpty || hints.isNotEmpty)
-          (word, parts, hints),
+        if (_partsOf(word) case final parts when parts.isNotEmpty)
+          (word, parts),
   ];
 
-  static List<String> _partsOf(_Word word, String key) => [
-        for (final meaning in word.strings(key))
+  static List<String> _partsOf(_Word word) => [
+        for (final meaning in word.strings('meanings'))
           ...meaning.replaceAll(_brackets, ' ').split(_separators).map(_bare),
       ];
 

@@ -73,9 +73,6 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       ipa: write(code, "ipa"),
       stem: verb.stem,
       meanings: verb.meanings ?? [],
-      // Reached through a Turkish translation, so only a hint.
-      approximateMeanings: verb.approx ?? [],
-      turkish: verb.turkish ?? null,
       // True when the sources do not settle how this word changes, so forms
       // made from it may be wrong.
       uncertain: Boolean(verb.harmonyGuessed || verb.fixedGuessed),
@@ -136,7 +133,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // A rare word that looks like a form of a common one counts as two steps further:
   // ئېلىپ is more often "taking" than "alif".
   const rare = new Set(grammar.ranking.rare), nounEndings = new Set(grammar.ranking.nounEndings);
-  const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length || r.approximateMeanings.length ? 0 : 1)
+  const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 1)
     + (r.steps.length === 1 && r.tags[0] === "imperative" ? 1 : 0);
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
   function simplestFirst(readings) {
@@ -289,29 +286,28 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /**
    * Entries with an English word or phrase among their meanings. First those that
-   * mean just that, main meanings before later ones; then those that mention it,
-   * and last those that only have it as an approximate meaning. A form such as
+   * mean just that, main meanings before later ones; then those that mention it.
+   * A form such as
    * "went" or "cities" is looked up as "go" or "city" if nothing means just that.
    */
   function search(english) {
     const wanted = bare(english);
     if (!wanted) return [];
-    meaningParts ??= words.filter((w) => !w.lemma && (w.meanings || w.approx))
-      .map((word) => ({ word, parts: partsOf(word.meanings), hints: partsOf(word.approx) }));
+    meaningParts ??= words.filter((w) => !w.lemma && w.meanings)
+      .map((word) => ({ word, parts: partsOf(word.meanings) }));
     const { irregular } = grammar.english;
     const terms = [wanted, ...(Object.hasOwn(irregular, wanted) ? [irregular[wanted]] : []),
       ...englishEndings.map(([find, put]) => wanted.replace(find, put)).filter((term) => term.length > 1)];
     const term = terms.find((t) => meaningParts.some(({ parts }) => parts.includes(t))) ?? wanted;
-    // Words that mean it, then words that mention it, then words with only a
-    // hint. Within each, common words first; a word's later meanings count less.
-    const mean = [], mention = [], hinted = [];
-    for (const { word, parts, hints } of meaningParts) {
+    // Words that mean it, then words that mention it. Within each, common words
+    // first; a word's later meanings count less.
+    const mean = [], mention = [];
+    for (const { word, parts } of meaningParts) {
       const at = parts.indexOf(term), common = word.common ?? 0;
       if (at >= 0) mean.push({ word, common, score: common - 2 * at });
       else if (parts.some((part) => ` ${part} `.includes(` ${term} `))) mention.push({ word, common, score: common });
-      else if (hints.includes(term)) hinted.push({ word, common, score: common });
     }
-    return [mean, mention, hinted]
+    return [mean, mention]
       .flatMap((found) => found.sort((a, b) => b.score - a.score || b.common - a.common))
       .map(({ word }) => describe(word));
   }

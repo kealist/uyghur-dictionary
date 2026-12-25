@@ -49,7 +49,7 @@ internal sealed record Arc(
 
 internal sealed record Word(
     string Pos, string Code, string Stem, string Harmony, bool HarmonyGuessed, bool Fixed, bool FixedGuessed,
-    string? Short, bool Variant, string[] Meanings, string[] Approximate, string? Turkish,
+    string? Short, bool Variant, string[] Meanings,
     string? Lemma, string Start, string[] Tags, int Common);
 
 /// <summary>A word so far, and what decides how the next ending joins it.</summary>

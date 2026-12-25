@@ -36,5 +36,4 @@ const result = Object.fromEntries(
 const folder = new URL("../private/", import.meta.url);
 mkdirSync(folder, { recursive: true });
 writeFileSync(new URL("meanings.json", folder), JSON.stringify(result, null, 1) + "\n");
-const hinted = Object.keys(result).filter((s) => lookup(s)[0].approximateMeanings.length).length;
-console.log({ verbs: found.size, hadNothing: found.size - hinted, hadOnlyHints: hinted });
+console.log({ verbs: found.size });

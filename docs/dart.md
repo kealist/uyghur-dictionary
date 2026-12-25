@@ -83,8 +83,6 @@ Each entry holds:
 | `entry.ipa` | Pronunciation in IPA, worked out from the spelling; empty for a number in digits |
 | `entry.stem` | The part endings join to |
 | `entry.meanings` | English meanings; often empty |
-| `entry.approximateMeanings` | Always empty now: the hints reached through Turkish were removed |
-| `entry.turkish` | Always null now |
 | `entry.uncertain` | True when the sources disagree on how the word changes, so its forms may be wrong |
 
 `lookup` returns entries directly, so there it is `lemma`, not `entry.lemma`.

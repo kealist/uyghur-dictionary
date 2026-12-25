@@ -11,12 +11,10 @@ namespace Uyghur;
 /// <param name="Ipa">A broad phonetic transcription (IPA), worked out from the spelling; empty for a number in digits.</param>
 /// <param name="Stem">The stem that suffixes join to.</param>
 /// <param name="Meanings">English meanings.</param>
-/// <param name="ApproximateMeanings">Reached through a Turkish translation, so only a hint.</param>
-/// <param name="Turkish">The Turkish translation those came from.</param>
 /// <param name="Uncertain">True when the sources do not settle how this word changes, so its forms may be wrong.</param>
 public sealed record Entry(
     string Pos, string Lemma, string Latin, string Ipa, string Stem,
-    IReadOnlyList<string> Meanings, IReadOnlyList<string> ApproximateMeanings, string? Turkish, bool Uncertain);
+    IReadOnlyList<string> Meanings, bool Uncertain);
 
 /// <summary>One way to read a conjugated or declined word.</summary>
 /// <param name="Entry">The word it comes from.</param>
@@ -49,8 +47,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _irregular;
     private readonly (Regex Find, string Put)[] _englishEndings;
 
-    /// <summary>Each word with its meanings and approximate meanings, made by the first search.</summary>
-    private readonly Lazy<List<(Word Word, List<string> Parts, List<string> Hints)>> _meaningParts;
+    /// <summary>Each word with its meanings, made by the first search.</summary>
+    private readonly Lazy<List<(Word Word, List<string> Parts)>> _meaningParts;
 
     private readonly Dictionary<string, string> _startStates;
 
@@ -92,8 +90,8 @@ public sealed partial class UyghurDictionary
         _englishEndings = [.. english.GetProperty("endings").EnumerateArray()
             .Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!))];
         _meaningParts = new(() => [.. _words
-            .Where(w => w.Lemma is null && w.Meanings.Length + w.Approximate.Length > 0)
-            .Select(w => (w, PartsOf(w.Meanings), PartsOf(w.Approximate)))]);
+            .Where(w => w.Lemma is null && w.Meanings.Length > 0)
+            .Select(w => (w, PartsOf(w.Meanings)))]);
 
         _startStates = grammar.GetProperty("start").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -121,7 +119,7 @@ public sealed partial class UyghurDictionary
         return new Word(
             pos, Encode(stem)!, stem, Text(json, "harmony")!, Flag(json, "harmonyGuessed"),
             Flag(json, "fixed"), Flag(json, "fixedGuessed"), shortStem is null ? null : Encode(shortStem),
-            shortStem is not null, Strings(json, "meanings"), Strings(json, "approx"), Text(json, "turkish"),
+            shortStem is not null, Strings(json, "meanings"),
             Text(json, "lemma"), Text(json, "start") ?? _startStates[pos], Strings(json, "tags"),
             json.TryGetProperty("common", out var common) ? common.GetInt32() : 0);
     }
@@ -280,7 +278,7 @@ public sealed partial class UyghurDictionary
     // A rare word that looks like a form of a common one counts as two steps further:
     // ئېلىپ is more often "taking" than "alif".
     private int Distance(Reading r) =>
-        r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 && r.Entry.ApproximateMeanings.Count == 0 ? 1 : 0)
+        r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 ? 1 : 0)
         // So does a bare command: ياغ is more often "fat" than "rain!".
         + (r.Steps.Count == 1 && r.Tags.FirstOrDefault() == "imperative" ? 1 : 0);
 
@@ -340,8 +338,8 @@ public sealed partial class UyghurDictionary
 
     /// <summary>
     /// Entries with an English word or phrase among their meanings. First those that
-    /// mean just that, main meanings before later ones; then those that mention it,
-    /// and last those that only have it as an approximate meaning. A form such as
+    /// mean just that, main meanings before later ones; then those that mention it.
+    /// A form such as
     /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
     /// </summary>
     public IReadOnlyList<Entry> Search(string english)
@@ -352,15 +350,14 @@ public sealed partial class UyghurDictionary
         if (_irregular.TryGetValue(wanted, out var irregular)) terms.Add(irregular);
         terms.AddRange(_englishEndings.Select(e => e.Find.Replace(wanted, e.Put, 1)).Where(t => t.Length > 1));
         var term = terms.Find(t => _meaningParts.Value.Any(m => m.Parts.Contains(t))) ?? wanted;
-        // Words that mean it, then words that mention it, then words with only a
-        // hint. Within each, common words first; a word's later meanings count less.
+        // Words that mean it, then words that mention it. Within each, common words
+        // first; a word's later meanings count less.
         var found = new List<(int Group, int Score, Word Word)>();
-        foreach (var (word, parts, hints) in _meaningParts.Value)
+        foreach (var (word, parts) in _meaningParts.Value)
         {
             var at = parts.IndexOf(term);
             if (at >= 0) found.Add((0, word.Common - 2 * at, word));
             else if (parts.Exists(part => $" {part} ".Contains($" {term} ", StringComparison.Ordinal))) found.Add((1, word.Common, word));
-            else if (hints.Contains(term)) found.Add((2, word.Common, word));
         }
         return found.OrderBy(f => f.Group).ThenByDescending(f => f.Score).ThenByDescending(f => f.Word.Common)
             .Select(f => Describe(f.Word)).ToList();
@@ -462,7 +459,7 @@ public sealed partial class UyghurDictionary
     {
         var code = LemmaCode(verb);
         return new Entry(
-            verb.Pos, Decode(code), _scripts.Write(code, "latin"), _scripts.Write(code, "ipa"), verb.Stem, verb.Meanings, verb.Approximate, verb.Turkish,
+            verb.Pos, Decode(code), _scripts.Write(code, "latin"), _scripts.Write(code, "ipa"), verb.Stem, verb.Meanings,
             verb.HarmonyGuessed || verb.FixedGuessed);
     }
 

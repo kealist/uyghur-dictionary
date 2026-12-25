@@ -20,10 +20,6 @@ export interface Entry {
   stem: string;
   /** English meanings; often empty. */
   meanings: string[];
-  /** Reached through a Turkish translation, so only a hint. */
-  approximateMeanings: string[];
-  /** The Turkish translation those came from. */
-  turkish: string | null;
   /** True when the sources do not settle how this word changes, so its forms may be wrong. */
   uncertain: boolean;
 }
@@ -55,7 +51,7 @@ export interface Dictionary {
   analyzeText(text: string): TextWord[];
   /** Dictionary entries for a word, verb stem or infinitive. */
   lookup(word: string): Entry[];
-  /** Entries with an English word or phrase among their meanings, closest first; approximate meanings last. */
+  /** Entries with an English word or phrase among their meanings, closest first. */
   search(english: string): Entry[];
   /** The forms of a verb with exactly these labels, e.g. `["past", "1sg"]`. */
   conjugate(word: string, tags: readonly string[]): string[];

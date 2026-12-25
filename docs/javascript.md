@@ -77,8 +77,6 @@ Each entry holds:
 | `ipa` | Pronunciation in IPA, worked out from the spelling; empty for a number in digits |
 | `stem` | The part endings join to |
 | `meanings` | English meanings; often empty |
-| `approximateMeanings` | Always empty now: the hints reached through Turkish were removed |
-| `turkish` | Always null now |
 | `uncertain` | True when the sources disagree on how the word changes, so its forms may be wrong |
 
 `lookup` returns these fields on their own; `analyze` puts them beside `tags`, `steps` and `before`.

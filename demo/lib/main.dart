@@ -266,8 +266,7 @@ class WordMatch {
   final List<String> tags, steps;
   final senses = <Entry>[];
 
-  bool get _explained => senses.any(
-      (e) => e.meanings.isNotEmpty || e.approximateMeanings.isNotEmpty);
+  bool get _explained => senses.any((e) => e.meanings.isNotEmpty);
 }
 
 /// One match per dictionary word, likeliest first. A word's noun and adjective
@@ -438,8 +437,7 @@ class _Headword extends StatelessWidget {
 
   static String _meaning(Entry entry) {
     if (entry.meanings.isNotEmpty) return entry.meanings.take(4).join('; ');
-    if (entry.approximateMeanings.isEmpty) return 'No English meaning yet.';
-    return 'perhaps ${entry.approximateMeanings.take(2).join('; ')}';
+    return 'No English meaning yet.';
   }
 }
 

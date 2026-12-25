@@ -81,8 +81,6 @@ Each entry holds:
 | `Entry.Ipa` | Pronunciation in IPA, worked out from the spelling; empty for a number in digits |
 | `Entry.Stem` | The part endings join to |
 | `Entry.Meanings` | English meanings; often empty |
-| `Entry.ApproximateMeanings` | Always empty now: the hints reached through Turkish were removed |
-| `Entry.Turkish` | Always null now |
 | `Entry.Uncertain` | True when the sources disagree on how the word changes, so its forms may be wrong |
 
 `Lookup` returns entries directly, so there it is `Lemma`, not `Entry.Lemma`.
