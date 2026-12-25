@@ -1,6 +1,10 @@
 {
   "note": "Shared by every port. conjugate (cases) or decline (nouns): word + tags must give form. analyze: form must have a reading with that lemma and those tags.",
   "cases": [
+    ["بولماق", "بولغىچە", ["converb", "until"]],
+    ["بولماق", "بولغاندىكىن", ["converb", "since"]],
+    ["قىلماق", "قىلۇر", ["future-possible", "old-form", "3"]],
+    ["قارىماق", "قارىغىنا", ["imperative", "2sg", "emphasis"]],
     ["كەلمەك", "كېلىمەن", ["present-future", "1sg"]],
     ["كەلمەك", "كەلمەيدۇ", ["negative", "present-future", "3"]],
     ["كەلمەك", "كەلدۇق", ["past", "1pl"]],
@@ -88,7 +92,12 @@
     ["ئىككى", "ئىككىنچى", ["ordinal"]],
     ["يەتتە", "يەتتىنچى", ["ordinal"]],
     ["ئىدى", "ئىدىم", ["past", "1sg"]],
-    ["ئەمەس", "ئەمەسمەن", ["1sg"]]
+    ["ئەمەس", "ئەمەسمەن", ["1sg"]],
+    ["خەلق", "خەلققە", ["dative"]],
+    ["يوق", "يوقكەن", ["is", "reported"]],
+    ["يوق", "يوقتۇر", ["certainly-or-some"]],
+    ["ئەمەس", "ئەمەسمىدى", ["3", "question", "past", "3"]],
+    ["ئۇ", "ئۇنىڭغىچە", ["up-to"]]
   ],
   "notWords": ["مەنگە", "ئۇغا", "كىتابغا", "ئۆيلار", "مەكتەپغا", "بېشلار"],
   "notVerbs": ["كەلىمەن", "بارىپ", "كەلدۇخ", "ئوينادى", "hello", ""]

@@ -174,7 +174,9 @@ class _State {
           out += voiceless ? 't' : 'd';
         case 'G':
           final hard = voiceless || prev == 'ğ' || prev == 'g';
-          out += hard ? (back ? 'q' : 'k') : (back ? 'ğ' : 'g');
+          out += hard
+              ? (back || prev == 'q' ? 'q' : 'k')
+              : (back ? 'ğ' : 'g');
         case 'U':
           final i = _lastVowel(out);
           final v = i < 0 ? '' : out[i];

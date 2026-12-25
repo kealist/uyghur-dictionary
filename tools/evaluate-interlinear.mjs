@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { analyze } from "../js/src/index.js";
 
-const POS = { "n.": ["noun", "name"], "adj.": ["adjective", "noun"], "v.": ["verb"] };
+const POS = { "n.": ["noun", "name", "adjective"], "adj.": ["adjective", "noun"], "v.": ["verb"] };
 // What each label means in our tags. Several choices mean any of them will do.
 const TAGS = {
   "poss. 1 sg.": ["my"], "poss. 2 sg.": ["your"], "poss. 3": ["his-her-its-their"],

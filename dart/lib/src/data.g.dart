@@ -56,7 +56,7 @@ const grammarJson = r'''
       { "form": "Din", "tags": ["ablative"], "to": "clitic" },
       { "form": "Diki", "tags": ["locative", "attributive"], "to": "nominal" },
       { "form": "Dek", "tags": ["like"], "to": "clitic" },
-      { "form": "GicA", "tags": ["up-to"], "to": "clitic" },
+      { "form": "Gice", "tags": ["up-to"], "to": "clitic" },
       { "form": "ce", "tags": ["as-much-as"], "to": "clitic" }
     ],
     "noun": [
@@ -74,13 +74,13 @@ const grammarJson = r'''
       { "use": "base" },
       { "use": "affirmative" },
       { "use": "imperative" },
-      { "form": "", "tags": ["imperative", "2sg"], "to": "clitic" }
+      { "form": "", "tags": ["imperative", "2sg"], "to": "particle" }
     ],
     "derived": [
       { "use": "base" },
       { "use": "affirmative" },
       { "use": "imperative" },
-      { "form": "", "tags": ["imperative", "2sg"], "to": "clitic" }
+      { "form": "", "tags": ["imperative", "2sg"], "to": "particle" }
     ],
     "derive": [
       { "form": { "c": "Ul", "v": "l", "v1": "yil", "v1r": "yUl" }, "tags": ["passive"], "to": "derived", "unless": "l" },
@@ -122,8 +122,9 @@ const grammarJson = r'''
       { "form": "GAnséri", "tags": ["converb", "the-more"], "to": "clitic" },
       { "form": "Gili", "tags": ["converb", "in-order-to"], "to": "clitic" },
       { "form": "GWce", "tags": ["converb", "until"], "to": "clitic" },
-      { "form": "GicA", "tags": ["converb", "until"], "to": "clitic" },
+      { "form": "Gice", "tags": ["converb", "until"], "to": "clitic" },
       { "form": "GAy", "tags": ["optative"], "to": "copula" },
+      { "form": "GAndikin", "tags": ["converb", "since"], "to": "clitic" },
       { "form": "GWdek", "tags": ["converb", "enough-to"], "to": "clitic" },
 
       { "form": { "c": "Uš", "v": "š", "v1": "yiš", "v1r": "yUš" }, "tags": ["verbal-noun"], "to": "nominal" },
@@ -138,22 +139,24 @@ const grammarJson = r'''
       { "form": { "c": "AlmA", "v": "yAlmA" }, "tags": ["ability", "negative"], "to": "negative" },
       { "form": { "c": "Uwat", "v": "wat" }, "tags": ["progressive"], "to": "progressive", "harmony": "back", "compound": true, "keep": true },
       { "form": { "c": "Ar", "v": "r" }, "tags": ["future-possible"], "to": "copula" },
+      { "form": { "c": "Wr", "v": "yWr" }, "tags": ["future-possible", "old-form"], "to": "copula" },
       { "form": { "c": "Up", "v": "p", "v1r": "yUp" }, "tags": ["converb", "and-then"], "to": "clitic" },
       { "form": "mAstin", "tags": ["converb", "without"], "to": "clitic" }
     ],
     "imperative": [
-      { "form": { "c": "Ay", "v": "y" }, "tags": ["imperative", "1sg"], "to": "clitic" },
-      { "form": "Gin", "tags": ["imperative", "2sg"], "to": "clitic" },
-      { "form": { "c": "Uñ", "v": "ñ" }, "tags": ["imperative", "2sg-polite"], "to": "clitic" },
-      { "form": { "c": "Uñlar", "v": "ñlar" }, "tags": ["imperative", "2pl"], "to": "clitic" },
-      { "form": "silA", "tags": ["imperative", "2sg-honorific"], "to": "clitic" },
-      { "form": "sun", "tags": ["imperative", "3"], "to": "clitic" },
-      { "form": { "c": "Ayli", "v": "yli" }, "tags": ["imperative", "1pl"], "to": "clitic" }
+      { "form": { "c": "Ay", "v": "y" }, "tags": ["imperative", "1sg"], "to": "particle" },
+      { "form": "Gin", "tags": ["imperative", "2sg"], "to": "particle" },
+      { "form": { "c": "Uñ", "v": "ñ" }, "tags": ["imperative", "2sg-polite"], "to": "particle" },
+      { "form": { "c": "Uñlar", "v": "ñlar" }, "tags": ["imperative", "2pl"], "to": "particle" },
+      { "form": "silA", "tags": ["imperative", "2sg-honorific"], "to": "particle" },
+      { "form": "sun", "tags": ["imperative", "3"], "to": "particle" },
+      { "form": "GinA", "tags": ["imperative", "2sg", "emphasis"], "to": "particle" },
+      { "form": { "c": "Ayli", "v": "yli" }, "tags": ["imperative", "1pl"], "to": "particle" }
     ],
     "negative": [
       { "use": "base" },
       { "use": "imperative" },
-      { "form": "", "tags": ["imperative", "2sg"], "to": "clitic" },
+      { "form": "", "tags": ["imperative", "2sg"], "to": "particle" },
       { "form": "s", "tags": ["future-possible"], "to": "copula" },
       { "form": "y", "tags": ["converb", "without"], "to": "clitic" },
       { "form": "slıK", "tags": ["verbal-noun"], "to": "nominal" },
@@ -194,13 +197,29 @@ const grammarJson = r'''
       { "form": "uq", "tags": ["1pl"], "to": "clitic" },
       { "form": "iñlar", "tags": ["2pl"], "to": "clitic" }
     ],
+    "person": [
+      { "form": "im", "tags": ["1sg"], "final": true },
+      { "form": "iñ", "tags": ["2sg"], "final": true },
+      { "form": "iñiz", "tags": ["2sg-polite"], "final": true },
+      { "form": "i", "tags": ["3"], "final": true },
+      { "form": "uq", "tags": ["1pl"], "final": true },
+      { "form": "iñlar", "tags": ["2pl"], "final": true }
+    ],
     "copula": [
       { "form": "men", "tags": ["1sg"], "to": "clitic", "keep": true },
       { "form": "sen", "tags": ["2sg"], "to": "clitic", "keep": true },
       { "form": "siz", "tags": ["2sg-polite"], "to": "clitic", "keep": true },
       { "form": "", "tags": ["3"], "to": "clitic" },
       { "form": "miz", "tags": ["1pl"], "to": "clitic", "keep": true },
-      { "form": "siler", "tags": ["2pl"], "to": "clitic", "keep": true }
+      { "form": "siler", "tags": ["2pl"], "to": "clitic", "keep": true },
+      { "form": "Du", "tags": ["3", "supposed"], "to": "clitic" }
+    ],
+    "predicate": [
+      { "form": "men", "tags": ["is", "1sg"], "to": "clitic" },
+      { "form": "sen", "tags": ["is", "2sg"], "to": "clitic" },
+      { "form": "siz", "tags": ["is", "2sg-polite"], "to": "clitic" },
+      { "form": "miz", "tags": ["is", "1pl"], "to": "clitic" },
+      { "form": "siler", "tags": ["is", "2pl"], "to": "clitic" }
     ],
     "reported": [
       { "form": "timen", "tags": ["1sg"], "to": "clitic" },
@@ -248,16 +267,28 @@ const grammarJson = r'''
       { "form": "Diki", "tags": ["locative", "attributive"], "to": "nominal" },
       { "form": "niñki", "tags": ["genitive", "attributive"], "to": "nominal" },
       { "form": "Dek", "tags": ["like"], "to": "clitic" },
-      { "form": "GicA", "tags": ["up-to"], "to": "clitic" },
+      { "form": "Gice", "tags": ["up-to"], "to": "clitic" },
       { "form": "ce", "tags": ["as-much-as"], "to": "clitic" },
-      { "form": "cilik", "tags": ["as-much-as"], "to": "clitic" }
+      { "form": "cilik", "tags": ["as-much-as"], "to": "clitic" },
+      { "use": "predicate" }
     ],
-    "clitic": [
+    "particle": [
       { "form": "", "tags": [], "final": true },
       { "form": "mu", "tags": ["also-or-question"], "final": true },
       { "form": "la", "tags": ["only"], "final": true },
       { "form": "cu", "tags": ["emphasis"], "final": true },
       { "form": "ğu", "tags": ["emphasis"], "final": true }
+    ],
+    "clitic": [
+      { "use": "particle" },
+      { "form": "ma", "tags": ["question"], "final": true },
+      { "form": "Dur", "tags": ["certainly-or-some"], "final": true },
+      { "form": { "c": "iken", "v": "ken" }, "tags": ["is", "reported"], "final": true },
+      { "form": "ken", "tags": ["is", "reported"], "final": true },
+      { "form": "miken", "tags": ["question", "reported"], "final": true },
+      { "form": "mikin", "tags": ["question", "wondering"], "final": true },
+      { "form": "midu", "tags": ["question", "3"], "final": true },
+      { "form": "mid", "tags": ["question", "past"], "to": "person" }
     ]
   }
 }

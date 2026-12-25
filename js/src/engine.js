@@ -90,7 +90,7 @@ export function attach(state, arc) {
     else if (symbol === "D") out = HARD.has(prev) ? "t" : "d";
     else if (symbol === "G") {
       const hard = HARD.has(prev) || prev === "ğ" || prev === "g";
-      out = hard ? (back ? "q" : "k") : back ? "ğ" : "g";
+      out = hard ? (back || prev === "q" ? "q" : "k") : back ? "ğ" : "g";
     } else if (symbol === "U") {
       const v = text[lastVowelIndex(text)];
       out = v === "o" || v === "u" ? "u" : v === "ö" || v === "ü" ? "ü" : "i";

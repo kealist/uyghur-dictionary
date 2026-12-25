@@ -111,7 +111,7 @@ internal readonly partial record struct State(string Text, string Harmony, bool 
                 'K' => back ? 'q' : 'k',
                 'ı' => 'i',
                 'D' => voiceless ? 't' : 'd',
-                'G' when voiceless || (prev is 'ğ' or 'g') => back ? 'q' : 'k',
+                'G' when voiceless || (prev is 'ğ' or 'g') => back || prev == 'q' ? 'q' : 'k',
                 'G' => back ? 'ğ' : 'g',
                 'U' => Rounded(text),
                 _ => symbol,
