@@ -34,11 +34,12 @@ for (const [code, stem] of codes) {
   if (!"ae".includes(code[at])) continue;
   const single = [...code].filter(isVowel).length === 1;
   const weak = code.slice(0, at) + (single ? "é" : "i") + code.slice(at + 1);
-  const link = open ? ["si"] : ["i"];
-  const own = open ? ["m", "ñ", "miz"] : ["im", "iñ", "imiz", "um", "uñ", "üm", "üñ"];
+  // Every word keeps its vowel in بالام, so that says nothing about بالا.
+  const link = open ? ["si", "lar", "ler", "lari", "leri", ""] : ["i"];
+  const own = open ? [] : ["im", "iñ", "imiz", "um", "uñ", "üm", "üñ"];
   // Only a possessive that another word does not explain: ئالمى is not from ئالم.
   const forms = (body) => [...link, ...own].flatMap((end) => ["", "ni", "niñ", "ğa", "ge", "da", "de", "din"].map((last) => body + end + last))
-    .filter((form) => !listed.has(form));
+    .filter((form) => form !== body && !listed.has(form));
   if (listed.has(weak)) continue; // ئادىمى may be from ئادەم or ئادىم
   const kept = total(forms(code)), changed = total(forms(weak)), all = kept + changed;
   if (all < 3) continue;

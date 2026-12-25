@@ -270,13 +270,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // The grammar has loops, so only follow suffixes that were asked for.
     const count = (list, tag) => list.filter((t) => t === tag).length;
     const asked = (_, used) => used.every((t) => count(used, t) <= count(tags, t));
-    const forms = new Set();
-    for (const entry of entries) {
+    // Common words first; then endings in the order asked for, so that
+    // his + in + being gives قولىدىكى before قولدىكىسى.
+    const forms = new Set(), others = new Set();
+    for (const entry of [...entries].sort((a, b) => (b.common ?? 0) - (a.common ?? 0))) {
       for (const hit of walk(startOf(entry), stateOf(entry), entry.tags ?? [], [], asked)) {
-        if ([...hit.tags].sort().join(" ") === wanted) forms.add(decode(hit.text));
+        if ([...hit.tags].sort().join(" ") === wanted)
+          (hit.tags.join(" ") === tags.join(" ") ? forms : others).add(decode(hit.text));
       }
     }
-    return [...forms];
+    return [...new Set([...forms, ...others])];
   }
 
   /** The forms of a verb carrying exactly these tags, e.g. conjugate("كەلمەك", ["past", "1sg"]). */

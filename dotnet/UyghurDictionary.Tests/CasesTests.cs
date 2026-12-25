@@ -69,6 +69,17 @@ public class CasesTests
     public void ReadsOtherScripts(string word, string lemma, string tags) =>
         Assert.Contains(Dictionary.Analyze(word), r => r.Entry.Lemma == lemma && string.Join(' ', r.Tags) == tags);
 
+    [Fact]
+    public void BuildsTheUsualFormFirst()
+    {
+        foreach (var c in Shared.GetProperty("built").EnumerateArray())
+        {
+            var word = c[0].GetString()!;
+            var tags = c[1].EnumerateArray().Select(t => t.GetString()!).ToArray();
+            Assert.Equal(c[2].GetString(), Dictionary.Decline(word, tags).Concat(Dictionary.Conjugate(word, tags)).First());
+        }
+    }
+
     public static TheoryData<string, string> FirstReadings()
     {
         var data = new TheoryData<string, string>();

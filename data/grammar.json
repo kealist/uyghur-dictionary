@@ -142,6 +142,7 @@
 ],
 "negated": [
  {"form": "y", "tags": ["converb", "and-then"], "to": "clitic"},
+ {"form": "slIQ", "tags": ["verbal-noun"], "to": "nominal"},
  {"use": "tense"},
  {"form": "stin", "tags": ["converb", "and-then"], "to": "clitic"},
  {"form": "s", "tags": ["future-possible", "3"], "to": "finite"},
@@ -150,7 +151,6 @@
  {"form": "ssiz", "tags": ["future-possible", "2sg-polite"], "to": "finite"},
  {"form": "smiz", "tags": ["future-possible", "1pl"], "to": "finite"},
  {"form": "ssiler", "tags": ["future-possible", "2pl"], "harmony": "front", "to": "finite"},
- {"form": "slIQ", "tags": ["verbal-noun"], "to": "nominal"},
  {"form": "smidi", "tags": ["future-possible", "question", "past", "3"], "to": "after"},
  {"form": "ywat", "tags": ["progressive"], "root": true, "harmony": "back", "to": "tense"}
 ],
@@ -181,6 +181,16 @@
  {"form": "DIñlar", "tags": ["past", "2pl"], "harmony": "back", "to": "finite"}
 ],
 "present": [
+ {"form": "(A)mdu", "tags": ["present-future", "question", "3"], "to": "after"},
+ {"form": "(A)mdim", "tags": ["present-future", "question", "1sg"], "to": "after"},
+ {"form": "(A)msen", "tags": ["present-future", "question", "2sg"], "to": "after"},
+ {"form": "(A)msiz", "tags": ["present-future", "question", "2sg-polite"], "to": "after"},
+ {"form": "(A)mdila", "tags": ["present-future", "question", "2sg-honorific"], "to": "after"},
+ {"form": "(A)mduq", "tags": ["present-future", "question", "1pl"], "to": "after"},
+ {"form": "(A)msiler", "tags": ["present-future", "question", "2pl"], "to": "after"},
+ {"form": "(A)mdiken", "tags": ["present-future", "question", "reported", "3"], "to": "after"},
+ {"form": "(A)mdikin", "tags": ["present-future", "question", "wondering", "3"], "to": "after"},
+ {"form": "(A)mdimen", "tags": ["present-future", "question", "1sg"], "to": "after"},
  {"form": "Ydu", "tags": ["present-future", "3"], "to": "finite"},
  {"form": "Ymen", "tags": ["present-future", "1sg"], "to": "finite"},
  {"form": "Ysen", "tags": ["present-future", "2sg"], "to": "finite"},
@@ -194,17 +204,7 @@
  {"form": "Ydikensiz", "tags": ["present-future", "reported", "2sg-polite"], "harmony": "front", "to": "finite"},
  {"form": "Ydikenmiz", "tags": ["present-future", "reported", "1pl"], "harmony": "front", "to": "finite"},
  {"form": "Ydikensiler", "tags": ["present-future", "reported", "2pl"], "harmony": "front", "to": "finite"},
- {"form": "Ydimiš", "tags": ["present-future", "said-to-be", "3"], "to": "finite"},
- {"form": "(A)mdu", "tags": ["present-future", "question", "3"], "to": "after"},
- {"form": "(A)mdim", "tags": ["present-future", "question", "1sg"], "to": "after"},
- {"form": "(A)msen", "tags": ["present-future", "question", "2sg"], "to": "after"},
- {"form": "(A)msiz", "tags": ["present-future", "question", "2sg-polite"], "to": "after"},
- {"form": "(A)mdila", "tags": ["present-future", "question", "2sg-honorific"], "to": "after"},
- {"form": "(A)mduq", "tags": ["present-future", "question", "1pl"], "to": "after"},
- {"form": "(A)msiler", "tags": ["present-future", "question", "2pl"], "to": "after"},
- {"form": "(A)mdiken", "tags": ["present-future", "question", "reported", "3"], "to": "after"},
- {"form": "(A)mdikin", "tags": ["present-future", "question", "wondering", "3"], "to": "after"},
- {"form": "(A)mdimen", "tags": ["present-future", "question", "1sg"], "to": "after"}
+ {"form": "Ydimiš", "tags": ["present-future", "said-to-be", "3"], "to": "finite"}
 ],
 "positive": [
  {"form": "(A)r", "tags": ["future-possible", "3"], "to": "finite"},
@@ -383,8 +383,8 @@
 ],
 "converbs": [
  {"form": "(I)p", "tags": ["converb", "and-then"], "to": "clitic"},
- {"form": "GUce", "tags": ["converb", "until"], "harmony": "front", "to": "clitic"},
  {"form": "Gice", "tags": ["converb", "until"], "harmony": "front", "to": "clitic"},
+ {"form": "GUce", "tags": ["converb", "until"], "harmony": "front", "to": "clitic"},
  {"form": "GAndikin", "tags": ["converb", "since"], "to": "clitic"},
  {"form": "Gili", "tags": ["converb", "in-order-to"], "to": "clitic"},
  {"form": "GAnséri", "tags": ["converb", "the-more"], "to": "clitic"},
@@ -581,8 +581,8 @@
  {"form": "niñğice", "tags": ["up-to"], "harmony": "front", "to": "clitic"},
  {"form": "niñsiz", "tags": ["without"], "to": "clitic"},
  {"form": "lar", "tags": ["plural"], "to": "plural"},
- {"form": "si", "tags": ["his-her-its-their"], "to": "case"},
  {"form": "nisi", "tags": ["his-her-its-their"], "to": "case"},
+ {"form": "si", "tags": ["his-her-its-their"], "to": "case"},
  {"use": "predicate"}
 ],
 "pronoun-irregular": [

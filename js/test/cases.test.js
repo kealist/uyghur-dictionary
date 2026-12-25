@@ -60,6 +60,10 @@ for (const [word, lemma, tags] of shared.spellings) {
   });
 }
 
+for (const [word, tags, form] of shared.built) {
+  test(`${word} + ${tags} gives ${form} first`, () =>
+    assert.equal([...decline(word, tags), ...conjugate(word, tags)][0], form));
+}
 for (const [word, lemma] of shared.first) {
   test(`${word} is first read as ${lemma}`, () => assert.equal(analyze(word)[0].lemma, lemma));
 }

@@ -968,11 +968,21 @@ class UyghurDictionary {
     // The grammar has loops, so only follow suffixes that were asked for.
     bool asked(_State _, List<String> used) =>
         used.every((t) => count(used, t) <= count(tags, t));
-    return {
-      for (final entry in entries)
-        for (final hit in _walk(_State.stem(entry), _stateOf(entry),
-            entry.strings('tags'), [], asked))
-          if (hit.tags.length == tags.length) _decode(hit.text),
-    }.toList();
+    // Common words first; then endings in the order asked for, so that
+    // his + in + being gives قولىدىكى before قولدىكىسى.
+    final byCommon = entries.indexed.toList()
+      ..sort((a, b) => a.$2.common != b.$2.common
+          ? b.$2.common - a.$2.common
+          : a.$1 - b.$1);
+    final forms = <String>{}, others = <String>{};
+    for (final (_, entry) in byCommon) {
+      for (final hit in _walk(_State.stem(entry), _stateOf(entry),
+          entry.strings('tags'), [], asked)) {
+        if (hit.tags.length != tags.length) continue;
+        final inOrder = hit.tags.join(' ') == tags.join(' ');
+        (inOrder ? forms : others).add(_decode(hit.text));
+      }
+    }
+    return {...forms, ...others}.toList();
   }
 }

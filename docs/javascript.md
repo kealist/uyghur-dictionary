@@ -94,7 +94,8 @@ search("to see")[0].lemma; // → "كۆرمەك"
 
 `conjugate` is for verbs, `decline` for everything else. Give the
 [labels](grammar-labels.md) you want, in any order. You get every form with exactly
-those labels, so there may be more than one, or none if they do not go together.
+those labels, so there may be more than one, or none if they do not go together. Forms
+whose endings come in the order you gave are listed first.
 
 ```js
 conjugate("كەلمەك", ["past", "1sg"]); // → ["كەلدىم"]

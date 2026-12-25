@@ -410,9 +410,13 @@ public sealed partial class UyghurDictionary
         // The grammar has loops, so only follow suffixes that were asked for.
         bool Asked(State state, List<string> used) =>
             used.All(t => used.Count(u => u == t) <= tags.Count(u => u == t));
+        // Common words first; then endings in the order asked for, so that
+        // his + in + being gives قولىدىكى before قولدىكىسى.
         return entries
+            .OrderByDescending(entry => entry.Common)
             .SelectMany(entry => Walk(State.ForStem(entry), entry.Start, [.. entry.Tags], [], Asked))
             .Where(hit => hit.Tags.Count == tags.Length)
+            .OrderByDescending(hit => hit.Tags.SequenceEqual(tags))
             .Select(hit => Decode(hit.Text))
             .Distinct()
             .ToList();

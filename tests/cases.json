@@ -132,6 +132,17 @@
     ["turkish", "uyğur tili, sa'et neççe? başlanğuç mektep yéñi jurnal"],
     ["cyrillic", "уйғур тили, саәт нәччә? башланғуч мәктәп йеңи журнал"]
   ],
+  "built": [
+    ["قول", ["his-her-its-their", "locative", "attributive"], "قولىدىكى"],
+    ["ياش", ["plural", "locative", "attributive"], "ياشلاردىكى"],
+    ["بولماق", ["present-future", "question", "3"], "بولامدۇ"],
+    ["بولماق", ["converb", "until"], "بولغىچە"],
+    ["قىلماق", ["negative", "verbal-noun"], "قىلماسلىق"],
+    ["بالا", ["accusative"], "بالىنى"],
+    ["مەلىكە", ["genitive"], "مەلىكىنىڭ"],
+    ["خالىدە", ["genitive"], "خالىدەنىڭ"],
+    ["بۇ", ["his-her-its-their"], "بۇنىسى"]
+  ],
   "first": [
     ["ئىشىكى", "ئىشىك"],
     ["چېچىنى", "چاچ"],

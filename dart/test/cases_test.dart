@@ -46,6 +46,16 @@ void main() {
     });
   }
 
+  for (final [String word, List tags, String form] in shared['built']) {
+    test('$word + $tags gives $form first', () {
+      final asked = tags.cast<String>();
+      final forms = [
+        ...uyghur.decline(word, asked),
+        ...uyghur.conjugate(word, asked),
+      ];
+      expect(forms.first, form);
+    });
+  }
   for (final [String word, String lemma] in shared['first']) {
     test('$word is first read as $lemma',
         () => expect(uyghur.analyze(word).first.entry.lemma, lemma));

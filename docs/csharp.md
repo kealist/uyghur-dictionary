@@ -98,7 +98,8 @@ uyghur.Search("to see")[0].Lemma; // → "كۆرمەك"
 
 `Conjugate` is for verbs, `Decline` for everything else. Give the
 [labels](grammar-labels.md) you want, in any order. You get every form with exactly
-those labels, so there may be more than one, or none if they do not go together.
+those labels, so there may be more than one, or none if they do not go together. Forms
+whose endings come in the order you gave are listed first.
 
 ```csharp
 uyghur.Conjugate("كەلمەك", "past", "1sg"); // → ["كەلدىم"]
