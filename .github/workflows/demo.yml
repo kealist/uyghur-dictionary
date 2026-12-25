@@ -1,0 +1,37 @@
+# Builds the Flutter demo and publishes it to GitHub Pages.
+name: Demo
+on:
+  push:
+    branches: [main]
+    paths: [demo/**, dart/**, .github/workflows/demo.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Flutter
+        run: |
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Test and build
+        working-directory: demo
+        run: |
+          flutter test
+          flutter build web --release --base-href /uyghur-dictionary/ --no-web-resources-cdn
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: demo/build/web
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -65,6 +65,8 @@ convert("uyğurçe", "arabic", "turkish");     // name the script when Latin is 
 
 ## Demo app
 
+Try it: https://kealist.github.io/uyghur-dictionary/
+
 `demo/` is a Flutter app: tap any word of thirty proverbs to see what it means and
 how it is built, look up a word in any script, and see verb and noun tables.
 
