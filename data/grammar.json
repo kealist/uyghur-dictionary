@@ -81,12 +81,46 @@
       { "form": "", "tags": ["imperative", "2sg"], "to": "particle" }
     ],
     "derive": [
-      { "form": { "c": "Ul", "v": "l", "v1": "yil", "v1r": "yUl" }, "tags": ["passive"], "to": "derived", "unless": "l" },
-      { "form": { "c": "Un", "v": "n" }, "tags": ["passive"], "to": "derived", "only": "l" },
-      { "form": { "c": "Uš", "v": "š", "v1": "yiš", "v1r": "yUš" }, "tags": ["reciprocal"], "to": "derived" },
-      { "form": { "c": "Uwal", "v": "wal" }, "tags": ["for-oneself"], "to": "derived", "harmony": "back", "compound": true },
-      { "form": { "c": "Uwet", "v": "wet" }, "tags": ["completive"], "to": "derived", "harmony": "front", "compound": true },
-      { "form": { "c": "Uwer", "v": "wer" }, "tags": ["continuative"], "to": "derived", "harmony": "front", "compound": true }
+      { "use": "passive" },
+      { "form": { "c": "Uš", "v": "š", "v1": "yiš", "v1r": "yUš" }, "tags": ["reciprocal"], "to": "reciprocated" },
+      { "use": "causative" },
+      { "use": "aspect" }
+    ],
+    "passive": [
+      { "form": { "c": "Ul", "v": "l", "v1": "yil", "v1r": "yUl" }, "tags": ["passive"], "to": "voiced", "unless": "l" },
+      { "form": { "c": "Un", "v": "n" }, "tags": ["passive"], "to": "voiced", "only": "l" }
+    ],
+    "causative": [
+      { "form": "t", "tags": ["causative"], "to": "caused", "after": "vowel" },
+      { "form": "t", "tags": ["causative"], "to": "caused", "after": "r" },
+      { "form": "t", "tags": ["causative"], "to": "caused", "after": "y" },
+      { "form": "Ut", "tags": ["causative"], "to": "caused", "after": "k" },
+      { "form": "Ut", "tags": ["causative"], "to": "caused", "after": "q" },
+      { "form": "DWr", "tags": ["causative"], "to": "caused", "after": "consonant" },
+      { "form": "GWz", "tags": ["causative"], "to": "caused", "after": "consonant" },
+      { "form": "Wr", "tags": ["causative"], "to": "caused", "after": "c" },
+      { "form": "Wr", "tags": ["causative"], "to": "caused", "after": "š" }
+    ],
+    "aspect": [
+      { "form": { "c": "Uwal", "v": "wal" }, "tags": ["for-oneself"], "to": "aspected", "harmony": "back", "compound": true },
+      { "form": { "c": "Uwet", "v": "wet" }, "tags": ["completive"], "to": "aspected", "harmony": "front", "compound": true },
+      { "form": { "c": "Uwer", "v": "wer" }, "tags": ["continuative"], "to": "aspected", "harmony": "front", "compound": true }
+    ],
+    "aspected": [
+      { "use": "passive" },
+      { "use": "derived" }
+    ],
+    "voiced": [
+      { "use": "aspect" },
+      { "use": "derived" }
+    ],
+    "caused": [
+      { "use": "passive" },
+      { "use": "voiced" }
+    ],
+    "reciprocated": [
+      { "use": "causative" },
+      { "use": "voiced" }
     ],
     "base": [
       { "form": "Di", "tags": ["past"], "to": "clitic", "add": ["3"] },
@@ -124,6 +158,10 @@
       { "form": "GAy", "tags": ["optative"], "to": "copula" },
       { "form": "GAndikin", "tags": ["converb", "since"], "to": "clitic" },
       { "form": "GWdek", "tags": ["converb", "enough-to"], "to": "clitic" },
+      { "form": "Gidek", "tags": ["converb", "enough-to"], "to": "copula" },
+      { "form": "GAyd", "tags": ["optative", "past"], "to": "idi" },
+      { "form": "sid", "tags": ["conditional", "past"], "to": "idi" },
+      { "form": "mAKtid", "tags": ["be-doing", "past"], "to": "idi" },
 
       { "form": { "c": "Uš", "v": "š", "v1": "yiš", "v1r": "yUš" }, "tags": ["verbal-noun"], "to": "nominal" },
       { "form": "mAK", "tags": ["infinitive"], "to": "nominal" },
@@ -280,6 +318,10 @@
     "clitic": [
       { "use": "particle" },
       { "form": "ma", "tags": ["question"], "final": true },
+      { "form": "ki", "tags": ["that"], "final": true },
+      { "form": "yu", "tags": ["but"], "final": true },
+      { "form": "qu", "tags": ["emphasis"], "final": true, "after": "consonant" },
+      { "form": { "c": "imiš", "v": "miš" }, "tags": ["is", "said-to-be"], "final": true },
       { "form": "Dur", "tags": ["certainly-or-some"], "final": true },
       { "form": { "c": "iken", "v": "ken" }, "tags": ["is", "reported"], "final": true },
       { "form": "ken", "tags": ["is", "reported"], "final": true },

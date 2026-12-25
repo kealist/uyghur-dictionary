@@ -1,6 +1,15 @@
 {
   "note": "Shared by every port. conjugate (cases) or decline (nouns): word + tags must give form. analyze: form must have a reading with that lemma and those tags.",
   "cases": [
+    ["قىلماق", "قىلىۋېتىلگەن", ["completive", "passive", "participle", "past"]],
+    ["ياغماق", "ياغدۇرۇپ", ["causative", "converb", "and-then"]],
+    ["تۇتماق", "تۇتقۇزدى", ["causative", "past", "3"]],
+    ["ئوينىماق", "ئوينىتىپ", ["causative", "converb", "and-then"]],
+    ["قاچماق", "قاچۇرۇپ", ["causative", "converb", "and-then"]],
+    ["قىسماق", "قىستۇرۇلغان", ["causative", "passive", "participle", "past"]],
+    ["كېلىشمەك", "كېلىشتۈرۈپ", ["causative", "converb", "and-then"]],
+    ["قىلماق", "قىلماقتىدى", ["be-doing", "past", "3"]],
+    ["بولماق", "بولسىدى", ["conditional", "past", "3"]],
     ["بولماق", "بولغىچە", ["converb", "until"]],
     ["بولماق", "بولغاندىكىن", ["converb", "since"]],
     ["قىلماق", "قىلۇر", ["future-possible", "old-form", "3"]],

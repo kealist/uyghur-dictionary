@@ -251,7 +251,8 @@ public sealed partial class UyghurDictionary
             plain is null ? Text(form, "v1") : null, plain is null ? Text(form, "v1r") : null,
             [.. Strings(json, "tags"), .. Strings(json, "add")], Text(json, "to"), Text(json, "harmony"),
             Text(json, "only")?[0], Text(json, "unless")?[0], Text(json, "drop")?[0],
-            Flag(json, "keep"), Flag(json, "compound"), Flag(json, "final"), plain is null);
+            Flag(json, "keep"), Flag(json, "compound"), Flag(json, "final"), plain is null,
+            Text(json, "after"));
     }
 
     private static JsonDocument Resource(string name)

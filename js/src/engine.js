@@ -107,8 +107,16 @@ export function attach(state, arc) {
   };
 }
 
-/** Passive is -n when the stem's last consonant is l, as in ئال → ئېلىن. */
+/**
+ * Some suffixes join only certain stems. "after" looks at the last letter
+ * ("vowel", "consonant" or one letter), "only" and "unless" at the last consonant:
+ * the passive is -n when that is l, as in ئال → ئېلىن.
+ */
 function allowed(state, arc) {
+  if (arc.after) {
+    const last = state.text.at(-1);
+    return arc.after.length === 1 ? last === arc.after : isVowel(last) === (arc.after === "vowel");
+  }
   if (arc.drop) return state.text.endsWith(arc.drop);
   if (!arc.only && !arc.unless) return true;
   const consonant = [...state.text].reverse().find((ch) => !isVowel(ch));

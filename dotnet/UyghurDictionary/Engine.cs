@@ -6,7 +6,8 @@ namespace Uyghur;
 
 internal sealed record Arc(
     string C, string V, string? V1, string? V1R, string[] Tags, string? To,
-    string? Harmony, char? Only, char? Unless, char? Drop, bool Keep, bool Compound, bool Final, bool Varies)
+    string? Harmony, char? Only, char? Unless, char? Drop, bool Keep, bool Compound, bool Final, bool Varies,
+    string? After = null)
 {
     public static Arc Plain(string form) =>
         new(form, form, null, null, [], null, null, null, null, null, false, false, true, false);
@@ -68,6 +69,8 @@ internal readonly partial record struct State(string Text, string Harmony, bool 
 
     public bool Allows(Arc arc)
     {
+        if (arc.After is { } after)
+            return after.Length == 1 ? Text[^1] == after[0] : IsVowel(Text[^1]) == (after == "vowel");
         if (arc.Drop is { } drop) return Text.EndsWith(drop);
         if (arc.Only is null && arc.Unless is null) return true;
         var consonant = Text.LastOrDefault(ch => !IsVowel(ch));

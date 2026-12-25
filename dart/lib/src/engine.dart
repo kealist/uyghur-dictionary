@@ -44,6 +44,7 @@ class _Arc {
         harmony = json['harmony'] as String?,
         only = json['only'] as String?,
         unless = json['unless'] as String?,
+        after = json['after'] as String?,
         drop = json['drop'] as String?,
         keep = json['keep'] == true,
         compound = json['compound'] == true,
@@ -57,6 +58,7 @@ class _Arc {
         harmony = null,
         only = null,
         unless = null,
+        after = null,
         drop = null,
         keep = false,
         compound = false,
@@ -67,7 +69,7 @@ class _Arc {
   /// Whether the suffix differs after a vowel.
   final bool varies;
   final List<String> tags;
-  final String? to, harmony, only, unless, drop;
+  final String? to, harmony, only, unless, after, drop;
   final bool keep, compound, isFinal;
 }
 
@@ -113,6 +115,13 @@ class _State {
   }
 
   bool allows(_Arc arc) {
+    final after = arc.after;
+    if (after != null) {
+      final last = _last(text);
+      return after.length == 1
+          ? last == after
+          : _isVowel(last) == (after == 'vowel');
+    }
     if (arc.drop != null) return text.endsWith(arc.drop!);
     if (arc.only == null && arc.unless == null) return true;
     var consonant = '';
