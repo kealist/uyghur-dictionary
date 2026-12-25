@@ -441,6 +441,9 @@ class UyghurDictionary {
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _english = grammar['english'] as Map<String, dynamic>,
         _spellingStages = _stages(grammar['oldSpellings'] as List),
+        _slipStages = [
+          for (final stage in grammar['slips'] as List) _rulesOf(stage as List),
+        ],
         _citation = _Arc({'form': grammar['citation'], 'tags': const []}) {
     final states = grammar['states'] as Map<String, dynamic>;
     List<_Arc> expand(String name) => _arcs[name] ??= [
@@ -687,7 +690,7 @@ class UyghurDictionary {
     ];
   }
 
-  final List<List<(RegExp, String)>> _spellingStages;
+  final List<List<(RegExp, String)>> _spellingStages, _slipStages;
   final Set<String> _rare, _nounEndings;
   final Map<String, dynamic> _numbers;
 
@@ -754,8 +757,22 @@ class UyghurDictionary {
       final found = _readSpelling(word, rules);
       if (found != null) return found;
     }
+    // Last come single slips, each tried alone and only for words with a meaning:
+    // كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ.
+    for (final rules in _slipStages) {
+      final found = _readSpelling(word, rules, withMeaning: true);
+      if (found != null) return found;
+    }
     return [];
   }
+
+  static List<(RegExp, String)> _rulesOf(List<dynamic> rules) => [
+        for (final rule in rules)
+          (
+            RegExp((rule as List)[0] as String, unicode: true),
+            rule[1] as String
+          ),
+      ];
 
   /// Each stage adds its rules to those of the stages before it.
   static List<List<(RegExp, String)>> _stages(List<dynamic> stages) {
@@ -763,16 +780,13 @@ class UyghurDictionary {
     return [
       for (final stage in stages)
         [
-          ...rules
-            ..addAll([
-              for (final rule in stage as List)
-                (RegExp(rule[0] as String, unicode: true), rule[1] as String),
-            ]),
+          ...rules..addAll(_rulesOf(stage as List)),
         ],
     ];
   }
 
-  List<Reading>? _readSpelling(String word, List<(RegExp, String)> spellings) {
+  List<Reading>? _readSpelling(String word, List<(RegExp, String)> spellings,
+      {bool withMeaning = false}) {
     for (final codes in _scripts.candidates(word)) {
       final changed = <String>[];
       for (final code in codes) {
@@ -782,7 +796,10 @@ class UyghurDictionary {
         }
         if (modern != code) changed.add(modern);
       }
-      final found = _readingsOf(changed);
+      final found = [
+        for (final r in _readingsOf(changed))
+          if (!withMeaning || r.entry.meanings.isNotEmpty) r,
+      ];
       if (found.isNotEmpty) {
         return [
           for (final r in _simplestFirst(found))

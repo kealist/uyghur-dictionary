@@ -41,7 +41,7 @@ public sealed partial class UyghurDictionary
     private readonly List<Word> _words = [];
     private readonly Dictionary<string, List<Word>> _byStart = new(StringComparer.Ordinal);
     private readonly Arc _citation;
-    private readonly (Regex Find, string Put)[][] _spellingStages;
+    private readonly (Regex Find, string Put)[][] _spellingStages, _slipStages;
     private readonly string[] _ones, _tens;
     private readonly string[] _confused;
     private readonly char[] _alphabet;
@@ -81,6 +81,7 @@ public sealed partial class UyghurDictionary
         _scripts = new Scripts(grammar);
         _citation = new Arc(grammar.GetProperty("citation").GetString()!, []);
         _spellingStages = SpellingStages(grammar.GetProperty("oldSpellings"));
+        _slipStages = [.. grammar.GetProperty("slips").EnumerateArray().Select(stage => RulesOf(stage).ToArray())];
 
         _confused = Strings(grammar, "confused");
         _alphabet = [.. grammar.GetProperty("alphabet").EnumerateObject()
@@ -278,23 +279,29 @@ public sealed partial class UyghurDictionary
         var result = new List<(Regex Find, string Put)[]>();
         foreach (var stage in stages.EnumerateArray())
         {
-            rules.AddRange(stage.EnumerateArray().Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!)));
+            rules.AddRange(RulesOf(stage));
             result.Add([.. rules]);
         }
         return [.. result];
     }
 
+    private static IEnumerable<(Regex Find, string Put)> RulesOf(JsonElement rules) =>
+        rules.EnumerateArray().Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!));
+
     // Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ. If that does not
     // explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى, سورۇدۇم.
+    // Last come single slips, each tried alone and only for words with a meaning:
+    // كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ.
     private List<Reading> ReadOldSpelling(string word)
     {
-        foreach (var spellings in _spellingStages)
+        foreach (var (spellings, i) in _spellingStages.Concat(_slipStages).Select((stage, at) => (stage, at)))
         foreach (var codes in _scripts.Candidates(word))
         {
             var found = ReadingsOf(codes
                 .Select(code => (code, modern: spellings.Aggregate(code, (text, rule) => rule.Find.Replace(text, rule.Put))))
                 .Where(pair => pair.modern != pair.code)
-                .Select(pair => pair.modern));
+                .Select(pair => pair.modern))
+                .Where(r => i < _spellingStages.Length || r.Entry.Meanings.Count > 0).ToList();
             if (found.Count > 0)
                 return SimplestFirst(found).Select(r => r with { Tags = ["old-spelling", .. r.Tags] }).ToList();
         }

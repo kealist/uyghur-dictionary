@@ -78,6 +78,13 @@
       ["(?<=[aeouöüéi][^aeouöüéi]+)[uü](?=[^aeouöüéi])", "i"]
     ]
   ],
+"slips": [
+    [["(?<=^[^aeouöüéi]*)u(?=.{3})","o"]],
+    [["(?<=^[^aeouöüéi]*)ü(?=.{2})","ö"]],
+    [["(?<=[aeouöüéi][^aeouöüéi]+)i(?=[rl][aeouöüéi])",""]],
+    [["(?<=^)bé","bi"], ["(?<=^'?)ég","ig"]],
+    [["(?<=[aeouöüéi].*)t$","d"]]
+  ],
 "citation": "mAQ",
 "start": {
  "verb": "verb", "noun": "noun", "name": "name", "adjective": "adjective", "pronoun": "noun",

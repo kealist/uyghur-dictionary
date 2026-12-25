@@ -288,18 +288,24 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return readWord(rest).map((r) => ({ ...r, before: number }));
   }
 
+  const rulesOf = (rules) => rules.map(([find, put]) => [new RegExp(find, "gu"), put]);
   // Each stage adds its rules to those of the stages before it.
   const spellingStages = grammar.oldSpellings.map((_, i) =>
-    grammar.oldSpellings.slice(0, i + 1).flat().map(([find, put]) => [new RegExp(find, "gu"), put]));
+    rulesOf(grammar.oldSpellings.slice(0, i + 1).flat()));
+
+  const slipStages = grammar.slips.map(rulesOf);
 
   /**
    * Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ. If that does not
    * explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى, سورۇدۇم.
+   * Last come single slips, each tried alone and only for words with a meaning:
+   * كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ.
    */
   function readOldSpelling(word) {
-    for (const spellings of spellingStages) for (const codes of candidates(word)) {
+    for (const [i, spellings] of [...spellingStages, ...slipStages].entries()) for (const codes of candidates(word)) {
       const modern = codes.map((code) => spellings.reduce((text, [find, put]) => text.replace(find, put), code));
-      const found = readingsOf(modern.filter((code, i) => code !== codes[i]));
+      const found = readingsOf(modern.filter((code, at) => code !== codes[at]))
+        .filter((r) => i < spellingStages.length || r.meanings.length);
       if (found.length) return simplestFirst(found).map((r) => ({ ...r, tags: ["old-spelling", ...r.tags] }));
     }
     return [];
