@@ -39,7 +39,7 @@ const grammarJson = r'''
   "loose": { "e": "eé", "o": "oö", "u": "uü" },
   "ranking": {
     "nounEndings": ["plural", "my", "your", "your-polite", "our", "your-plural", "his-her-its-their", "genitive", "accusative", "dative", "locative", "ablative"],
-    "rare": ["noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "adjective|ساپ", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
+    "rare": ["noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "noun|ئېرا", "noun|كۆكسە", "noun|ئىزا", "noun|ھۆكۈما", "noun|مۇنارە", "noun|مۇئەللىمە", "noun|خادىمە", "noun|قاشا", "noun|تەنە", "noun|چاقا", "noun|ئارى", "adjective|ئەلا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "adjective|ساپ", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
   },
   "numbers": {
     "about": "The last spoken word of a number in digits, which its endings follow: by last digit, by last digit before one zero, then by how many zeros end it.",
@@ -5334,7 +5334,7 @@ const nounsJson = r'''
 {"stem":"ئادەمگەرچىلىك","pos":"noun","harmony":"front","meanings":["humanity, kindness"],"common":2},
 {"stem":"ئار","pos":"noun","harmony":"back","fixed":true,"fixedGuessed":true,"meanings":["shame, modesty","are (unit of area)"],"common":4},
 {"stem":"ئارا","pos":"adjective","harmony":"back","meanings":["middle, center, intermedial, between"],"common":5},
-{"stem":"ئارا","pos":"noun","harmony":"back","meanings":["relation, relationship"],"common":1},
+{"stem":"ئارا","pos":"noun","harmony":"back","meanings":["space between, gap","relation, relationship"],"common":1},
 {"stem":"ئاراتور","pos":"noun","harmony":"back","meanings":["orator, speaker"]},
 {"stem":"ئاراتۇر","pos":"noun","harmony":"back"},
 {"stem":"ئاراتۇرلۇق","pos":"noun","harmony":"back"},
@@ -8794,7 +8794,7 @@ const nounsJson = r'''
 {"stem":"بىلەرمەنلىك","pos":"noun","harmony":"front"},
 {"stem":"بىلەزۈك","pos":"noun","harmony":"front","meanings":["bracelet"]},
 {"stem":"بىلەك","pos":"noun","harmony":"front","meanings":["arm"],"common":5},
-{"stem":"بىلەنلا","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["as soon as","just with"],"common":6},
+{"stem":"بىلەنلا","pos":"postposition","harmony":"back","fixedGuessed":true,"meanings":["as soon as","just with"]},
 {"stem":"بىلەي","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["honestone, whetstone, sharpening stone, grindstone"],"common":1},
 {"stem":"بىلەيزۈك","pos":"noun","harmony":"front","meanings":["bracelet"],"common":2},
 {"stem":"بىمار","pos":"adjective","harmony":"back","fixed":true,"meanings":["ill","sick person"],"common":2},
