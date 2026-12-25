@@ -257,14 +257,8 @@ class WordMatch {
   final List<String> tags, steps;
   final senses = <Entry>[];
 
-  List<String> get _meanings => senses
-      .expand((e) => e.meanings.isEmpty ? e.approximateMeanings : e.meanings)
-      .toList();
-
-  /// A few words that tell this match from the others.
-  String get hint => _meanings.isEmpty
-      ? senses.first.pos
-      : _meanings.first.split(RegExp('[,;(]')).first.trim();
+  bool get _explained => senses.any(
+      (e) => e.meanings.isNotEmpty || e.approximateMeanings.isNotEmpty);
 }
 
 /// One match per dictionary word, likeliest first. A word's noun and adjective
@@ -286,177 +280,219 @@ List<WordMatch> matchesFor(String word) {
     match.senses.insert(first ? 0 : match.senses.length, entry);
   }
   final explained =
-      found.values.where((match) => match._meanings.isNotEmpty).toList();
+      found.values.where((match) => match._explained).toList();
   return explained.isEmpty ? found.values.take(1).toList() : explained;
 }
 
-/// What one word means and how it is built. When the spelling fits several
-/// dictionary words, a row of choices on top switches between them.
-class Readings extends StatefulWidget {
-  const Readings(
-      {super.key,
-      required this.word,
-      required this.script,
-      this.allScripts = false});
+/// Every dictionary word that fits what was typed, as one list. Tapping a row
+/// opens how the form is built and how it is written in each script.
+class Readings extends StatelessWidget {
+  const Readings({super.key, required this.word, required this.script});
 
   final String word, script;
 
-  /// Whether to add the word as written in every script.
-  final bool allScripts;
-
-  @override
-  State<Readings> createState() => _ReadingsState();
-}
-
-class _ReadingsState extends State<Readings> {
-  late var _matches = matchesFor(widget.word);
-  var _chosen = 0;
-
-  @override
-  void didUpdateWidget(Readings old) {
-    super.didUpdateWidget(old);
-    if (old.word == widget.word) return;
-    _matches = matchesFor(widget.word);
-    _chosen = 0;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (_matches.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Text(
-            widget.word.contains(RegExp(r'\s'))
-                ? 'Type one word at a time.'
-                : '“${widget.word}” is not in the dictionary. Check the spelling, or try the word without its endings.',
-            style: theme.textTheme.bodyLarge),
-      );
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (_matches.length > 1) ...[
-        Text('${_matches.length} words fit this spelling. Choose one:',
-            style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final (i, match) in _matches.indexed)
-            ChoiceChip(
-              selected: i == _chosen,
-              showCheckmark: false,
-              onSelected: (_) => setState(() => _chosen = i),
-              label: Row(mainAxisSize: MainAxisSize.min, children: [
-                Uyghur(match.lemma, widget.script, size: 15),
-                const SizedBox(width: 8),
-                Flexible(
-                    child: Text(match.hint, overflow: TextOverflow.ellipsis)),
-              ]),
-            ),
-        ]),
-        const SizedBox(height: 16),
+    final matches = matchesFor(word);
+    if (matches.isEmpty) return _NotFound(word);
+    return ResultList(
+      title: matches.length == 1
+          ? null
+          : '${matches.length} words fit “$word”, likeliest first',
+      children: [
+        for (final match in matches)
+          _MatchTile(match, script,
+              key: ValueKey((word, match.lemma)), open: matches.length == 1),
       ],
-      _MatchView(_matches[_chosen], widget.script),
-      if (widget.allScripts) ...[
-        const SizedBox(height: 28),
-        Text('In each script', style: theme.textTheme.titleSmall),
-        const SizedBox(height: 8),
-        for (final MapEntry(:key, :value) in scripts.entries)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Row(children: [
-              SizedBox(width: 130, child: Text(value)),
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Uyghur(_matches[_chosen].written, key),
-                ),
-              ),
-            ]),
-          ),
-      ],
-    ]);
+    );
   }
 }
 
-class _MatchView extends StatelessWidget {
-  const _MatchView(this.match, this.script);
+class _NotFound extends StatelessWidget {
+  const _NotFound(this.word);
 
-  final WordMatch match;
+  final String word;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Text(
+            '“$word” is not in the dictionary. Check the spelling, '
+            'or try the word without its endings.',
+            style: Theme.of(context).textTheme.bodyLarge),
+      );
+}
+
+/// Rows in one outlined card, with a line between them.
+class ResultList extends StatelessWidget {
+  const ResultList({super.key, this.title, required this.children});
+
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (title != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(title!, style: Theme.of(context).textTheme.titleSmall),
+          ),
+        Card.outlined(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, child) in children.indexed) ...[
+                  if (i > 0) const Divider(height: 1),
+                  child,
+                ],
+              ]),
+        ),
+      ]);
+}
+
+/// A dictionary word with its meanings, one line for each kind of word.
+class _Headword extends StatelessWidget {
+  const _Headword(this.senses, this.script);
+
+  final List<Entry> senses;
   final String script;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child:
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Wrap(
-              spacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Uyghur(match.lemma, script, size: 28, weight: FontWeight.w600),
-                if (script == 'arabic')
-                  Text(match.latin, style: theme.textTheme.titleMedium),
-              ]),
-          for (final entry in match.senses)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(
-                      text: '${entry.pos}  ',
-                      style: TextStyle(color: theme.colorScheme.tertiary)),
-                  TextSpan(text: _meaning(entry)),
-                ]),
-                style: theme.textTheme.bodyLarge,
-              ),
-            ),
-          if (match.tags.isNotEmpty) ...[
-            const Divider(height: 36),
-            Text('What the endings add', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final tag in match.tags)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(labelFor(tag),
-                      style: TextStyle(
-                          color: theme.colorScheme.onSecondaryContainer)),
-                ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(
+          spacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Uyghur(senses.first.lemma, script,
+                size: 22, weight: FontWeight.w600),
+            if (script == 'arabic')
+              Text(senses.first.latin,
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ]),
+      for (final entry in senses)
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(
+                  text: '${entry.pos}  ',
+                  style: TextStyle(
+                      color: theme.colorScheme.tertiary,
+                      fontStyle: FontStyle.italic)),
+              TextSpan(text: _meaning(entry)),
             ]),
-          ],
-          if (match.steps.length > 1) ...[
-            const SizedBox(height: 20),
-            Text('Built one ending at a time',
-                style: theme.textTheme.titleSmall),
-            Wrap(
-                spacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (final (i, step) in match.steps.indexed) ...[
-                    if (i > 0)
-                      Icon(Icons.arrow_forward,
-                          size: 16, color: theme.colorScheme.outline),
-                    Uyghur(step, script, size: 18),
-                  ],
-                ]),
-          ],
-        ]),
-      ),
-    );
+            style: theme.textTheme.bodyLarge,
+          ),
+        ),
+    ]);
   }
 
   static String _meaning(Entry entry) {
     if (entry.meanings.isNotEmpty) return entry.meanings.take(4).join('; ');
     if (entry.approximateMeanings.isEmpty) return 'No English meaning yet.';
     return 'perhaps ${entry.approximateMeanings.take(2).join('; ')}';
+  }
+}
+
+class _MatchTile extends StatefulWidget {
+  const _MatchTile(this.match, this.script, {super.key, required this.open});
+
+  final WordMatch match;
+  final String script;
+  final bool open;
+
+  @override
+  State<_MatchTile> createState() => _MatchTileState();
+}
+
+class _MatchTileState extends State<_MatchTile> {
+  late var _open = widget.open;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final _MatchTile(:match, :script) = widget;
+    return InkWell(
+      onTap: () => setState(() => _open = !_open),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: _Headword(match.senses, script)),
+            Icon(_open ? Icons.expand_less : Icons.expand_more,
+                semanticLabel: _open ? 'Hide details' : 'Show details',
+                color: theme.colorScheme.onSurfaceVariant),
+          ]),
+          if (match.tags.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final tag in match.tags) _TagLabel(labelFor(tag)),
+                  ]),
+            ),
+          if (_open) ...[
+            if (match.steps.length > 1) ...[
+              const SizedBox(height: 16),
+              Text('Built one ending at a time',
+                  style: theme.textTheme.titleSmall),
+              Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final (i, step) in match.steps.indexed) ...[
+                      if (i > 0)
+                        Icon(Icons.arrow_forward,
+                            size: 16, color: theme.colorScheme.outline),
+                      Uyghur(step, script, size: 18),
+                    ],
+                  ]),
+            ],
+            const SizedBox(height: 16),
+            Text('In each script', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            for (final MapEntry(:key, :value) in scripts.entries)
+              Row(children: [
+                SizedBox(width: 130, child: Text(value)),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Uyghur(match.written, key, size: 17),
+                  ),
+                ),
+              ]),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+class _TagLabel extends StatelessWidget {
+  const _TagLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+          color: colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(6)),
+      child: Text(text, style: TextStyle(color: colors.onSecondaryContainer)),
+    );
   }
 }
 
@@ -533,15 +569,38 @@ class _LookupPageState extends State<LookupPage> {
       ListView(padding: const EdgeInsets.all(20), children: [
         _WordField(
           controller: _word,
-          label: 'Uyghur word, in any script',
-          examples: const ['بالىلىرىمىز', 'kelduq', 'кәлдим', 'uyƣurqə', 'kordum', 'باشلىغى'],
+          label: 'Uyghur in any script, or English',
+          examples: const ['بالىلىرىمىز', 'kelduq', 'кәлдим', 'uyƣurqə', 'kordum', 'باشلىغى', 'house'],
           onChanged: () => setState(() {}),
         ),
         const SizedBox(height: 24),
-        if (_word.text.trim().isNotEmpty)
-          Readings(
-              word: _word.text.trim(), script: widget.script, allScripts: true),
+        ..._results(_word.text.trim()),
       ]);
+
+  List<Widget> _results(String text) {
+    if (text.isEmpty) return const [];
+    final english = uyghur.search(text);
+    if (english.isEmpty) return [Readings(word: text, script: widget.script)];
+    return [
+      if (matchesFor(text).isNotEmpty) ...[
+        Readings(word: text, script: widget.script),
+        const SizedBox(height: 28),
+      ],
+      ResultList(
+        title: 'Uyghur for “$text”',
+        children: [
+          for (final entry in english.take(20))
+            InkWell(
+              onTap: () => setState(() => _word.text = entry.lemma),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
+                child: _Headword([entry], widget.script),
+              ),
+            ),
+        ],
+      ),
+    ];
+  }
 }
 
 class FormsPage extends StatefulWidget {

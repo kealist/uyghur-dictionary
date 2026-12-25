@@ -38,17 +38,27 @@ void main() {
     expect(matchesFor('kordum').map((m) => m.lemma), ['كورد', 'كۆرمەك']);
   });
 
-  testWidgets('switches between words with the same spelling', (tester) async {
+  testWidgets('lists every word that fits, and opens details', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('kordum'));
     await tester.pumpAndSettle();
-    expect(find.text('körmek'), findsNothing);
-    await tester.tap(find.text('كۆرمەك'));
-    await tester.pumpAndSettle();
+    expect(find.text('kord'), findsOneWidget);
     expect(find.text('körmek'), findsOneWidget);
+    expect(find.text('kördüm'), findsNothing);
+    await tester.tap(find.text('körmek'));
+    await tester.pumpAndSettle();
     expect(find.text('kördüm'), findsWidgets);
+  });
+
+  testWidgets('finds a word by its English meaning', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('house'));
+    await tester.pumpAndSettle();
+    expect(find.text('öy'), findsOneWidget);
   });
 
   testWidgets('shows the look-up and forms pages', (tester) async {
