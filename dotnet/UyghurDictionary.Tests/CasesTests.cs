@@ -103,6 +103,15 @@ public class CasesTests
         return data;
     }
 
+    [Fact]
+    public void ReadsTexts()
+    {
+        foreach (var c in Shared.GetProperty("texts").EnumerateArray())
+            Assert.Equal(
+                c[1].EnumerateArray().Select(w => (w[0].GetString()!, w[1].GetInt32(), w[2].GetString())),
+                Dictionary.AnalyzeText(c[0].GetString()!).Select(w => (w.Text, w.Start, w.Readings.FirstOrDefault()?.Entry.Lemma)));
+    }
+
     [Theory, MemberData(nameof(Searches))]
     public void FindsWordsByMeaning(string english, string lemmas) =>
         Assert.Equal(lemmas, string.Join(' ', Dictionary.Search(english).Take(1).Select(e => e.Lemma)));

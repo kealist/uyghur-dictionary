@@ -194,10 +194,10 @@ class _Proverb extends StatefulWidget {
 }
 
 class _ProverbState extends State<_Proverb> {
-  late final List<String> _words = widget.text.split(' ');
+  late final List<TextWord> _words = uyghur.analyzeText(widget.text);
   late final List<TapGestureRecognizer> _taps = [
     for (final word in _words)
-      TapGestureRecognizer()..onTap = () => _explain(word),
+      TapGestureRecognizer()..onTap = () => _explain(word.text),
   ];
 
   @override
@@ -223,19 +223,26 @@ class _ProverbState extends State<_Proverb> {
   @override
   Widget build(BuildContext context) {
     final arabic = widget.script == 'arabic';
+    String written(int start, int end) {
+      final part = widget.text.substring(start, end);
+      return arabic
+          ? part
+          : uyghur.convert(part, widget.script, from: 'arabic');
+    }
+
+    var end = 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text.rich(
         TextSpan(children: [
           for (final (i, word) in _words.indexed) ...[
+            TextSpan(text: written(end, word.start)),
             TextSpan(
-              text: arabic
-                  ? word
-                  : uyghur.convert(word, widget.script, from: 'arabic'),
+              text: written(word.start, end = word.start + word.text.length),
               recognizer: _taps[i],
               mouseCursor: SystemMouseCursors.click,
             ),
-            const TextSpan(text: ' '),
           ],
+          TextSpan(text: written(end, widget.text.length)),
         ]),
         textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
         style: uyghurStyle(widget.script, 24),
@@ -294,7 +301,13 @@ class Readings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final matches = matchesFor(word);
-    if (matches.isEmpty) return _NotFound(word);
+    if (matches.isEmpty) {
+      final words = uyghur.analyzeText(word);
+      final known = words.where((w) => w.readings.isNotEmpty).length;
+      return words.length > 1 && known * 2 >= words.length
+          ? _WordByWord(words, script)
+          : _NotFound(word);
+    }
     return ResultList(
       title: matches.length == 1
           ? null
@@ -306,6 +319,30 @@ class Readings extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The likeliest match for each word of a text.
+class _WordByWord extends StatelessWidget {
+  const _WordByWord(this.words, this.script);
+
+  final List<TextWord> words;
+  final String script;
+
+  @override
+  Widget build(BuildContext context) => ResultList(
+        title: 'Word by word, with the likeliest meaning of each',
+        children: [
+          for (final (i, word) in words.indexed)
+            if (word.readings.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text('“${word.text}” is not in the dictionary.'),
+              )
+            else
+              _MatchTile(matchesFor(word.text).first, script,
+                  key: ValueKey((i, word.text)), open: false, showWritten: true),
+        ],
+      );
 }
 
 class _NotFound extends StatelessWidget {
@@ -401,11 +438,15 @@ class _Headword extends StatelessWidget {
 }
 
 class _MatchTile extends StatefulWidget {
-  const _MatchTile(this.match, this.script, {super.key, required this.open});
+  const _MatchTile(this.match, this.script,
+      {super.key, required this.open, this.showWritten = false});
 
   final WordMatch match;
   final String script;
   final bool open;
+
+  /// Whether to show the word as it is in the text above its dictionary word.
+  final bool showWritten;
 
   @override
   State<_MatchTile> createState() => _MatchTileState();
@@ -424,6 +465,11 @@ class _MatchTileState extends State<_MatchTile> {
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (widget.showWritten && match.written != match.lemma)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Uyghur(match.written, script, size: 16),
+            ),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: _Headword(match.senses, script)),
             Icon(_open ? Icons.expand_less : Icons.expand_more,
@@ -569,8 +615,8 @@ class _LookupPageState extends State<LookupPage> {
       ListView(padding: const EdgeInsets.all(20), children: [
         _WordField(
           controller: _word,
-          label: 'Uyghur in any script, or English',
-          examples: const ['بالىلىرىمىز', 'kelduq', 'кәлдим', 'uyƣurqə', 'kordum', 'باشلىغى', 'house'],
+          label: 'Uyghur word or sentence, or English word',
+          examples: const ['بالىلىرىمىز', 'ئۇ ماڭا ياردەم بەردى', 'kelduq', 'кәлдим', 'uyƣurqə', 'kordum', 'باشلىغى', 'house'],
           onChanged: () => setState(() {}),
         ),
         const SizedBox(height: 24),

@@ -33,9 +33,21 @@ export interface Reading extends Entry {
   before: string;
 }
 
+/** A word of a text, or two words that are one entry. */
+export interface TextWord {
+  /** The word as written in the text. */
+  text: string;
+  /** Where it starts in the text. */
+  start: number;
+  /** Likeliest first; empty if the word is not known. */
+  readings: Reading[];
+}
+
 export interface Dictionary {
   /** Every reading of a conjugated or declined word in any script, likeliest first. */
   analyze(word: string): Reading[];
+  /** The words of a text in order, each with its place and its readings. */
+  analyzeText(text: string): TextWord[];
   /** Dictionary entries for a word, verb stem or infinitive. */
   lookup(word: string): Entry[];
   /** Entries with an English word or phrase among their meanings, closest first; approximate meanings last. */
@@ -51,6 +63,7 @@ export interface Dictionary {
 }
 
 export const analyze: Dictionary["analyze"];
+export const analyzeText: Dictionary["analyzeText"];
 export const lookup: Dictionary["lookup"];
 export const search: Dictionary["search"];
 export const conjugate: Dictionary["conjugate"];

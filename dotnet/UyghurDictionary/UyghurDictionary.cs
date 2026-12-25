@@ -25,6 +25,12 @@ public sealed record Entry(
 public sealed record Reading(
     Entry Entry, IReadOnlyList<string> Tags, IReadOnlyList<string> Steps, string Before = "");
 
+/// <summary>A word of a text, or two words that are one entry.</summary>
+/// <param name="Text">The word as written in the text.</param>
+/// <param name="Start">Where it starts in the text.</param>
+/// <param name="Readings">Likeliest first; empty if the word is not known.</param>
+public sealed record TextWord(string Text, int Start, IReadOnlyList<Reading> Readings);
+
 /// <summary>Uyghur dictionary that understands conjugated and declined forms. Safe to share between threads.</summary>
 public sealed partial class UyghurDictionary
 {
@@ -37,7 +43,7 @@ public sealed partial class UyghurDictionary
     private readonly Arc _citation;
     private readonly (Regex Find, string Put)[] _oldSpellings;
     private readonly string[] _ones, _tens;
-    private readonly HashSet<string> _rare, _nounEndings;
+    private readonly HashSet<string> _rare, _nounEndings, _firstOfTwo;
     private readonly Dictionary<string, string> _zeros;
     private readonly Dictionary<string, string> _irregular;
     private readonly (Regex Find, string Put)[] _englishEndings;
@@ -105,6 +111,7 @@ public sealed partial class UyghurDictionary
         foreach (var json in nouns.GetProperty("nouns").EnumerateArray()
             .Concat(functionWords.GetProperty("functionWords").EnumerateArray()))
             Add(ReadWord(json, Text(json, "pos")!));
+        _firstOfTwo = [.. _words.Where(w => w.Code.Contains(' ')).Select(w => w.Code.Split(' ')[0])];
     }
 
     private Word ReadWord(JsonElement json, string pos)
@@ -143,6 +150,37 @@ public sealed partial class UyghurDictionary
             .OrderBy(r => parts.Length > 1 && r.Entry.Pos == "particle" ? 0 : 1)
             .ToList();
     }
+
+    /// <summary>
+    /// The words of a text in order, each with its place and its readings. Two words
+    /// that are one entry, such as ياردەم بەردى, come as one.
+    /// </summary>
+    public IReadOnlyList<TextWord> AnalyzeText(string text)
+    {
+        var found = InText().Matches(text);
+        var result = new List<TextWord>();
+        for (var i = 0; i < found.Count; i++)
+        {
+            var word = found[i];
+            if (i + 1 < found.Count && string.IsNullOrWhiteSpace(text[(word.Index + word.Length)..found[i + 1].Index])
+                && _scripts.Candidates(word.Value).Any(codes => codes.Any(_firstOfTwo.Contains)))
+            {
+                var both = text[word.Index..(found[i + 1].Index + found[i + 1].Length)];
+                if (Analyze(both) is { Count: > 0 } readings)
+                {
+                    result.Add(new TextWord(both, word.Index, readings));
+                    i++;
+                    continue;
+                }
+            }
+            result.Add(new TextWord(word.Value, word.Index, Analyze(word.Value)));
+        }
+        return result;
+    }
+
+    // A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
+    [GeneratedRegex(@"[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*")]
+    private static partial Regex InText();
 
     [GeneratedRegex("[-‐‑–—]+")]
     private static partial Regex Hyphens();

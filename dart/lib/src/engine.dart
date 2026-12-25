@@ -276,6 +276,23 @@ class Reading {
   final String before;
 }
 
+/// A word of a text, or two words that are one entry.
+class TextWord {
+  const TextWord(this.text, this.start, this.readings);
+
+  /// The word as written in the text, and where it starts there.
+  final String text;
+  final int start;
+
+  /// Likeliest first; empty if the word is not known.
+  final List<Reading> readings;
+}
+
+/// A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
+final _inText = RegExp(
+    r"[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*",
+    unicode: true);
+
 class _Hit {
   _Hit(this.text, this.tags, this.steps);
   final String text;
@@ -421,6 +438,34 @@ class UyghurDictionary {
       ];
     }
     return options;
+  }
+
+  late final Set<String> _firstOfTwo = {
+    for (final word in _words)
+      if (word.code.contains(' ')) word.code.split(' ').first,
+  };
+
+  /// The words of a text in order, each with its place and its readings. Two words
+  /// that are one entry, such as ياردەم بەردى, come as one.
+  List<TextWord> analyzeText(String text) {
+    final found = _inText.allMatches(text).toList();
+    final out = <TextWord>[];
+    for (var i = 0; i < found.length; i++) {
+      final word = found[i][0]!, start = found[i].start;
+      if (i + 1 < found.length &&
+          text.substring(found[i].end, found[i + 1].start).trim().isEmpty &&
+          _scripts.candidates(word).any((codes) => codes.any(_firstOfTwo.contains))) {
+        final both = text.substring(start, found[i + 1].end);
+        final readings = analyze(both);
+        if (readings.isNotEmpty) {
+          out.add(TextWord(both, start, readings));
+          i++;
+          continue;
+        }
+      }
+      out.add(TextWord(word, start, analyze(word)));
+    }
+    return out;
   }
 
   /// Every reading of a conjugated or declined word in any script, simplest first.

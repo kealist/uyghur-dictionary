@@ -44,6 +44,14 @@ uyghur.analyze('ياردەم بەردى').first.entry.lemma; // → "ياردە�
 uyghur.analyze('zzz').length; // → 0
 ```
 
+`analyzeText` does the same for every word of a text, with its place in the text.
+Two words that are one entry, such as ياردەم بەرمەك "to help", come as one:
+
+```dart
+uyghur.analyzeText('ئۇ ياردەم بەردى.').map((word) => word.text).toList(); // → ["ئۇ","ياردەم بەردى"]
+uyghur.analyzeText('ئۇ ياردەم بەردى.')[1].start; // → 3
+```
+
 The order is by simplicity, not by the sentence, so show the other readings too
 when it matters. Pass one word at a time; punctuation around it is ignored.
 

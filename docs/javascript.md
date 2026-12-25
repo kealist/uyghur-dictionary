@@ -18,7 +18,7 @@ list is 1.7 MB, about 250 KB compressed.
 ## Quick start
 
 ```js
-import { analyze, conjugate, convert, decline, lookup, search, withMeanings } from "uyghur-dictionary";
+import { analyze, analyzeText, conjugate, convert, decline, lookup, search, withMeanings } from "uyghur-dictionary";
 
 const reading = analyze("كەلدۇق")[0];
 reading.lemma; // → "كەلمەك"
@@ -36,6 +36,14 @@ analyze("بالىلىرىمىز")[0].steps; // → ["بالا","بالىلار",
 analyze("ئاتا-ئانىسى")[0].before; // → "ئاتا"
 analyze("ياردەم بەردى")[0].lemma; // → "ياردەم بەرمەك"
 analyze("zzz").length; // → 0
+```
+
+`analyzeText` does the same for every word of a text, with its place in the text.
+Two words that are one entry, such as ياردەم بەرمەك "to help", come as one:
+
+```js
+analyzeText("ئۇ ياردەم بەردى.").map((word) => word.text); // → ["ئۇ","ياردەم بەردى"]
+analyzeText("ئۇ ياردەم بەردى.")[1].start; // → 3
 ```
 
 The order is by simplicity, not by the sentence, so show the other readings too

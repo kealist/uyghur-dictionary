@@ -58,6 +58,15 @@ void main() {
     });
   }
 
+  for (final [String text, List words] in shared['texts']) {
+    test('reads the text "$text"', () {
+      expect([
+        for (final w in uyghur.analyzeText(text))
+          [w.text, w.start, w.readings.firstOrNull?.entry.lemma],
+      ], words);
+    });
+  }
+
   for (final [String english, List lemmas] in shared['search']) {
     test('finds "$english" by meaning', () {
       expect(uyghur.search(english).take(1).map((e) => e.lemma), lemmas);

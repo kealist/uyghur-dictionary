@@ -122,8 +122,8 @@ Dart copy.
 - Hyphenated words are described by their last part, the one with the endings
   (`before` has the rest), and so are words stuck to a number (1934يىلى).
 - About 120 common two-word entries, such as ياردەم بەرمەك "to help", are read and
-  conjugated like one word. They are listed in `tools/phrases.json`. Other text with
-  spaces in it has to be split into words first.
+  conjugated like one word. They are listed in `tools/phrases.json`. `analyzeText`
+  reads a whole text and finds them in it.
 - Most words have no English meaning yet. `approximateMeanings` were reached
   through a Turkish translation, so treat them as hints.
 - `uncertain` marks words whose vowel changes the sources do not settle.

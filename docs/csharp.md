@@ -42,6 +42,14 @@ uyghur.Analyze("ياردەم بەردى")[0].Entry.Lemma; // → "ياردەم �
 uyghur.Analyze("zzz").Count; // → 0
 ```
 
+`AnalyzeText` does the same for every word of a text, with its place in the text.
+Two words that are one entry, such as ياردەم بەرمەك "to help", come as one:
+
+```csharp
+uyghur.AnalyzeText("ئۇ ياردەم بەردى.").Select(word => word.Text); // → ["ئۇ","ياردەم بەردى"]
+uyghur.AnalyzeText("ئۇ ياردەم بەردى.")[1].Start; // → 3
+```
+
 The order is by simplicity, not by the sentence, so show the other readings too
 when it matters. Pass one word at a time; punctuation around it is ignored.
 

@@ -52,6 +52,16 @@ void main() {
     expect(find.text('kördüm'), findsWidgets);
   });
 
+  testWidgets('reads a sentence word by word', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ئۇ ماڭا ياردەم بەردى'));
+    await tester.pumpAndSettle();
+    expect(find.text('yardem bermek'), findsOneWidget);
+    expect(find.text('men'), findsOneWidget);
+  });
+
   testWidgets('finds a word by its English meaning', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));

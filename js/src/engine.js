@@ -7,6 +7,8 @@ const VOWELS = new Set("aeouöüéi");
 // Final b and d are said as p and t, so they harden a suffix too: كىتابقا.
 const HARD = new Set("ptcxsšfqkhbd");
 const isVowel = (ch) => VOWELS.has(ch);
+/** A word in running text: with hyphens, apostrophes, and numbers such as 1,5. */
+const IN_TEXT = /[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*/gu;
 
 function vowelCount(s) {
   let n = 0;
@@ -266,6 +268,31 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return [...readings.filter(particle), ...readings.filter((r) => !particle(r))];
   }
 
+  const firstOfTwo = new Set(words.filter((w) => w.code.includes(" ")).map((w) => w.code.split(" ")[0]));
+
+  /**
+   * The words of a text in order, each with its place and its readings. Two words
+   * that are one entry, such as ياردەم بەردى, come as one.
+   */
+  function analyzeText(text) {
+    const found = [...text.matchAll(IN_TEXT)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+    const out = [];
+    for (let i = 0; i < found.length; i++) {
+      const { start, end } = found[i], next = found[i + 1];
+      const word = text.slice(start, end);
+      if (next && !text.slice(end, next.start).trim() && [...candidates(word)].flat().some((code) => firstOfTwo.has(code))) {
+        const both = text.slice(start, next.end), readings = analyze(both);
+        if (readings.length) {
+          out.push({ text: both, start, readings });
+          i++;
+          continue;
+        }
+      }
+      out.push({ text: word, start, readings: analyze(word) });
+    }
+    return out;
+  }
+
   /** The last spoken word of a number: 40 → قىرىق, 1200 → يۈز. */
   function spokenEnd(digits) {
     const { ones, tens, zeros } = grammar.numbers;
@@ -384,5 +411,5 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return [...mean.flat(), ...mention, ...hinted].map(describe);
   }
 
-  return { analyze, lookup, search, conjugate, decline, convert, size: words.length };
+  return { analyze, analyzeText, lookup, search, conjugate, decline, convert, size: words.length };
 }
