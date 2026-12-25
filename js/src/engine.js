@@ -60,22 +60,23 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** The endings of a state that can come next, remembered by the letters that follow. */
   const following = new Map();
-  function arcsAfter(name, { text }, letters) {
-    if (!letters) return arcs[name];
-    const next = letters[text.length] ?? "", vowel = isVowel(text.at(-1));
+  function arcsAfter(name, { text }, next) {
+    if (next === undefined) return arcs[name];
+    const vowel = isVowel(text.at(-1));
     const key = `${name} ${vowel ? "V" : "C"}${next}`;
     let list = following.get(key);
     if (!list) {
-      list = arcs[name].filter((arc) => arc.drop || arc.poss || mayFollow({ text: vowel ? "a" : "b" }, arc, ["", next || undefined]));
+      list = arcs[name].filter((arc) => arc.drop || arc.poss || mayFollow({ text: vowel ? "a" : "b" }, arc, next));
       following.set(key, list);
     }
     return list;
   }
 
-  /** letters: what the words being read have at each place, if any are being read. */
+  /** letters: gives what the words being read have after a state, if any are being read. */
   function* walk(state, name, tags, parts, keep, letters) {
-    for (const arc of arcsAfter(name, state, letters)) {
-      if (letters && arc.poss && !mayFollow(state, arc, letters)) continue;
+    const after = letters?.(state);
+    for (const arc of arcsAfter(name, state, after)) {
+      if (letters && arc.poss && !mayFollow(state, arc, after)) continue;
       if (!allowed(state, arc)) continue;
       const next = attach(state, arc);
       const nextTags = [...tags, ...arc.tags, ...(arc.add ?? [])];
@@ -136,7 +137,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       for (const target of targets) if (end <= target.length) starts.add(target.slice(0, end));
     }
     const keep = (state) => starts.has(stableStart(state));
-    const letters = Array.from({ length: longest }, (_, i) => [...new Set(targets.map((target) => target[i] ?? ""))].join(""));
+    // What follows a state in the words that can still be meant.
+    const next = new Map();
+    const letters = (state) => {
+      const start = stableStart(state), at = state.text.length, key = `${at} ${start}`;
+      let all = next.get(key);
+      if (all === undefined) {
+        all = [...new Set(targets.map((target) => (target.startsWith(start) && target[at]) || ""))].join("");
+        next.set(key, all);
+      }
+      return all;
+    };
     for (const start of starts) {
       for (const verb of byStart.get(start) ?? []) {
         for (const option of optionsFor(verb)) {

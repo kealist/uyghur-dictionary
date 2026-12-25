@@ -92,9 +92,35 @@ void main() {
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'بولىشى');
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.textContaining('Did you mean'), findsOneWidget);
     expect(find.textContaining('بولۇش'), findsWidgets);
+  });
+
+  testWidgets('explains an ending typed on its own', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'maq');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('“maq” is an ending'), findsOneWidget);
+    expect(find.text('to do'), findsOneWidget);
+    // It may do several things.
+    await tester.enterText(find.byType(TextField).first, 'lar');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('“lar” is an ending'), findsOneWidget);
+  });
+
+  testWidgets('waits for a pause before looking for close words', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'بولىشى');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Did you mean one of these?'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Did you mean one of these?'), findsOneWidget);
   });
 
   testWidgets('offers a close word inside a sentence', (tester) async {
@@ -102,6 +128,7 @@ void main() {
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'ئۇ چىقرىپ بەردى');
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.textContaining('Did you mean this?'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^chiqarmaq  /')), findsOneWidget);
@@ -112,6 +139,7 @@ void main() {
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'mən heli qong');
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.textContaining(RegExp(r'^chong  /')), findsOneWidget);

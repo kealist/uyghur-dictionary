@@ -160,8 +160,8 @@ class _State {
   }
 
   /// A quick look before joining: can the ending begin with a letter that the words
-  /// being read have next? letters[i] holds the letters they have at place i.
-  bool mayFollow(_Arc arc, List<String> letters) {
+  /// being read have [next]?
+  bool mayFollow(_Arc arc, String next) {
     final last = _last(text);
     // These change the length of the stem, so the ending starts somewhere else.
     if (arc.drop || (arc.possessive && (short != null || last == 'u'))) {
@@ -169,8 +169,6 @@ class _State {
     }
     final first = _isVowel(last) ? arc.afterVowel : arc.afterConsonant;
     if (first == null) return true;
-    if (text.length >= letters.length) return false;
-    final next = letters[text.length];
     for (var i = 0; i < next.length; i++) {
       if (first.contains(next[i])) return true;
     }
@@ -547,10 +545,8 @@ class UyghurDictionary {
 
   /// The endings of a state that can come next, remembered by the letters that follow.
   final Map<String, List<_Arc>> _following = {};
-  List<_Arc> _arcsAfter(String name, _State state, List<String>? letters) {
-    if (letters == null) return _arcs[name]!;
-    final at = state.text.length;
-    final next = at < letters.length ? letters[at] : '';
+  List<_Arc> _arcsAfter(String name, _State state, String? next) {
+    if (next == null) return _arcs[name]!;
     final vowel = _isVowel(_last(state.text));
     bool fits(String? first) =>
         first == null || next.split('').any(first.contains);
@@ -563,17 +559,20 @@ class UyghurDictionary {
     ];
   }
 
-  Iterable<_Hit> _walk(
+  /// Hands every complete form to [found].
+  void _walk(
     _State state,
     String name,
     List<String> tags,
     List<(String, int)> parts,
-    bool Function(_State state, List<String> tags) keep, [
-    // What the words being read have at each place, if any are being read.
-    List<String>? letters,
-  ]) sync* {
-    for (final arc in _arcsAfter(name, state, letters)) {
-      if (letters != null && arc.possessive && !state.mayFollow(arc, letters)) {
+    bool Function(_State state, List<String> tags) keep,
+    void Function(_Hit hit) found, [
+    // The letters that the words being read have next, if any are being read.
+    String Function(_State state)? letters,
+  ]) {
+    final after = letters?.call(state);
+    for (final arc in _arcsAfter(name, state, after)) {
+      if (after != null && arc.possessive && !state.mayFollow(arc, after)) {
         continue;
       }
       if (!state.allows(arc)) continue;
@@ -587,9 +586,9 @@ class UyghurDictionary {
         (next.text, nextTags.length),
       ];
       if (arc.isFinal) {
-        yield _Hit(next.text, nextTags, nextParts);
+        found(_Hit(next.text, nextTags, nextParts));
       } else {
-        yield* _walk(next, arc.to!, nextTags, nextParts, keep, letters);
+        _walk(next, arc.to!, nextTags, nextParts, keep, found, letters);
       }
     }
   }
@@ -864,20 +863,22 @@ class UyghurDictionary {
     }
     bool keep(_State state, List<String> _) =>
         starts.contains(state.stableStart);
-    final letters = [
-      for (var i = 0; i < longest; i++)
-        {
-          for (final target in targets)
-            if (i < target.length) target[i]
-        }.join(),
-    ];
+    // What follows a state in the words that can still be meant.
+    final following = <String, String>{};
+    String letters(_State state) {
+      final start = state.stableStart, at = state.text.length;
+      return following['$at $start'] ??= {
+        for (final target in targets)
+          if (at < target.length && target.startsWith(start)) target[at],
+      }.join();
+    }
+
     for (final start in starts) {
       for (final verb in _byStart[start] ?? const <_Word>[]) {
         for (final option in _options(verb)) {
           final tags = option.strings('tags');
-          final hits = _walk(_State.stem(option), _stateOf(option), tags,
-              [(option.code, tags.length)], keep, letters);
-          for (final hit in hits) {
+          _walk(_State.stem(option), _stateOf(option), tags,
+              [(option.code, tags.length)], keep, (hit) {
             found[hit.text]?.putIfAbsent(
               '${option.pos}|${option.stem}|${option.json['short'] ?? ''}|'
               '${hit.tags.join(' ')}',
@@ -890,7 +891,7 @@ class UyghurDictionary {
                   ],
                   hit.stepTags),
             );
-          }
+          }, letters);
         }
       }
     }
@@ -1062,9 +1063,7 @@ class UyghurDictionary {
     ];
     final first = _english['first'] as Map;
     final term = terms.firstWhere(
-        (term) =>
-            first.containsKey(term) ||
-            _meaningParts.any((m) => m.$2.contains(term)),
+        (term) => first.containsKey(term) || _allParts.contains(term),
         orElse: () => wanted);
     // Words that mean it, then words that mention it. Within each, common words
     // first; a word's later meanings count less.
@@ -1078,7 +1077,8 @@ class UyghurDictionary {
         found.add((-1, -place, order, word));
       } else if (at >= 0) {
         found.add((0, word.common - 2 * at, order, word));
-      } else if (parts.any((part) => ' $part '.contains(' $term '))) {
+      } else if (parts.any(
+          (part) => part.contains(term) && ' $part '.contains(' $term '))) {
         found.add((1, word.common, order, word));
       }
     }
@@ -1100,6 +1100,10 @@ class UyghurDictionary {
         if (_partsOf(word) case final parts when parts.isNotEmpty)
           (word, parts),
   ];
+
+  late final Set<String> _allParts = {
+    for (final (_, parts) in _meaningParts) ...parts,
+  };
 
   static List<String> _partsOf(_Word word) => [
         for (final meaning in word.strings('meanings'))
@@ -1159,12 +1163,13 @@ class UyghurDictionary {
           rank(a.$2) != rank(b.$2) ? rank(b.$2) - rank(a.$2) : a.$1 - b.$1);
     final forms = <String>{}, others = <String>{};
     for (final (_, entry) in byCommon) {
-      for (final hit in _walk(_State.stem(entry), _stateOf(entry),
-          entry.strings('tags'), [], asked)) {
-        if (hit.tags.length != tags.length) continue;
+      _walk(
+          _State.stem(entry), _stateOf(entry), entry.strings('tags'), [], asked,
+          (hit) {
+        if (hit.tags.length != tags.length) return;
         final inOrder = hit.tags.join(' ') == tags.join(' ');
         (inOrder ? forms : others).add(_show(entry.stem, _decode(hit.text)));
-      }
+      });
     }
     return {...forms, ...others}.toList();
   }

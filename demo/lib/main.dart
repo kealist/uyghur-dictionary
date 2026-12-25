@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 
+import 'endings.g.dart';
 import 'labels.dart';
 import 'selectable.dart';
 
@@ -402,13 +404,21 @@ class WordMatch {
   bool get _explained => senses.any((e) => e.meanings.isNotEmpty);
 }
 
+final _read = <String, List<Reading>>{};
+
+/// The readings of a word, remembered: a page asks for the same word many times.
+List<Reading> read(String word) {
+  if (_read.length > 500) _read.clear();
+  return _read[word] ??= uyghur.analyze(word);
+}
+
 /// One match per dictionary word, likeliest first. A word's noun and adjective
 /// senses go together; its less likely grammar is left out.
 /// In a text, [readings] are those the whole text gave.
 List<WordMatch> matchesFor(String word, [List<Reading>? readings]) {
   final found = <String, WordMatch>{};
   for (final Reading(:entry, :tags, :steps, :stepTags, :before) 
-      in readings ?? uyghur.analyze(word)) {
+      in readings ?? read(word)) {
     final match = found.putIfAbsent(
         entry.lemma,
         () => WordMatch(
@@ -529,6 +539,60 @@ class _NotFound extends StatelessWidget {
         ),
     ]);
   }
+}
+
+/// What [text] does as an ending, each with a word that carries it: for maq,
+/// "to do" as in يازماق. Empty if it is no ending.
+List<WordMatch> endingsFor(String text) {
+  final bare = text.replaceFirst(RegExp('^[-‐‑–…]+'), '');
+  if (bare.length < (bare == text ? 2 : 1)) return const [];
+  final ending = uyghur.convert(bare, 'arabic').replaceFirst(RegExp('^ئ'), '');
+  final found = <String, WordMatch>{};
+  for (final example in endingExamples[ending] ?? const <String>[]) {
+    final stem = example.substring(0, example.length - ending.length);
+    for (final reading in read(example)) {
+      final Reading(:entry, :tags, :steps, :stepTags) = reading;
+      if (steps.first != stem ||
+          steps.last != example ||
+          entry.meanings.isEmpty ||
+          tags.contains('old-spelling')) {
+        continue;
+      }
+      found.putIfAbsent(
+          tags.map(labelFor).join(' + '),
+          () => WordMatch(entry.lemma, entry.latin, example, tags, steps, stepTags)
+            ..senses.add(entry));
+    }
+  }
+  return found.values.take(4).toList();
+}
+
+/// Explains an ending typed on its own.
+class _Endings extends StatelessWidget {
+  const _Endings(this.text, this.endings, this.script);
+
+  final String text, script;
+  final List<WordMatch> endings;
+
+  @override
+  Widget build(BuildContext context) => ResultList(
+        title: '“$text” is an ending. It is added to words like these:',
+        children: [
+          for (final match in endings)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _Grown(match.steps.first, match.written, script),
+                    for (final tag in match.tags) _TagLabel(labelFor(tag)),
+                    Text('on “${match.senses.first.meanings.first}”'),
+                  ]),
+            ),
+        ],
+      );
 }
 
 /// Rows in one outlined card, with a line between them.
@@ -851,8 +915,30 @@ class LookupPage extends StatefulWidget {
 class _LookupPageState extends State<LookupPage> {
   final _word = TextEditingController(text: 'ئوقۇيالمايمەن');
 
+  /// The text the results are for.
+  late var _shown = _word.text;
+  Timer? _pause;
+
+  /// Shows a known word at once. Sentences and unknown words take longer to work
+  /// out, so those wait until typing stops.
+  void _changed() {
+    _pause?.cancel();
+    final text = _word.text.trim();
+    void show() => setState(() => _shown = text);
+    if (text.isEmpty ||
+        read(text).isNotEmpty ||
+        endingsFor(text).isNotEmpty ||
+        uyghur.search(text).isNotEmpty) {
+      show();
+    } else {
+      setState(() {});
+      _pause = Timer(const Duration(milliseconds: 300), show);
+    }
+  }
+
   @override
   void dispose() {
+    _pause?.cancel();
     _word.dispose();
     super.dispose();
   }
@@ -864,21 +950,39 @@ class _LookupPageState extends State<LookupPage> {
           controller: _word,
           label: 'Uyghur word or sentence, or English word',
           examples: const ['بالىلىرىمىز', 'ئۇ ماڭا ياردەم بەردى', 'kelduq', 'кәлдим', 'uyƣurqə', 'kordum', 'باشلىغى', 'house'],
-          onChanged: () => setState(() {}),
+          onChanged: _changed,
         ),
         const SizedBox(height: 24),
-        ..._results(_word.text.trim()),
+        ..._results(_shown),
       ]);
 
   List<Widget> _results(String text) {
     if (text.isEmpty) return const [];
     final english = uyghur.search(text);
-    if (english.isEmpty) return [Readings(word: text, script: widget.script)];
-    return [
-      if (matchesFor(text).isNotEmpty) ...[
+    final matches = matchesFor(text), endings = endingsFor(text);
+    final explained = [
+      if (endings.isNotEmpty) _Endings(text, endings, widget.script),
+    ];
+    final asWord = [
+      if (matches.isNotEmpty || (english.isEmpty && endings.isEmpty))
         Readings(word: text, script: widget.script),
-        const SizedBox(height: 28),
+    ];
+    // A word spelled just like this comes before the ending.
+    final typed = uyghur.convert(text, 'arabic');
+    final isWord = matches.any((match) => match.written == typed);
+    final sections = [
+      ...isWord ? [...asWord, ...explained] : [...explained, ...asWord],
+      if (english.isNotEmpty) _english(text, english),
+    ];
+    return [
+      for (final (i, section) in sections.indexed) ...[
+        if (i > 0) const SizedBox(height: 28),
+        section,
       ],
+    ];
+  }
+
+  Widget _english(String text, List<Entry> english) =>
       ResultList(
         title: 'Uyghur for “$text”',
         children: [
@@ -887,7 +991,8 @@ class _LookupPageState extends State<LookupPage> {
               builder: (context) => InkWell(
                 onTap: () {
                   clearSelection(context);
-                  setState(() => _word.text = entry.lemma);
+                  _word.text = entry.lemma;
+                  _changed();
                 },
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
@@ -896,9 +1001,7 @@ class _LookupPageState extends State<LookupPage> {
               ),
             ),
         ],
-      ),
-    ];
-  }
+      );
 }
 
 class FormsPage extends StatefulWidget {

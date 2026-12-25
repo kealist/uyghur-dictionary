@@ -409,14 +409,23 @@ public sealed partial class UyghurDictionary
         foreach (var target in targets)
             if (end <= target.Length && starts.Add(target[..end])) inOrder.Add(target[..end]);
         bool Keep(State state, List<string> tags) => starts.Contains(state.StableStart());
-        var letters = Enumerable.Range(0, targets.Select(target => target.Length).DefaultIfEmpty().Max())
-            .Select(i => string.Concat(targets.Where(target => i < target.Length).Select(target => target[i]).Distinct())).ToList();
+        // What follows a state in the words that can still be meant.
+        var following = new Dictionary<(int, string), string>();
+        string Letters(State state)
+        {
+            var (at, start) = (state.Text.Length, state.StableStart());
+            if (!following.TryGetValue((at, start), out var next))
+                following[(at, start)] = next = string.Concat(targets
+                    .Where(target => at < target.Length && target.StartsWith(start, StringComparison.Ordinal))
+                    .Select(target => target[at]).Distinct());
+            return next;
+        }
 
         foreach (var start in inOrder)
         {
             if (!_byStart.TryGetValue(start, out var words)) continue;
             foreach (var option in words.SelectMany(Options))
-            foreach (var hit in Walk(State.ForStem(option), option.Start, [.. option.Tags], [(option.Code, option.Tags.Count())], Keep, letters))
+            foreach (var hit in Walk(State.ForStem(option), option.Start, [.. option.Tags], [(option.Code, option.Tags.Count())], Keep, Letters))
             {
                 if (!found.TryGetValue(hit.Text, out var readings)
                     || !seen.Add($"{hit.Text}|{option.Pos}|{option.Stem}|{option.Variant}|{string.Join(' ', hit.Tags)}")) continue;
@@ -526,10 +535,9 @@ public sealed partial class UyghurDictionary
     /// <summary>The endings of a state that can come next, remembered by the letters that follow.</summary>
     private readonly ConcurrentDictionary<(string Name, bool Vowel, string Next), List<Arc>> _following = [];
 
-    private List<Arc> ArcsAfter(string name, State state, IReadOnlyList<string>? letters)
+    private List<Arc> ArcsAfter(string name, State state, string? next)
     {
-        if (letters is null) return _arcs[name];
-        var next = state.Text.Length < letters.Count ? letters[state.Text.Length] : "";
+        if (next is null) return _arcs[name];
         return _following.GetOrAdd((name, state.EndsInVowel, next), key => _arcs[key.Name]
             .Where(arc => arc.Drop || arc.Possessive || (key.Vowel ? arc.AfterVowel : arc.AfterConsonant) is not { } first
                 || key.Next.AsSpan().IndexOfAny(first) >= 0)
@@ -538,12 +546,13 @@ public sealed partial class UyghurDictionary
 
     private IEnumerable<Hit> Walk(
         State state, string name, List<string> tags, List<(string, int)> parts, Func<State, List<string>, bool> keep,
-        IReadOnlyList<string>? letters = null)
+        Func<State, string>? letters = null)
     {
-        foreach (var arc in ArcsAfter(name, state, letters))
+        // letters: gives what the words being read have after a state, if any are being read.
+        var after = letters?.Invoke(state);
+        foreach (var arc in ArcsAfter(name, state, after))
         {
-            // letters: what the words being read have at each place, if any are being read.
-            if (letters is not null && arc.Possessive && !state.MayFollow(arc, letters)) continue;
+            if (after is not null && arc.Possessive && !state.MayFollow(arc, after)) continue;
             if (!state.Allows(arc)) continue;
             var next = state.Attach(arc);
             List<string> nextTags = [.. tags, .. arc.Tags];

@@ -119,16 +119,16 @@ internal readonly record struct State(string Text, bool Front, bool Fixed, strin
 
     /// <summary>
     /// A quick look before joining: can the ending begin with a letter that the words being
-    /// read have next? letters[i] holds the letters they have at place i.
+    /// read have next?
     /// </summary>
-    public bool MayFollow(Arc arc, IReadOnlyList<string> letters)
+    public bool MayFollow(Arc arc, string next)
     {
         var last = Last(Text);
         // These change the length of the stem, so the ending starts somewhere else.
         if (arc.Drop || (arc.Possessive && (Short is not null || last == 'u'))) return true;
         var first = IsVowel(last) ? arc.AfterVowel : arc.AfterConsonant;
         if (first is null) return true;
-        return Text.Length < letters.Count && letters[Text.Length].AsSpan().IndexOfAny(first) >= 0;
+        return next.AsSpan().IndexOfAny(first) >= 0;
     }
 
     public bool Allows(Arc arc)

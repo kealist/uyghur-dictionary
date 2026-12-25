@@ -193,17 +193,14 @@ export function firstLetters(form) {
 
 /**
  * A quick look before joining: can the ending begin with a letter that the words being
- * read have next? letters[i] holds the letters they have at place i. The passive -l is
- * taken as never lost, unlike the l of kel-: qa-l- does not give qa-ptu.
+ * read have next? The passive -l is taken as never lost, unlike the l of kel-: qa-l- does not give qa-ptu.
  */
-export function mayFollow(state, arc, letters) {
+export function mayFollow(state, arc, next) {
   const { text } = state, last = lastOf(text);
   // These change the length of the stem, so the ending starts somewhere else.
   if (arc.drop || (arc.poss && (state.short || last === "u"))) return true;
   const first = isVowel(last) ? arc.first.vowel : arc.first.consonant;
   if (first === null) return true;
-  const next = letters[text.length];
-  if (next === undefined) return false;
   for (const ch of next) if (first.includes(ch)) return true;
   return false;
 }
