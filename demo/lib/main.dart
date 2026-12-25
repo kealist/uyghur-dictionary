@@ -271,9 +271,11 @@ class WordMatch {
 
 /// One match per dictionary word, likeliest first. A word's noun and adjective
 /// senses go together; its less likely grammar is left out.
-List<WordMatch> matchesFor(String word) {
+/// In a text, [readings] are those the whole text gave.
+List<WordMatch> matchesFor(String word, [List<Reading>? readings]) {
   final found = <String, WordMatch>{};
-  for (final Reading(:entry, :tags, :steps, :before) in uyghur.analyze(word)) {
+  for (final Reading(:entry, :tags, :steps, :before) 
+      in readings ?? uyghur.analyze(word)) {
     final match = found.putIfAbsent(
         entry.lemma,
         () => WordMatch(
@@ -334,14 +336,25 @@ class _WordByWord extends StatelessWidget {
         title: 'Word by word, with the likeliest meaning of each',
         children: [
           for (final (i, word) in words.indexed)
-            if (word.readings.isEmpty)
+            if (word.readings.isNotEmpty)
+              _MatchTile(matchesFor(word.text, word.readings).first, script,
+                  key: ValueKey((i, word.text)), open: false, showWritten: true)
+            else if (uyghur.suggest(word.text, most: 1).firstOrNull
+                case final close?)
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: Text('“${word.text}” is not in the dictionary. '
+                      'Did you mean this?'),
+                ),
+                _MatchTile(matchesFor(close).first, script,
+                    key: ValueKey((i, close)), open: false, showWritten: true),
+              ])
+            else
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text('“${word.text}” is not in the dictionary.'),
-              )
-            else
-              _MatchTile(matchesFor(word.text).first, script,
-                  key: ValueKey((i, word.text)), open: false, showWritten: true),
+              ),
         ],
       );
 }

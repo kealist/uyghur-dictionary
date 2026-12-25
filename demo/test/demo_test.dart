@@ -74,6 +74,26 @@ void main() {
     expect(find.textContaining('بولۇش'), findsWidgets);
   });
 
+  testWidgets('offers a close word inside a sentence', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'ئۇ چىقرىپ بەردى');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Did you mean this?'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^chiqarmaq  /')), findsOneWidget);
+  });
+
+  testWidgets('reads each word in the alphabet of the whole text', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'mən heli qong');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining(RegExp(r'^chong  /')), findsOneWidget);
+  });
+
   testWidgets('finds a word by its English meaning', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
