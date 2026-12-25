@@ -474,11 +474,17 @@ class UyghurDictionary {
     return found.values;
   }
 
+  // A word with no meaning counts as one step further: such entries are often
+  // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
+  static int _distance(Reading r) =>
+      r.steps.length +
+      (r.entry.meanings.isEmpty && r.entry.approximateMeanings.isEmpty ? 1 : 0);
+
   static List<Reading> _simplestFirst(List<Reading> found) {
     // List.sort is not stable, so the original position breaks ties.
     final indexed = found.indexed.toList()
       ..sort((a, b) {
-        final bySteps = a.$2.steps.length - b.$2.steps.length;
+        final bySteps = _distance(a.$2) - _distance(b.$2);
         if (bySteps != 0) return bySteps;
         final byMeanings =
             b.$2.entry.meanings.length - a.$2.entry.meanings.length;

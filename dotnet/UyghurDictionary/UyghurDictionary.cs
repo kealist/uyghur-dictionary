@@ -137,8 +137,13 @@ public sealed partial class UyghurDictionary
         return [];
     }
 
+    // A word with no meaning counts as one step further: such entries are often
+    // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
+    private static int Distance(Reading r) =>
+        r.Steps.Count + (r.Entry.Meanings.Count == 0 && r.Entry.ApproximateMeanings.Count == 0 ? 1 : 0);
+
     private static IEnumerable<Reading> SimplestFirst(IEnumerable<Reading> readings) =>
-        readings.OrderBy(r => r.Steps.Count).ThenByDescending(r => r.Entry.Meanings.Count);
+        readings.OrderBy(Distance).ThenByDescending(r => r.Entry.Meanings.Count);
 
     /// <summary>
     /// Rewrites a text in another script: arabic, latin (ULY), yengi, turkish or cyrillic.

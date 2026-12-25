@@ -122,6 +122,12 @@
     ["turkish", "uyğur tili, sa'et neççe? başlanğuç mektep yéñi jurnal"],
     ["cyrillic", "уйғур тили, саәт нәччә? башланғуч мәктәп йеңи журнал"]
   ],
+  "first": [
+    ["قالدى", "قالماق"],
+    ["بولسا", "بولماق"],
+    ["كىتاب", "كىتاب"],
+    ["بالىلار", "بالا"]
+  ],
   "spellings": [
     ["ئاتا-ئانىسىنى", "ئانا", ["his-her-its-their", "accusative"]],
     ["ata-anisini", "ئانا", ["his-her-its-their", "accusative"]],

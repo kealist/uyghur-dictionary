@@ -69,6 +69,17 @@ public class CasesTests
     public void ReadsOtherScripts(string word, string lemma, string tags) =>
         Assert.Contains(Dictionary.Analyze(word), r => r.Entry.Lemma == lemma && string.Join(' ', r.Tags) == tags);
 
+    public static TheoryData<string, string> FirstReadings()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var c in Shared.GetProperty("first").EnumerateArray()) data.Add(c[0].GetString()!, c[1].GetString()!);
+        return data;
+    }
+
+    [Theory, MemberData(nameof(FirstReadings))]
+    public void PutsTheLikeliestWordFirst(string word, string lemma) =>
+        Assert.Equal(lemma, Dictionary.Analyze(word)[0].Entry.Lemma);
+
     [Fact]
     public void ConvertKeepsCapitalsAndOtherTextAndRejectsUnknownScripts()
     {

@@ -221,8 +221,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return [...found.values()];
   }
 
+  // A word with no meaning counts as one step further: such entries are often
+  // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
+  const distance = (r) => r.steps.length + (r.meanings.length || r.approximateMeanings.length ? 0 : 1);
   const simplestFirst = (readings) =>
-    readings.sort((a, b) => a.steps.length - b.steps.length || b.meanings.length - a.meanings.length);
+    readings.sort((a, b) => distance(a) - distance(b) || b.meanings.length - a.meanings.length);
 
   /**
    * Every reading of a conjugated or declined word in any script, simplest first.

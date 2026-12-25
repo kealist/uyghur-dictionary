@@ -45,6 +45,11 @@ void main() {
     });
   }
 
+  for (final [String word, String lemma] in shared['first']) {
+    test('$word is first read as $lemma',
+        () => expect(uyghur.analyze(word).first.entry.lemma, lemma));
+  }
+
   test('convert keeps capitals and other text, and rejects unknown scripts', () {
     expect(uyghur.convert('Қәшқәр 1,5 km', 'latin'), 'Qeshqer 1,5 km');
     expect(() => uyghur.convert('a', 'greek'), throwsArgumentError);
