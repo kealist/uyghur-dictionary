@@ -49,6 +49,11 @@ const grammarJson = r'''
   },
   "yengiLetters": "əɵⱨⱪƣⱬ",
   "loose": { "e": "eé", "o": "oö", "u": "uü" },
+  "oldSpellings": [
+    ["(?<=[aeouöüéi])ğ(?=[iu])", "q"],
+    ["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi])g(?=[iü])", "k"],
+    ["(?<=[aeouöüéi])b$", "p"]
+  ],
   "citation": "mAK",
   "start": {
     "verb": "stem", "noun": "noun", "name": "noun", "adjective": "adjective",
@@ -9939,6 +9944,7 @@ const nounsJson = r'''
 {"stem":"جان","pos":"adjective","harmony":"back"},
 {"stem":"جان","pos":"name","harmony":"back"},
 {"stem":"جان","pos":"noun","harmony":"back","meanings":["soul","spirit","life","person","dear"]},
+{"stem":"جاناب","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["sir","Excellency"]},
 {"stem":"جانابىي","pos":"adjective","harmony":"back"},
 {"stem":"جانان","pos":"adjective","harmony":"back","fixedGuessed":true},
 {"stem":"جانان","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["beautiful woman","sweetheart, darling"]},
@@ -17178,6 +17184,7 @@ const nounsJson = r'''
 {"stem":"مېگافون","pos":"noun","harmony":"back"},
 {"stem":"مېگاۋات","pos":"noun","harmony":"back","fixedGuessed":true},
 {"stem":"مېھر","pos":"noun","harmony":"back","harmonyGuessed":true},
+{"stem":"مېھراب","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["mihrab (prayer niche)"]},
 {"stem":"مېھرانە","pos":"noun","harmony":"front","fixedGuessed":true},
 {"stem":"مېھراپ","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["mihrab (a niche in a mosque that indicates the qibla)"]},
 {"stem":"مېھرىبان","pos":"adjective","harmony":"back","fixed":true,"meanings":["kind"]},

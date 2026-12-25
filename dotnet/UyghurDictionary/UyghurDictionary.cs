@@ -35,6 +35,7 @@ public sealed partial class UyghurDictionary
     private readonly List<Word> _words = [];
     private readonly Dictionary<string, List<Word>> _byStart = new(StringComparer.Ordinal);
     private readonly Arc _citation;
+    private readonly (Regex Find, string Put)[] _oldSpellings;
 
     private readonly Dictionary<string, string> _startStates;
 
@@ -61,6 +62,8 @@ public sealed partial class UyghurDictionary
     {
         _scripts = new Scripts(grammar);
         _citation = Arc.Plain(grammar.GetProperty("citation").GetString()!);
+        _oldSpellings = [.. grammar.GetProperty("oldSpellings").EnumerateArray()
+            .Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!))];
 
         _startStates = grammar.GetProperty("start").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -133,6 +136,22 @@ public sealed partial class UyghurDictionary
                 ? _scripts.ReadLoosely(word).Where(code => !codes.Contains(code)).SelectMany(ReadingsOf)
                 : [];
             return [.. SimplestFirst(found), .. SimplestFirst(others)];
+        }
+        return ReadOldSpelling(word);
+    }
+
+    // Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ.
+    private List<Reading> ReadOldSpelling(string word)
+    {
+        foreach (var codes in _scripts.Candidates(word))
+        {
+            var found = codes
+                .Select(code => (code, modern: _oldSpellings.Aggregate(code, (text, rule) => rule.Find.Replace(text, rule.Put))))
+                .Where(pair => pair.modern != pair.code)
+                .SelectMany(pair => ReadingsOf(pair.modern))
+                .ToList();
+            if (found.Count > 0)
+                return SimplestFirst(found).Select(r => r with { Tags = ["old-spelling", .. r.Tags] }).ToList();
         }
         return [];
     }

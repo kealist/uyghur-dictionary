@@ -97,6 +97,8 @@ Dart copy.
   ö, ü or ë: `kordum` gives كوردۇم before كۆردۈم.
 - Cyrillic drops the hamza after a consonant (хәлқаралиқ), so a few words do
   not come back exactly.
+- Spellings found in older books (باشلىغى, بولۇب) are read as the modern word and
+  tagged `old-spelling`.
 - Hyphenated words are described by their last part, the one with the endings
   (`before` has the rest). Numbers in digits with endings (40تىن) are not read.
 - Most words have no English meaning yet. `approximateMeanings` were reached

@@ -287,6 +287,10 @@ class UyghurDictionary {
       {Map<String, List<String>> extraMeanings = const {}})
       : _scripts = Scripts(grammar),
         _startStates = (grammar['start'] as Map).cast<String, String>(),
+        _oldSpellings = [
+          for (final rule in grammar['oldSpellings'] as List)
+            (RegExp(rule[0] as String, unicode: true), rule[1] as String),
+        ],
         _citation = _Arc.plain(grammar['citation'] as String) {
     final states = grammar['states'] as Map<String, dynamic>;
     List<_Arc> expand(String name) => _arcs[name] ??= [
@@ -435,6 +439,29 @@ class UyghurDictionary {
     ];
   }
 
+  final List<(RegExp, String)> _oldSpellings;
+
+  /// Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ.
+  List<Reading> _readOldSpelling(String word) {
+    for (final codes in _scripts.candidates(word)) {
+      final found = <Reading>[];
+      for (final code in codes) {
+        var modern = code;
+        for (final (find, put) in _oldSpellings) {
+          modern = modern.replaceAll(find, put);
+        }
+        if (modern != code) found.addAll(_readingsOf(modern));
+      }
+      if (found.isNotEmpty) {
+        return [
+          for (final r in _simplestFirst(found))
+            Reading(r.entry, ['old-spelling', ...r.tags], r.steps),
+        ];
+      }
+    }
+    return [];
+  }
+
   List<Reading> _readWord(String word) {
     for (final codes in _scripts.candidates(word)) {
       final found = [for (final code in codes) ..._readingsOf(code)];
@@ -447,7 +474,7 @@ class UyghurDictionary {
       ];
       return [..._simplestFirst(found), ..._simplestFirst(others)];
     }
-    return [];
+    return _readOldSpelling(word);
   }
 
   Iterable<Reading> _readingsOf(String target) {

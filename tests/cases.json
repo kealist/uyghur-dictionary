@@ -129,6 +129,9 @@
     ["بالىلار", "بالا"]
   ],
   "spellings": [
+    ["باشلىغى", "باشلىق", ["old-spelling", "his-her-its-their"]],
+    ["يۈرىگىم", "يۈرەك", ["old-spelling", "my"]],
+    ["بولۇب", "بولماق", ["old-spelling", "converb", "and-then"]],
     ["بۇرنىنى", "بۇرۇن", ["his-her-its-their", "accusative"]],
     ["بوينىغا", "بويۇن", ["his-her-its-their", "dative"]],
     ["قەددىنى", "قەد", ["his-her-its-their", "accusative"]],

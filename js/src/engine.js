@@ -243,6 +243,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return [...readings.filter(particle), ...readings.filter((r) => !particle(r))];
   }
 
+  const oldSpellings = grammar.oldSpellings.map(([find, put]) => [new RegExp(find, "gu"), put]);
+
+  /** Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ. */
+  function readOldSpelling(word) {
+    for (const codes of candidates(word)) {
+      const modern = codes.map((code) => oldSpellings.reduce((text, [find, put]) => text.replace(find, put), code));
+      const found = modern.filter((code, i) => code !== codes[i]).flatMap(readingsOf);
+      if (found.length) return simplestFirst(found).map((r) => ({ ...r, tags: ["old-spelling", ...r.tags] }));
+    }
+    return [];
+  }
+
   function readWord(word) {
     for (const codes of candidates(word)) {
       const found = codes.flatMap(readingsOf);
@@ -251,7 +263,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const others = isPlain(word) ? readLoosely(word).filter((code) => !codes.includes(code)) : [];
       return [...simplestFirst(found), ...simplestFirst(others.flatMap(readingsOf))];
     }
-    return [];
+    return readOldSpelling(word);
   }
 
   function find(word) {

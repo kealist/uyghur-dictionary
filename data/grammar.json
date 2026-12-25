@@ -47,6 +47,11 @@
   },
   "yengiLetters": "əɵⱨⱪƣⱬ",
   "loose": { "e": "eé", "o": "oö", "u": "uü" },
+  "oldSpellings": [
+    ["(?<=[aeouöüéi])ğ(?=[iu])", "q"],
+    ["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi])g(?=[iü])", "k"],
+    ["(?<=[aeouöüéi])b$", "p"]
+  ],
   "citation": "mAK",
   "start": {
     "verb": "stem", "noun": "noun", "name": "noun", "adjective": "adjective",
