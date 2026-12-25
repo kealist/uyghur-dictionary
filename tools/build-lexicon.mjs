@@ -105,6 +105,10 @@ for (const stem of [...Object.keys(handMeanings.verbs), ...JSON.parse(readFileSy
   const code = encode(stem);
   if (code && !verbs.has(code)) add(code, harmonyOf(code)), unlisted.push(stem);
 }
+// The word lists have some verbs that are only slips: بۇلۇپ is بولۇپ "being", and
+// كىلەتتى and بىرىش are كېلەتتى "used to come" and بېرىش "giving".
+const slips = new Map(Object.entries({ بۇل: "بول", كۈر: "كۆر", تۇل: "تول", تۇش: "توش", سۇق: "سوق", سۇز: "سوز", سۇلا: "سولا", چۈچۈ: "چۆچۈ" }));
+for (const stem of [...slips.keys(), "كىلە", "بىرا"]) verbs.delete(encode(stem));
 for (const [code, entry] of verbs) if (!entry.meanings.length) entry.meanings = handMeanings.verbs[entry.stem] ?? [];
 
 // 6. The dictionary builds ئىشلەت from ئىشلە by rule, so such verbs are listed only
@@ -139,6 +143,10 @@ const list = [...verbs]
   .flatMap((v, _, all) => (v === all[0] ? [v, ...phrases("verb", all)] : [v]))
   // Older books spell دې- as دى-: دىگەن, دىدى.
   .concat({ stem: "دى", harmony: "front", lemma: "دېمەك", tags: ["old-spelling"], meanings: verbs.get("de").meanings })
+  .concat([...slips].map(([slip, stem]) => {
+    const { harmony, meanings } = verbs.get(encode(stem));
+    return { stem: slip, harmony, lemma: stem + (harmony === "back" ? "ماق" : "مەك"), tags: ["old-spelling"], meanings };
+  }))
   // Some books write يېتىشقان for يېتىشكەن.
   .concat({ stem: "يېتىش", harmony: "back", lemma: "يېتىشمەك", tags: ["old-spelling"], meanings: verbs.get(encode("يېتىش")).meanings })
   .sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
