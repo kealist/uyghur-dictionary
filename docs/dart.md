@@ -139,8 +139,8 @@ Most words have no English meaning yet. `withMeanings` returns a dictionary with
 yours added, keyed by stem. They fill gaps and never replace built-in ones.
 
 ```dart
-final mine = withMeanings({'شورا': ['to absorb']});
-mine.lookup('شورىماق').first.meanings; // → ["to absorb"]
+final mine = withMeanings({'ئۆگەيسىن': ['to feel like an outsider']});
+mine.lookup('ئۆگەيسىنمەك').first.meanings; // → ["to feel like an outsider"]
 ```
 
 ## In a Flutter app

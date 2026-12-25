@@ -91,12 +91,12 @@ void main() {
 
   test('extra meanings fill gaps and never replace built-in ones', () {
     final dict = withMeanings({
-      'شورا': ['to absorb'],
+      'ئۆگەيسىن': ['to feel like an outsider'],
       'كەل': ['wrong'],
     });
-    expect(dict.analyze('شورىدى').first.entry.meanings, ['to absorb']);
+    expect(dict.analyze('ئۆگەيسىندى').first.entry.meanings, ['to feel like an outsider']);
     expect(dict.lookup('كەل').first.meanings, uyghur.lookup('كەل').first.meanings);
-    expect(uyghur.lookup('شورا').first.meanings, isEmpty);
+    expect(uyghur.lookup('ئۆگەيسىن').first.meanings, isEmpty);
   });
 
   test('lookup takes an infinitive or a stem', () {

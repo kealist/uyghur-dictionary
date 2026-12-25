@@ -138,8 +138,8 @@ yours added, keyed by stem. They fill gaps and never replace built-in ones. It
 loads the word list again, so keep the result instead of calling it each time.
 
 ```csharp
-var mine = UyghurDictionary.WithMeanings(new Dictionary<string, string[]> { ["شورا"] = ["to absorb"] });
-mine.Lookup("شورىماق")[0].Meanings; // → ["to absorb"]
+var mine = UyghurDictionary.WithMeanings(new Dictionary<string, string[]> { ["ئۆگەيسىن"] = ["to feel like an outsider"] });
+mine.Lookup("ئۆگەيسىنمەك")[0].Meanings; // → ["to feel like an outsider"]
 ```
 
 ## Good to know

@@ -140,12 +140,12 @@ public class CasesTests
     {
         var dict = UyghurDictionary.WithMeanings(new Dictionary<string, string[]>
         {
-            ["شورا"] = ["to absorb"],
+            ["ئۆگەيسىن"] = ["to feel like an outsider"],
             ["كەل"] = ["wrong"],
         });
-        Assert.Equal(["to absorb"], dict.Analyze("شورىدى")[0].Entry.Meanings);
+        Assert.Equal(["to feel like an outsider"], dict.Analyze("ئۆگەيسىندى")[0].Entry.Meanings);
         Assert.Equal(Dictionary.Lookup("كەل")[0].Meanings, dict.Lookup("كەل")[0].Meanings);
-        Assert.Empty(Dictionary.Lookup("شورا")[0].Meanings);
+        Assert.Empty(Dictionary.Lookup("ئۆگەيسىن")[0].Meanings);
     }
 
     [Fact]

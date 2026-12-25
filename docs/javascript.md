@@ -133,8 +133,8 @@ Most words have no English meaning yet. `withMeanings` returns a dictionary with
 yours added, keyed by stem. They fill gaps and never replace built-in ones.
 
 ```js
-const mine = withMeanings({ "شورا": ["to absorb"] });
-mine.lookup("شورىماق")[0].meanings; // → ["to absorb"]
+const mine = withMeanings({ "ئۆگەيسىن": ["to feel like an outsider"] });
+mine.lookup("ئۆگەيسىنمەك")[0].meanings; // → ["to feel like an outsider"]
 ```
 
 ## Good to know
