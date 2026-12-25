@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+// Runs every example in docs/ and compares it with the answer written after "// →".
+import { execFile } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { conjugate, decline } from "../js/src/index.js";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const read = (path) => readFileSync(join(root, path), "utf8");
+const dir = mkdtempSync(join(tmpdir(), "uyghur-docs-"));
+
+/** The guide's examples as one program: imports on top, then a print for each answer. */
+function program(file, fence, print) {
+  const blocks = [...read(`docs/${file}.md`).matchAll(/```(\w+)\n([\s\S]*?)```/g)]
+    .filter(([, lang, code]) => lang === fence && !code.includes("package:flutter")).flatMap(([, , code]) => code.split("\n"));
+  const isImport = (line) => /^(import|using) /.test(line);
+  const expected = [];
+  const body = blocks.filter((line) => !isImport(line)).map((line) => {
+    const [, code, answer] = line.match(/^(.*); \/\/ → (.*)$/) ?? [];
+    if (!code) return line;
+    expected.push([code, answer]);
+    return print(code);
+  });
+  return { imports: blocks.filter(isImport).join("\n"), body: body.join("\n"), expected };
+}
+
+const run = promisify(execFile);
+const guides = {
+  async javascript() {
+    const p = program("javascript", "js", (code) => `console.log(JSON.stringify(${code}));`);
+    const path = join(dir, "docs.mjs");
+    writeFileSync(path, `${p.imports.replace("uyghur-dictionary", new URL("../js/src/index.js", import.meta.url).href)}\n${p.body}`);
+    return [p, await run("node", [path])];
+  },
+  async dart() {
+    const p = program("dart", "dart", (code) => `print(jsonEncode(${code}));`);
+    const path = join(dir, "docs.dart");
+    writeFileSync(path, `import 'dart:convert';\n${p.imports}\nvoid main() {\n${p.body}\n}\n`);
+    return [p, await run("dart", [`--packages=${join(root, "dart/.dart_tool/package_config.json")}`, path])];
+  },
+  async csharp() {
+    const p = program("csharp", "csharp", (code) => `Show(${code});`);
+    writeFileSync(join(dir, "docs.csproj"), `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+<ItemGroup><ProjectReference Include="${join(root, "dotnet/UyghurDictionary/UyghurDictionary.csproj")}" /></ItemGroup></Project>`);
+    writeFileSync(join(dir, "Program.cs"), `using System.Text.Encodings.Web;\nusing System.Text.Json;\n${p.imports}
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+void Show(object value) => Console.WriteLine(JsonSerializer.Serialize(value, new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+${p.body}`);
+    return [p, await run("dotnet", ["run", "--project", dir])];
+  },
+};
+
+let failed = 0;
+const fail = (text) => { failed++; console.log(`✖ ${text}`); };
+await Promise.all(Object.entries(guides).map(async ([name, guide]) => {
+  try {
+    const [{ expected }, { stdout }] = await guide();
+    const answers = stdout.trim().split("\n");
+    if (!expected.length || answers.length !== expected.length) fail(`${name}: ${answers.length} answers for ${expected.length} examples`);
+    expected.forEach(([code, answer], i) => { if (answers[i] !== answer) fail(`${name}: ${code} gives ${answers[i]}, not ${answer}`); });
+    console.log(`${name}: ${expected.length} examples`);
+  } catch (error) { fail(`${name}: ${error.stdout ?? ""}${error.message}`); }
+}));
+
+// Every label the data uses must be described, and every example in the table must be right.
+const labels = read("docs/grammar-labels.md").split("\n").filter((line) => line.startsWith("| `")).map((line) => line.split("|").map((cell) => cell.trim()));
+const described = new Set(labels.map((cells) => cells[1].replaceAll("`", "")));
+const used = new Set(["grammar", "function-words"].flatMap((file) => {
+  const found = [];
+  JSON.parse(read(`data/${file}.json`), (key, value) => { if ((key === "tags" || key === "add") && Array.isArray(value)) found.push(...value); return value; });
+  return found;
+}));
+for (const label of used) if (!described.has(label)) fail(`label ${label} is not described`);
+const words = ["كەلمەك", "يازماق", "بالا", "كىتاب", "ياخشى", "ئۈچ", "يۈز"];
+for (const [, label, , tags, example] of labels.filter((cells) => cells.length > 5)) {
+  const list = tags.replaceAll("`", "").split(" ");
+  if (!words.some((word) => [...conjugate(word, list), ...decline(word, list)].includes(example))) fail(`${label}: ${example} is not a form with ${list}`);
+}
+console.log(`labels: ${described.size}`);
+process.exitCode = failed ? 1 : 0;

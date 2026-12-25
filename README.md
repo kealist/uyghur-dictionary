@@ -30,6 +30,13 @@ using Uyghur;
 UyghurDictionary.Default.Analyze("كەلدۇق")[0].Entry.Lemma; // كەلمەك
 ```
 
+## Documentation
+
+- [JavaScript guide](docs/javascript.md)
+- [Dart and Flutter guide](docs/dart.md)
+- [C# guide](docs/csharp.md)
+- [Grammar labels](docs/grammar-labels.md): every label, with an example
+
 ## Scripts
 
 Every function takes words in any of these scripts and works out which it is.
@@ -94,6 +101,7 @@ bun run test
 (cd dart && dart test)
 dotnet test dotnet/UyghurDictionary.Tests
 tools/parity.sh words.txt   # one word per line; compares all three versions
+node tools/check-docs.mjs   # runs every example in docs/
 ```
 
 `tools/evaluate.mjs` scores a Universal Dependencies file and

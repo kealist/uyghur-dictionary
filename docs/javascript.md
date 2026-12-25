@@ -1,0 +1,129 @@
+# JavaScript guide
+
+Look up Uyghur words, take apart conjugated and declined forms, build forms, and
+convert between scripts. Everything runs locally; nothing is sent anywhere.
+
+## Install
+
+Needs Node 22 or later, or Bun. The package is not on npm; install it from GitHub:
+
+```sh
+npm install github:kealist/uyghur-dictionary
+```
+
+It is an ES module, so use `import`. It has no TypeScript types yet. For a web
+page, use a bundler that supports `import … with { type: "json" }`. The word
+list is 1.7 MB, about 250 KB compressed.
+
+## Quick start
+
+```js
+import { analyze, conjugate, convert, decline, lookup, withMeanings } from "uyghur-dictionary";
+
+const reading = analyze("كەلدۇق")[0];
+reading.lemma; // → "كەلمەك"
+reading.tags; // → ["past","1pl"]
+```
+
+## Read a word: `analyze`
+
+Takes any form of a word and returns every way to read it, the likeliest first.
+A word it does not know gives an empty array.
+
+```js
+analyze("ئوقۇيالمايمەن")[0].tags; // → ["ability","negative","present-future","1sg"]
+analyze("بالىلىرىمىز")[0].steps; // → ["بالا","بالىلار","بالىلىرىمىز"]
+analyze("ئاتا-ئانىسى")[0].before; // → "ئاتا"
+analyze("zzz").length; // → 0
+```
+
+The order is by simplicity, not by the sentence, so show the other readings too
+when it matters. Pass one word at a time; punctuation around it is ignored.
+
+Each reading holds:
+
+| Field | Contents |
+|---|---|
+| `tags` | What the endings mean, in order. See [grammar labels](grammar-labels.md) |
+| `steps` | The word as it grows, one ending at a time |
+| `before` | In a hyphenated word, the parts before the last; otherwise empty |
+| the entry's fields | The dictionary entry, described next |
+
+## Find an entry: `lookup`
+
+Takes a dictionary form (a verb's infinitive or stem, or a bare word) and returns
+its entries. For any other form, use `analyze`.
+
+```js
+lookup("kitab")[0].lemma; // → "كىتاب"
+```
+
+Each entry holds:
+
+| Field | Contents |
+|---|---|
+| `pos` | Kind of word: `verb`, `noun`, `name`, `adjective`, `pronoun`, `determiner`, `numeral`, `copula`, `conjunction`, `postposition`, `adverb`, `interjection` or `particle` |
+| `lemma` | Dictionary form in Arabic script |
+| `latin` | The same in Latin letters (ULY) |
+| `stem` | The part endings join to |
+| `meanings` | English meanings; often empty |
+| `approximateMeanings` | Meanings reached through Turkish. Show them only as hints |
+| `turkish` | The Turkish word those came from, or null |
+| `uncertain` | True when the sources disagree on how the word changes, so its forms may be wrong |
+
+`lookup` returns these fields on their own; `analyze` puts them beside `tags`, `steps` and `before`.
+
+## Build a form: `conjugate` and `decline`
+
+`conjugate` is for verbs, `decline` for everything else. Give the
+[labels](grammar-labels.md) you want, in any order. You get every form with exactly
+those labels, so there may be more than one, or none if they do not go together.
+
+```js
+conjugate("كەلمەك", ["past", "1sg"]); // → ["كەلدىم"]
+conjugate("كەلمەك", ["past", "reported", "3"]); // → ["كېلىپتۇ","كەپتۇ"]
+conjugate("كەلمەك", ["past"]); // → []
+decline("شەھەر", ["ablative"]); // → ["شەھەردىن"]
+decline("باش", ["his-her-its-their"]); // → ["بېشى"]
+```
+
+A finished verb needs a person: `past` alone gives nothing, `past` with `3` works.
+
+## Change script: `convert`
+
+Rewrites a word or a whole text. The scripts are `arabic`, `latin` (ULY), `yengi`,
+`turkish` and `cyrillic`. The other functions accept all of them and always
+answer in Arabic script, so convert the answer if you need another.
+
+```js
+convert("ئۇيغۇرچە كىتاب", "latin"); // → "uyghurche kitab"
+convert("ئۇيغۇرچە كىتاب", "cyrillic"); // → "уйғурчә китаб"
+convert("uyğurçe", "arabic", "turkish"); // → "ئۇيغۇرچە"
+```
+
+The script is worked out from the letters. Name it, as in the last line, when Latin
+text could be more than one. Words that do not fit are left alone. An unknown
+script name throws an `Error`.
+
+## Your own meanings
+
+Most words have no English meaning yet. `withMeanings` returns a dictionary with
+yours added, keyed by stem. They fill gaps and never replace built-in ones.
+
+```js
+const mine = withMeanings({ "شورا": ["to absorb"] });
+mine.lookup("شورىماق")[0].meanings; // → ["to absorb"]
+```
+
+## Good to know
+
+- Loading takes well under a second, and a word usually takes about a
+  millisecond. Long strings of unaccented Latin letters that are not Uyghur are slower.
+- The functions are synchronous. For long texts, use a worker so the page stays responsive.
+- The grammar and most hand-written meanings have not been checked by a Uyghur
+  speaker. See [known limits](../README.md#known-limits).
+
+## Licence
+
+GPL-3.0. An app you distribute with this library must come under compatible
+terms, with its source available. The credits to keep are in [NOTICE.md](../NOTICE.md).

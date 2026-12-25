@@ -1,0 +1,164 @@
+# Dart and Flutter guide
+
+Look up Uyghur words, take apart conjugated and declined forms, build forms, and
+convert between scripts. Everything runs on the device; nothing is sent anywhere.
+
+## Install
+
+Needs Dart 3.4 or later. The package is not on pub.dev; add it from GitHub in
+`pubspec.yaml`, then run `dart pub get` or `flutter pub get`:
+
+```yaml
+dependencies:
+  uyghur_dictionary:
+    git:
+      url: https://github.com/kealist/uyghur-dictionary.git
+      path: dart
+```
+
+It has no dependencies and no assets to declare, and works on every Flutter
+platform, including the web.
+
+## Quick start
+
+```dart
+import 'package:uyghur_dictionary/uyghur_dictionary.dart';
+
+final reading = uyghur.analyze('كەلدۇق').first;
+reading.entry.lemma; // → "كەلمەك"
+reading.tags; // → ["past","1pl"]
+```
+
+`uyghur` is the built-in dictionary. It loads on first use.
+
+## Read a word: `analyze`
+
+Takes any form of a word and returns every way to read it, the likeliest first.
+A word it does not know gives an empty list.
+
+```dart
+uyghur.analyze('ئوقۇيالمايمەن').first.tags; // → ["ability","negative","present-future","1sg"]
+uyghur.analyze('بالىلىرىمىز').first.steps; // → ["بالا","بالىلار","بالىلىرىمىز"]
+uyghur.analyze('ئاتا-ئانىسى').first.before; // → "ئاتا"
+uyghur.analyze('zzz').length; // → 0
+```
+
+The order is by simplicity, not by the sentence, so show the other readings too
+when it matters. Pass one word at a time; punctuation around it is ignored.
+
+Each reading holds:
+
+| Field | Contents |
+|---|---|
+| `tags` | What the endings mean, in order. See [grammar labels](grammar-labels.md) |
+| `steps` | The word as it grows, one ending at a time |
+| `before` | In a hyphenated word, the parts before the last; otherwise empty |
+| `entry` | The dictionary entry, described next |
+
+## Find an entry: `lookup`
+
+Takes a dictionary form (a verb's infinitive or stem, or a bare word) and returns
+its entries. For any other form, use `analyze`.
+
+```dart
+uyghur.lookup('kitab').first.lemma; // → "كىتاب"
+```
+
+Each entry holds:
+
+| Field | Contents |
+|---|---|
+| `entry.pos` | Kind of word: `verb`, `noun`, `name`, `adjective`, `pronoun`, `determiner`, `numeral`, `copula`, `conjunction`, `postposition`, `adverb`, `interjection` or `particle` |
+| `entry.lemma` | Dictionary form in Arabic script |
+| `entry.latin` | The same in Latin letters (ULY) |
+| `entry.stem` | The part endings join to |
+| `entry.meanings` | English meanings; often empty |
+| `entry.approximateMeanings` | Meanings reached through Turkish. Show them only as hints |
+| `entry.turkish` | The Turkish word those came from, or null |
+| `entry.uncertain` | True when the sources disagree on how the word changes, so its forms may be wrong |
+
+`lookup` returns entries directly, so there it is `lemma`, not `entry.lemma`.
+
+## Build a form: `conjugate` and `decline`
+
+`conjugate` is for verbs, `decline` for everything else. Give the
+[labels](grammar-labels.md) you want, in any order. You get every form with exactly
+those labels, so there may be more than one, or none if they do not go together.
+
+```dart
+uyghur.conjugate('كەلمەك', ['past', '1sg']); // → ["كەلدىم"]
+uyghur.conjugate('كەلمەك', ['past', 'reported', '3']); // → ["كېلىپتۇ","كەپتۇ"]
+uyghur.conjugate('كەلمەك', ['past']); // → []
+uyghur.decline('شەھەر', ['ablative']); // → ["شەھەردىن"]
+uyghur.decline('باش', ['his-her-its-their']); // → ["بېشى"]
+```
+
+A finished verb needs a person: `past` alone gives nothing, `past` with `3` works.
+
+## Change script: `convert`
+
+Rewrites a word or a whole text. The scripts are `arabic`, `latin` (ULY), `yengi`,
+`turkish` and `cyrillic`. The other functions accept all of them and always
+answer in Arabic script, so convert the answer if you need another.
+
+```dart
+uyghur.convert('ئۇيغۇرچە كىتاب', 'latin'); // → "uyghurche kitab"
+uyghur.convert('ئۇيغۇرچە كىتاب', 'cyrillic'); // → "уйғурчә китаб"
+uyghur.convert('uyğurçe', 'arabic', from: 'turkish'); // → "ئۇيغۇرچە"
+```
+
+The script is worked out from the letters. Name it, as in the last line, when Latin
+text could be more than one. Words that do not fit are left alone. An unknown
+script name throws an `ArgumentError`.
+
+## Your own meanings
+
+Most words have no English meaning yet. `withMeanings` returns a dictionary with
+yours added, keyed by stem. They fill gaps and never replace built-in ones.
+
+```dart
+final mine = withMeanings({'شورا': ['to absorb']});
+mine.lookup('شورىماق').first.meanings; // → ["to absorb"]
+```
+
+## In a Flutter app
+
+Uyghur in Arabic script runs right to left, so set the direction, and bundle a font
+that has the Uyghur letters (such as Noto Naskh Arabic) instead of relying on the device.
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:uyghur_dictionary/uyghur_dictionary.dart';
+
+class WordMeaning extends StatelessWidget {
+  const WordMeaning(this.word, {super.key});
+  final String word;
+
+  @override
+  Widget build(BuildContext context) {
+    final readings = uyghur.analyze(word);
+    if (readings.isEmpty) return const Text('Not found');
+    final entry = readings.first.entry;
+    return Column(children: [
+      Text(entry.lemma, textDirection: TextDirection.rtl),
+      Text(entry.meanings.join('; ')),
+    ]);
+  }
+}
+```
+
+The [demo app](../demo) is a complete example, and you can
+[try it in a browser](https://kealist.github.io/uyghur-dictionary/).
+
+## Good to know
+
+- The first call loads the whole word list. Touch `uyghur` while a loading screen
+  shows, so the first tap is not slow.
+- The functions are synchronous. For long texts, use an isolate so the app stays smooth.
+- The grammar and most hand-written meanings have not been checked by a Uyghur
+  speaker. See [known limits](../README.md#known-limits).
+
+## Licence
+
+GPL-3.0. An app you distribute with this library must come under compatible
+terms, with its source available. The credits to keep are in [NOTICE.md](../NOTICE.md).

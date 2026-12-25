@@ -1,0 +1,134 @@
+# C# guide
+
+Look up Uyghur words, take apart conjugated and declined forms, build forms, and
+convert between scripts. Everything runs locally; nothing is sent anywhere.
+
+## Install
+
+Needs .NET 8 or later. The package is not on NuGet; clone the repository and
+reference the project:
+
+```sh
+git clone https://github.com/kealist/uyghur-dictionary.git
+dotnet add reference uyghur-dictionary/dotnet/UyghurDictionary
+```
+
+The word list is built into the DLL, so there are no data files to copy.
+
+## Quick start
+
+```csharp
+using Uyghur;
+
+var uyghur = UyghurDictionary.Default;
+var reading = uyghur.Analyze("كەلدۇق")[0];
+reading.Entry.Lemma; // → "كەلمەك"
+reading.Tags; // → ["past","1pl"]
+```
+
+`UyghurDictionary.Default` is the built-in dictionary. It loads on first use and
+is safe to share between threads, so one is enough for a whole app.
+
+## Read a word: `Analyze`
+
+Takes any form of a word and returns every way to read it, the likeliest first.
+A word it does not know gives an empty list.
+
+```csharp
+uyghur.Analyze("ئوقۇيالمايمەن")[0].Tags; // → ["ability","negative","present-future","1sg"]
+uyghur.Analyze("بالىلىرىمىز")[0].Steps; // → ["بالا","بالىلار","بالىلىرىمىز"]
+uyghur.Analyze("ئاتا-ئانىسى")[0].Before; // → "ئاتا"
+uyghur.Analyze("zzz").Count; // → 0
+```
+
+The order is by simplicity, not by the sentence, so show the other readings too
+when it matters. Pass one word at a time; punctuation around it is ignored.
+
+Each reading holds:
+
+| Field | Contents |
+|---|---|
+| `Tags` | What the endings mean, in order. See [grammar labels](grammar-labels.md) |
+| `Steps` | The word as it grows, one ending at a time |
+| `Before` | In a hyphenated word, the parts before the last; otherwise empty |
+| `Entry` | The dictionary entry, described next |
+
+## Find an entry: `Lookup`
+
+Takes a dictionary form (a verb's infinitive or stem, or a bare word) and returns
+its entries. For any other form, use `Analyze`.
+
+```csharp
+uyghur.Lookup("kitab")[0].Lemma; // → "كىتاب"
+```
+
+Each entry holds:
+
+| Field | Contents |
+|---|---|
+| `Entry.Pos` | Kind of word: `verb`, `noun`, `name`, `adjective`, `pronoun`, `determiner`, `numeral`, `copula`, `conjunction`, `postposition`, `adverb`, `interjection` or `particle` |
+| `Entry.Lemma` | Dictionary form in Arabic script |
+| `Entry.Latin` | The same in Latin letters (ULY) |
+| `Entry.Stem` | The part endings join to |
+| `Entry.Meanings` | English meanings; often empty |
+| `Entry.ApproximateMeanings` | Meanings reached through Turkish. Show them only as hints |
+| `Entry.Turkish` | The Turkish word those came from, or null |
+| `Entry.Uncertain` | True when the sources disagree on how the word changes, so its forms may be wrong |
+
+`Lookup` returns entries directly, so there it is `Lemma`, not `Entry.Lemma`.
+
+## Build a form: `Conjugate` and `Decline`
+
+`Conjugate` is for verbs, `Decline` for everything else. Give the
+[labels](grammar-labels.md) you want, in any order. You get every form with exactly
+those labels, so there may be more than one, or none if they do not go together.
+
+```csharp
+uyghur.Conjugate("كەلمەك", "past", "1sg"); // → ["كەلدىم"]
+uyghur.Conjugate("كەلمەك", "past", "reported", "3"); // → ["كېلىپتۇ","كەپتۇ"]
+uyghur.Conjugate("كەلمەك", "past"); // → []
+uyghur.Decline("شەھەر", "ablative"); // → ["شەھەردىن"]
+uyghur.Decline("باش", "his-her-its-their"); // → ["بېشى"]
+```
+
+A finished verb needs a person: `past` alone gives nothing, `past` with `3` works.
+
+## Change script: `Convert`
+
+Rewrites a word or a whole text. The scripts are `arabic`, `latin` (ULY), `yengi`,
+`turkish` and `cyrillic`. The other functions accept all of them and always
+answer in Arabic script, so convert the answer if you need another.
+
+```csharp
+uyghur.Convert("ئۇيغۇرچە كىتاب", "latin"); // → "uyghurche kitab"
+uyghur.Convert("ئۇيغۇرچە كىتاب", "cyrillic"); // → "уйғурчә китаб"
+uyghur.Convert("uyğurçe", "arabic", "turkish"); // → "ئۇيغۇرچە"
+```
+
+The script is worked out from the letters. Name it, as in the last line, when Latin
+text could be more than one. Words that do not fit are left alone. An unknown
+script name throws an `ArgumentException`.
+
+## Your own meanings
+
+Most words have no English meaning yet. `WithMeanings` returns a dictionary with
+yours added, keyed by stem. They fill gaps and never replace built-in ones. It
+loads the word list again, so keep the result instead of calling it each time.
+
+```csharp
+var mine = UyghurDictionary.WithMeanings(new Dictionary<string, string[]> { ["شورا"] = ["to absorb"] });
+mine.Lookup("شورىماق")[0].Meanings; // → ["to absorb"]
+```
+
+## Good to know
+
+- In ASP.NET, register it once: `builder.Services.AddSingleton(UyghurDictionary.Default);`
+- The first call loads the word list. Call `_ = UyghurDictionary.Default;` at
+  startup if the first request must be fast.
+- The grammar and most hand-written meanings have not been checked by a Uyghur
+  speaker. See [known limits](../README.md#known-limits).
+
+## Licence
+
+GPL-3.0. An app you distribute with this library must come under compatible
+terms, with its source available. The credits to keep are in [NOTICE.md](../NOTICE.md).
