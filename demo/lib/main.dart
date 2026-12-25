@@ -419,9 +419,7 @@ List<WordMatch> matchesFor(String word, [List<Reading>? readings]) {
             steps,
             stepTags));
     if (!listEquals(match.tags, tags)) continue;
-    // With endings, the noun is likelier: “our children”, not “our childish”.
-    final first = tags.isNotEmpty && entry.pos == 'noun';
-    match.senses.insert(first ? 0 : match.senses.length, entry);
+    match.senses.add(entry);
   }
   final explained =
       found.values.where((match) => match._explained).toList();

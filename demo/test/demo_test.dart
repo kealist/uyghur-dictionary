@@ -59,6 +59,7 @@ void main() {
     final child = matchesFor('بالىلىرىمىز').first;
     expect(child.lemma, 'بالا');
     expect(child.senses.map((e) => e.pos), ['noun', 'adjective']);
+    expect(matchesFor('كونىسى').first.senses.first.meanings.first, startsWith('old'));
     expect(matchesFor('kordum').map((m) => m.lemma), ['كورد', 'كۆرمەك']);
   });
 
