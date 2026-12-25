@@ -132,9 +132,12 @@ const printedKeeps = new Set(notes.keeps.map(encode));
 for (const stem of notes.drops) drops.add(encode(stem));
 
 // A variant spelling that no source lists is made from the standard word.
-for (const [variant, standard] of Object.entries(extra.standard)) for (const pos of ["noun", "adjective"]) {
-  const code = encode(variant), of = words.get(`${pos}|${encode(standard)}`);
-  const meanings = of?.meanings.length ? of.meanings : handMeanings.others[standard];
+// ئاللىقاچان is among the function words, so its variant takes the meaning from there.
+const adverbs = new Map(JSON.parse(readFileSync(new URL("data/function-words.json", root))).functionWords
+  .filter((w) => w.pos === "adverb" && w.meanings).map((w) => [w.stem, { pos: "adverb", harmony: new Set([w.harmony]), meanings: w.meanings, tables: new Set() }]));
+for (const [variant, standard] of Object.entries(extra.standard)) for (const pos of ["noun", "adjective", "name", "adverb"]) {
+  const code = encode(variant), of = words.get(`${pos}|${encode(standard)}`) ?? (pos === "adverb" ? adverbs.get(standard) : undefined);
+  const meanings = of?.meanings.length ? of.meanings : (pos === "name" ? handMeanings.names : handMeanings.others)[standard];
   if (of && meanings && !words.has(`${pos}|${code}`)) words.set(`${pos}|${code}`, { ...of, code, meanings });
 }
 
@@ -220,7 +223,7 @@ for (const entry of words.values()) {
   if (entry.meanings.length) item.meanings = extended(item.pos, item.stem, entry.meanings);
   else if (byHand) item.meanings = extended(item.pos, item.stem, byHand);
   // شۇئار is read as شوئار, and an English search gives only the standard spelling.
-  if (pos !== "name" && extra.standard[item.stem]) Object.assign(item, { lemma: extra.standard[item.stem], tags: ["old-spelling"] });
+  if (extra.standard[item.stem]) Object.assign(item, { lemma: extra.standard[item.stem], tags: ["old-spelling"] });
   list.push(item);
   if (entry.fromPrint && !item.meanings) printOnly.add(item);
 }
