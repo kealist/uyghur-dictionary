@@ -30,8 +30,8 @@ export function repair(code, isListed) {
 export const verbForms = new Set(JSON.parse(readFileSync(new URL("tools/extra-nouns.json", root))).verbForms);
 /** Meanings written by hand for common words the sources leave out. Unchecked by a speaker. */
 export const handMeanings = JSON.parse(readFileSync(new URL("tools/hand-meanings.json", root)));
-/** The meanings of an entry, with those that the sources missed added by hand. */
-export const extended = (pos, stem, meanings) => [...new Set([...meanings, ...(handMeanings.also[`${pos}|${stem}`] ?? [])])];
+/** The meanings of an entry, with those that the sources missed added by hand, or put right by hand ("instead"). */
+export const extended = (pos, stem, meanings) => [...new Set([...(handMeanings.instead[`${pos}|${stem}`] ?? meanings), ...(handMeanings.also[`${pos}|${stem}`] ?? [])])];
 /** Two-word entries of a class, made from the entry of their last word: ياردەم قىل from قىل. */
 export const phrases = (pos, list) =>
   JSON.parse(readFileSync(new URL("phrases.json", import.meta.url)))[pos].map(([first, last, meanings]) => {

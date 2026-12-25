@@ -133,7 +133,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   // A word with no meaning counts as one step further: such entries are often
   // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
-  // So does a bare command: ياغ is more often "fat" than "rain!".
+  // So does a bare command: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
   // A rare word that looks like a form of a common one counts as two steps further:
   // ئېلىپ is more often "taking" than "alif".
   const rare = new Set(grammar.ranking.rare), nounEndings = new Set(grammar.ranking.nounEndings);
@@ -141,7 +141,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
   const isUnlikely = (r) => r.tags.includes("that") || (r.pos === "adverb" && r.tags.some((tag) => nounEndings.has(tag)));
   const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 1)
-    + (r.steps.length === 1 && r.tags[0] === "imperative" ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
+    + (r.tags[0] === "imperative" && r.tags.length === r.steps.length + 1 ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
   function simplestFirst(readings) {
     const nouns = new Set(readings.filter((r) => r.pos === "noun" && r.meanings.length).map((r) => r.stem));

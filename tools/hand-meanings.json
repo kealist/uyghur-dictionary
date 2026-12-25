@@ -3116,7 +3116,16 @@
     "ئايگۈل": ["a female given name"],
     "پاتىمە": ["a female given name"]
   },
+  "instead": {
+    "noun|بالا": ["child", "baby, infant", "young animal"],
+    "adjective|بار": ["existing, there is","rich"],
+    "noun|كۈن": ["day","the sun","time, period, days","life"],
+    "noun|خىتاي": ["Chinese person"],
+    "noun|تال": ["single piece (a measure word)","willow"],
+    "noun|بالاي": ["disaster, calamity","troublemaker"]
+  },
   "also": {
+    "noun|قاش": ["side, presence"],
     "verb|كەت": ["to go"],
     "verb|قورق": ["to fear"],
     "verb|يان": ["to shine"],

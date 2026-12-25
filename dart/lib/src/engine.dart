@@ -804,14 +804,17 @@ class UyghurDictionary {
 
   // A word with no meaning counts as one step further: such entries are often
   // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
-  // So does a bare command: ياغ is more often "fat" than "rain!".
+  // So does a bare command: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
   // A rare word that looks like a form of a common one counts as two steps further:
   // ئېلىپ is more often "taking" than "alif".
   int _distance(Reading r) =>
       r.steps.length +
       (_rare.contains('${r.entry.pos}|${r.entry.stem}') ? 2 : 0) +
       (r.entry.meanings.isEmpty ? 1 : 0) +
-      (r.steps.length == 1 && r.tags.firstOrNull == 'imperative' ? 1 : 0) +
+      (r.tags.firstOrNull == 'imperative' &&
+              r.tags.length == r.steps.length + 1
+          ? 1
+          : 0) +
       (_isUnlikely(r) ? 2 : 0);
 
   // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and

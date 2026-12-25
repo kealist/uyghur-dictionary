@@ -196,8 +196,8 @@ for (const entry of words.values()) {
   const harmony = harmonyOf(entry);
   const base = { stem: decode(code), pos, ...harmony };
   if (byTable?.has("y") && byTable?.has("s") && /[ae]$/.test(code)) {
-    list.push({ ...base, meanings: byTable.get("s") });
-    list.push({ ...base, fixed: true, short: decode(code + "y"), meanings: byTable.get("y") });
+    list.push({ ...base, meanings: extended(pos, decode(code), byTable.get("s")) });
+    list.push({ ...base, fixed: true, short: decode(code + "y"), meanings: extended(pos, decode(code + "y"), byTable.get("y")) });
     continue;
   }
   const { short, ...changes } = changesOf(entry, harmony.harmony);

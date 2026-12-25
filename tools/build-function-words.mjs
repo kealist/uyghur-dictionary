@@ -54,6 +54,10 @@ add("adverb", "نېمىشكە", ["why"], { lemma: "نېمىشقا", tags: ["spok
 add("adverb", "نىمىشكە", ["why"], { lemma: "نېمىشقا", tags: ["spoken"] });
 add("adverb", "ئۇڭغىچە", ["by then, meanwhile"], { lemma: "ئۇنىڭغىچە", tags: ["spoken"] });
 add("adverb", "بۇڭغىچە", ["until now"], { lemma: "بۇنىڭغىچە", tags: ["spoken"] });
+for (const [stem, lemma, meaning, tag] of [["مىنىڭ", "مەن", "I", "genitive"], ["سىنىڭ", "سەن", "you (singular, informal)", "genitive"], ["سىنى", "سەن", "you (singular, informal)", "accusative"]])
+  add("pronoun", stem, [meaning], { lemma, tags: ["old-spelling", tag], start: "clitic" });
+add("pronoun", "سىلى", ["you (respectful, spoken)"], { start: "case" });
+add("adverb", "ئاڭغىچە", ["meanwhile, until then"], { lemma: "ئۇنىڭغىچە", tags: ["spoken"] });
 add("adverb", "دايىم", ["always"], { lemma: "دائىم", tags: ["old-spelling"] });
 add("determiner", "موشۇنداق", ["like this"], { lemma: "مۇشۇنداق", tags: ["spoken"] });
 for (const [stem, lemma, meaning] of [["مېنىڭ", "مەن", "I"], ["سېنىڭ", "سەن", "you (singular, informal)"]]) {

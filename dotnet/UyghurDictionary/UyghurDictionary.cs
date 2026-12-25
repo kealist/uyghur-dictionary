@@ -284,8 +284,8 @@ public sealed partial class UyghurDictionary
     // ئېلىپ is more often "taking" than "alif".
     private int Distance(Reading r) =>
         r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 ? 1 : 0)
-        // So does a bare command: ياغ is more often "fat" than "rain!".
-        + (r.Steps.Count == 1 && r.Tags.FirstOrDefault() == "imperative" ? 1 : 0)
+        // So does a bare command: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
+        + (r.Tags.FirstOrDefault() == "imperative" && r.Tags.Count == r.Steps.Count + 1 ? 1 : 0)
         + (IsUnlikely(r) ? 2 : 0);
 
     // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
