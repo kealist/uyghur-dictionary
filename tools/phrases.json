@@ -1,6 +1,7 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["پۇل","تاپ",["to earn money, to earn"]],
     ["قەرز","ئال",["to borrow"]],
     ["قەرز","بەر",["to lend"]],
     ["رەت","قىل",["to refuse","to reject"]],
@@ -124,6 +125,11 @@
     ["ھەيران","قال",["to be surprised"]]
   ],
   "noun": [
+    ["نەۋرە","ئۇكا",["cousin (younger, male)"]],
+    ["نەۋرە","ئاكا",["cousin (older, male)"]],
+    ["چوڭ","ئادەم",["adult, grown-up"]],
+    ["ئاتا","ئانا",["parents"]],
+    ["تۇغۇلغان","كۈن",["birthday"]],
     ["يېرىم","كېچە",["midnight"]],
     ["بۇ","يەر",["this place, here"]],
     ["ئۇ","يەر",["that place, there"]],

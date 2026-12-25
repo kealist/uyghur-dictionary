@@ -15,6 +15,10 @@ const entryFor = (pos, code) => {
   return words.get(key) ?? words.set(key, { pos, code, harmony: new Set(), meanings: [], tables: new Set() }).get(key);
 };
 
+const extra = JSON.parse(readFileSync(new URL("extra-nouns.json", import.meta.url)));
+// Stems that are only verbs: سات "sell!" is not also a noun because a word list has it.
+const verbStems = new Set(JSON.parse(readFileSync(new URL("data/verbs.json", root))).verbs.filter((v) => v.meanings).map((v) => encode(v.stem)));
+
 // 1. Wiktionary: meanings, harmony from the plural, irregular possessives.
 for (const line of lines(wiktPath)) {
   if (!line) continue;
@@ -28,7 +32,8 @@ for (const line of lines(wiktPath)) {
   if (!glosses.length) continue;
   // Wiktionary files a few infinitives as nouns: كەتمەك "to go". They are in verbs.json.
   if (/(maq|mek)$/.test(code) && glosses.every((g) => /^to /.test(g))) continue;
-  const entry = entryFor(POS[item.pos], code);
+  // extra.classes: where Wiktionary has the wrong word class.
+  const entry = entryFor(extra.classes[item.word] ?? POS[item.pos], code);
   const form = (...tags) =>
     encode(item.forms?.find((f) => f.tags && tags.every((t) => f.tags.includes(t)))?.form ?? "");
   const plural = form("plural");
@@ -44,7 +49,6 @@ for (const line of lines(wiktPath)) {
 
 // Words the sources lack, and nouns that lose a vowel (بۇرۇن, بۇرنى) or double a
 // consonant (قەد, قەددى) before a possessive. Checked against printed books.
-const extra = JSON.parse(readFileSync(new URL("extra-nouns.json", import.meta.url)));
 for (const [stem, pos, meanings] of extra.words) {
   const entry = entryFor(pos, encode(stem));
   if (!entry.meanings.length) entry.meanings = meanings;
@@ -192,7 +196,8 @@ const list = [], printOnly = new Set();
 for (const entry of words.values()) {
   const { pos, code, byTable } = entry;
   if (![...code].some(isVowel) || code.length < 2) continue;
-  if (!entry.meanings.length && verbForms.has(decode(code))) continue;
+  const byHandToo = handMeanings[pos === "name" ? "names" : "others"][decode(code)];
+  if (!entry.meanings.length && !byHandToo && (verbForms.has(decode(code)) || verbStems.has(code))) continue;
   const harmony = harmonyOf(entry);
   const base = { stem: decode(code), pos, ...harmony };
   if (byTable?.has("y") && byTable?.has("s") && /[ae]$/.test(code)) {
