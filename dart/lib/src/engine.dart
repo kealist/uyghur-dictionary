@@ -1,5 +1,7 @@
 // Port of js/src/engine.js. Keep the two in step; tests/cases.json and
 // tools/parity.sh check that they agree.
+import 'dart:math' show max;
+
 import 'scripts.dart';
 
 // The sound rules, from js/src/sound.js. That file explains the letters and
@@ -106,7 +108,7 @@ class _State {
         fixed: word.fixed,
         short: word.short,
         pos: word.pos,
-        root: word.code.lastIndexOf(' ') + 1,
+        root: max(word.root, word.code.lastIndexOf(' ') + 1),
       );
 
   final String text, pos;
@@ -329,12 +331,15 @@ class _State {
 
 class _Word {
   _Word(this.pos, this.code, this.stem, this.harmony, this.json,
-      {required this.short, required this.fixed});
+      {required this.short, required this.fixed, this.root = 0});
 
   final String pos, code, stem, harmony;
   final Map<String, dynamic> json;
   final String? short;
   final bool fixed;
+
+  /// Where the last part of the word starts, if it changes like a word of its own.
+  final int root;
 
   /// The word that this irregular form (ماڭا) belongs to (مەن).
   String? get lemma => json['lemma'] as String?;
@@ -539,6 +544,14 @@ class UyghurDictionary {
   /// Where the lexicon only guesses, try both; a final a/e follows harmony.
   List<_Word> _options(_Word word) {
     var options = [word];
+    // ئەكەل "bring" is also written as if it were كەل alone: ئەكېلىپ beside ئەكىلىپ.
+    if (word.pos == 'verb' && const ["'ekel", "'eket"].contains(word.code)) {
+      return [
+        word,
+        _Word(word.pos, word.code, word.stem, word.harmony, word.json,
+            short: word.short, fixed: word.fixed, root: 2)
+      ];
+    }
     if (word.harmonyGuessed) {
       options = [
         for (final harmony in const ['front', 'back'])

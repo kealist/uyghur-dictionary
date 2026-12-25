@@ -428,6 +428,8 @@ public sealed partial class UyghurDictionary
     private IEnumerable<Word> Options(Word word)
     {
         Word[] options = [word];
+        // ئەكەل "bring" is also written as if it were كەل alone: ئەكېلىپ beside ئەكىلىپ.
+        if (word.Pos == "verb" && word.Code is "'ekel" or "'eket") return [word, word with { Root = 2 }];
         if (word.HarmonyGuessed) options = [WithHarmony(word, "front"), WithHarmony(word, "back")];
         if (word.FixedGuessed) return options.SelectMany(o => new[] { o, o with { Fixed = !o.Fixed } });
         // Some writers keep the vowel that others drop: تەرىپى beside تەرپى.

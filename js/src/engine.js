@@ -37,7 +37,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     ...lexicon.nouns,
     ...lexicon.functionWords,
   ].map((word) => ({ ...word, code: encode(word.stem), shortCode: word.short ? encode(word.short) : null }));
-  const startOf = (word) => stemState(word.code, word.harmony, word.fixed, word.shortCode, word.pos);
+  const startOf = (word) => stemState(word.code, word.harmony, word.fixed, word.shortCode, word.pos, word.root);
   const stateOf = (word) => word.start ?? grammar.start[word.pos];
   const byStart = new Map();
   for (const word of words) {
@@ -84,6 +84,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** Where the lexicon only guesses, try both; a final a/e follows harmony. */
   const optionsFor = (word) => {
     let options = [word];
+    // ئەكەل "bring" is also written as if it were كەل alone: ئەكېلىپ beside ئەكىلىپ.
+    if (word.pos === "verb" && /^'eke[lt]$/.test(word.code)) return [word, { ...word, root: 2 }];
     if (word.harmonyGuessed) {
       options = ["front", "back"].map((harmony) => {
         const code = word.code.replace(/[ae]$/, harmony === "back" ? "a" : "e");

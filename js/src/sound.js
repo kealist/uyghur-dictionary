@@ -50,10 +50,10 @@ const isSayOrEat = (state) => state.pos === "verb" && isShort(state) && "eé".in
 /** su "water" becomes süy- before a possessive. */
 const isWater = (state) => state.pos === "noun" && isShort(state) && lastOf(state.text) === "u";
 
-export function stemState(code, harmony, fixed = false, shortCode = null, pos = "verb") {
+export function stemState(code, harmony, fixed = false, shortCode = null, pos = "verb", root = 0) {
   return {
     text: code, front: harmony === "front", fixed: Boolean(fixed), short: shortCode, pos,
-    root: code.lastIndexOf(" ") + 1,
+    root: Math.max(root, code.lastIndexOf(" ") + 1),
   };
 }
 

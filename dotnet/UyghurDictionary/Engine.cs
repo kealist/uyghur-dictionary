@@ -50,7 +50,11 @@ internal sealed record Arc(
 internal sealed record Word(
     string Pos, string Code, string Stem, string Harmony, bool HarmonyGuessed, bool Fixed, bool FixedGuessed,
     string? Short, bool Variant, string[] Meanings,
-    string? Lemma, string Start, string[] Tags, int Common);
+    string? Lemma, string Start, string[] Tags, int Common)
+{
+    /// <summary>Where the last part of the word starts, if it changes like a word of its own.</summary>
+    public int Root { get; init; }
+}
 
 /// <summary>A word so far, and what decides how the next ending joins it.</summary>
 /// <param name="Short">The stem used before a possessive vowel (ئورۇن, ئورن).</param>
@@ -77,7 +81,8 @@ internal readonly record struct State(string Text, bool Front, bool Fixed, strin
     }
 
     public static State ForStem(Word word) => new(
-        word.Code, word.Harmony == "front", word.Fixed, word.Short, word.Pos, word.Code.LastIndexOf(' ') + 1);
+        word.Code, word.Harmony == "front", word.Fixed, word.Short, word.Pos,
+        Math.Max(word.Root, word.Code.LastIndexOf(' ') + 1));
 
     private bool IsShort => CountVowels(Text.AsSpan(Root)) == 1;
 
