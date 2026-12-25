@@ -36,6 +36,8 @@ export const extended = (pos, stem, meanings) => [...new Set([...(handMeanings.i
 export const phrases = (pos, list) =>
   JSON.parse(readFileSync(new URL("phrases.json", import.meta.url)))[pos].map(([first, last, meanings]) => {
     const base = list.find((entry) => entry.stem === last && (entry.pos ?? "verb") === pos);
+    // The last word of كالا گۆشى "beef" has its ending already, so it is no entry.
+    if (!base && pos === "noun") return { stem: `${first} ${last}`, pos, harmony: /[ەۆۈ][^اوۇۆۈە]*$/.test(last) ? "front" : "back", meanings };
     if (!base) throw new Error(`no ${pos} ${last}`);
     // بوش ۋاقىت keeps its first word when ۋاقىت loses a vowel: بوش ۋاقتى.
     const short = base.short && { short: `${first} ${base.short}` };
