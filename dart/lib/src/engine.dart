@@ -1025,8 +1025,10 @@ class UyghurDictionary {
       wanted,
       if (irregular != null) irregular,
       for (final [find as String, put as String] in _english['endings'] as List)
-        wanted.replaceFirst(RegExp(find, unicode: true), put),
-    ].where((term) => term == wanted || term.length > 1);
+        if (wanted.replaceFirst(RegExp(find, unicode: true), put)
+            case final term when term.length > 1)
+          term,
+    ];
     final first = _english['first'] as Map;
     final term = terms.firstWhere(
         (term) =>
