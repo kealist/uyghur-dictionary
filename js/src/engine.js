@@ -137,13 +137,19 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // A rare word that looks like a form of a common one counts as two steps further:
   // ئېلىپ is more often "taking" than "alif".
   const rare = new Set(grammar.ranking.rare), nounEndings = new Set(grammar.ranking.nounEndings);
+  // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
+  // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
+  const isUnlikely = (r) => r.tags.includes("that") || (r.pos === "adverb" && r.tags.some((tag) => nounEndings.has(tag)));
   const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 1)
-    + (r.steps.length === 1 && r.tags[0] === "imperative" ? 1 : 0);
+    + (r.steps.length === 1 && r.tags[0] === "imperative" ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
   function simplestFirst(readings) {
     const nouns = new Set(readings.filter((r) => r.pos === "noun" && r.meanings.length).map((r) => r.stem));
-    const oddly = (r) =>
-      Number(r.pos === "adjective" && nouns.has(r.stem) && r.tags.some((tag) => nounEndings.has(tag)));
+    // A name that is also an everyday word comes after it: باھار "spring".
+    const others = new Set(readings.filter((r) => r.pos !== "name" && r.meanings.length).map((r) => r.stem));
+    const oddly = (r) => Number(
+      (r.pos === "adjective" && nouns.has(r.stem) && r.tags.some((tag) => nounEndings.has(tag))) ||
+      (r.pos === "name" && others.has(r.stem)));
     return readings.sort((a, b) =>
       distance(a) - distance(b) || oddly(a) - oddly(b) || b.meanings.length - a.meanings.length);
   }

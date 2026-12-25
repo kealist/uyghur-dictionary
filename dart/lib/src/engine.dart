@@ -811,7 +811,14 @@ class UyghurDictionary {
       r.steps.length +
       (_rare.contains('${r.entry.pos}|${r.entry.stem}') ? 2 : 0) +
       (r.entry.meanings.isEmpty ? 1 : 0) +
-      (r.steps.length == 1 && r.tags.firstOrNull == 'imperative' ? 1 : 0);
+      (r.steps.length == 1 && r.tags.firstOrNull == 'imperative' ? 1 : 0) +
+      (_isUnlikely(r) ? 2 : 0);
+
+  // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
+  // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
+  bool _isUnlikely(Reading r) =>
+      r.tags.contains('that') ||
+      (r.entry.pos == 'adverb' && r.tags.any(_nounEndings.contains));
 
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
   List<Reading> _simplestFirst(List<Reading> found) {
@@ -819,9 +826,15 @@ class UyghurDictionary {
       for (final r in found)
         if (r.entry.pos == 'noun' && r.entry.meanings.isNotEmpty) r.entry.stem,
     };
-    int oddly(Reading r) => r.entry.pos == 'adjective' &&
-            nouns.contains(r.entry.stem) &&
-            r.tags.any(_nounEndings.contains)
+    // A name that is also an everyday word comes after it: باھار "spring".
+    final others = {
+      for (final r in found)
+        if (r.entry.pos != 'name' && r.entry.meanings.isNotEmpty) r.entry.stem,
+    };
+    int oddly(Reading r) => (r.entry.pos == 'adjective' &&
+                nouns.contains(r.entry.stem) &&
+                r.tags.any(_nounEndings.contains)) ||
+            (r.entry.pos == 'name' && others.contains(r.entry.stem))
         ? 1
         : 0;
     // List.sort is not stable, so the original position breaks ties.

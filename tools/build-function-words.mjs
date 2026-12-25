@@ -61,7 +61,7 @@ for (const [stem, lemma, meaning] of [["مېنىڭ", "مەن", "I"], ["سېنى�
   add("pronoun", `${stem}دە`, [meaning], { lemma, tags: ["spoken", "locative"], start: "clitic" });
 }
 table("pronoun", "بىرنېمە=something, بىرنەرسە=something, بىرەرسى=any one (of them), كىمدۇ=someone, قانداقتۇ=some kind of/somehow, ئاللىقانداق=some unknown kind of, ئۇيان=that side/that way, ئۇياق=that side/that way");
-table("determiner", "ھېچبىر=not any, قايسىبىر=a certain/some");
+table("determiner", "بارلىق=all, ھېچبىر=not any, قايسىبىر=a certain/some");
 for (const [stem, meaning] of [["بالدۇر", "early"], ["كېيىن", "later"], ["بۇرۇن", "earlier"]])
   add("adverb", `${stem}راق`.replace("كېيىنراق", "كېيىنرەك"), [meaning], { lemma: stem, tags: ["comparative"] });
 table("adverb", "باياتىن=a while ago/just now, ئەگىپ=around (going around something), كاشكى=if only, ھەرھالدا=in any case, نېمانداق=how/what a, قاياققا=where to, ئوڭدىسىغا=on one's back, نېمىدەپ=why, شۇنچىۋالا=so much, بۇنچىۋالا=this much, ئۇنچىۋالا=that much, لەپپىدە=in a flash/suddenly");

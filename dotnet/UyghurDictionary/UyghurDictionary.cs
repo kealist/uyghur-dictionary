@@ -282,14 +282,23 @@ public sealed partial class UyghurDictionary
     private int Distance(Reading r) =>
         r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 ? 1 : 0)
         // So does a bare command: ياغ is more often "fat" than "rain!".
-        + (r.Steps.Count == 1 && r.Tags.FirstOrDefault() == "imperative" ? 1 : 0);
+        + (r.Steps.Count == 1 && r.Tags.FirstOrDefault() == "imperative" ? 1 : 0)
+        + (IsUnlikely(r) ? 2 : 0);
+
+    // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
+    // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
+    private bool IsUnlikely(Reading r) =>
+        r.Tags.Contains("that") || (r.Entry.Pos == "adverb" && r.Tags.Any(_nounEndings.Contains));
 
     // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
     private IEnumerable<Reading> SimplestFirst(List<Reading> readings)
     {
         var nouns = readings.Where(r => r.Entry.Pos == "noun" && r.Entry.Meanings.Count > 0).Select(r => r.Entry.Stem).ToHashSet();
+        // A name that is also an everyday word comes after it: باھار "spring".
+        var others = readings.Where(r => r.Entry.Pos != "name" && r.Entry.Meanings.Count > 0).Select(r => r.Entry.Stem).ToHashSet();
         int Oddly(Reading r) =>
-            r.Entry.Pos == "adjective" && nouns.Contains(r.Entry.Stem) && r.Tags.Any(_nounEndings.Contains) ? 1 : 0;
+            (r.Entry.Pos == "adjective" && nouns.Contains(r.Entry.Stem) && r.Tags.Any(_nounEndings.Contains))
+            || (r.Entry.Pos == "name" && others.Contains(r.Entry.Stem)) ? 1 : 0;
         return readings.OrderBy(Distance).ThenBy(Oddly).ThenByDescending(r => r.Entry.Meanings.Count);
     }
 
