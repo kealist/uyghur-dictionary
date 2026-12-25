@@ -4,7 +4,7 @@
 //   node tools/build-function-words.mjs <uig.lexc> <kaikki Uyghur .jsonl>
 // Then run tools/sync-data.mjs.
 import { writeFileSync } from "node:fs";
-import { decode, encode, lines, root } from "./sources.mjs";
+import { decode, encode, handMeanings, lines, root } from "./sources.mjs";
 
 const [lexcPath, wiktPath] = process.argv.slice(2);
 const words = [];
@@ -83,7 +83,7 @@ for (const line of lines(lexcPath)) {
   const m = line.match(/^([^!:\s%][^:]*):(.*?) (ADV|INTERJ|POST|CC|CS|CA) *;(.*)$/);
   if (m) more(APERTIUM[m[3]], m[1], (m[4].match(/"([^"]+)"/)?.[1] ?? "").split(/, */).filter(Boolean));
 }
-for (const [code, { pos, glosses }] of found) add(pos, decode(code), glosses);
+for (const [code, { pos, glosses }] of found) add(pos, decode(code), glosses.length ? glosses : handMeanings.others[decode(code)] ?? []);
 
 words.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
 writeFileSync(
