@@ -942,7 +942,8 @@
     "سورۇل": ["to be sucked", "to be dragged"],
     "قارشىلاش": ["to oppose, to clash"],
     "سىلىقلا": ["to polish, to smooth"],
-    "قاچۇر": ["to let escape", "to miss (a chance)", "to carry off"]
+    "قاچۇر": ["to let escape", "to miss (a chance)", "to carry off"],
+    "قارىلا": ["to denounce, to condemn"]
   },
   "others": {
     "تىلىم": ["slice"],
@@ -3424,7 +3425,38 @@
     "رېتسېپ": ["prescription", "recipe"],
     "ئىنژېنېر": ["engineer"],
     "كۆزەينەك": ["glasses, spectacles"],
-    "پىۋا": ["beer"]
+    "پىۋا": ["beer"],
+    "سۇلۇ": ["oat"],
+    "سىيرىتما": ["zipper"],
+    "بالون": ["tire, tyre, inner tube", "balloon"],
+    "ناسوس": ["pump"],
+    "توڭلاتقۇ": ["freezer"],
+    "ئالبوم": ["album"],
+    "ئەگمە": ["arch, vault"],
+    "بامبۇك": ["bamboo"],
+    "شەپەرەڭ": ["bat (animal)"],
+    "بىيولوگىيە": ["biology"],
+    "كىتابخانا": ["bookshop"],
+    "چاتقال": ["bush, shrub"],
+    "كارتون": ["cardboard", "cartoon"],
+    "سېمونت": ["cement"],
+    "چېمپىيون": ["champion"],
+    "قالايمىقانچىلىق": ["disorder, chaos"],
+    "خىمىيە": ["chemistry"],
+    "شاكىلات": ["chocolate"],
+    "سېرك": ["circus"],
+    "كومېدىيە": ["comedy"],
+    "چېكەتكە": ["grasshopper, locust"],
+    "كۇب": ["cube"],
+    "دىپلوم": ["diploma"],
+    "دىپلومات": ["diplomat"],
+    "ھەسەتخور": ["envious", "envious person"],
+    "چۈرۈك": ["rotten, fragile"],
+    "سەپكۈن": ["freckle"],
+    "گېن": ["gene"],
+    "سېغىز": ["chewing gum", "sticky clay"],
+    "ئەمگەكچان": ["hardworking"],
+    "سەرلەۋھە": ["title, headline"]
   },
   "names": {
     "ئوپال": ["Opal (place near Kashgar)"],
@@ -3640,7 +3672,9 @@
     "adjective|ئۇزۇنراق": ["rather long"],
     "noun|تۈركۈم": ["group, batch"],
     "noun|نىشانە": ["sign, mark, target"],
-    "noun|ھەيران": ["common swift (a swallow-like bird)"]
+    "noun|ھەيران": ["common swift (a swallow-like bird)"],
+    "noun|يىرتقۇچ": ["beast of prey, predator"],
+    "verb|تېرى": ["to plant, to cultivate", "to sow"]
   },
   "also": {
     "verb|ئورۇندا": ["to perform"],
@@ -3730,6 +3764,21 @@
     "adjective|ئومۇمىي": ["total"],
     "adverb|ئاستا": ["slow"],
     "noun|مانتا": ["dumpling"],
-    "verb|قاڭقى": ["to bounce"]
+    "verb|قاڭقى": ["to bounce"],
+    "verb|ئەيىبلە": ["to accuse, to condemn"],
+    "noun|كۆپۈك": ["bubble"],
+    "noun|قولتۇق": ["gulf, bay"],
+    "noun|دەۋا": ["claim"],
+    "adjective|دەھشەتلىك": ["awful"],
+    "noun|يۈك": ["baggage, luggage"],
+    "adjective|مۇرەككەپ": ["complex"],
+    "verb|باشقۇر": ["to govern"],
+    "noun|مۇستەبىت": ["dictator"],
+    "adjective|ئۈنۈملۈك": ["efficient"],
+    "verb|جاكارلا": ["to declare"],
+    "adjective|مېيىپ": ["disabled"],
+    "noun|تىجارەتچى": ["businessman"],
+    "verb|ئېنىقلا": ["to identify"],
+    "noun|قاچقۇن": ["refugee"]
   }
 }

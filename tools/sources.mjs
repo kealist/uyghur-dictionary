@@ -57,10 +57,10 @@ export const pairs = (list) =>
   });
 /** Two-word entries of a class, made from the entry of their last word: ياردەم قىل from قىل. */
 export const phrases = (pos, list) =>
-  JSON.parse(readFileSync(new URL("phrases.json", import.meta.url)))[pos].map(([first, last, meanings]) => {
+  JSON.parse(readFileSync(new URL("phrases.json", import.meta.url)))[pos].map(([first, last, meanings, , harmony]) => {
     const base = list.find((entry) => entry.stem === last && (entry.pos ?? "verb") === pos);
     // The last word of كالا گۆشى "beef" has its ending already, so it is no entry.
-    if (!base && pos === "noun") return { stem: `${first} ${last}`, pos, harmony: /[ەۆۈ][^اوۇۆۈە]*$/.test(last) ? "front" : "back", meanings };
+    if (!base && pos === "noun") return { stem: `${first} ${last}`, pos, harmony: harmony ?? (/[ەۆۈ][^اوۇۆۈە]*$/.test(last) ? "front" : "back"), meanings };
     if (!base) throw new Error(`no ${pos} ${last}`);
     // بوش ۋاقىت keeps its first word when ۋاقىت loses a vowel: بوش ۋاقتى.
     const short = base.short && { short: `${first} ${base.short}` };
