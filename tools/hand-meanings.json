@@ -4664,7 +4664,12 @@
     "ئېھرام": ["pyramid"],
     "مالىنا": ["raspberry"],
     "قېيىنسىڭىل": ["younger sister-in-law, spouse's younger sister"],
-    "ۋالىبول": ["volleyball"]
+    "ۋالىبول": ["volleyball"],
+    "سۈرەتچى": ["photographer"],
+    "ئىستېمالچى": ["consumer"],
+    "ئۆچۈرگۈچ": ["eraser, rubber"],
+    "ئاسقۇچ": ["hanger, hook"],
+    "فوتوگراف": ["photographer"]
   },
   "names": {
     "ئوپال": ["Opal (place near Kashgar)"],
@@ -5231,13 +5236,12 @@
     "noun|تىڭشىغۇچ": ["headphones"],
     "noun|توشقان": ["rabbit"],
     "noun|سافا": ["couch"],
-    "pronoun|ھەممە": ["everybody"],
-    "pronoun|ھەركىم": ["anybody"],
     "noun|لامپا": ["bulb, light bulb"],
     "noun|كەش": ["slipper"],
     "noun|پەرۋانە": ["moth"],
     "noun|مۈشۈكئېيىق": ["panda"],
     "noun|مۇزلاتقۇ": ["fridge"],
-    "noun|چىغىر": ["path"]
+    "noun|چىغىر": ["path"],
+    "noun|ماشىنا": ["car, vehicle"]
   }
 }

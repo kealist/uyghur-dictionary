@@ -35,7 +35,7 @@ irregular("مەن", "I", [["مېنىڭ", "genitive"], ["مېنى", "accusative"]
 irregular("سەن", "you (singular, informal)", [["سېنىڭ", "genitive"], ["سېنى", "accusative"], ["ساڭا", "dative"]]);
 table("pronoun", "بىز=we, سىز=you (singular, polite), سىلەر=you (plural), سىزلەر=you (plural, polite), سەنلەر=you (plural, informal), ئۇلار=they", { start: "case" });
 table("pronoun", "ئۇ=he/she/it/that, بۇ=this, شۇ=that, مۇشۇ=this, ئاشۇ=that, ئەشۇ=that, ماۋۇ=this one, ئاۋۇ=that one, مۇنۇ=this one, ئۇشبۇ=this", { start: "demonstrative" });
-table("pronoun", "ئۆز=self/own, كىم=who, نېمە=what, نىمە=what, قايسى=which, ھەممە=all/every, ھېچكىم=nobody, ھېچنېمە=nothing, ھېچقايسى=none, ھەركىم=everyone, ھەربىر=each, ھەرقايسى=each/every, بىراۋ=someone, بىرى=someone/one of them, بىرسى=someone/one of them, قەيەر=where, بارچە=all, باشقا=other, پالانى=so-and-so");
+table("pronoun", "ئۆز=self/own, كىم=who, نېمە=what, نىمە=what, قايسى=which, ھەممە=all/every/everybody, ھېچكىم=nobody, ھېچنېمە=nothing, ھېچقايسى=none, ھەركىم=everyone/anybody, ھەربىر=each, ھەرقايسى=each/every, بىراۋ=someone, بىرى=someone/one of them, بىرسى=someone/one of them, قەيەر=where, بارچە=all, باشقا=other, پالانى=so-and-so");
 add("pronoun", "نە", ["where", "what"], { fixed: true });
 // Spoken and older spellings that are common in books.
 add("pronoun", "ئۆزەم", ["myself"], { lemma: "ئۆز", tags: ["spoken", "my"], start: "case" });
