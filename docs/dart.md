@@ -79,6 +79,15 @@ Each entry holds:
 
 `lookup` returns entries directly, so there it is `lemma`, not `entry.lemma`.
 
+## Search in English: `search`
+
+Takes an English word or phrase and returns the entries with that meaning, closest
+first. It does not search `approximateMeanings`.
+
+```dart
+uyghur.search('to see').first.lemma; // → "كۆرمەك"
+```
+
 ## Build a form: `conjugate` and `decline`
 
 `conjugate` is for verbs, `decline` for everything else. Give the

@@ -250,6 +250,39 @@ public sealed partial class UyghurDictionary
         return (main.Count > 0 ? main : all).Select(Describe).ToList();
     }
 
+    /// <summary>
+    /// Entries with an English word or phrase among their meanings. First those that
+    /// mean just that, main meanings before later ones; then those that mention it.
+    /// </summary>
+    public IReadOnlyList<Entry> Search(string english)
+    {
+        var wanted = Bare(english);
+        if (wanted.Length == 0) return [];
+        var found = new List<(int At, Word Word)>();
+        foreach (var word in _words)
+        {
+            if (word.Lemma is not null) continue;
+            var parts = word.Meanings.SelectMany(m => Brackets().Replace(m, " ").Split(',', ';', '/')).Select(Bare).ToList();
+            var at = parts.IndexOf(wanted);
+            if (at >= 0) found.Add((at, word));
+            else if (parts.Exists(part => $" {part} ".Contains($" {wanted} ", StringComparison.Ordinal))) found.Add((int.MaxValue, word));
+        }
+        return found.OrderBy(f => f.At).Select(f => Describe(f.Word)).ToList();
+    }
+
+    /// <summary>"To go" and "a house" are found as "go" and "house".</summary>
+    private static string Bare(string english) =>
+        LeadingWord().Replace(NotLetters().Replace(english.Replace('İ', 'i').ToLowerInvariant(), " ").Trim(), "");
+
+    [GeneratedRegex(@"\([^)]*\)")]
+    private static partial Regex Brackets();
+
+    [GeneratedRegex(@"[^\p{L}\p{N}]+")]
+    private static partial Regex NotLetters();
+
+    [GeneratedRegex("^(to|a|an|the) ")]
+    private static partial Regex LeadingWord();
+
     /// <summary>The forms of a verb carrying exactly these tags, e.g. "past", "1sg".</summary>
     public IReadOnlyList<string> Conjugate(string word, params string[] tags) =>
         Inflect(Find(word).Where(w => w.Pos == "verb"), tags);

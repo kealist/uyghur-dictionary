@@ -18,7 +18,7 @@ list is 1.7 MB, about 250 KB compressed.
 ## Quick start
 
 ```js
-import { analyze, conjugate, convert, decline, lookup, withMeanings } from "uyghur-dictionary";
+import { analyze, conjugate, convert, decline, lookup, search, withMeanings } from "uyghur-dictionary";
 
 const reading = analyze("كەلدۇق")[0];
 reading.lemma; // → "كەلمەك"
@@ -72,6 +72,15 @@ Each entry holds:
 | `uncertain` | True when the sources disagree on how the word changes, so its forms may be wrong |
 
 `lookup` returns these fields on their own; `analyze` puts them beside `tags`, `steps` and `before`.
+
+## Search in English: `search`
+
+Takes an English word or phrase and returns the entries with that meaning, closest
+first. It does not search `approximateMeanings`.
+
+```js
+search("to see")[0].lemma; // → "كۆرمەك"
+```
 
 ## Build a form: `conjugate` and `decline`
 

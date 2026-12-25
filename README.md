@@ -8,7 +8,7 @@ The JS, Dart (Flutter) and C# versions share one grammar and one word list, and
 give identical answers.
 
 ```js
-import { analyze, conjugate, convert, decline, lookup } from "uyghur-dictionary";
+import { analyze, conjugate, convert, decline, lookup, search } from "uyghur-dictionary";
 
 analyze("ئوقۇيالمايمەن")[0];
 // lemma: ئوقۇماق, meanings: ["to read", "to learn"],
@@ -18,6 +18,7 @@ conjugate("كەلمەك", ["past", "1pl"]); // ["كەلدۇق"]
 analyze("بالىلىرىمىز")[0].tags;        // ["plural", "our"], from بالا "child"
 decline("باش", ["his-her-its-their"]); // ["بېشى"]
 lookup("كەل");                        // dictionary entry for كەلمەك
+search("house")[0].lemma;             // "ئۆي"
 ```
 
 ```dart
@@ -75,7 +76,7 @@ convert("uyğurçe", "arabic", "turkish");     // name the script when Latin is 
 Try it: https://kealist.github.io/uyghur-dictionary/
 
 `demo/` is a Flutter app: tap any word of thirty proverbs to see what it means and
-how it is built, look up a word in any script, and see verb and noun tables.
+how it is built, look up a word in any script or in English, and see verb and noun tables.
 
 ```sh
 cd demo && flutter run -d chrome

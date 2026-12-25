@@ -58,6 +58,12 @@ void main() {
     });
   }
 
+  for (final [String english, List lemmas] in shared['search']) {
+    test('finds "$english" by meaning', () {
+      expect(uyghur.search(english).take(1).map((e) => e.lemma), lemmas);
+    });
+  }
+
   test('lists a noun that can lose a vowel only once', () {
     expect(uyghur.analyze('كۆڭۈلنى'), hasLength(1));
   });

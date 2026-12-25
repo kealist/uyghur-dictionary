@@ -95,6 +95,18 @@ public class CasesTests
         Assert.Equal((lemma, before, tags), (reading.Entry.Lemma, reading.Before, string.Join(' ', reading.Tags)));
     }
 
+    public static TheoryData<string, string> Searches()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var c in Shared.GetProperty("search").EnumerateArray())
+            data.Add(c[0].GetString()!, string.Join(' ', c[1].EnumerateArray().Select(t => t.GetString())));
+        return data;
+    }
+
+    [Theory, MemberData(nameof(Searches))]
+    public void FindsWordsByMeaning(string english, string lemmas) =>
+        Assert.Equal(lemmas, string.Join(' ', Dictionary.Search(english).Take(1).Select(e => e.Lemma)));
+
     [Fact]
     public void ListsANounThatCanLoseAVowelOnlyOnce() =>
         Assert.Single(Dictionary.Analyze("كۆڭۈلنى"));

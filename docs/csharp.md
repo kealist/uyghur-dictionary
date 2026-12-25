@@ -77,6 +77,15 @@ Each entry holds:
 
 `Lookup` returns entries directly, so there it is `Lemma`, not `Entry.Lemma`.
 
+## Search in English: `Search`
+
+Takes an English word or phrase and returns the entries with that meaning, closest
+first. It does not search `ApproximateMeanings`.
+
+```csharp
+uyghur.Search("to see")[0].Lemma; // → "كۆرمەك"
+```
+
 ## Build a form: `Conjugate` and `Decline`
 
 `Conjugate` is for verbs, `Decline` for everything else. Give the

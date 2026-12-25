@@ -16,6 +16,10 @@ void main(List<String> args) {
       out.write('$line = ${uyghur.convert(tags[0], word.substring(1))}\n');
       continue;
     }
+    if (word.startsWith('?')) {
+      out.write('$line = ${uyghur.search(word.substring(1)).map((e) => '${e.pos}|${e.lemma}|${e.meanings.join(';')}').join(' # ')}\n');
+      continue;
+    }
     if (tags.isNotEmpty) {
       out.write('$line = ${[...uyghur.conjugate(word, tags), ...uyghur.decline(word, tags)].join(' ')}\n');
       continue;

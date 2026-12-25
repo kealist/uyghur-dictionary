@@ -38,6 +38,8 @@ export interface Dictionary {
   analyze(word: string): Reading[];
   /** Dictionary entries for a word, verb stem or infinitive. */
   lookup(word: string): Entry[];
+  /** Entries with an English word or phrase among their meanings, closest first. */
+  search(english: string): Entry[];
   /** The forms of a verb with exactly these labels, e.g. `["past", "1sg"]`. */
   conjugate(word: string, tags: readonly string[]): string[];
   /** The same for everything that is not a verb, e.g. `["plural", "dative"]`. */
@@ -50,6 +52,7 @@ export interface Dictionary {
 
 export const analyze: Dictionary["analyze"];
 export const lookup: Dictionary["lookup"];
+export const search: Dictionary["search"];
 export const conjugate: Dictionary["conjugate"];
 export const decline: Dictionary["decline"];
 export const convert: Dictionary["convert"];

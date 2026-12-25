@@ -605,6 +605,45 @@ class UyghurDictionary {
     return (main.isEmpty ? all : main).map(_describe).toList();
   }
 
+  /// Entries with an English word or phrase among their meanings. First those
+  /// that mean just that, main meanings before later ones; then those that
+  /// mention it.
+  List<Entry> search(String english) {
+    final wanted = _bare(english);
+    if (wanted.isEmpty) return [];
+    final mean = <int, List<_Word>>{}, mention = <_Word>[];
+    for (final word in _words) {
+      if (word.lemma != null) continue;
+      final parts = [
+        for (final meaning in word.strings('meanings'))
+          ...meaning.replaceAll(_brackets, ' ').split(_separators).map(_bare),
+      ];
+      final at = parts.indexOf(wanted);
+      if (at >= 0) {
+        (mean[at] ??= []).add(word);
+      } else if (parts.any((part) => ' $part '.contains(' $wanted '))) {
+        mention.add(word);
+      }
+    }
+    return [
+      for (final at in mean.keys.toList()..sort()) ...mean[at]!,
+      ...mention,
+    ].map(_describe).toList();
+  }
+
+  static final _brackets = RegExp(r'\([^)]*\)');
+  static final _separators = RegExp('[,;/]');
+  static final _notLetters = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+  static final _leading = RegExp('^(to|a|an|the) ');
+
+  /// "To go" and "a house" are found as "go" and "house".
+  static String _bare(String english) => english
+      .replaceAll('İ', 'i')
+      .toLowerCase()
+      .replaceAll(_notLetters, ' ')
+      .trim()
+      .replaceFirst(_leading, '');
+
   /// The forms of a verb carrying exactly these tags,
   /// e.g. `conjugate('كەلمەك', ['past', '1sg'])`.
   List<String> conjugate(String word, List<String> tags) =>

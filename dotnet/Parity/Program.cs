@@ -14,6 +14,11 @@ foreach (var line in File.ReadAllText(args[0]).Split('\n')[..^1])
         output.Append($"{line} = {dictionary.Convert(parts[1], parts[0][1..])}\n");
         continue;
     }
+    if (line.StartsWith('?'))
+    {
+        output.Append($"{line} = {string.Join(" # ", dictionary.Search(line[1..]).Select(e => $"{e.Pos}|{e.Lemma}|{string.Join(';', e.Meanings)}"))}\n");
+        continue;
+    }
     if (parts.Length > 1)
     {
         output.Append($"{line} = {string.Join(' ', dictionary.Conjugate(parts[0], parts[1..]).Concat(dictionary.Decline(parts[0], parts[1..])))}\n");

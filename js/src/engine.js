@@ -330,5 +330,27 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** The same for everything that is not a verb, e.g. decline("بالا", ["plural", "dative"]). */
   const decline = (word, tags) => inflect(find(word).filter((w) => w.pos !== "verb"), tags);
 
-  return { analyze, lookup, conjugate, decline, convert, size: words.length };
+  /** "To go" and "a house" are found as "go" and "house". */
+  const bare = (english) =>
+    english.replaceAll("İ", "i").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^(to|a|an|the) /, "");
+
+  /**
+   * Entries with an English word or phrase among their meanings. First those that
+   * mean just that, main meanings before later ones; then those that mention it.
+   */
+  function search(english) {
+    const wanted = bare(english);
+    if (!wanted) return [];
+    const mean = [], mention = [];
+    for (const word of words) {
+      if (word.lemma || !word.meanings) continue;
+      const parts = word.meanings.flatMap((m) => m.replace(/\([^)]*\)/g, " ").split(/[,;/]/)).map(bare);
+      const at = parts.indexOf(wanted);
+      if (at >= 0) (mean[at] ??= []).push(word);
+      else if (parts.some((part) => ` ${part} `.includes(` ${wanted} `))) mention.push(word);
+    }
+    return [...mean.flat(), ...mention].map(describe);
+  }
+
+  return { analyze, lookup, search, conjugate, decline, convert, size: words.length };
 }

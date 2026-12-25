@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import shared from "../../tests/cases.json" with { type: "json" };
-import { analyze, conjugate, convert, decline, lookup, withMeanings } from "../src/index.js";
+import { analyze, conjugate, convert, decline, lookup, search, withMeanings } from "../src/index.js";
 
 const all = [...shared.cases.map((c) => [conjugate, ...c]), ...[...shared.nouns, ...shared.others].map((c) => [decline, ...c])];
 for (const [inflect, verb, form, tags] of all) {
@@ -62,6 +62,10 @@ for (const [word, lemma, before, tags] of shared.numbers) {
     const [r] = analyze(word);
     assert.deepEqual([r.lemma, r.before, r.tags], [lemma, before, tags]);
   });
+}
+
+for (const [english, lemmas] of shared.search) {
+  test(`finds "${english}" by meaning`, () => assert.deepEqual(search(english).slice(0, 1).map((e) => e.lemma), lemmas));
 }
 
 test("lists a noun that can lose a vowel only once", () => {
