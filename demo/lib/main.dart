@@ -265,6 +265,7 @@ class _ReadPageState extends State<ReadPage> {
               _Proverb(
                 text: proverb['text'] as String,
                 translation: proverb['translation'] as String,
+                words: (proverb['words'] as Map?)?.cast<String, String>() ?? const {},
                 script: widget.script,
               ),
             ],
@@ -275,9 +276,15 @@ class _ReadPageState extends State<ReadPage> {
 
 class _Proverb extends StatefulWidget {
   const _Proverb(
-      {required this.text, required this.translation, required this.script});
+      {required this.text,
+      required this.translation,
+      required this.words,
+      required this.script});
 
   final String text, translation, script;
+
+  /// The dictionary word meant here, where another also fits: سال is “put”, not “raft”.
+  final Map<String, String> words;
 
   @override
   State<_Proverb> createState() => _ProverbState();
@@ -314,7 +321,10 @@ class _ProverbState extends State<_Proverb> {
                           children: [
                     _TappedWord(word, widget.script),
                     const SizedBox(height: 12),
-                    Readings(word: word, script: widget.script),
+                    Readings(
+                        word: word,
+                        script: widget.script,
+                        meant: widget.words[word]),
                   ])))),
         ),
       );
@@ -421,13 +431,23 @@ List<WordMatch> matchesFor(String word, [List<Reading>? readings]) {
 /// Every dictionary word that fits what was typed, as one list. Tapping a row
 /// opens how the form is built and how it is written in each script.
 class Readings extends StatelessWidget {
-  const Readings({super.key, required this.word, required this.script});
+  const Readings(
+      {super.key, required this.word, required this.script, this.meant});
 
   final String word, script;
 
+  /// The dictionary word known to be meant, which then comes first.
+  final String? meant;
+
   @override
   Widget build(BuildContext context) {
-    final matches = matchesFor(word);
+    var matches = matchesFor(word);
+    if (meant != null) {
+      matches = [
+        ...matches.where((match) => match.lemma == meant),
+        ...matches.where((match) => match.lemma != meant),
+      ];
+    }
     if (matches.isEmpty) {
       final words = uyghur.analyzeText(word);
       final known = words.where((w) => w.readings.isNotEmpty).length;

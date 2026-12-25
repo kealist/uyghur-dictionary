@@ -39,7 +39,7 @@ const grammarJson = r'''
   "loose": { "e": "eé", "o": "oö", "u": "uü" },
   "ranking": {
     "nounEndings": ["plural", "my", "your", "your-polite", "our", "your-plural", "his-her-its-their", "genitive", "accusative", "dative", "locative", "ablative"],
-    "rare": ["noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "adjective|ساپ", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
+    "rare": ["noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "adjective|ساپ", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
   },
   "numbers": {
     "about": "The last spoken word of a number in digits, which its endings follow: by last digit, by last digit before one zero, then by how many zeros end it.",
@@ -15210,7 +15210,7 @@ const nounsJson = r'''
 {"stem":"قىرس","pos":"noun","harmony":"back"},
 {"stem":"قىرسىق","pos":"noun","harmony":"back"},
 {"stem":"قىرسىقلىق","pos":"noun","harmony":"back"},
-{"stem":"قىرغاق","pos":"noun","harmony":"back","meanings":["shore","bank"],"common":4},
+{"stem":"قىرغاق","pos":"noun","harmony":"back","meanings":["shore","bank","edge, selvage (of cloth)"],"common":4},
 {"stem":"قىرغاقچى","pos":"noun","harmony":"back"},
 {"stem":"قىرغاۋۇل","pos":"noun","harmony":"back"},
 {"stem":"قىرغىز","pos":"adjective","harmony":"back","meanings":["Kyrgyz"],"common":2},

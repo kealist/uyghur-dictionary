@@ -25,6 +25,27 @@ void main() {
     }
   });
 
+  test('the words marked in the proverbs are among those that fit', () {
+    final proverbs =
+        jsonDecode(File('assets/proverbs.json').readAsStringSync()) as List;
+    for (final proverb in proverbs) {
+      for (final MapEntry(:key, :value)
+          in ((proverb['words'] ?? const {}) as Map).entries) {
+        expect(matchesFor(key as String).map((m) => m.lemma), contains(value));
+        expect((proverb['text'] as String).split(RegExp('[ ،.؟]+')), contains(key));
+      }
+    }
+  });
+
+  testWidgets('the word meant in a text comes first', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: SingleChildScrollView(
+                child: Readings(word: 'سال', script: 'latin', meant: 'سالماق')))));
+    double top(String lemma) => tester.getTopLeft(find.text(lemma)).dy;
+    expect(top('salmaq'), lessThan(top('sal')));
+  });
+
   test('every row of the tables has a form', () {
     for (final tags in verbTable.values) {
       expect(uyghur.conjugate('كەلمەك', tags), isNotEmpty, reason: '$tags');
