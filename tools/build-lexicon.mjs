@@ -24,6 +24,8 @@ for (const word of modern) {
   if (/[aeouöüéi]/.test(code)) stems.add(code);
 }
 
+// Fragments such as با and ئو: every real verb this short has a meaning below.
+for (const code of [...stems]) if (/^'?[^aeouöüéi']?[aeouöüéi]$/.test(code)) stems.delete(code);
 // Rare verbs that look like a common one in an older spelling: كىلىدۇ is كېلىدۇ.
 for (const rare of ["كىل", "سورۇ"]) stems.delete(encode(rare));
 

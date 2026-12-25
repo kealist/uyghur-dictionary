@@ -2,7 +2,8 @@
 //   node tools/build-nouns.mjs <headword list folder> <kaikki Uyghur .jsonl> <ug_udt-ud-train.conllu>
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
-import { decode, encode, extended, handMeanings, headwords, lines, phrases, repair, root, treebankClasses, treebankWords, verbForms, withCommon } from "./sources.mjs";
+import { createDictionary } from "../js/src/engine.js";
+import { decode, encode, extended, grammar, handMeanings, headwords, lines, phrases, repair, root, treebankClasses, treebankWords, verbForms, withCommon } from "./sources.mjs";
 
 const [listFolder, wiktPath, trainPath] = process.argv.slice(2);
 const POS = { noun: "noun", name: "name", adj: "adjective" };
@@ -79,7 +80,9 @@ for (const code of wanted) {
     if (handMeanings.others[stem]) unclassed.push(stem);
     as = [/(?:siz|raq|rek)$/.test(code) ? "adjective" : "noun"];
   }
-  for (const pos of as) entryFor(pos, code);
+  // Letter names and fragments: يى, نى.
+  if (code.replace(/^'/, "").length < 3 && !chosen[stem] && !handMeanings.others[stem]) continue;
+  for (const pos of as) entryFor(pos, code).fromPrint = true;
 }
 for (const stem of Object.keys(handMeanings.names)) entryFor("name", encode(stem));
 
@@ -176,7 +179,7 @@ function guess(code, harmony) {
   return weakens.has(code) ? {} : { fixedGuessed: true };
 }
 
-const list = [];
+const list = [], printOnly = new Set();
 for (const entry of words.values()) {
   const { pos, code, byTable } = entry;
   if (![...code].some(isVowel) || code.length < 2) continue;
@@ -194,7 +197,28 @@ for (const entry of words.values()) {
   if (entry.meanings.length) item.meanings = extended(item.pos, item.stem, entry.meanings);
   else if (byHand) item.meanings = byHand;
   list.push(item);
+  if (entry.fromPrint && !item.meanings) printOnly.add(item);
 }
+
+// 5. A printed word with no meaning is listed only when the rules do not build it:
+// ئابرۇيسىز is ئابرۇي "prestige" and -سىز. A reading that is likely a coincidence, such
+// as توقۇما "textile" read as "don't weave!", does not count.
+const BUILDS = new Set(["without", "having-or-being", "agent-noun", "verbal-noun", "plural", "like", "locative", "ablative",
+  "dative", "ordinal", "together", "in-numbers-of", "attributive", "that", "participle", "past", "converb", "and-then", "conditional", "3",
+  "intention", "negative", "passive", "causative", "reciprocal"]);
+const data = (name) => JSON.parse(readFileSync(new URL(`data/${name}.json`, root)));
+const { analyze } = createDictionary(grammar, {
+  verbs: data("verbs").verbs.filter((v) => v.meanings),
+  nouns: list.filter((item) => item.meanings),
+  functionWords: data("function-words").functionWords,
+});
+let byRule = 0;
+for (let i = list.length - 1; i >= 0; i--) {
+  if (!printOnly.has(list[i])) continue;
+  const built = analyze(list[i].stem).some((r) => r.tags.length && r.tags.every((tag) => BUILDS.has(tag)));
+  if (built) list.splice(i, 1), byRule++;
+}
+
 list.push(...phrases("noun", list));
 list.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : 0));
 writeFileSync(
@@ -204,7 +228,7 @@ writeFileSync(
 if (unclassed.length) console.log("no word class known, taken as nouns:", unclassed.join(" "));
 const n = (test) => list.filter(test).length;
 console.log({
-  words: list.length, nouns: n((v) => v.pos === "noun"), adjectives: n((v) => v.pos === "adjective"), names: n((v) => v.pos === "name"),
+  words: list.length, leftToTheRules: byRule, nouns: n((v) => v.pos === "noun"), adjectives: n((v) => v.pos === "adjective"), names: n((v) => v.pos === "name"),
   withMeanings: n((v) => v.meanings),
   harmonyGuessed: n((v) => v.harmonyGuessed), fixed: n((v) => v.fixed), fixedGuessed: n((v) => v.fixedGuessed),
   short: list.filter((v) => v.short).map((v) => `${v.stem}→${v.short}`).join(" "),

@@ -390,11 +390,13 @@
 ],
 
 "noun": [
+ {"form": "siz", "tags": ["without"], "to": "nominal"},
  {"use": "nominal"},
  {"form": "", "tags": [], "hold": true, "to": "nominal"}
 ],
 "adjective": [
- {"use": "noun"},
+ {"use": "nominal"},
+ {"form": "", "tags": [], "hold": true, "to": "nominal"},
  {"form": "rAQ", "tags": ["comparative"], "to": "nominal"}
 ],
 "adverb": [
