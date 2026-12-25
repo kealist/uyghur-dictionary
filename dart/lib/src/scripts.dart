@@ -31,9 +31,10 @@ class Scripts {
         _loose = (grammar['loose'] as Map).cast<String, String>() {
     _toArabic = {for (final e in _toCode.entries) e.value: e.key};
     for (final MapEntry(:key, :value) in (grammar['scripts'] as Map).entries) {
-      _read[key as String] = (value['read'] as Map).cast<String, String>();
-      if (value['write'] != null) {
-        _write[key] = (value['write'] as Map).cast<String, String>();
+      for (final (name, tables) in [('read', _read), ('write', _write)]) {
+        if (value[name] case final Map<dynamic, dynamic> table) {
+          tables[key as String] = table.cast<String, String>();
+        }
       }
     }
   }
@@ -160,11 +161,19 @@ class Scripts {
     yield readLoosely(text);
   }
 
-  /// Code to a script: arabic, latin, yengi, turkish or cyrillic.
+  /// A b, d or g that ends a word is said p, t or k: كىتاب is /kitɑp/.
+  static String _spoken(String code) => code.replaceAllMapped(
+      RegExp(r'[bdg](?= |$)'), (m) => const {'b': 'p', 'd': 't', 'g': 'k'}[m[0]]!);
+
+  /// Code to a script: arabic, latin, yengi, turkish, cyrillic or ipa. Only ipa
+  /// shows a hamza that starts a word.
   String write(String code, String script) => script == 'arabic'
       ? decode(code)
       : _translate(
-          (code.startsWith("'") ? code.substring(1) : code).replaceAll(" '", ' '),
+          script == 'ipa'
+              ? _spoken(code)
+              : (code.startsWith("'") ? code.substring(1) : code)
+                  .replaceAll(" '", ' '),
           _write[script]!)!;
 
   /// Rewrites a text in another script. The script it is in is worked out from
@@ -191,7 +200,7 @@ class Scripts {
       if (code == null || code.isEmpty) return word;
       final written = write(code, to);
       if (written.isEmpty) return word;
-      return word[0] == word[0].toLowerCase()
+      return to == 'ipa' || word[0] == word[0].toLowerCase()
           ? written
           : written[0].toUpperCase() + written.substring(1);
     });

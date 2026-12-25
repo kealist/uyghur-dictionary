@@ -104,6 +104,14 @@ public class CasesTests
     }
 
     [Fact]
+    public void WritesIpa()
+    {
+        foreach (var c in Shared.GetProperty("ipa").EnumerateArray())
+            Assert.Equal(c[1].GetString(), Dictionary.Convert(c[0].GetString()!, "ipa"));
+        Assert.Throws<ArgumentException>(() => Dictionary.Convert("kitɑp", "arabic", "ipa"));
+    }
+
+    [Fact]
     public void ReadsTexts()
     {
         foreach (var c in Shared.GetProperty("texts").EnumerateArray())

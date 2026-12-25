@@ -58,6 +58,13 @@ void main() {
     });
   }
 
+  for (final [String text, String ipa] in shared['ipa']) {
+    test('says $text', () => expect(uyghur.convert(text, 'ipa'), ipa));
+  }
+  test('IPA is only written', () {
+    expect(() => uyghur.convert('kitɑp', 'arabic', from: 'ipa'), throwsArgumentError);
+  });
+
   for (final [String text, List words] in shared['texts']) {
     test('reads the text "$text"', () {
       expect([

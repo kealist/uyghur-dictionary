@@ -176,6 +176,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       pos: verb.pos,
       lemma: decode(code),
       latin: write(code, "latin"),
+      ipa: write(code, "ipa"),
       stem: verb.stem,
       meanings: verb.meanings ?? [],
       // Reached through a Turkish translation, so only a hint.
@@ -313,7 +314,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const found = [...new Set([spoken, spoken.replace(/[ەا]$/, "ى")])].flatMap((start) => readWord(start + ending))
         .filter((r) => r.pos === "numeral" && r.stem === spoken && !r.tags.includes("old-spelling"));
       if (found.length) return found.map((r) => ({
-        ...r, lemma: number, latin: number, stem: number, meanings: [number],
+        ...r, lemma: number, latin: number, ipa: "", stem: number, meanings: [number],
         steps: r.steps.map((step) => number + step.slice(spoken.length)),
       }));
     }

@@ -50,6 +50,7 @@ Answers are in Arabic script; `convert` rewrites a word or a whole text.
 | `yengi` (Yëngi Yéziq) | uyƣurqə |
 | `turkish` (Turkish-style letters) | uyğurçe |
 | `cyrillic` | уйғурчә |
+| `ipa` (pronunciation, only written) | ʔujʁurt͡ʃɛ |
 
 ```js
 analyze("кәлдим")[0].lemma;                  // "كەلمەك"

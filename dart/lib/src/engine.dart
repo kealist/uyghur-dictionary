@@ -237,6 +237,7 @@ class Entry {
     required this.pos,
     required this.lemma,
     required this.latin,
+    required this.ipa,
     required this.stem,
     required this.meanings,
     required this.approximateMeanings,
@@ -250,6 +251,10 @@ class Entry {
 
   /// The infinitive of a verb or the bare word, in Arabic script and in Latin letters.
   final String lemma, latin;
+
+  /// A broad phonetic transcription (IPA), worked out from the spelling; empty
+  /// for a number in digits.
+  final String ipa;
   final String stem;
   final List<String> meanings;
 
@@ -383,6 +388,7 @@ class UyghurDictionary {
       pos: verb.pos,
       lemma: _decode(code),
       latin: _scripts.write(code, 'latin'),
+      ipa: _scripts.write(code, 'ipa'),
       stem: verb.stem,
       meanings: verb.strings('meanings'),
       approximateMeanings: verb.strings('approx'),
@@ -535,6 +541,7 @@ class UyghurDictionary {
                   pos: r.entry.pos,
                   lemma: number,
                   latin: number,
+                  ipa: '',
                   stem: number,
                   meanings: [number],
                   approximateMeanings: r.entry.approximateMeanings,

@@ -8,13 +8,14 @@ namespace Uyghur;
 /// postposition, adverb, interjection or particle.</param>
 /// <param name="Lemma">The infinitive of a verb or the bare word, in Arabic script.</param>
 /// <param name="Latin">The same in Latin letters.</param>
+/// <param name="Ipa">A broad phonetic transcription (IPA), worked out from the spelling; empty for a number in digits.</param>
 /// <param name="Stem">The stem that suffixes join to.</param>
 /// <param name="Meanings">English meanings.</param>
 /// <param name="ApproximateMeanings">Reached through a Turkish translation, so only a hint.</param>
 /// <param name="Turkish">The Turkish translation those came from.</param>
 /// <param name="Uncertain">True when the sources do not settle how this word changes, so its forms may be wrong.</param>
 public sealed record Entry(
-    string Pos, string Lemma, string Latin, string Stem,
+    string Pos, string Lemma, string Latin, string Ipa, string Stem,
     IReadOnlyList<string> Meanings, IReadOnlyList<string> ApproximateMeanings, string? Turkish, bool Uncertain);
 
 /// <summary>One way to read a conjugated or declined word.</summary>
@@ -220,7 +221,7 @@ public sealed partial class UyghurDictionary
                 .Where(r => r.Entry.Pos == "numeral" && r.Entry.Stem == spoken && !r.Tags.Contains("old-spelling"))
                 .Select(r => r with
                 {
-                    Entry = r.Entry with { Lemma = number, Latin = number, Stem = number, Meanings = [number] },
+                    Entry = r.Entry with { Lemma = number, Latin = number, Ipa = "", Stem = number, Meanings = [number] },
                     Steps = [.. r.Steps.Select(step => number + step[spoken.Length..])],
                 })
                 .ToList();
@@ -283,7 +284,7 @@ public sealed partial class UyghurDictionary
     }
 
     /// <summary>
-    /// Rewrites a text in another script: arabic, latin (ULY), yengi, turkish or cyrillic.
+    /// Rewrites a text in another script: arabic, latin (ULY), yengi, turkish or cyrillic, or in IPA (ipa).
     /// The script it is in is worked out from its letters unless you name it;
     /// words that do not fit are left alone.
     /// </summary>
@@ -444,7 +445,7 @@ public sealed partial class UyghurDictionary
     {
         var code = LemmaCode(verb);
         return new Entry(
-            verb.Pos, Decode(code), _scripts.Write(code, "latin"), verb.Stem, verb.Meanings, verb.Approximate, verb.Turkish,
+            verb.Pos, Decode(code), _scripts.Write(code, "latin"), _scripts.Write(code, "ipa"), verb.Stem, verb.Meanings, verb.Approximate, verb.Turkish,
             verb.HarmonyGuessed || verb.FixedGuessed);
     }
 

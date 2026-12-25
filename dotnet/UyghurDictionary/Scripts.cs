@@ -32,7 +32,7 @@ internal sealed partial class Scripts
         _yengiLetters = grammar.GetProperty("yengiLetters").GetString()!;
         foreach (var script in grammar.GetProperty("scripts").EnumerateObject())
         {
-            _read[script.Name] = Table(script.Value.GetProperty("read"));
+            if (script.Value.TryGetProperty("read", out var read)) _read[script.Name] = Table(read);
             if (script.Value.TryGetProperty("write", out var write)) _write[script.Name] = Table(write);
         }
     }
@@ -147,9 +147,17 @@ internal sealed partial class Scripts
         yield return ReadLoosely(text);
     }
 
-    /// <summary>Code to a script: arabic, latin, yengi, turkish or cyrillic.</summary>
+    // A b, d or g that ends a word is said p, t or k: كىتاب is /kitɑp/.
+    private static string Spoken(string code) =>
+        FinalStop().Replace(code, m => m.Value switch { "b" => "p", "d" => "t", _ => "k" });
+
+    [GeneratedRegex(@"[bdg](?= |\z)")]
+    private static partial Regex FinalStop();
+
+    /// <summary>Code to a script: arabic, latin, yengi, turkish, cyrillic or ipa. Only ipa shows a hamza that starts a word.</summary>
     public string Write(string code, string script) =>
-        script == "arabic" ? Decode(code) : Translate((code.StartsWith('\'') ? code[1..] : code).Replace(" '", " "), _write[script])!;
+        script == "arabic" ? Decode(code)
+        : Translate(script == "ipa" ? Spoken(code) : (code.StartsWith('\'') ? code[1..] : code).Replace(" '", " "), _write[script])!;
 
     /// <summary>Rewrites a text in another script; words that do not fit are left alone.</summary>
     public string Convert(string text, string to, string? from)
@@ -166,7 +174,7 @@ internal sealed partial class Scripts
             if (string.IsNullOrEmpty(code)) return word;
             var written = Write(code, to);
             if (written.Length == 0) return word;
-            return word[0] == char.ToLowerInvariant(word[0]) ? written : char.ToUpperInvariant(written[0]) + written[1..];
+            return to == "ipa" || word[0] == char.ToLowerInvariant(word[0]) ? written : char.ToUpperInvariant(written[0]) + written[1..];
         });
         return to == "arabic"
             ? LatinMarks().Replace(result, m => m.Value switch { "," => "،", ";" => "؛", _ => "؟" })

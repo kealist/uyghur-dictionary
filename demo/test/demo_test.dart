@@ -44,10 +44,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('kordum'));
     await tester.pumpAndSettle();
-    expect(find.text('kord'), findsOneWidget);
-    expect(find.text('körmek'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^kord  /')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^körmek  /')), findsOneWidget);
     expect(find.text('kördüm'), findsNothing);
-    await tester.tap(find.text('körmek'));
+    await tester.tap(find.textContaining(RegExp(r'^körmek  /')));
     await tester.pumpAndSettle();
     expect(find.text('kördüm'), findsWidgets);
   });
@@ -58,8 +58,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('ئۇ ماڭا ياردەم بەردى'));
     await tester.pumpAndSettle();
-    expect(find.text('yardem bermek'), findsOneWidget);
-    expect(find.text('men'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^yardem bermek  /')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^men  /')), findsOneWidget);
   });
 
   testWidgets('finds a word by its English meaning', (tester) async {
@@ -68,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('house'));
     await tester.pumpAndSettle();
-    expect(find.text('öy'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^öy  /')), findsOneWidget);
   });
 
   testWidgets('shows the look-up and forms pages', (tester) async {

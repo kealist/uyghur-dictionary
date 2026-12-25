@@ -407,8 +407,12 @@ class _Headword extends StatelessWidget {
           children: [
             Uyghur(senses.first.lemma, script,
                 size: 22, weight: FontWeight.w600),
-            if (script == 'arabic')
-              Text(senses.first.latin,
+            if (script != 'ipa')
+              Text(
+                  [
+                    if (script == 'arabic') senses.first.latin,
+                    if (senses.first.ipa.isNotEmpty) '/${senses.first.ipa}/',
+                  ].join('  '),
                   style: theme.textTheme.titleSmall
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ]),

@@ -80,6 +80,7 @@ Each entry holds:
 | `entry.pos` | Kind of word: `verb`, `noun`, `name`, `adjective`, `pronoun`, `determiner`, `numeral`, `copula`, `conjunction`, `postposition`, `adverb`, `interjection` or `particle` |
 | `entry.lemma` | Dictionary form in Arabic script |
 | `entry.latin` | The same in Latin letters (ULY) |
+| `entry.ipa` | Pronunciation in IPA, worked out from the spelling; empty for a number in digits |
 | `entry.stem` | The part endings join to |
 | `entry.meanings` | English meanings; often empty |
 | `entry.approximateMeanings` | Meanings reached through Turkish. Show them only as hints |
@@ -122,12 +123,14 @@ answer in Arabic script, so convert the answer if you need another.
 
 ```dart
 uyghur.convert('ئۇيغۇرچە كىتاب', 'latin'); // → "uyghurche kitab"
+uyghur.convert('ئۇيغۇرچە كىتاب', 'ipa'); // → "ʔujʁurt͡ʃɛ kitɑp"
 uyghur.convert('ئۇيغۇرچە كىتاب', 'cyrillic'); // → "уйғурчә китаб"
 uyghur.convert('uyğurçe', 'arabic', from: 'turkish'); // → "ئۇيغۇرچە"
 ```
 
 The script is worked out from the letters. Name it, as in the last line, when Latin
-text could be more than one. Words that do not fit are left alone. An unknown
+text could be more than one. Words that do not fit are left alone.
+`ipa` gives a broad phonetic transcription, without stress; it can be written but not read. An unknown
 script name throws an `ArgumentError`.
 
 ## Your own meanings

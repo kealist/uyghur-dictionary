@@ -1,5 +1,8 @@
 export type Script = "arabic" | "latin" | "yengi" | "turkish" | "cyrillic";
 
+/** The scripts, or a broad phonetic transcription (IPA), which can only be written. */
+export type Target = Script | "ipa";
+
 export type PartOfSpeech =
   | "verb" | "noun" | "name" | "adjective" | "pronoun" | "determiner" | "numeral"
   | "copula" | "conjunction" | "postposition" | "adverb" | "interjection" | "particle";
@@ -11,6 +14,8 @@ export interface Entry {
   lemma: string;
   /** The same in Latin letters (ULY). */
   latin: string;
+  /** A broad phonetic transcription (IPA), worked out from the spelling; empty for a number in digits. */
+  ipa: string;
   /** The part endings join to. */
   stem: string;
   /** English meanings; often empty. */
@@ -56,8 +61,8 @@ export interface Dictionary {
   conjugate(word: string, tags: readonly string[]): string[];
   /** The same for everything that is not a verb, e.g. `["plural", "dative"]`. */
   decline(word: string, tags: readonly string[]): string[];
-  /** Rewrites a text in another script. Name the one it is in when Latin is ambiguous. */
-  convert(text: string, to: Script, from?: Script): string;
+  /** Rewrites a text in another script, or in IPA. Name the one it is in when Latin is ambiguous. */
+  convert(text: string, to: Target, from?: Script): string;
   /** The number of words. */
   readonly size: number;
 }

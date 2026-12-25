@@ -96,9 +96,13 @@ export function createScripts(grammar) {
     yield readLoosely(plain);
   }
 
-  /** Code to a script: arabic, latin, yengi, turkish or cyrillic. */
+  // A b, d or g that ends a word is said p, t or k: كىتاب is /kitɑp/.
+  const spoken = (code) => code.replace(/[bdg](?= |$)/g, (ch) => ({ b: "p", d: "t", g: "k" })[ch]);
+
+  /** Code to a script: arabic, latin, yengi, turkish, cyrillic or ipa. Only ipa shows a hamza that starts a word. */
   const write = (code, script) =>
-    script === "arabic" ? decode(code) : translate(code.replace(/(^| )'/g, "$1"), scripts[script].write);
+    script === "arabic" ? decode(code)
+    : translate(script === "ipa" ? spoken(code) : code.replace(/(^| )'/g, "$1"), scripts[script].write);
 
   /**
    * Rewrites a text in another script. The script it is in is worked out from
@@ -106,7 +110,7 @@ export function createScripts(grammar) {
    */
   function convert(text, to, from) {
     if (to !== "arabic" && !scripts[to]?.write) throw new Error(`unknown script: ${to}`);
-    if (from && from !== "arabic" && !scripts[from]) throw new Error(`unknown script: ${from}`);
+    if (from && from !== "arabic" && !scripts[from]?.read) throw new Error(`unknown script: ${from}`);
     const latin = isYengi(text.toLowerCase()) ? "yengi" : "latin";
     const out = text.replace(WORD, (word) => {
       const script = from ??
@@ -115,7 +119,7 @@ export function createScripts(grammar) {
       const written = code && write(code, to);
       if (!written) return word;
       const first = word[0];
-      return first === first.toLowerCase() ? written : written[0].toUpperCase() + written.slice(1);
+      return to === "ipa" || first === first.toLowerCase() ? written : written[0].toUpperCase() + written.slice(1);
     });
     return to === "arabic"
       ? out.replace(/[,;?](?!\d)/g, (ch) => ({ ",": "،", ";": "؛", "?": "؟" })[ch])

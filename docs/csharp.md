@@ -78,6 +78,7 @@ Each entry holds:
 | `Entry.Pos` | Kind of word: `verb`, `noun`, `name`, `adjective`, `pronoun`, `determiner`, `numeral`, `copula`, `conjunction`, `postposition`, `adverb`, `interjection` or `particle` |
 | `Entry.Lemma` | Dictionary form in Arabic script |
 | `Entry.Latin` | The same in Latin letters (ULY) |
+| `Entry.Ipa` | Pronunciation in IPA, worked out from the spelling; empty for a number in digits |
 | `Entry.Stem` | The part endings join to |
 | `Entry.Meanings` | English meanings; often empty |
 | `Entry.ApproximateMeanings` | Meanings reached through Turkish. Show them only as hints |
@@ -120,12 +121,14 @@ answer in Arabic script, so convert the answer if you need another.
 
 ```csharp
 uyghur.Convert("ئۇيغۇرچە كىتاب", "latin"); // → "uyghurche kitab"
+uyghur.Convert("ئۇيغۇرچە كىتاب", "ipa"); // → "ʔujʁurt͡ʃɛ kitɑp"
 uyghur.Convert("ئۇيغۇرچە كىتاب", "cyrillic"); // → "уйғурчә китаб"
 uyghur.Convert("uyğurçe", "arabic", "turkish"); // → "ئۇيغۇرچە"
 ```
 
 The script is worked out from the letters. Name it, as in the last line, when Latin
-text could be more than one. Words that do not fit are left alone. An unknown
+text could be more than one. Words that do not fit are left alone.
+`ipa` gives a broad phonetic transcription, without stress; it can be written but not read. An unknown
 script name throws an `ArgumentException`.
 
 ## Your own meanings

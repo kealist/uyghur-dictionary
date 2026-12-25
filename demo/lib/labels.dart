@@ -60,6 +60,7 @@ const scripts = {
   'yengi': 'Yëngi Yéziq',
   'turkish': 'Turkish-style',
   'cyrillic': 'Cyrillic',
+  'ipa': 'IPA',
 };
 
 const verbTable = {

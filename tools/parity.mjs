@@ -24,7 +24,7 @@ for (const line of readFileSync(input, "utf8").split("\n").slice(0, -1)) {
     continue;
   }
   const readings = analyze(word).map((r) =>
-    [r.pos, r.uncertain, r.lemma, r.latin, r.stem, r.meanings.join(";"), r.approximateMeanings.join(";"),
+    [r.pos, r.uncertain, r.lemma, r.latin, r.ipa, r.stem, r.meanings.join(";"), r.approximateMeanings.join(";"),
       r.turkish ?? "", r.tags.join("+"), r.steps.join(">"), r.before].join("|"));
   out += `${word} = ${readings.join(" # ")}\n`;
 }

@@ -30,7 +30,7 @@ foreach (var line in File.ReadAllText(args[0]).Split('\n')[..^1])
         continue;
     }
     var readings = dictionary.Analyze(line).Select(r => string.Join('|',
-        r.Entry.Pos, r.Entry.Uncertain ? "true" : "false", r.Entry.Lemma, r.Entry.Latin, r.Entry.Stem,
+        r.Entry.Pos, r.Entry.Uncertain ? "true" : "false", r.Entry.Lemma, r.Entry.Latin, r.Entry.Ipa, r.Entry.Stem,
         string.Join(';', r.Entry.Meanings), string.Join(';', r.Entry.ApproximateMeanings),
         r.Entry.Turkish ?? "", string.Join('+', r.Tags), string.Join('>', r.Steps), r.Before));
     output.Append($"{line} = {string.Join(" # ", readings)}\n");

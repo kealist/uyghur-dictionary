@@ -74,6 +74,7 @@ Each entry holds:
 | `pos` | Kind of word: `verb`, `noun`, `name`, `adjective`, `pronoun`, `determiner`, `numeral`, `copula`, `conjunction`, `postposition`, `adverb`, `interjection` or `particle` |
 | `lemma` | Dictionary form in Arabic script |
 | `latin` | The same in Latin letters (ULY) |
+| `ipa` | Pronunciation in IPA, worked out from the spelling; empty for a number in digits |
 | `stem` | The part endings join to |
 | `meanings` | English meanings; often empty |
 | `approximateMeanings` | Meanings reached through Turkish. Show them only as hints |
@@ -116,12 +117,14 @@ answer in Arabic script, so convert the answer if you need another.
 
 ```js
 convert("ئۇيغۇرچە كىتاب", "latin"); // → "uyghurche kitab"
+convert("ئۇيغۇرچە كىتاب", "ipa"); // → "ʔujʁurt͡ʃɛ kitɑp"
 convert("ئۇيغۇرچە كىتاب", "cyrillic"); // → "уйғурчә китаб"
 convert("uyğurçe", "arabic", "turkish"); // → "ئۇيغۇرچە"
 ```
 
 The script is worked out from the letters. Name it, as in the last line, when Latin
-text could be more than one. Words that do not fit are left alone. An unknown
+text could be more than one. Words that do not fit are left alone.
+`ipa` gives a broad phonetic transcription, without stress; it can be written but not read. An unknown
 script name throws an `Error`.
 
 ## Your own meanings

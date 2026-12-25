@@ -64,6 +64,11 @@ for (const [word, lemma, before, tags] of shared.numbers) {
   });
 }
 
+for (const [text, ipa] of shared.ipa) {
+  test(`says ${text}`, () => assert.equal(convert(text, "ipa"), ipa));
+}
+test("IPA is only written", () => assert.throws(() => convert("kitɑp", "arabic", "ipa")));
+
 for (const [text, words] of shared.texts) {
   test(`reads the text "${text}"`, () =>
     assert.deepEqual(analyzeText(text).map((w) => [w.text, w.start, w.readings[0]?.lemma ?? null]), words));

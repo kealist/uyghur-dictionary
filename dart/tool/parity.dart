@@ -29,7 +29,7 @@ void main(List<String> args) {
       continue;
     }
     final readings = uyghur.analyze(word).map((r) => [
-          r.entry.pos, r.entry.uncertain, r.entry.lemma, r.entry.latin, r.entry.stem,
+          r.entry.pos, r.entry.uncertain, r.entry.lemma, r.entry.latin, r.entry.ipa, r.entry.stem,
           r.entry.meanings.join(';'), r.entry.approximateMeanings.join(';'),
           r.entry.turkish ?? '', r.tags.join('+'), r.steps.join('>'), r.before,
         ].join('|'));
