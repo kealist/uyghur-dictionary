@@ -1,0 +1,27 @@
+name: uyghur_dictionary_demo
+description: Demo of the Uyghur dictionary.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.4.0
+dependencies:
+  flutter:
+    sdk: flutter
+  uyghur_dictionary:
+    path: ../dart
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/proverbs.json
+    - assets/fonts/OFL-NotoSans.txt
+    - assets/fonts/OFL-NotoNaskhArabic.txt
+  fonts:
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans.ttf
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic.ttf

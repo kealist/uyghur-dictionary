@@ -1,0 +1,497 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:uyghur_dictionary/uyghur_dictionary.dart';
+
+import 'labels.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    for (final font in ['NotoSans', 'NotoNaskhArabic']) {
+      yield LicenseEntryWithLineBreaks(
+          [font], await rootBundle.loadString('assets/fonts/OFL-$font.txt'));
+    }
+  });
+  runApp(const DemoApp());
+}
+
+const _ink = Color(0xFF17414B);
+const _apricot = Color(0xFFE08A3C);
+
+class DemoApp extends StatelessWidget {
+  const DemoApp({super.key});
+
+  ThemeData _theme(Brightness brightness) => ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+            seedColor: _ink, tertiary: _apricot, brightness: brightness),
+        fontFamily: 'NotoSans',
+        fontFamilyFallback: const ['NotoNaskhArabic'],
+      );
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'Uyghur dictionary demo',
+        debugShowCheckedModeBanner: false,
+        theme: _theme(Brightness.light),
+        darkTheme: _theme(Brightness.dark),
+        home: const Home(),
+      );
+}
+
+/// A word or text in the chosen script, set right to left when Arabic.
+class Uyghur extends StatelessWidget {
+  const Uyghur(this.text, this.script, {super.key, this.size = 20, this.weight});
+
+  final String text, script;
+  final double size;
+  final FontWeight? weight;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        script == 'arabic' ? text : uyghur.convert(text, script, from: 'arabic'),
+        textDirection:
+            script == 'arabic' ? TextDirection.rtl : TextDirection.ltr,
+        style: uyghurStyle(script, size).copyWith(fontWeight: weight),
+      );
+}
+
+TextStyle uyghurStyle(String script, double size) => TextStyle(
+      fontFamily: script == 'arabic' ? 'NotoNaskhArabic' : 'NotoSans',
+      fontSize: script == 'arabic' ? size * 1.15 : size,
+      height: script == 'arabic' ? 1.8 : 1.5,
+    );
+
+class Home extends StatefulWidget {
+  const Home({super.key});
+
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  var _script = 'arabic';
+  var _tab = 0;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: const Text('Uyghur dictionary'),
+          actions: [
+            PopupMenuButton<String>(
+              tooltip: 'Choose a script',
+              initialValue: _script,
+              onSelected: (value) => setState(() => _script = value),
+              itemBuilder: (_) => [
+                for (final MapEntry(:key, :value) in scripts.entries)
+                  PopupMenuItem(value: key, child: Text(value)),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(children: [
+                  const Icon(Icons.translate, size: 20),
+                  const SizedBox(width: 8),
+                  Text(scripts[_script]!),
+                ]),
+              ),
+            ),
+            IconButton(
+              tooltip: 'About',
+              icon: const Icon(Icons.info_outline),
+              onPressed: () => showAboutDialog(
+                context: context,
+                applicationName: 'Uyghur dictionary demo',
+                children: const [SelectableText(_about)],
+              ),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: IndexedStack(index: _tab, children: [
+                ReadPage(script: _script),
+                LookupPage(script: _script),
+                FormsPage(script: _script),
+              ]),
+            ),
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (value) => setState(() => _tab = value),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.menu_book), label: 'Read'),
+            NavigationDestination(icon: Icon(Icons.search), label: 'Look up'),
+            NavigationDestination(icon: Icon(Icons.table_rows), label: 'Forms'),
+          ],
+        ),
+      );
+}
+
+const _about = '''
+The proverbs were taken down by Albert von Le Coq near Turfan in 1905 and printed in 1911 (Sprichwörter und Lieder aus der Gegend von Turfan, public domain). The modern spelling and English translations are by Interlinear (kealist), CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. The word-by-word glosses were left out here.
+
+The dictionary is GPL-3.0. Its words come from Apertium (GPL-3.0), Wiktionary (CC BY-SA 4.0) and the Uyghur UDT treebank (CC BY-SA 4.0).
+
+Many English meanings were written for this project and have not been checked by a Uyghur speaker.
+
+Source: https://github.com/kealist/uyghur-dictionary''';
+
+/// The proverbs. Tapping a word explains it.
+class ReadPage extends StatefulWidget {
+  const ReadPage({super.key, required this.script});
+
+  final String script;
+
+  @override
+  State<ReadPage> createState() => _ReadPageState();
+}
+
+class _ReadPageState extends State<ReadPage> {
+  final Future<List<dynamic>> _proverbs = rootBundle
+      .loadString('assets/proverbs.json')
+      .then((text) => jsonDecode(text) as List<dynamic>);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _proverbs,
+        builder: (context, snapshot) {
+          final proverbs = snapshot.data;
+          if (proverbs == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.all(20),
+            itemCount: proverbs.length + 1,
+            separatorBuilder: (_, __) => const Divider(height: 36),
+            itemBuilder: (context, i) => i == 0
+                ? Text('Thirty proverbs from Turfan, written down in 1905. '
+                    'Tap any word to see what it means and how it is built.',
+                    style: Theme.of(context).textTheme.bodyLarge)
+                : _Proverb(
+                    text: proverbs[i - 1]['text'] as String,
+                    translation: proverbs[i - 1]['translation'] as String,
+                    script: widget.script,
+                  ),
+          );
+        },
+      );
+}
+
+class _Proverb extends StatefulWidget {
+  const _Proverb(
+      {required this.text, required this.translation, required this.script});
+
+  final String text, translation, script;
+
+  @override
+  State<_Proverb> createState() => _ProverbState();
+}
+
+class _ProverbState extends State<_Proverb> {
+  late final List<String> _words = widget.text.split(' ');
+  late final List<TapGestureRecognizer> _taps = [
+    for (final word in _words)
+      TapGestureRecognizer()..onTap = () => _explain(word),
+  ];
+
+  @override
+  void dispose() {
+    for (final tap in _taps) {
+      tap.dispose();
+    }
+    super.dispose();
+  }
+
+  void _explain(String word) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        constraints: BoxConstraints(
+            maxWidth: 760, maxHeight: MediaQuery.sizeOf(context).height * .75),
+        builder: (_) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          child: Readings(word: word, script: widget.script),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final arabic = widget.script == 'arabic';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text.rich(
+        TextSpan(children: [
+          for (final (i, word) in _words.indexed) ...[
+            TextSpan(
+              text: arabic
+                  ? word
+                  : uyghur.convert(word, widget.script, from: 'arabic'),
+              recognizer: _taps[i],
+              mouseCursor: SystemMouseCursors.click,
+            ),
+            const TextSpan(text: ' '),
+          ],
+        ]),
+        textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
+        style: uyghurStyle(widget.script, 24),
+      ),
+      const SizedBox(height: 8),
+      Text(widget.translation, style: Theme.of(context).textTheme.bodyMedium),
+    ]);
+  }
+}
+
+/// Every way the dictionary reads one word.
+class Readings extends StatelessWidget {
+  const Readings({super.key, required this.word, required this.script});
+
+  final String word, script;
+
+  @override
+  Widget build(BuildContext context) {
+    final readings = uyghur.analyze(word);
+    if (readings.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Text('The dictionary does not know “$word”.'),
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _ReadingView(readings.first, script),
+      if (readings.length > 1) ...[
+        Padding(
+          padding: const EdgeInsets.only(top: 20, bottom: 4),
+          child: Text('It could also be',
+              style: Theme.of(context).textTheme.titleSmall),
+        ),
+        for (final reading in readings.skip(1).take(5)) ...[
+          const Divider(height: 24),
+          _ReadingView(reading, script),
+        ],
+      ],
+    ]);
+  }
+}
+
+class _ReadingView extends StatelessWidget {
+  const _ReadingView(this.reading, this.script);
+
+  final Reading reading;
+  final String script;
+
+  @override
+  Widget build(BuildContext context) {
+    final Reading(:entry, :tags, :steps) = reading;
+    final theme = Theme.of(context);
+    final meanings =
+        entry.meanings.isEmpty ? entry.approximateMeanings : entry.meanings;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Uyghur(entry.lemma, script, size: 26, weight: FontWeight.w600),
+        if (script == 'arabic')
+          Text(entry.latin, style: theme.textTheme.titleMedium),
+        Text(entry.pos,
+            style: theme.textTheme.labelLarge
+                ?.copyWith(color: theme.colorScheme.tertiary)),
+      ]),
+      Text(
+        meanings.isEmpty
+            ? 'No English meaning yet.'
+            : '${entry.meanings.isEmpty ? 'Perhaps: ' : ''}${meanings.take(4).join('; ')}',
+        style: theme.textTheme.bodyLarge,
+      ),
+      if (tags.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final tag in tags)
+            Chip(
+                label: Text(labelFor(tag)),
+                visualDensity: VisualDensity.compact),
+        ]),
+      ],
+      if (steps.length > 1) ...[
+        const SizedBox(height: 8),
+        Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final (i, step) in steps.indexed) ...[
+                if (i > 0)
+                  Icon(Icons.arrow_forward,
+                      size: 16, color: theme.colorScheme.outline),
+                Uyghur(step, script, size: 18),
+              ],
+            ]),
+      ],
+    ]);
+  }
+}
+
+/// A text field with examples to try underneath.
+class _WordField extends StatelessWidget {
+  const _WordField(
+      {required this.controller,
+      required this.label,
+      required this.examples,
+      required this.onChanged});
+
+  final TextEditingController controller;
+  final String label;
+  final List<String> examples;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        TextField(
+          controller: controller,
+          onChanged: (_) => onChanged(),
+          autocorrect: false,
+          style: const TextStyle(fontSize: 20),
+          decoration: InputDecoration(
+              labelText: label, border: const OutlineInputBorder()),
+        ),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final example in examples)
+            ActionChip(
+              label: Text(example),
+              onPressed: () {
+                controller.text = example;
+                onChanged();
+              },
+            ),
+        ]),
+      ]);
+}
+
+class LookupPage extends StatefulWidget {
+  const LookupPage({super.key, required this.script});
+
+  final String script;
+
+  @override
+  State<LookupPage> createState() => _LookupPageState();
+}
+
+class _LookupPageState extends State<LookupPage> {
+  final _word = TextEditingController(text: 'ئوقۇيالمايمەن');
+
+  @override
+  void dispose() {
+    _word.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ListView(padding: const EdgeInsets.all(20), children: [
+        _WordField(
+          controller: _word,
+          label: 'One word, in any script',
+          examples: const ['بالىلىرىمىز', 'kelduq', 'кәлдим', 'uyƣurqə', 'kordum', 'باشلىغى'],
+          onChanged: () => setState(() {}),
+        ),
+        const SizedBox(height: 28),
+        if (_word.text.trim().isNotEmpty) ...[
+          Readings(word: _word.text.trim(), script: widget.script),
+          const Divider(height: 48),
+          for (final MapEntry(:key, :value) in scripts.entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(children: [
+                SizedBox(width: 130, child: Text(value)),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Uyghur(
+                        uyghur.convert(_word.text.trim(), 'arabic'), key),
+                  ),
+                ),
+              ]),
+            ),
+        ],
+      ]);
+}
+
+class FormsPage extends StatefulWidget {
+  const FormsPage({super.key, required this.script});
+
+  final String script;
+
+  @override
+  State<FormsPage> createState() => _FormsPageState();
+}
+
+class _FormsPageState extends State<FormsPage> {
+  final _word = TextEditingController(text: 'كەلمەك');
+
+  @override
+  void dispose() {
+    _word.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final word = _word.text.trim();
+    final theme = Theme.of(context);
+    final tables = [
+      ('Verb forms, using “come” as the model', verbTable, uyghur.conjugate),
+      ('Noun forms', nounTable, uyghur.decline),
+    ];
+    final entries = word.isEmpty ? const <Entry>[] : uyghur.lookup(word);
+    var shown = false;
+    final children = <Widget>[
+      _WordField(
+        controller: _word,
+        label: 'A dictionary word',
+        examples: const ['كەلمەك', 'يازماق', 'oqumaq', 'بالا', 'شەھەر', 'китаб'],
+        onChanged: () => setState(() {}),
+      ),
+      const SizedBox(height: 24),
+    ];
+    for (final (title, table, make) in tables) {
+      final rows = [
+        for (final MapEntry(:key, :value) in table.entries)
+          (key, word.isEmpty ? const <String>[] : make(word, value)),
+      ].where((row) => row.$2.isNotEmpty);
+      if (rows.isEmpty) continue;
+      shown = true;
+      children.addAll([
+        Text(title, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        for (final (label, forms) in rows)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              Expanded(child: Text(label)),
+              Expanded(
+                child: Wrap(spacing: 16, children: [
+                  for (final form in forms.toSet().take(3))
+                    Uyghur(form, widget.script),
+                ]),
+              ),
+            ]),
+          ),
+        const SizedBox(height: 28),
+      ]);
+    }
+    if (word.isNotEmpty && !shown) {
+      children.add(Text('“$word” is not a dictionary word here. '
+          'Try the form without endings, or a verb ending in ‑maq or ‑mek.'));
+    } else if (entries.isNotEmpty && entries.first.meanings.isNotEmpty) {
+      children.insert(2, Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Text(entries.first.meanings.take(3).join('; '),
+            style: theme.textTheme.bodyLarge),
+      ));
+    }
+    return ListView(padding: const EdgeInsets.all(20), children: children);
+  }
+}
