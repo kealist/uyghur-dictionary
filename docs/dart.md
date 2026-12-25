@@ -115,7 +115,7 @@ whose endings come in the order you gave are listed first.
 
 ```dart
 uyghur.conjugate('كەلمەك', ['past', '1sg']); // → ["كەلدىم"]
-uyghur.conjugate('كەلمەك', ['past', 'reported', '3']); // → ["كېلىپتۇ","كەپتۇ"]
+uyghur.conjugate('كەلمەك', ['past', 'reported', '3']); // → ["كەپتۇ","كېلىپتۇ"]
 uyghur.conjugate('كەلمەك', ['past']); // → []
 uyghur.decline('شەھەر', ['ablative']); // → ["شەھەردىن"]
 uyghur.decline('باش', ['his-her-its-their']); // → ["بېشى"]

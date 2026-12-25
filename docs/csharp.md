@@ -113,7 +113,7 @@ whose endings come in the order you gave are listed first.
 
 ```csharp
 uyghur.Conjugate("كەلمەك", "past", "1sg"); // → ["كەلدىم"]
-uyghur.Conjugate("كەلمەك", "past", "reported", "3"); // → ["كېلىپتۇ","كەپتۇ"]
+uyghur.Conjugate("كەلمەك", "past", "reported", "3"); // → ["كەپتۇ","كېلىپتۇ"]
 uyghur.Conjugate("كەلمەك", "past"); // → []
 uyghur.Decline("شەھەر", "ablative"); // → ["شەھەردىن"]
 uyghur.Decline("باش", "his-her-its-their"); // → ["بېشى"]

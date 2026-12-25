@@ -33,7 +33,7 @@ you can pass them in any order.
 | `imperative` | command | `imperative` `2sg-polite` | كېلىڭ | come! |
 | `be-doing` | is engaged in doing | `be-doing` `past` `3` | كەلمەكتىدى | was in the middle of coming |
 | `when` | just when | `past` `when` `1sg` | كېلىۋىدىم | just when I came |
-| `reported` | apparently, it turns out | `past` `reported` `3` | كېلىپتۇ | apparently came |
+| `reported` | apparently, it turns out | `past` `reported` `3` | كەپتۇ | apparently came |
 
 ## Changes to the verb
 

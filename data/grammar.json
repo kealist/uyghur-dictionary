@@ -294,6 +294,14 @@
  {"form": "(A)yluq", "tags": ["imperative", "1pl"], "harmony": "back", "to": "finite"}
 ],
 "reported": [
+ {"form": "ptu", "tags": ["past", "reported", "3"], "drop": true, "to": "finite"},
+ {"form": "ptimen", "tags": ["past", "reported", "1sg"], "drop": true, "to": "finite"},
+ {"form": "psen", "tags": ["past", "reported", "2sg"], "drop": true, "to": "finite"},
+ {"form": "psiz", "tags": ["past", "reported", "2sg-polite"], "drop": true, "to": "finite"},
+ {"form": "ptila", "tags": ["past", "reported", "2sg-honorific"], "drop": true, "harmony": "back", "to": "finite"},
+ {"form": "ptimiz", "tags": ["past", "reported", "1pl"], "drop": true, "to": "finite"},
+ {"form": "psiler", "tags": ["past", "reported", "2pl"], "drop": true, "harmony": "front", "to": "finite"},
+ {"form": "ptiken", "tags": ["reported-pluperfect", "3"], "drop": true, "harmony": "front", "to": "finite"},
  {"form": "(I)ptu", "tags": ["past", "reported", "3"], "to": "finite"},
  {"form": "(I)ptumiš", "tags": ["past", "reported", "said-to-be", "3"], "to": "finite"},
  {"form": "(I)ptimen", "tags": ["past", "reported", "1sg"], "to": "finite"},
@@ -305,15 +313,7 @@
  {"form": "(I)ptiken", "tags": ["reported-pluperfect", "3"], "harmony": "front", "to": "finite"},
  {"form": "(I)ptikenmen", "tags": ["reported-pluperfect", "1sg"], "harmony": "front", "to": "finite"},
  {"form": "(I)ptikensen", "tags": ["reported-pluperfect", "2sg"], "harmony": "front", "to": "finite"},
- {"form": "(I)ptikenmiz", "tags": ["reported-pluperfect", "1pl"], "harmony": "front", "to": "finite"},
- {"form": "ptu", "tags": ["past", "reported", "3"], "drop": true, "to": "finite"},
- {"form": "ptimen", "tags": ["past", "reported", "1sg"], "drop": true, "to": "finite"},
- {"form": "psen", "tags": ["past", "reported", "2sg"], "drop": true, "to": "finite"},
- {"form": "psiz", "tags": ["past", "reported", "2sg-polite"], "drop": true, "to": "finite"},
- {"form": "ptila", "tags": ["past", "reported", "2sg-honorific"], "drop": true, "harmony": "back", "to": "finite"},
- {"form": "ptimiz", "tags": ["past", "reported", "1pl"], "drop": true, "to": "finite"},
- {"form": "psiler", "tags": ["past", "reported", "2pl"], "drop": true, "harmony": "front", "to": "finite"},
- {"form": "ptiken", "tags": ["reported-pluperfect", "3"], "drop": true, "harmony": "front", "to": "finite"}
+ {"form": "(I)ptikenmiz", "tags": ["reported-pluperfect", "1pl"], "harmony": "front", "to": "finite"}
 ],
 "habitual": [
  {"form": "Ztti", "tags": ["past-habitual", "3"], "to": "finite"},
@@ -325,18 +325,18 @@
  {"form": "Zttiñlar", "tags": ["past-habitual", "2pl"], "harmony": "back", "to": "finite"}
 ],
 "when": [
- {"form": "(I)widi", "tags": ["past", "when", "3"], "keep": "open", "to": "finite"},
- {"form": "(I)widim", "tags": ["past", "when", "1sg"], "keep": "open", "to": "finite"},
- {"form": "(I)widiñ", "tags": ["past", "when", "2sg"], "keep": "open", "to": "finite"},
- {"form": "(I)widiñiz", "tags": ["past", "when", "2sg-polite"], "keep": "open", "to": "finite"},
- {"form": "(I)widuq", "tags": ["past", "when", "1pl"], "keep": "open", "harmony": "back", "to": "finite"},
- {"form": "(I)widiñlar", "tags": ["past", "when", "2pl"], "keep": "open", "harmony": "back", "to": "finite"},
  {"form": "widi", "tags": ["past", "when", "3"], "to": "finite", "after": "V"},
  {"form": "widim", "tags": ["past", "when", "1sg"], "to": "finite", "after": "V"},
  {"form": "widiñ", "tags": ["past", "when", "2sg"], "to": "finite", "after": "V"},
  {"form": "widiñiz", "tags": ["past", "when", "2sg-polite"], "to": "finite", "after": "V"},
  {"form": "widuq", "tags": ["past", "when", "1pl"], "harmony": "back", "to": "finite", "after": "V"},
- {"form": "widiñlar", "tags": ["past", "when", "2pl"], "harmony": "back", "to": "finite", "after": "V"}
+ {"form": "widiñlar", "tags": ["past", "when", "2pl"], "harmony": "back", "to": "finite", "after": "V"},
+ {"form": "(I)widi", "tags": ["past", "when", "3"], "keep": "open", "to": "finite"},
+ {"form": "(I)widim", "tags": ["past", "when", "1sg"], "keep": "open", "to": "finite"},
+ {"form": "(I)widiñ", "tags": ["past", "when", "2sg"], "keep": "open", "to": "finite"},
+ {"form": "(I)widiñiz", "tags": ["past", "when", "2sg-polite"], "keep": "open", "to": "finite"},
+ {"form": "(I)widuq", "tags": ["past", "when", "1pl"], "keep": "open", "harmony": "back", "to": "finite"},
+ {"form": "(I)widiñlar", "tags": ["past", "when", "2pl"], "keep": "open", "harmony": "back", "to": "finite"}
 ],
 "intention": [
  {"form": "mAQci", "tags": ["intention", "3"], "to": "finite"},

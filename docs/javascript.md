@@ -109,7 +109,7 @@ whose endings come in the order you gave are listed first.
 
 ```js
 conjugate("كەلمەك", ["past", "1sg"]); // → ["كەلدىم"]
-conjugate("كەلمەك", ["past", "reported", "3"]); // → ["كېلىپتۇ","كەپتۇ"]
+conjugate("كەلمەك", ["past", "reported", "3"]); // → ["كەپتۇ","كېلىپتۇ"]
 conjugate("كەلمەك", ["past"]); // → []
 decline("شەھەر", ["ablative"]); // → ["شەھەردىن"]
 decline("باش", ["his-her-its-their"]); // → ["بېشى"]

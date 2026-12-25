@@ -146,5 +146,9 @@
   "تىكىل": {"harmony":"back","meanings":["to gaze"]},
   "ئازايت": {"harmony":"back","meanings":["to reduce"]},
   "كېمەيت": {"harmony":"front","meanings":["to reduce, to lessen"]},
-  "ئازدۇر": {"harmony":"back","meanings":["to tempt"]}
+  "ئازدۇر": {"harmony":"back","meanings":["to tempt"]},
+  "تۇتقۇز": {"harmony":"back","meanings":["to make (someone) hold","to hand over"]},
+  "تۇرغۇز": {"harmony":"back","meanings":["to make stand","to set up, to erect"]},
+  "كىيگۈز": {"harmony":"front","meanings":["to dress (someone), to put on (someone)"]},
+  "ئىچكۈز": {"harmony":"front","meanings":["to give to drink"]}
 }
