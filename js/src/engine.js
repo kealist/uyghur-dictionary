@@ -308,16 +308,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const { irregular } = grammar.english;
     const terms = [wanted, ...(Object.hasOwn(irregular, wanted) ? [irregular[wanted]] : []),
       ...englishEndings.map(([find, put]) => wanted.replace(find, put)).filter((term) => term.length > 1)];
-    const term = terms.find((t) => meaningParts.some(({ parts }) => parts.includes(t))) ?? wanted;
+    const { first } = grammar.english;
+    const term = terms.find((t) => Object.hasOwn(first, t) || meaningParts.some(({ parts }) => parts.includes(t))) ?? wanted;
     // Words that mean it, then words that mention it. Within each, common words
     // first; a word's later meanings count less.
-    const mean = [], mention = [];
+    // Before both, the answers chosen by hand for common English words.
+    const best = Object.hasOwn(first, term) ? first[term] : [];
+    const chosen = [], mean = [], mention = [];
     for (const { word, parts } of meaningParts) {
-      const at = parts.indexOf(term), common = word.common ?? 0;
-      if (at >= 0) mean.push({ word, common, score: common - 2 * at });
+      const at = parts.indexOf(term), common = word.common ?? 0, place = best.indexOf(`${word.pos}|${word.stem}`);
+      if (place >= 0) chosen.push({ word, common, score: -place });
+      else if (at >= 0) mean.push({ word, common, score: common - 2 * at });
       else if (parts.some((part) => ` ${part} `.includes(` ${term} `))) mention.push({ word, common, score: common });
     }
-    return [mean, mention]
+    return [chosen, mean, mention]
       .flatMap((found) => found.sort((a, b) => b.score - a.score || b.common - a.common))
       .map(({ word }) => describe(word));
   }

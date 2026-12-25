@@ -1,5 +1,6 @@
 {
   "verbs": {
+  "پىشۇر": ["to cook, to bake"],
   "ئەگى": ["to circle, to go round"],
   "مىلە": ["to smear, to soil"],
   "مەڭدە": ["to be dazed"],
@@ -762,6 +763,9 @@
     "ھەرىلە": ["to saw"]
   },
   "others": {
+  "ۋىزا": ["visa"],
+  "سېكۇنت": ["second (of time)"],
+  "ئۈگرە": ["noodle soup"],
   "تامچى": ["drop"],
   "پىلە": ["silkworm cocoon"],
   "قاتار": ["row, line"],

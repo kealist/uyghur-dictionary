@@ -890,15 +890,23 @@ class UyghurDictionary {
       for (final [find as String, put as String] in _english['endings'] as List)
         wanted.replaceFirst(RegExp(find, unicode: true), put),
     ].where((term) => term == wanted || term.length > 1);
+    final first = _english['first'] as Map;
     final term = terms.firstWhere(
-        (term) => _meaningParts.any((m) => m.$2.contains(term)),
+        (term) =>
+            first.containsKey(term) ||
+            _meaningParts.any((m) => m.$2.contains(term)),
         orElse: () => wanted);
     // Words that mean it, then words that mention it. Within each, common words
     // first; a word's later meanings count less.
+    // Before both, the answers chosen by hand for common English words.
+    final best = (first[term] ?? const []) as List;
     final found = <(int group, int score, int order, _Word word)>[];
     for (final (order, (word, parts)) in _meaningParts.indexed) {
       final at = parts.indexOf(term);
-      if (at >= 0) {
+      final place = best.indexOf('${word.pos}|${word.stem}');
+      if (place >= 0) {
+        found.add((-1, -place, order, word));
+      } else if (at >= 0) {
         found.add((0, word.common - 2 * at, order, word));
       } else if (parts.any((part) => ' $part '.contains(' $term '))) {
         found.add((1, word.common, order, word));

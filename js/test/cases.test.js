@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import shared from "../../tests/cases.json" with { type: "json" };
+import grammar from "../../data/grammar.json" with { type: "json" };
 import common from "../../tests/common-words.json" with { type: "json" };
 import { analyze, analyzeText, conjugate, convert, decline, lookup, search, withMeanings } from "../src/index.js";
 
@@ -83,6 +84,11 @@ for (const [text, words] of shared.texts) {
 for (const [english, lemmas] of shared.search) {
   test(`finds "${english}" by meaning`, () => assert.deepEqual(search(english).slice(0, 1).map((e) => e.lemma), lemmas));
 }
+
+test("the answers chosen by hand for common English words come first", () => {
+  for (const [english, best] of Object.entries(grammar.english.first))
+    assert.deepEqual(search(english).slice(0, best.length).map((e) => `${e.pos}|${e.stem}`), best, english);
+});
 
 test("lists a noun that can lose a vowel only once", () => {
   assert.equal(analyze("كۆڭۈلنى").length, 1);

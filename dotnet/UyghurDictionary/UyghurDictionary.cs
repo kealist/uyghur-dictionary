@@ -45,6 +45,7 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _rare, _nounEndings, _firstOfTwo;
     private readonly Dictionary<string, string> _zeros;
     private readonly Dictionary<string, string> _irregular;
+    private readonly Dictionary<string, List<string>> _bestAnswers;
     private readonly (Regex Find, string Put)[] _englishEndings;
 
     /// <summary>Each word with its meanings, made by the first search.</summary>
@@ -87,6 +88,8 @@ public sealed partial class UyghurDictionary
 
         var english = grammar.GetProperty("english");
         _irregular = english.GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _bestAnswers = english.GetProperty("first").EnumerateObject()
+            .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(word => word.GetString()!).ToList());
         _englishEndings = [.. english.GetProperty("endings").EnumerateArray()
             .Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!))];
         _meaningParts = new(() => [.. _words
@@ -360,14 +363,18 @@ public sealed partial class UyghurDictionary
         var terms = new List<string> { wanted };
         if (_irregular.TryGetValue(wanted, out var irregular)) terms.Add(irregular);
         terms.AddRange(_englishEndings.Select(e => e.Find.Replace(wanted, e.Put, 1)).Where(t => t.Length > 1));
-        var term = terms.Find(t => _meaningParts.Value.Any(m => m.Parts.Contains(t))) ?? wanted;
+        var term = terms.Find(t => _bestAnswers.ContainsKey(t) || _meaningParts.Value.Any(m => m.Parts.Contains(t))) ?? wanted;
         // Words that mean it, then words that mention it. Within each, common words
         // first; a word's later meanings count less.
+        // Before both, the answers chosen by hand for common English words.
+        var best = _bestAnswers.GetValueOrDefault(term) ?? [];
         var found = new List<(int Group, int Score, Word Word)>();
         foreach (var (word, parts) in _meaningParts.Value)
         {
             var at = parts.IndexOf(term);
-            if (at >= 0) found.Add((0, word.Common - 2 * at, word));
+            var place = best.IndexOf($"{word.Pos}|{word.Stem}");
+            if (place >= 0) found.Add((-1, -place, word));
+            else if (at >= 0) found.Add((0, word.Common - 2 * at, word));
             else if (parts.Exists(part => $" {part} ".Contains($" {term} ", StringComparison.Ordinal))) found.Add((1, word.Common, word));
         }
         return found.OrderBy(f => f.Group).ThenByDescending(f => f.Score).ThenByDescending(f => f.Word.Common)

@@ -1,6 +1,8 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["قەرز","ئال",["to borrow"]],
+    ["قەرز","بەر",["to lend"]],
     ["رەت","قىل",["to refuse","to reject"]],
     ["رۇخسەت","قىل",["to allow","to permit"]],
     ["ياردەم","قىل",["to help"]],
@@ -123,6 +125,11 @@
   ],
   "noun": [
     ["يېرىم","كېچە",["midnight"]],
+    ["بۇ","يەر",["this place, here"]],
+    ["ئۇ","يەر",["that place, there"]],
+    ["شۇ","يەر",["that place, there"]],
+    ["ھەممە","يەر",["everywhere"]],
+    ["سېرىق","ماي",["butter"]],
     ["تۆمۈر","يول",["railway"]],
     ["قول","سائەت",["wristwatch"]]
   ]
