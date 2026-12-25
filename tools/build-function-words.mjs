@@ -36,6 +36,16 @@ table("pronoun", "بىز=we, سىز=you (singular, polite), سىلەر=you (plur
 table("pronoun", "ئۇ=he/she/it/that, بۇ=this, شۇ=that, مۇشۇ=this, ئاشۇ=that, ئەشۇ=that, ماۋۇ=this one, ئاۋۇ=that one, مۇنۇ=this one, ئۇشبۇ=this", { start: "demonstrative" });
 table("pronoun", "ئۆز=self/own, كىم=who, نېمە=what, نىمە=what, قايسى=which, ھەممە=all/every, ھېچكىم=nobody, ھېچنېمە=nothing, ھېچقايسى=none, ھەركىم=everyone, ھەربىر=each, ھەرقايسى=each/every, بىراۋ=someone, بىرى=someone/one of them, بىرسى=someone/one of them, قەيەر=where, بارچە=all, باشقا=other, پالانى=so-and-so");
 add("pronoun", "نە", ["where", "what"], { fixed: true });
+// Spoken and older spellings that are common in books.
+add("pronoun", "ئۆزەم", ["myself"], { lemma: "ئۆز", tags: ["spoken", "my"], start: "case" });
+add("pronoun", "ئۆزەڭ", ["yourself"], { lemma: "ئۆز", tags: ["spoken", "your"], start: "case" });
+add("pronoun", "ھەممىڭلار", ["all of you"], { lemma: "ھەممە", tags: ["your-plural"], start: "case" });
+add("pronoun", "ئاڭا", ["to him/her/it"], { lemma: "ئۇ", tags: ["old-form", "dative"], start: "clitic" });
+add("pronoun", "موشۇ", ["this"], { lemma: "مۇشۇ", tags: ["spoken"], start: "demonstrative" });
+add("pronoun", "مونۇ", ["this one"], { lemma: "مۇنۇ", tags: ["spoken"], start: "demonstrative" });
+add("pronoun", "ھىچكىم", ["nobody"], { lemma: "ھېچكىم", tags: ["old-spelling"] });
+add("determiner", "ھىچ", ["no", "any"], { lemma: "ھېچ", tags: ["old-spelling"] });
+add("particle", "دە", ["and then", "(adds emphasis)"]);
 table("determiner", "ھەر=every, ھېچ=no/any, بەزى=some, بىرنەچچە=several, بىرقانچە=several, بىرمۇنچە=quite a few, نەچچە=how many/several, قانچە=how many/how much, قانچىلىك=how much, شۇنچە=so much, بۇنچە=this much, مۇنچە=this much, ئۇنچە=that much, شۇنچىلىك=so much, ھەرقانداق=any, قانداق=how/what kind of, قانداقتۇر=some kind of, مۇنداق=like this, بۇنداق=like this, ئۇنداق=like that, شۇنداق=like that/yes, مۇشۇنداق=like this, ئاشۇنداق=like that, ھېچقانداق=no kind of");
 
 // Numbers. A few ordinals weaken the final vowel, which the rules do not cover.
@@ -54,6 +64,7 @@ table("interjection", "ھەئە=yes, ياق=no, ھە=yes/well, ھەي=hey, ۋا�
 // The verb "to be".
 const was = { start: "idi", harmony: "back" };
 add("copula", "ئىد", ["was", "were"], { ...was, lemma: "ئىدى", tags: ["past"] });
+add("copula", "ئېد", ["was", "were"], { ...was, lemma: "ئىدى", tags: ["old-spelling", "past"] });
 add("copula", "ئىكەن", ["is apparently", "turns out to be"], { start: "copula" });
 add("copula", "ئىكەنلىك", ["being", "the fact of being"], { lemma: "ئىكەن", tags: ["verbal-noun"], start: "nominal" });
 add("copula", "ئەمەس", ["is not"], { start: "copula" });

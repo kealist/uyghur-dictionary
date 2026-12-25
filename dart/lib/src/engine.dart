@@ -261,13 +261,16 @@ class Entry {
 
 /// One way to read a conjugated or declined word.
 class Reading {
-  const Reading(this.entry, this.tags, this.steps);
+  const Reading(this.entry, this.tags, this.steps, {this.before = ''});
 
   final Entry entry;
   final List<String> tags;
 
   /// The word as it grows, one suffix at a time, starting from the stem.
   final List<String> steps;
+
+  /// In a hyphenated word such as ئاتا-ئانىسى, the parts before the last (ئاتا).
+  final String before;
 }
 
 class _Hit {
@@ -410,7 +413,23 @@ class UyghurDictionary {
   }
 
   /// Every reading of a conjugated or declined word in any script, simplest first.
+  /// In a word such as ئاتا-ئانىسى the last part carries the endings, so that is
+  /// the part described; [Reading.before] holds the rest (ئاتا).
   List<Reading> analyze(String word) {
+    final parts = trimWord(word).split(RegExp('[-‐‑–—]+'));
+    final last = parts.removeLast();
+    final number = RegExp(r'^\p{N}+$', unicode: true);
+    if (!parts.every((p) => number.hasMatch(p) || _readWord(p).isNotEmpty)) {
+      return [];
+    }
+    final before = parts.map((p) => convert(p, 'arabic')).join('-');
+    return [
+      for (final r in _readWord(last))
+        Reading(r.entry, r.tags, r.steps, before: before),
+    ];
+  }
+
+  List<Reading> _readWord(String word) {
     for (final codes in _scripts.candidates(word)) {
       final found = [for (final code in codes) ..._readingsOf(code)];
       if (found.isEmpty) continue;

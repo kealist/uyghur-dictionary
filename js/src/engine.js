@@ -1,7 +1,7 @@
 // Uyghur word engine. All grammar lives in data/grammar.json; this file only
 // knows how to join a suffix to a stem. Ports must pass tests/cases.json.
 
-import { createScripts } from "./scripts.js";
+import { createScripts, trim } from "./scripts.js";
 
 const VOWELS = new Set("aeouöüéi");
 // Final b and d are said as p and t, so they harden a suffix too: كىتابقا.
@@ -224,8 +224,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const simplestFirst = (readings) =>
     readings.sort((a, b) => a.steps.length - b.steps.length || b.meanings.length - a.meanings.length);
 
-  /** Every reading of a conjugated or declined word in any script, simplest first. */
+  /**
+   * Every reading of a conjugated or declined word in any script, simplest first.
+   * In a word such as ئاتا-ئانىسى the last part carries the endings, so that is
+   * the part described; "before" holds the rest (ئاتا).
+   */
   function analyze(word) {
+    const parts = trim(word).split(/[-‐‑–—]+/);
+    const last = parts.pop();
+    if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return [];
+    const before = parts.map((part) => convert(part, "arabic")).join("-");
+    return readWord(last).map((reading) => ({ ...reading, before }));
+  }
+
+  function readWord(word) {
     for (const codes of candidates(word)) {
       const found = codes.flatMap(readingsOf);
       if (!found.length) continue;

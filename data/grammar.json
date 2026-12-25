@@ -70,7 +70,9 @@
       { "form": "niñki", "tags": ["genitive", "attributive"], "to": "nominal" },
       { "form": "niñGA", "tags": ["dative"], "to": "clitic" },
       { "form": "niñ", "tags": [], "to": "other-case" },
-      { "form": "lar", "tags": ["plural"], "to": "case" }
+      { "form": "lar", "tags": ["plural"], "to": "case" },
+      { "form": "nda", "tags": ["locative"], "to": "clitic" },
+      { "form": "ndin", "tags": ["ablative"], "to": "clitic" }
     ],
     "other-case": [
       { "form": "DA", "tags": ["locative"], "to": "clitic" },

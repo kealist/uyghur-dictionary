@@ -155,6 +155,8 @@ const list = [...verbs]
     }
     return v;
   })
+  // Older books spell دې- as دى-: دىگەن, دىدى.
+  .concat({ stem: "دى", harmony: "front", lemma: "دېمەك", tags: ["old-spelling"], meanings: verbs.get("de").meanings })
   .sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
 writeFileSync(
   new URL("data/verbs.json", root),

@@ -3,6 +3,9 @@
 
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]/g;
 const WORD = /[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*/gu;
+const EDGES = /^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu;
+/** Drops quotation marks and other punctuation around a word. */
+export const trim = (word) => word.replace(EDGES, "");
 const isVowel = (ch) => "aeouöüéi".includes(ch);
 
 export function createScripts(grammar) {
@@ -68,23 +71,24 @@ export function createScripts(grammar) {
   const isYengi = (text) => [...text].some((ch) => yengiLetters.includes(ch));
 
   /** Whether a word is Latin without any accent, so o, u and e may be ö, ü and é. */
-  const isPlain = (word) => /^[a-z'’ʼ‘`]+$/.test(lower(word));
+  const isPlain = (word) => /^[a-z'’ʼ‘`]+$/.test(lower(trim(word)));
 
   /** Groups of possible codes for a word in any script; try each group in turn. */
-  function* candidates(word) {
+  function* candidates(text) {
+    const word = trim(text);
     if (/[\u0600-\u06ff\ufb50-\ufefe]/.test(word)) {
       const code = encode(word);
       if (code) yield [code];
       return;
     }
-    const text = lower(word);
-    if (/[\u0400-\u052f]/.test(text)) return yield read(text, "cyrillic");
-    if (isYengi(text)) yield read(text, "yengi");
-    yield read(text, "latin");
-    yield read(text, "turkish");
-    yield read(text, "common");
-    if (!isYengi(text)) yield read(text, "yengi");
-    yield readLoosely(text);
+    const plain = lower(word);
+    if (/[\u0400-\u052f]/.test(plain)) return yield read(plain, "cyrillic");
+    if (isYengi(plain)) yield read(plain, "yengi");
+    yield read(plain, "latin");
+    yield read(plain, "turkish");
+    yield read(plain, "common");
+    if (!isYengi(plain)) yield read(plain, "yengi");
+    yield readLoosely(plain);
   }
 
   /** Code to a script: arabic, latin, yengi, turkish or cyrillic. */
@@ -113,5 +117,5 @@ export function createScripts(grammar) {
       : out.replace(/[،؛؟]/g, (ch) => ({ "،": ",", "؛": ";", "؟": "?" })[ch]);
   }
 
-  return { encode, decode, candidates, isPlain, readLoosely: (word) => readLoosely(lower(word)), write, convert };
+  return { encode, decode, candidates, isPlain, readLoosely: (word) => readLoosely(lower(trim(word))), write, convert };
 }

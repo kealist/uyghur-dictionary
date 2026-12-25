@@ -97,7 +97,8 @@ Dart copy.
   ö, ü or ë: `kordum` gives كوردۇم before كۆردۈم.
 - Cyrillic drops the hamza after a consonant (хәлқаралиқ), so a few words do
   not come back exactly.
-- Hyphenated words and numbers written in digits are not split up.
+- Hyphenated words are described by their last part, the one with the endings
+  (`before` has the rest). Numbers in digits with endings (40تىن) are not read.
 - Most words have no English meaning yet. `approximateMeanings` were reached
   through a Turkish translation, so treat them as hints.
 - `uncertain` marks words whose vowel changes the sources do not settle.

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Uyghur;
 
@@ -20,10 +21,12 @@ public sealed record Entry(
 /// <param name="Entry">The word it comes from.</param>
 /// <param name="Tags">What the suffixes mean, in order.</param>
 /// <param name="Steps">The word as it grows, one suffix at a time, from the stem.</param>
-public sealed record Reading(Entry Entry, IReadOnlyList<string> Tags, IReadOnlyList<string> Steps);
+/// <param name="Before">In a hyphenated word such as ئاتا-ئانىسى, the parts before the last (ئاتا).</param>
+public sealed record Reading(
+    Entry Entry, IReadOnlyList<string> Tags, IReadOnlyList<string> Steps, string Before = "");
 
 /// <summary>Uyghur dictionary that understands conjugated and declined forms. Safe to share between threads.</summary>
-public sealed class UyghurDictionary
+public sealed partial class UyghurDictionary
 {
     private static readonly Lazy<UyghurDictionary> Shared = new(() => WithMeanings(new Dictionary<string, string[]>()));
 
@@ -96,8 +99,26 @@ public sealed class UyghurDictionary
         list.Add(word);
     }
 
-    /// <summary>Every reading of a conjugated or declined word in any script, simplest first.</summary>
+    /// <summary>
+    /// Every reading of a conjugated or declined word in any script, simplest first.
+    /// In a word such as ئاتا-ئانىسى the last part carries the endings, so that is
+    /// the part described; <see cref="Reading.Before"/> holds the rest (ئاتا).
+    /// </summary>
     public IReadOnlyList<Reading> Analyze(string word)
+    {
+        var parts = Hyphens().Split(Scripts.TrimWord(word));
+        if (!parts[..^1].All(p => Number().IsMatch(p) || ReadSingle(p).Count > 0)) return [];
+        var before = string.Join('-', parts[..^1].Select(p => Convert(p, "arabic")));
+        return ReadSingle(parts[^1]).ConvertAll(r => r with { Before = before });
+    }
+
+    [GeneratedRegex("[-‐‑–—]+")]
+    private static partial Regex Hyphens();
+
+    [GeneratedRegex(@"^\p{N}+\z")]
+    private static partial Regex Number();
+
+    private List<Reading> ReadSingle(string word)
     {
         foreach (var codes in _scripts.Candidates(word))
         {

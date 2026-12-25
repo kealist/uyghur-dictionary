@@ -1445,6 +1445,7 @@
 {"stem":"دوڭىلدا","harmony":"back"},
 {"stem":"دوگوۋورلاش","harmony":"back"},
 {"stem":"دوۋۇسلا","harmony":"back"},
+{"stem":"دى","harmony":"front","lemma":"دېمەك","tags":["old-spelling"],"meanings":["to say","to name","to signify","to consider"]},
 {"stem":"دىدار","harmony":"back"},
 {"stem":"دىدارلاش","harmony":"back"},
 {"stem":"دىرت","harmony":"front","harmonyGuessed":true},

@@ -10,6 +10,11 @@ final _word =
 
 final _plain = RegExp(r"^[a-z'’ʼ‘`]+$");
 
+final _edges = RegExp(r'^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$', unicode: true);
+
+/// Drops quotation marks and other punctuation around a word.
+String trimWord(String word) => word.replaceAll(_edges, '');
+
 bool _isVowel(String ch) => ch.isNotEmpty && 'aeouöüéi'.contains(ch);
 
 /// Reads and writes Uyghur in its different scripts. The letter tables are in
@@ -101,7 +106,7 @@ class Scripts {
   /// The same with o, u and e also standing for ö, ü and é, as typed without accents.
   List<String> readLoosely(String word) {
     final out = <String>[];
-    for (final code in _readAs(_lower(word), 'latin')) {
+    for (final code in _readAs(_lower(trimWord(word)), 'latin')) {
       var all = [''];
       for (final ch in code.split('')) {
         all = [
@@ -121,10 +126,11 @@ class Scripts {
   bool _isYengi(String text) => text.split('').any(_yengiLetters.contains);
 
   /// Whether a word is Latin without any accent, so o, u and e may be ö, ü and é.
-  bool isPlain(String word) => _plain.hasMatch(_lower(word));
+  bool isPlain(String word) => _plain.hasMatch(_lower(trimWord(word)));
 
   /// Groups of possible codes for a word in any script; try each group in turn.
-  Iterable<List<String>> candidates(String word) sync* {
+  Iterable<List<String>> candidates(String given) sync* {
+    final word = trimWord(given);
     if (_arabic.hasMatch(word)) {
       final code = encode(word);
       if (code != null && code.isNotEmpty) yield [code];

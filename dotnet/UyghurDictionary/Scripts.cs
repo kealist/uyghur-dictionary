@@ -42,6 +42,12 @@ internal sealed partial class Scripts
 
     private static bool IsVowel(char ch) => State.IsVowel(ch);
 
+    /// <summary>Drops quotation marks and other punctuation around a word.</summary>
+    public static string TrimWord(string word) => Edges().Replace(word, "");
+
+    [GeneratedRegex(@"^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+\z")]
+    private static partial Regex Edges();
+
     /// <summary>Arabic script to code, or null if a letter is not Uyghur.</summary>
     public string? Encode(string word)
     {
@@ -91,7 +97,7 @@ internal sealed partial class Scripts
     }
 
     /// <summary>The same with o, u and e also standing for ö, ü and é, as typed without accents.</summary>
-    public string[] ReadLoosely(string word) => ReadAs(Lower(word), "latin").SelectMany(code =>
+    public string[] ReadLoosely(string word) => ReadAs(Lower(TrimWord(word)), "latin").SelectMany(code =>
     {
         List<string> all = [""];
         foreach (var ch in code)
@@ -104,13 +110,14 @@ internal sealed partial class Scripts
     }).ToArray();
 
     /// <summary>Whether a word is Latin without any accent, so o, u and e may be ö, ü and é.</summary>
-    public bool IsPlain(string word) => Plain().IsMatch(Lower(word));
+    public bool IsPlain(string word) => Plain().IsMatch(Lower(TrimWord(word)));
 
     private bool IsYengi(string text) => text.Any(ch => _yengiLetters.Contains(ch));
 
     /// <summary>Groups of possible codes for a word in any script; try each group in turn.</summary>
-    public IEnumerable<string[]> Candidates(string word)
+    public IEnumerable<string[]> Candidates(string given)
     {
+        var word = TrimWord(given);
         if (Arabic().IsMatch(word))
         {
             if (Encode(word) is { Length: > 0 } code) yield return [code];
