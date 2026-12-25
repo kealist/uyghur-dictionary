@@ -37,6 +37,7 @@ public sealed partial class UyghurDictionary
     private readonly Arc _citation;
     private readonly (Regex Find, string Put)[] _oldSpellings;
     private readonly string[] _ones, _tens;
+    private readonly HashSet<string> _rare, _nounEndings;
     private readonly Dictionary<string, string> _zeros;
     private readonly Dictionary<string, string> _irregular;
     private readonly (Regex Find, string Put)[] _englishEndings;
@@ -72,6 +73,9 @@ public sealed partial class UyghurDictionary
         _oldSpellings = [.. grammar.GetProperty("oldSpellings").EnumerateArray()
             .Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!))];
 
+        var ranking = grammar.GetProperty("ranking");
+        _rare = [.. Strings(ranking, "rare")];
+        _nounEndings = [.. Strings(ranking, "nounEndings")];
         var numbers = grammar.GetProperty("numbers");
         _ones = Strings(numbers, "ones");
         _tens = Strings(numbers, "tens");
@@ -219,13 +223,21 @@ public sealed partial class UyghurDictionary
 
     // A word with no meaning counts as one step further: such entries are often
     // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
-    private static int Distance(Reading r) =>
-        r.Steps.Count + (r.Entry.Meanings.Count == 0 && r.Entry.ApproximateMeanings.Count == 0 ? 1 : 0)
+    // A rare word that looks like a form of a common one counts as two steps further:
+    // ئېلىپ is more often "taking" than "alif".
+    private int Distance(Reading r) =>
+        r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 && r.Entry.ApproximateMeanings.Count == 0 ? 1 : 0)
         // So does a bare command: ياغ is more often "fat" than "rain!".
         + (r.Steps.Count == 1 && r.Tags.FirstOrDefault() == "imperative" ? 1 : 0);
 
-    private static IEnumerable<Reading> SimplestFirst(IEnumerable<Reading> readings) =>
-        readings.OrderBy(Distance).ThenByDescending(r => r.Entry.Meanings.Count);
+    // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
+    private IEnumerable<Reading> SimplestFirst(List<Reading> readings)
+    {
+        var nouns = readings.Where(r => r.Entry.Pos == "noun" && r.Entry.Meanings.Count > 0).Select(r => r.Entry.Stem).ToHashSet();
+        int Oddly(Reading r) =>
+            r.Entry.Pos == "adjective" && nouns.Contains(r.Entry.Stem) && r.Tags.Any(_nounEndings.Contains) ? 1 : 0;
+        return readings.OrderBy(Distance).ThenBy(Oddly).ThenByDescending(r => r.Entry.Meanings.Count);
+    }
 
     /// <summary>
     /// Rewrites a text in another script: arabic, latin (ULY), yengi, turkish or cyrillic.

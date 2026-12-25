@@ -49,6 +49,10 @@ const grammarJson = r'''
   },
   "yengiLetters": "əɵⱨⱪƣⱬ",
   "loose": { "e": "eé", "o": "oö", "u": "uü" },
+  "ranking": {
+    "nounEndings": ["plural", "my", "your", "your-polite", "our", "your-plural", "his-her-its-their", "genitive", "accusative", "dative", "locative", "ablative"],
+    "rare": ["noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
+  },
   "numbers": {
     "about": "The last spoken word of a number in digits, which its endings follow: by last digit, by last digit before one zero, then by how many zeros end it.",
     "ones": ["نۆل", "بىر", "ئىككى", "ئۈچ", "تۆت", "بەش", "ئالتە", "يەتتە", "سەككىز", "توققۇز"],

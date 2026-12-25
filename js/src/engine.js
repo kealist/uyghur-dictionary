@@ -234,10 +234,19 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // A word with no meaning counts as one step further: such entries are often
   // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
   // So does a bare command: ياغ is more often "fat" than "rain!".
-  const distance = (r) => r.steps.length + (r.meanings.length || r.approximateMeanings.length ? 0 : 1)
+  // A rare word that looks like a form of a common one counts as two steps further:
+  // ئېلىپ is more often "taking" than "alif".
+  const rare = new Set(grammar.ranking.rare), nounEndings = new Set(grammar.ranking.nounEndings);
+  const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length || r.approximateMeanings.length ? 0 : 1)
     + (r.steps.length === 1 && r.tags[0] === "imperative" ? 1 : 0);
-  const simplestFirst = (readings) =>
-    readings.sort((a, b) => distance(a) - distance(b) || b.meanings.length - a.meanings.length);
+  // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
+  function simplestFirst(readings) {
+    const nouns = new Set(readings.filter((r) => r.pos === "noun" && r.meanings.length).map((r) => r.stem));
+    const oddly = (r) =>
+      Number(r.pos === "adjective" && nouns.has(r.stem) && r.tags.some((tag) => nounEndings.has(tag)));
+    return readings.sort((a, b) =>
+      distance(a) - distance(b) || oddly(a) - oddly(b) || b.meanings.length - a.meanings.length);
+  }
 
   /**
    * Every reading of a conjugated or declined word in any script, simplest first.

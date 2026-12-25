@@ -288,6 +288,8 @@ class UyghurDictionary {
       : _scripts = Scripts(grammar),
         _startStates = (grammar['start'] as Map).cast<String, String>(),
         _numbers = grammar['numbers'] as Map<String, dynamic>,
+        _rare = _ranking(grammar, 'rare'),
+        _nounEndings = _ranking(grammar, 'nounEndings'),
         _english = grammar['english'] as Map<String, dynamic>,
         _oldSpellings = [
           for (final rule in grammar['oldSpellings'] as List)
@@ -445,6 +447,7 @@ class UyghurDictionary {
   }
 
   final List<(RegExp, String)> _oldSpellings;
+  final Set<String> _rare, _nounEndings;
   final Map<String, dynamic> _numbers;
 
   /// The last spoken word of a number: 40 → قىرىق, 1200 → يۈز.
@@ -569,20 +572,38 @@ class UyghurDictionary {
     return [for (final target in targets) ...found[target]!.values];
   }
 
+  static Set<String> _ranking(Map<String, dynamic> grammar, String name) =>
+      {...((grammar['ranking'] as Map<String, dynamic>)[name] as List).cast<String>()};
+
   // A word with no meaning counts as one step further: such entries are often
   // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
   // So does a bare command: ياغ is more often "fat" than "rain!".
-  static int _distance(Reading r) =>
+  // A rare word that looks like a form of a common one counts as two steps further:
+  // ئېلىپ is more often "taking" than "alif".
+  int _distance(Reading r) =>
       r.steps.length +
+      (_rare.contains('${r.entry.pos}|${r.entry.stem}') ? 2 : 0) +
       (r.entry.meanings.isEmpty && r.entry.approximateMeanings.isEmpty ? 1 : 0) +
       (r.steps.length == 1 && r.tags.firstOrNull == 'imperative' ? 1 : 0);
 
-  static List<Reading> _simplestFirst(List<Reading> found) {
+  // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
+  List<Reading> _simplestFirst(List<Reading> found) {
+    final nouns = {
+      for (final r in found)
+        if (r.entry.pos == 'noun' && r.entry.meanings.isNotEmpty) r.entry.stem,
+    };
+    int oddly(Reading r) => r.entry.pos == 'adjective' &&
+            nouns.contains(r.entry.stem) &&
+            r.tags.any(_nounEndings.contains)
+        ? 1
+        : 0;
     // List.sort is not stable, so the original position breaks ties.
     final indexed = found.indexed.toList()
       ..sort((a, b) {
         final bySteps = _distance(a.$2) - _distance(b.$2);
         if (bySteps != 0) return bySteps;
+        final byUse = oddly(a.$2) - oddly(b.$2);
+        if (byUse != 0) return byUse;
         final byMeanings =
             b.$2.entry.meanings.length - a.$2.entry.meanings.length;
         return byMeanings != 0 ? byMeanings : a.$1 - b.$1;
