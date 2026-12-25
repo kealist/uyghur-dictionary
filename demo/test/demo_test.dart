@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 import 'package:uyghur_dictionary_demo/labels.dart';
 import 'package:uyghur_dictionary_demo/main.dart';
@@ -130,6 +131,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('130%'), findsOneWidget);
     expect(height(), greaterThan(usual * 1.2));
+  });
+
+  testWidgets('the script and text size are kept for next time', (tester) async {
+    addTearDown(() {
+      textSize.value = 1;
+      chosenScript.value = 'arabic';
+    });
+    SharedPreferences.setMockInitialValues({'script': 'cyrillic', 'textSize': 1.3});
+    await rememberChoices();
+    expect((chosenScript.value, textSize.value), ('cyrillic', 1.3));
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.byTooltip('Choose a script'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Latin (ULY)').last);
+    await tester.pumpAndSettle();
+    textSize.value = 1.5;
+    final kept = await SharedPreferences.getInstance();
+    expect((kept.getString('script'), kept.getDouble('textSize')), ('latin', 1.5));
   });
 
   testWidgets('nothing overflows on a phone at the largest size', (tester) async {

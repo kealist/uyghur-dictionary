@@ -4,12 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 
 import 'labels.dart';
 import 'selectable.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     for (final font in ['NotoSans', 'NotoNaskhArabic']) {
@@ -17,7 +18,26 @@ void main() {
           [font], await rootBundle.loadString('assets/fonts/OFL-$font.txt'));
     }
   });
+  await rememberChoices();
   runApp(const DemoApp());
+}
+
+/// The script words are shown in: a key of [scripts].
+final chosenScript = ValueNotifier('arabic');
+
+/// Brings back the script and text size chosen last time, and keeps new choices.
+/// Where the browser allows no storage, the usual ones are used.
+Future<void> rememberChoices() async {
+  try {
+    final kept = await SharedPreferences.getInstance();
+    final script = kept.getString('script'), size = kept.getDouble('textSize');
+    if (scripts.containsKey(script)) chosenScript.value = script!;
+    if (_textSizes.contains(size)) textSize.value = size!;
+    chosenScript.addListener(() => kept.setString('script', chosenScript.value));
+    textSize.addListener(() => kept.setDouble('textSize', textSize.value));
+  } catch (error) {
+    debugPrint('Choices are not kept: $error');
+  }
 }
 
 const _ink = Color(0xFF17414B);
@@ -140,7 +160,7 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  var _script = 'arabic';
+  String get _script => chosenScript.value;
   var _tab = 0;
 
   @override
@@ -152,7 +172,7 @@ class _HomeState extends State<Home> {
             PopupMenuButton<String>(
               tooltip: 'Choose a script',
               initialValue: _script,
-              onSelected: (value) => setState(() => _script = value),
+              onSelected: (value) => setState(() => chosenScript.value = value),
               itemBuilder: (_) => [
                 for (final MapEntry(:key, :value) in scripts.entries)
                   PopupMenuItem(value: key, child: Text(value)),
