@@ -30,6 +30,8 @@ export interface Reading extends Entry {
   tags: string[];
   /** The word as it grows, one ending at a time, from the stem. */
   steps: string[];
+  /** What each step adds: the tags of its ending, with one list for every step. */
+  stepTags: string[][];
   /** In a hyphenated word such as قاش-كۆزلىرى, the parts before the last (قاش). */
   before: string;
 }

@@ -1,0 +1,7 @@
+{
+  "about": "Which of two correct forms to build first, where the usual rule picks the rarer one. Decided by how often books use each.",
+  "causativeGuz": ["ئاق","ئاچ","تەگ","توش","تۇش","توي","يۇي","قوپ","چاچ"],
+  "causativeUr": ["ئاش","ئىچ","ئۆچ","ئۇچ","قاچ","كۆچ","ياش","پىش","پۇش","چۈش"],
+  "causativeDur": ["ئارت","ئەت","ئۇت","تات","قات","قىر","يار","يوقات","يىت","يىقىت","يۇت","ھار"],
+  "longPossessive": ["سۇ","ئارزۇ","ماۋزۇ"]
+}

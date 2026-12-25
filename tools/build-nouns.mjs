@@ -257,6 +257,9 @@ for (let i = list.length - 1; i >= 0; i--) {
 
 list.push(...phrases("noun", list), ...pairs(list));
 list.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : 0));
+// "My sleep" is ئۇيقۇم, but "my wish" is ئارزۇيۇم, and so are loans in -o (كىنويۇم).
+const { longPossessive } = JSON.parse(readFileSync(new URL("first-forms.json", import.meta.url), "utf8"));
+for (const entry of list) if (entry.pos === "noun" && (longPossessive.includes(entry.stem) || /[وۆ]$/.test(entry.stem))) entry.start = "noun-long";
 writeFileSync(
   new URL("data/nouns.json", root),
   `{"nouns":[\n${list.map((v) => JSON.stringify(withCommon(v))).join(",\n")}\n]}\n`,

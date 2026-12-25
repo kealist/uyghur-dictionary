@@ -21,9 +21,11 @@ public sealed record Entry(
 /// <param name="Entry">The word it comes from.</param>
 /// <param name="Tags">What the suffixes mean, in order.</param>
 /// <param name="Steps">The word as it grows, one suffix at a time, from the stem.</param>
+/// <param name="StepTags">What each step adds: the tags of its suffix, with one list for every step.</param>
 /// <param name="Before">In a hyphenated word such as قاش-كۆزلىرى, the parts before the last (قاش).</param>
 public sealed record Reading(
-    Entry Entry, IReadOnlyList<string> Tags, IReadOnlyList<string> Steps, string Before = "");
+    Entry Entry, IReadOnlyList<string> Tags, IReadOnlyList<string> Steps,
+    IReadOnlyList<IReadOnlyList<string>> StepTags, string Before = "");
 
 /// <summary>A word of a text, or two words that are one entry.</summary>
 /// <param name="Text">The word as written in the text.</param>
@@ -303,7 +305,11 @@ public sealed partial class UyghurDictionary
                 .Select(pair => pair.modern))
                 .Where(r => i < _spellingStages.Length || r.Entry.Meanings.Count > 0).ToList();
             if (found.Count > 0)
-                return SimplestFirst(found).Select(r => r with { Tags = ["old-spelling", .. r.Tags] }).ToList();
+                return SimplestFirst(found).Select(r => r with
+                {
+                    Tags = ["old-spelling", .. r.Tags],
+                    StepTags = [["old-spelling", .. r.StepTags[0]], .. r.StepTags.Skip(1)],
+                }).ToList();
         }
         return [];
     }
@@ -410,11 +416,12 @@ public sealed partial class UyghurDictionary
         {
             if (!_byStart.TryGetValue(start, out var words)) continue;
             foreach (var option in words.SelectMany(Options))
-            foreach (var hit in Walk(State.ForStem(option), option.Start, [.. option.Tags], [option.Code], Keep, letters))
+            foreach (var hit in Walk(State.ForStem(option), option.Start, [.. option.Tags], [(option.Code, option.Tags.Count())], Keep, letters))
             {
                 if (!found.TryGetValue(hit.Text, out var readings)
                     || !seen.Add($"{hit.Text}|{option.Pos}|{option.Stem}|{option.Variant}|{string.Join(' ', hit.Tags)}")) continue;
-                readings.Add(new Reading(Describe(option), hit.Tags, hit.Steps.ConvertAll(step => Show(option.Stem, Decode(step)))));
+                readings.Add(new Reading(Describe(option), hit.Tags, hit.Parts.ConvertAll(part => Show(option.Stem, Decode(part.Text))),
+                    hit.Parts.Select((part, i) => hit.Tags[(i == 0 ? 0 : hit.Parts[i - 1].Tags)..part.Tags]).ToList()));
             }
         }
         return targets.SelectMany(target => found[target]).ToList();
@@ -513,7 +520,8 @@ public sealed partial class UyghurDictionary
     private static bool IsException(Word word) =>
         word.Lemma is not null && !word.Tags.Any(tag => tag is "old-spelling" or "spoken" or "old-form");
 
-    private sealed record Hit(string Text, List<string> Tags, List<string> Steps);
+    /// <summary>Parts: the word as it grows, with how many tags it has at each step.</summary>
+    private sealed record Hit(string Text, List<string> Tags, List<(string Text, int Tags)> Parts);
 
     /// <summary>The endings of a state that can come next, remembered by the letters that follow.</summary>
     private readonly ConcurrentDictionary<(string Name, bool Vowel, string Next), List<Arc>> _following = [];
@@ -529,7 +537,7 @@ public sealed partial class UyghurDictionary
     }
 
     private IEnumerable<Hit> Walk(
-        State state, string name, List<string> tags, List<string> steps, Func<State, List<string>, bool> keep,
+        State state, string name, List<string> tags, List<(string, int)> parts, Func<State, List<string>, bool> keep,
         IReadOnlyList<string>? letters = null)
     {
         foreach (var arc in ArcsAfter(name, state, letters))
@@ -540,10 +548,12 @@ public sealed partial class UyghurDictionary
             var next = state.Attach(arc);
             List<string> nextTags = [.. tags, .. arc.Tags];
             if (!keep(next, nextTags)) continue;
-            List<string> nextSteps = arc.Form.Length == 0 ? steps : [.. steps, next.Text];
-            if (arc.Final) yield return new Hit(next.Text, nextTags, nextSteps);
+            // An ending that is not written adds its tags to the last step.
+            var before = arc.Form.Length == 0 && parts.Count > 0 ? parts[..^1] : parts;
+            List<(string, int)> nextParts = [.. before, (next.Text, nextTags.Count)];
+            if (arc.Final) yield return new Hit(next.Text, nextTags, nextParts);
             else
-                foreach (var hit in Walk(next, arc.To!, nextTags, nextSteps, keep, letters))
+                foreach (var hit in Walk(next, arc.To!, nextTags, nextParts, keep, letters))
                     yield return hit;
         }
     }

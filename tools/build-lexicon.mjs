@@ -150,6 +150,13 @@ const list = [...verbs]
   // Some books write يېتىشقان for يېتىشكەن.
   .concat({ stem: "يېتىش", harmony: "back", lemma: "يېتىشمەك", tags: ["old-spelling"], meanings: verbs.get(encode("يېتىش")).meanings })
   .sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
+// After t and r the causative is usually -guz (تۇتقۇز); a few short verbs in ch and sh take -ur (ئۇچۇر).
+const firstForms = JSON.parse(readFileSync(new URL("first-forms.json", import.meta.url), "utf8"));
+for (const entry of list) {
+  const last = entry.stem.split(" ").at(-1);
+  if (firstForms.causativeUr.includes(last)) entry.start = "verb-ur";
+  else if (firstForms.causativeGuz.includes(last) || (/[تر]$/.test(last) && !firstForms.causativeDur.includes(last))) entry.start = "verb-guz";
+}
 writeFileSync(
   new URL("data/verbs.json", root),
   `{"verbs":[\n${list.map((v) => JSON.stringify(withCommon(v, "verb"))).join(",\n")}\n]}\n`,

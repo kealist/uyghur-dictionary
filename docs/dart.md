@@ -39,6 +39,7 @@ A word it does not know gives an empty list.
 ```dart
 uyghur.analyze('ئوقۇيالمايمەن').first.tags; // → ["ability","negative","present-future","1sg"]
 uyghur.analyze('بالىلىرىمىز').first.steps; // → ["بالا","بالىلار","بالىلىرىمىز"]
+uyghur.analyze('بالىلىرىمىز').first.stepTags; // → [[],["plural"],["our"]]
 uyghur.analyze('قاش-كۆزلىرى').first.before; // → "قاش"
 uyghur.analyze('ئاتا-ئانىسى').first.entry.lemma; // → "ئاتا-ئانا"
 uyghur.analyze('ياردەم بەردى').first.entry.lemma; // → "ياردەم بەرمەك"
@@ -62,6 +63,7 @@ Each reading holds:
 |---|---|
 | `tags` | What the endings mean, in order. See [grammar labels](grammar-labels.md) |
 | `steps` | The word as it grows, one ending at a time |
+| `stepTags` | What each step adds: the tags of its ending |
 | `before` | In a hyphenated word, the parts before the last; otherwise empty |
 | `entry` | The dictionary entry, described next |
 

@@ -43,6 +43,72 @@ class DemoApp extends StatelessWidget {
       );
 }
 
+/// How large the text is, as a multiple of the usual size.
+final textSize = ValueNotifier(1.0);
+const _textSizes = [.8, .9, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0];
+
+/// Shows its child at the chosen text size, on top of the device's own setting.
+class SizedText extends StatelessWidget {
+  const SizedText({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: textSize,
+        builder: (context, size, _) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(
+                  MediaQuery.textScalerOf(context).scale(1) * size)),
+          child: child,
+        ),
+      );
+}
+
+/// A button that opens smaller and larger controls, which stay open while used.
+class _TextSizeButton extends StatelessWidget {
+  const _TextSizeButton();
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+        builder: (_, menu, __) => IconButton(
+          tooltip: 'Text size',
+          icon: const Icon(Icons.format_size),
+          onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+        ),
+        menuChildren: [
+          ValueListenableBuilder(
+            valueListenable: textSize,
+            builder: (context, size, _) {
+              final at = _textSizes.indexOf(size);
+              void choose(int i) => textSize.value = _textSizes[i];
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(
+                    tooltip: 'Smaller text',
+                    icon: const Icon(Icons.remove),
+                    onPressed: at == 0 ? null : () => choose(at - 1),
+                  ),
+                  SizedBox(
+                      width: 64,
+                      child: Text('${(size * 100).round()}%',
+                          textAlign: TextAlign.center)),
+                  IconButton(
+                    tooltip: 'Larger text',
+                    icon: const Icon(Icons.add),
+                    onPressed: at == _textSizes.length - 1
+                        ? null
+                        : () => choose(at + 1),
+                  ),
+                ]),
+              );
+            },
+          ),
+        ],
+      );
+}
+
 /// A word or text in the chosen script, set right to left when Arabic.
 class Uyghur extends StatelessWidget {
   const Uyghur(this.text, this.script, {super.key, this.size = 20, this.weight});
@@ -99,6 +165,7 @@ class _HomeState extends State<Home> {
                 ]),
               ),
             ),
+            const _TextSizeButton(),
             IconButton(
               tooltip: 'About',
               icon: const Icon(Icons.info_outline),
@@ -114,11 +181,13 @@ class _HomeState extends State<Home> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
-              child: IndexedStack(index: _tab, children: [
-                ReadPage(script: _script),
-                LookupPage(script: _script),
-                FormsPage(script: _script),
-              ]),
+              child: SizedText(
+                child: IndexedStack(index: _tab, children: [
+                  ReadPage(script: _script),
+                  LookupPage(script: _script),
+                  FormsPage(script: _script),
+                ]),
+              ),
             ),
           ),
         ),
@@ -218,7 +287,8 @@ class _ProverbState extends State<_Proverb> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
           child: SelectionArea(
               child: SelectableTextArea(
-                  child: Readings(word: word, script: widget.script))),
+                  child: SizedText(
+                      child: Readings(word: word, script: widget.script)))),
         ),
       );
 
@@ -257,13 +327,15 @@ class _ProverbState extends State<_Proverb> {
 
 /// A dictionary word that fits what was typed, with its senses and its form.
 class WordMatch {
-  WordMatch(this.lemma, this.latin, this.written, this.tags, this.steps);
+  WordMatch(this.lemma, this.latin, this.written, this.tags, this.steps,
+      this.stepTags);
 
   final String lemma, latin;
 
   /// The word as typed, in Arabic script: kordum is كۆردۈم when it means “I saw”.
   final String written;
   final List<String> tags, steps;
+  final List<List<String>> stepTags;
   final senses = <Entry>[];
 
   bool get _explained => senses.any((e) => e.meanings.isNotEmpty);
@@ -274,7 +346,7 @@ class WordMatch {
 /// In a text, [readings] are those the whole text gave.
 List<WordMatch> matchesFor(String word, [List<Reading>? readings]) {
   final found = <String, WordMatch>{};
-  for (final Reading(:entry, :tags, :steps, :before) 
+  for (final Reading(:entry, :tags, :steps, :stepTags, :before) 
       in readings ?? uyghur.analyze(word)) {
     final match = found.putIfAbsent(
         entry.lemma,
@@ -283,7 +355,8 @@ List<WordMatch> matchesFor(String word, [List<Reading>? readings]) {
             entry.latin,
             before.isEmpty ? steps.last : uyghur.convert(word, 'arabic'),
             tags,
-            steps));
+            steps,
+            stepTags));
     if (!listEquals(match.tags, tags)) continue;
     // With endings, the noun is likelier: “our children”, not “our childish”.
     final first = tags.isNotEmpty && entry.pos == 'noun';
@@ -511,7 +584,7 @@ class _MatchTileState extends State<_MatchTile> {
                 semanticLabel: _open ? 'Hide details' : 'Show details',
                 color: theme.colorScheme.onSurfaceVariant),
           ]),
-          if (match.tags.isNotEmpty)
+          if (match.tags.isNotEmpty && !(_open && match.steps.length > 1))
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Wrap(
@@ -525,19 +598,7 @@ class _MatchTileState extends State<_MatchTile> {
           if (_open) ...[
             if (match.steps.length > 1) ...[
               const SizedBox(height: 16),
-              Text('Built one ending at a time',
-                  style: theme.textTheme.titleSmall),
-              Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    for (final (i, step) in match.steps.indexed) ...[
-                      if (i > 0)
-                        Icon(Icons.arrow_forward,
-                            size: 16, color: theme.colorScheme.outline),
-                      Uyghur(step, script, size: 18),
-                    ],
-                  ]),
+              _Steps(match, script),
             ],
             const SizedBox(height: 16),
             Text('In each script', style: theme.textTheme.titleSmall),
@@ -555,6 +616,87 @@ class _MatchTileState extends State<_MatchTile> {
           ],
         ]),
       ),
+    );
+  }
+}
+
+/// The word growing from its stem, one line for each ending, with what it adds.
+class _Steps extends StatelessWidget {
+  const _Steps(this.match, this.script);
+
+  final WordMatch match;
+  final String script;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
+    final first = match.senses.first;
+    final meaning = first.meanings.firstOrNull;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('How the word is put together', style: theme.textTheme.titleSmall),
+      const SizedBox(height: 2),
+      Text('Each line adds an ending. New or changed letters are in colour.',
+          style: theme.textTheme.bodySmall?.merge(muted)),
+      const SizedBox(height: 8),
+      Table(
+        columnWidths: const {0: IntrinsicColumnWidth(flex: 1), 1: FlexColumnWidth(2)},
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        border: TableBorder(
+            horizontalInside: BorderSide(color: theme.colorScheme.outlineVariant)),
+        children: [
+          for (final (i, step) in match.steps.indexed)
+            TableRow(children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: _Grown(i == 0 ? step : match.steps[i - 1], step, script),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 0, 6),
+                child: i == 0
+                    ? Text(
+                        [
+                          first.pos == 'verb' ? 'verb stem' : 'dictionary word',
+                          if (meaning != null) meaning,
+                          ...match.stepTags[i].map(labelFor),
+                        ].join(': '),
+                        style: muted)
+                    : Text('+ ${match.stepTags[i].map(labelFor).join(' + ')}'),
+              ),
+            ]),
+        ],
+      ),
+    ]);
+  }
+}
+
+/// A word with the letters that differ from [before] in colour.
+class _Grown extends StatelessWidget {
+  const _Grown(this.before, this.word, this.script);
+
+  final String before, word, script;
+
+  @override
+  Widget build(BuildContext context) {
+    String write(String text) =>
+        script == 'arabic' ? text : uyghur.convert(text, script, from: 'arabic');
+    final old = write(before), now = write(word);
+    var same = 0;
+    while (same < old.length && same < now.length && old[same] == now[same]) {
+      same++;
+    }
+    return Text.rich(
+      TextSpan(children: [
+        TextSpan(text: now.substring(0, same)),
+        TextSpan(
+            text: now.substring(same),
+            style: TextStyle(color: Theme.of(context).colorScheme.tertiary)),
+      ]),
+      textDirection: script == 'arabic' ? TextDirection.rtl : TextDirection.ltr,
+      style: uyghurStyle(script, 18),
     );
   }
 }

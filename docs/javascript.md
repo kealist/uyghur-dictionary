@@ -33,6 +33,7 @@ A word it does not know gives an empty array.
 ```js
 analyze("ئوقۇيالمايمەن")[0].tags; // → ["ability","negative","present-future","1sg"]
 analyze("بالىلىرىمىز")[0].steps; // → ["بالا","بالىلار","بالىلىرىمىز"]
+analyze("بالىلىرىمىز")[0].stepTags; // → [[],["plural"],["our"]]
 analyze("قاش-كۆزلىرى")[0].before; // → "قاش"
 analyze("ئاتا-ئانىسى")[0].lemma; // → "ئاتا-ئانا"
 analyze("ياردەم بەردى")[0].lemma; // → "ياردەم بەرمەك"
@@ -56,6 +57,7 @@ Each reading holds:
 |---|---|
 | `tags` | What the endings mean, in order. See [grammar labels](grammar-labels.md) |
 | `steps` | The word as it grows, one ending at a time |
+| `stepTags` | What each step adds: the tags of its ending |
 | `before` | In a hyphenated word, the parts before the last; otherwise empty |
 | the entry's fields | The dictionary entry, described next |
 

@@ -37,6 +37,7 @@ A word it does not know gives an empty list.
 ```csharp
 uyghur.Analyze("ئوقۇيالمايمەن")[0].Tags; // → ["ability","negative","present-future","1sg"]
 uyghur.Analyze("بالىلىرىمىز")[0].Steps; // → ["بالا","بالىلار","بالىلىرىمىز"]
+uyghur.Analyze("بالىلىرىمىز")[0].StepTags; // → [[],["plural"],["our"]]
 uyghur.Analyze("قاش-كۆزلىرى")[0].Before; // → "قاش"
 uyghur.Analyze("ئاتا-ئانىسى")[0].Entry.Lemma; // → "ئاتا-ئانا"
 uyghur.Analyze("ياردەم بەردى")[0].Entry.Lemma; // → "ياردەم بەرمەك"
@@ -60,6 +61,7 @@ Each reading holds:
 |---|---|
 | `Tags` | What the endings mean, in order. See [grammar labels](grammar-labels.md) |
 | `Steps` | The word as it grows, one ending at a time |
+| `StepTags` | What each step adds: the tags of its ending |
 | `Before` | In a hyphenated word, the parts before the last; otherwise empty |
 | `Entry` | The dictionary entry, described next |
 

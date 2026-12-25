@@ -34,7 +34,7 @@ void main(List<String> args) {
     }
     final readings = uyghur.analyze(word).map((r) => [
           r.entry.pos, r.entry.uncertain, r.entry.lemma, r.entry.latin, r.entry.ipa, r.entry.stem,
-          r.entry.meanings.join(';'), r.tags.join('+'), r.steps.join('>'), r.before,
+          r.entry.meanings.join(';'), r.tags.join('+'), r.steps.join('>'), r.stepTags.map((t) => t.join('+')).join('>'), r.before,
         ].join('|'));
     out.write('$word = ${readings.join(' # ')}\n');
   }

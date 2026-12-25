@@ -388,13 +388,17 @@ class Entry {
 
 /// One way to read a conjugated or declined word.
 class Reading {
-  const Reading(this.entry, this.tags, this.steps, {this.before = ''});
+  const Reading(this.entry, this.tags, this.steps, this.stepTags,
+      {this.before = ''});
 
   final Entry entry;
   final List<String> tags;
 
   /// The word as it grows, one suffix at a time, starting from the stem.
   final List<String> steps;
+
+  /// What each step adds: the tags of its ending, with one list for every step.
+  final List<List<String>> stepTags;
 
   /// In a hyphenated word such as قاش-كۆزلىرى, the parts before the last (قاش).
   final String before;
@@ -418,9 +422,17 @@ final _inText = RegExp(
     unicode: true);
 
 class _Hit {
-  _Hit(this.text, this.tags, this.steps);
+  _Hit(this.text, this.tags, this.parts);
   final String text;
-  final List<String> tags, steps;
+  final List<String> tags;
+
+  /// The word as it grows, with how many tags it has at each step.
+  final List<(String text, int tags)> parts;
+
+  List<List<String>> get stepTags => [
+        for (final (i, (_, end)) in parts.indexed)
+          tags.sublist(i == 0 ? 0 : parts[i - 1].$2, end),
+      ];
 }
 
 class UyghurDictionary {
@@ -555,7 +567,7 @@ class UyghurDictionary {
     _State state,
     String name,
     List<String> tags,
-    List<String> steps,
+    List<(String, int)> parts,
     bool Function(_State state, List<String> tags) keep, [
     // What the words being read have at each place, if any are being read.
     List<String>? letters,
@@ -568,11 +580,16 @@ class UyghurDictionary {
       final next = state.attach(arc);
       final nextTags = [...tags, ...arc.tags];
       if (!keep(next, nextTags)) continue;
-      final nextSteps = arc.form.isEmpty ? steps : [...steps, next.text];
+      // An ending that is not written adds its tags to the last step.
+      final written = arc.form.isNotEmpty || parts.isEmpty;
+      final nextParts = [
+        ...written ? parts : parts.take(parts.length - 1),
+        (next.text, nextTags.length),
+      ];
       if (arc.isFinal) {
-        yield _Hit(next.text, nextTags, nextSteps);
+        yield _Hit(next.text, nextTags, nextParts);
       } else {
-        yield* _walk(next, arc.to!, nextTags, nextSteps, keep, letters);
+        yield* _walk(next, arc.to!, nextTags, nextParts, keep, letters);
       }
     }
   }
@@ -678,7 +695,7 @@ class UyghurDictionary {
       for (final r in last.startsWith(RegExp('[0-9]'))
           ? _readNumber(last)
           : _readWord(last))
-        Reading(r.entry, r.tags, r.steps,
+        Reading(r.entry, r.tags, r.steps, r.stepTags,
             before: [before, r.before].where((p) => p.isNotEmpty).join('-')),
     ];
     // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
@@ -740,13 +757,14 @@ class UyghurDictionary {
                 ),
                 r.tags,
                 [for (final s in r.steps) number + s.substring(spoken.length)],
+                r.stepTags,
               ),
       ];
       if (found.isNotEmpty) return found;
     }
     return [
       for (final r in _readWord(rest))
-        Reading(r.entry, r.tags, r.steps, before: number),
+        Reading(r.entry, r.tags, r.steps, r.stepTags, before: number),
     ];
   }
 
@@ -803,7 +821,14 @@ class UyghurDictionary {
       if (found.isNotEmpty) {
         return [
           for (final r in _simplestFirst(found))
-            Reading(r.entry, ['old-spelling', ...r.tags], r.steps),
+            Reading(
+                r.entry,
+                ['old-spelling', ...r.tags],
+                r.steps,
+                [
+                  ['old-spelling', ...r.stepTags.first],
+                  ...r.stepTags.skip(1),
+                ]),
         ];
       }
     }
@@ -849,15 +874,21 @@ class UyghurDictionary {
     for (final start in starts) {
       for (final verb in _byStart[start] ?? const <_Word>[]) {
         for (final option in _options(verb)) {
-          final hits = _walk(_State.stem(option), _stateOf(option),
-              option.strings('tags'), [option.code], keep, letters);
+          final tags = option.strings('tags');
+          final hits = _walk(_State.stem(option), _stateOf(option), tags,
+              [(option.code, tags.length)], keep, letters);
           for (final hit in hits) {
             found[hit.text]?.putIfAbsent(
               '${option.pos}|${option.stem}|${option.json['short'] ?? ''}|'
               '${hit.tags.join(' ')}',
-              () => Reading(_describe(option), hit.tags, [
-                for (final step in hit.steps) _show(option.stem, _decode(step)),
-              ]),
+              () => Reading(
+                  _describe(option),
+                  hit.tags,
+                  [
+                    for (final (text, _) in hit.parts)
+                      _show(option.stem, _decode(text)),
+                  ],
+                  hit.stepTags),
             );
           }
         }

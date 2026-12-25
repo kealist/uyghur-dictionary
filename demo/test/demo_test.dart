@@ -107,10 +107,43 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
-    expect(find.text('can'), findsWidgets);
+    expect(find.text('+ can + not'), findsOneWidget);
+    expect(find.text('+ present or future + I'), findsOneWidget);
     await tester.tap(find.text('Forms'));
     await tester.pumpAndSettle();
     expect(find.text('كەلدىم'), findsOneWidget);
+  });
+
+  testWidgets('text can be made larger and smaller', (tester) async {
+    addTearDown(() => textSize.value = 1);
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    double height() => tester.getSize(find.text('How the word is put together')).height;
+    final usual = height();
+    await tester.tap(find.byTooltip('Text size'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip('Larger text'));
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('130%'), findsOneWidget);
+    expect(height(), greaterThan(usual * 1.2));
+  });
+
+  testWidgets('nothing overflows on a phone at the largest size', (tester) async {
+    addTearDown(() => textSize.value = 1);
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    textSize.value = 2;
+    await tester.pumpWidget(const DemoApp());
+    for (final page in ['Look up', 'Forms']) {
+      await tester.tap(find.text(page));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: page);
+    }
   });
 
   testWidgets('text can be selected and copied, line by line', (tester) async {

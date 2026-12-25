@@ -109,6 +109,15 @@
  {"use": "passive"},
  {"form": "(I)š", "tags": ["reciprocal"], "long": true, "to": "joint"}
 ],
+"verb-guz": [
+ {"form": "t", "tags": ["causative"], "voice": "t", "to": "caused"},
+ {"form": "GUz", "tags": ["causative"], "voice": "guz", "to": "caused"},
+ {"use": "verb"}
+],
+"verb-ur": [
+ {"form": "Ur", "tags": ["causative"], "voice": "ur", "to": "caused"},
+ {"use": "verb"}
+],
 "caused": [
  {"use": "body"},
  {"form": "t", "tags": ["causative"], "voice": "t", "to": "joint"},
@@ -531,6 +540,13 @@
  {"form": "liGAn", "tags": ["in-numbers-of"], "to": "nominal"},
  {"form": "(A)ylAn", "tags": ["together"], "to": "nominal"}
 ],
+"noun-long": [
+ {"form": "(I)m", "tags": ["my"], "poss": true, "to": "case"},
+ {"form": "(I)ñ", "tags": ["your"], "poss": true, "to": "case"},
+ {"form": "(i)ñiz", "tags": ["your-polite"], "poss": true, "to": "case"},
+ {"form": "(i)miz", "tags": ["our"], "poss": true, "to": "case"},
+ {"use": "noun"}
+],
 "nominal": [
  {"use": "case"},
  {"form": "lAr", "tags": ["plural"], "to": "plural"},
@@ -549,16 +565,16 @@
  {"form": "du", "tags": ["is", "supposed"], "final": true}
 ],
 "possessive": [
+ {"form": "m", "tags": ["my"], "after": "V", "to": "case"},
+ {"form": "ñ", "tags": ["your"], "after": "V", "to": "case"},
+ {"form": "miz", "tags": ["our"], "after": "V", "to": "case"},
+ {"form": "ñiz", "tags": ["your-polite"], "after": "V", "to": "case"},
  {"form": "(s)i", "tags": ["his-her-its-their"], "poss": true, "to": "case"},
  {"form": "(I)m", "tags": ["my"], "poss": true, "to": "case"},
  {"form": "(I)ñ", "tags": ["your"], "poss": true, "to": "case"},
  {"form": "(i)ñiz", "tags": ["your-polite"], "poss": true, "to": "case"},
  {"form": "(i)miz", "tags": ["our"], "poss": true, "to": "case"},
- {"form": "(I)ñlar", "tags": ["your-plural"], "poss": true, "harmony": "back", "to": "case"},
- {"form": "m", "tags": ["my"], "after": "V", "to": "case"},
- {"form": "ñ", "tags": ["your"], "after": "V", "to": "case"},
- {"form": "miz", "tags": ["our"], "after": "V", "to": "case"},
- {"form": "ñiz", "tags": ["your-polite"], "after": "V", "to": "case"}
+ {"form": "(I)ñlar", "tags": ["your-plural"], "poss": true, "harmony": "back", "to": "case"}
 ],
 "case": [
  {"use": "clitic"},

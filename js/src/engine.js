@@ -80,8 +80,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const next = attach(state, arc);
       const nextTags = [...tags, ...arc.tags, ...(arc.add ?? [])];
       if (!keep(next, nextTags)) continue;
-      const nextParts = arc.form === "" ? parts : [...parts, next.text];
-      if (arc.final) yield { text: next.text, tags: nextTags, steps: nextParts };
+      // Each part is the word so far and how many tags it has; an ending that is not written adds to the last.
+      const before = arc.form === "" ? parts.slice(0, -1) : parts;
+      const nextParts = [...before, [next.text, nextTags.length]];
+      if (arc.final) yield { text: next.text, tags: nextTags, parts: nextParts };
       else yield* walk(next, arc.to, nextTags, nextParts, keep, letters);
     }
   }
@@ -138,7 +140,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (const start of starts) {
       for (const verb of byStart.get(start) ?? []) {
         for (const option of optionsFor(verb)) {
-          for (const hit of walk(startOf(option), stateOf(option), option.tags ?? [], [option.code], keep, letters)) {
+          for (const hit of walk(startOf(option), stateOf(option), option.tags ?? [], [[option.code, option.tags?.length ?? 0]], keep, letters)) {
             const readings = found.get(hit.text);
             if (!readings) continue;
             const key = `${option.pos}|${option.stem}|${verb.short ?? ""}|${hit.tags.join(" ")}`;
@@ -146,7 +148,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
             readings.set(key, {
               ...describe(option),
               tags: hit.tags,
-              steps: hit.steps.map((step) => show(option, decode(step))),
+              steps: hit.parts.map(([text]) => show(option, decode(text))),
+              stepTags: hit.parts.map(([, end], i) => hit.tags.slice(hit.parts[i - 1]?.[1] ?? 0, end)),
             });
           }
         }
@@ -307,7 +310,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const modern = codes.map((code) => spellings.reduce((text, [find, put]) => text.replace(find, put), code));
       const found = readingsOf(modern.filter((code, at) => code !== codes[at]))
         .filter((r) => i < spellingStages.length || r.meanings.length);
-      if (found.length) return simplestFirst(found).map((r) => ({ ...r, tags: ["old-spelling", ...r.tags] }));
+      if (found.length) return simplestFirst(found).map((r) => ({
+        ...r, tags: ["old-spelling", ...r.tags],
+        stepTags: [["old-spelling", ...r.stepTags[0]], ...r.stepTags.slice(1)],
+      }));
     }
     return [];
   }
