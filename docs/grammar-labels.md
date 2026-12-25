@@ -112,7 +112,10 @@ you can pass them in any order.
 | `question` | question | `past` `3` `question` | كەلدىما | did he or she come? |
 | `also-or-question` | also, or a question | `also-or-question` | بالىمۇ | the child too |
 | `only` | only | `only` | بالىلا | only the child |
-| `emphasis` | emphasis | `emphasis` | بالىچۇ | the child, you know |
+| `what-about-or-please` | after a noun, what about?; after a command, urging | `what-about-or-please` | بالىچۇ | what about the child? |
+| `surely` | surely, after all, as you know | `surely` | بالىغۇ | it is the child, after all |
+| `please` | makes a command softer | `imperative` `2sg` `please` | كەلگىنە | do come |
+| `emphasis` | emphasis, or "and then" | `past` `3` `emphasis` | كەلدىدە | and so he, she or they came |
 | `wondering` | I wonder | `past` `3` `question` `wondering` | كەلدىمىكىن | did he or she come, I wonder? |
 | `certainly-or-some` | certainly, or some | `certainly-or-some` | بالىدۇر | surely a child |
 | `said-to-be` | is said to be | `is` `said-to-be` | ياخشىمىش | is good, they say |

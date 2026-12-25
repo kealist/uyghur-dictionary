@@ -285,9 +285,9 @@ const grammarJson = r'''
 "imperative": [
  {"form": "", "tags": ["imperative", "2sg"], "to": "finite"},
  {"form": "Gin", "tags": ["imperative", "2sg"], "to": "finite"},
- {"form": "GinA", "tags": ["imperative", "2sg", "emphasis"], "final": true},
+ {"form": "GinA", "tags": ["imperative", "2sg", "please"], "final": true},
  {"form": "(I)ñ", "tags": ["imperative", "2sg-polite"], "to": "finite"},
- {"form": "(I)ña", "tags": ["imperative", "2sg-polite", "emphasis"], "final": true},
+ {"form": "(I)ña", "tags": ["imperative", "2sg-polite", "please"], "final": true},
  {"form": "silA", "tags": ["imperative", "2sg-honorific"], "to": "finite"},
  {"form": "(I)ñlar", "tags": ["imperative", "2pl"], "harmony": "back", "to": "finite"},
  {"form": "sun", "tags": ["imperative", "3"], "harmony": "back", "to": "finite"},
@@ -430,8 +430,8 @@ const grammarJson = r'''
  {"form": "", "tags": [], "final": true},
  {"form": "mu", "tags": ["also-or-question"], "final": true},
  {"form": "la", "tags": ["only"], "harmony": "back", "to": "after"},
- {"form": "cu", "tags": ["emphasis"], "final": true},
- {"form": "Hu", "tags": ["emphasis"], "final": true},
+ {"form": "cu", "tags": ["what-about-or-please"], "final": true},
+ {"form": "Hu", "tags": ["surely"], "final": true},
  {"form": "ki", "tags": ["that"], "final": true},
  {"form": "yu", "tags": ["but"], "final": true},
  {"form": "mikin", "tags": ["question", "wondering"], "final": true},
@@ -440,8 +440,8 @@ const grammarJson = r'''
 "after": [
  {"form": "", "tags": [], "final": true},
  {"form": "mu", "tags": ["also-or-question"], "final": true},
- {"form": "cu", "tags": ["emphasis"], "final": true},
- {"form": "Hu", "tags": ["emphasis"], "final": true},
+ {"form": "cu", "tags": ["what-about-or-please"], "final": true},
+ {"form": "Hu", "tags": ["surely"], "final": true},
  {"form": "ki", "tags": ["that"], "final": true}
 ],
 
