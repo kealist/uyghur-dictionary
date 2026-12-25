@@ -139,7 +139,10 @@
     "ھەمە": "ھەممە",
     "مەنەۋىي": "مەنىۋى"
   },
-  "words": [["ئوربىتا","noun",["orbit"]],
+  "words": [["ساۋاتسىز","adjective",["illiterate"]],
+    ["قوليازما","noun",["manuscript"]],
+    ["سۇغىرىش","noun",["watering, irrigation"]],
+    ["ئوربىتا","noun",["orbit"]],
     ["تېپىشماق","noun",["riddle, puzzle"]],
     ["ئۆچىرەت","noun",["queue, line"]],
     ["سازلىق","noun",["swamp, marsh"]],

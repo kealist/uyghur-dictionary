@@ -3528,7 +3528,11 @@
     "پورترېت": ["portrait"],
     "سۆگەل": ["wart"],
     "بولاق": ["package, bundle"],
-    "سىزما": ["sketch, drawing"]
+    "سىزما": ["sketch, drawing"],
+    "ئاممىباب": ["popular, for everyone"],
+    "نەيچە": ["tube, thin pipe"],
+    "تۇرۇبا": ["pipe, tube"],
+    "يانباغىر": ["hillside, slope"]
   },
   "names": {
     "ئوپال": ["Opal (place near Kashgar)"],
@@ -3874,6 +3878,7 @@
     "noun|سېخ": ["workshop"],
     "verb|يۇقۇملان": ["to catch an infection"],
     "verb|سۆھبەتلەش": ["to negotiate, to hold talks"],
-    "noun|ئاھالە": ["inhabitant"]
+    "noun|ئاھالە": ["inhabitant"],
+    "verb|تارت": ["to weigh"]
   }
 }
