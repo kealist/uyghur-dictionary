@@ -41,7 +41,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const stateOf = (word) => word.start ?? grammar.start[word.pos];
   const byStart = new Map();
   for (const word of words) {
-    const key = stableStart(startOf(word));
+    // Where the lexicon only guesses, the vowel may weaken: list the word under the shorter start.
+    const unsure = word.fixedGuessed || word.harmonyGuessed;
+    const key = stableStart(startOf(unsure ? { ...word, fixed: false } : word));
     if (!byStart.has(key)) byStart.set(key, []);
     byStart.get(key).push(word);
   }
@@ -88,7 +90,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         return { ...word, harmony, code, stem: decode(code) };
       });
     }
-    if (word.fixedGuessed) return options.flatMap((o) => [o, { ...o, fixed: true }]);
+    if (word.fixedGuessed) return options.flatMap((o) => [o, { ...o, fixed: !o.fixed }]);
     // Some writers keep the vowel that others drop: تەرىپى beside تەرپى.
     const dropped = word.shortCode && !isVowel(word.code.at(-1));
     return dropped ? options.flatMap((o) => [o, { ...o, short: undefined, shortCode: null }]) : options;

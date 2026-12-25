@@ -127,7 +127,9 @@ public sealed partial class UyghurDictionary
     private void Add(Word word)
     {
         _words.Add(word);
-        var key = State.ForStem(word).StableStart();
+        // Where the lexicon only guesses, the vowel may weaken: list the word under the shorter start.
+        var unsure = word.FixedGuessed || word.HarmonyGuessed;
+        var key = State.ForStem(unsure ? word with { Fixed = false } : word).StableStart();
         if (!_byStart.TryGetValue(key, out var list)) _byStart[key] = list = [];
         list.Add(word);
     }
@@ -427,7 +429,7 @@ public sealed partial class UyghurDictionary
     {
         Word[] options = [word];
         if (word.HarmonyGuessed) options = [WithHarmony(word, "front"), WithHarmony(word, "back")];
-        if (word.FixedGuessed) return options.SelectMany(o => new[] { o, o with { Fixed = true } });
+        if (word.FixedGuessed) return options.SelectMany(o => new[] { o, o with { Fixed = !o.Fixed } });
         // Some writers keep the vowel that others drop: تەرىپى beside تەرپى.
         return word.Short is not null && !State.IsVowel(word.Code[^1])
             ? options.SelectMany(o => new[] { o, o with { Short = null } })

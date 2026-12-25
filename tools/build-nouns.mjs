@@ -119,7 +119,8 @@ for (const [key, entry] of [...words]) {
 // 4. Which nouns keep a final-syllable a or e (ئىلھامى) and which weaken it,
 // settled by counting both spellings in some 480 printed books.
 const books = JSON.parse(readFileSync(new URL("book-vowels.json", import.meta.url)));
-const [keeps, weakens] = [books.keeps, books.weakens].map((list) => new Set(list.map(encode)));
+const [keeps, weakens, mostlyKeeps, mostlyWeakens, backNouns, frontNouns] =
+  [books.keeps, books.weakens, books.mostlyKeeps, books.mostlyWeakens, books.nouns.back, books.nouns.front].map((list) => new Set(list.map(encode)));
 
 // What the 2009 spelling dictionary and the 2011 dictionary print about them.
 const notes = JSON.parse(readFileSync(new URL("dictionary-notes.json", import.meta.url)));
@@ -129,6 +130,8 @@ for (const stem of notes.drops) drops.add(encode(stem));
 const known = new Set([...words.values()].map((w) => w.code));
 
 function harmonyOf({ code, harmony }) {
+  if (backNouns.has(code)) return { harmony: "back" };
+  if (frontNouns.has(code)) return { harmony: "front" };
   if (harmony.size === 1) return { harmony: [...harmony][0] };
   const deciding = [...code].reverse().find((ch) => "aoueöü".includes(ch));
   if (deciding) return { harmony: "aou".includes(deciding) ? "back" : "front" };
@@ -143,8 +146,11 @@ function harmonyOf({ code, harmony }) {
 /** How the stem changes before a possessive vowel. */
 function changesOf(entry, harmony) {
   const { code, tables } = entry;
-  // The standard is ناھىيەسى, but many books have ناھىيىسى: accept both.
-  if (printedKeeps.has(code)) return /iye$/.test(code) || weakens.has(code) ? { fixedGuessed: true } : { fixed: true };
+  // The standard is ناھىيەسى, but many books have ناھىيىسى: accept both. With both
+  // marks the kept vowel is the usual form, with fixedGuessed alone the weakened one.
+  const booksWeaken = weakens.has(code) || mostlyWeakens.has(code) || mostlyKeeps.has(code);
+  if (printedKeeps.has(code) && /iye$/.test(code)) return { fixedGuessed: true };
+  if (printedKeeps.has(code)) return { fixed: true, ...(booksWeaken ? { fixedGuessed: true } : {}) };
   // Text has ناھىيىسى and پائالىيىتى.
   if (/iyet?$/.test(code)) return {};
   const last = code.at(-1);
@@ -171,6 +177,8 @@ function changesOf(entry, harmony) {
   return tables.has(weak) ? {} : guess(code, harmony);
 }
 function guess(code, harmony) {
+  if (mostlyKeeps.has(code)) return { fixed: true, fixedGuessed: true };
+  if (mostlyWeakens.has(code)) return { fixedGuessed: true };
   const weak = count(code, harmony, false);
   const fixed = count(code, harmony, true);
   // Forms that look the same either way count on both sides and cancel out.
@@ -192,6 +200,8 @@ for (const entry of words.values()) {
     continue;
   }
   const { short, ...changes } = changesOf(entry, harmony.harmony);
+  // Writers often weaken a last a or e whatever the dictionaries say: كالىلار for كالالار.
+  if (changes.fixed && !short && /[ae]$/.test(code)) changes.fixedGuessed = true;
   const item = { ...base, ...changes, ...(short ? { short: decode(short) } : {}) };
   const byHand = handMeanings[pos === "name" ? "names" : "others"][item.stem];
   if (entry.meanings.length) item.meanings = extended(item.pos, item.stem, entry.meanings);

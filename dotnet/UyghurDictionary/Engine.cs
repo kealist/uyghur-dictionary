@@ -144,7 +144,7 @@ internal readonly record struct State(string Text, bool Front, bool Fixed, strin
             "t" => takesT,
             "dur" => !afterVowel && !takesT,
             "ur" => IsShort && (last is 'c' or 'š'),
-            "guz" => IsSayOrEat || (!afterVowel && IsShort),
+            "guz" => IsSayOrEat || (!afterVowel && (IsShort || last is 't' or 'r')),
             _ => false,
         };
     }

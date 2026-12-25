@@ -72,7 +72,7 @@
 "citation": "mAQ",
 "start": {
  "verb": "verb", "noun": "noun", "name": "noun", "adjective": "adjective", "pronoun": "noun",
- "determiner": "noun", "numeral": "numeral", "copula": "copula", "conjunction": "clitic",
+ "determiner": "adjective", "numeral": "numeral", "copula": "copula", "conjunction": "clitic",
  "postposition": "adverb", "adverb": "adverb", "interjection": "interjection", "particle": "particle"
 },
 "states": {
@@ -89,6 +89,7 @@
 "caused": [
  {"use": "body"},
  {"form": "t", "tags": ["causative"], "voice": "t", "to": "joint"},
+ {"form": "GUz", "tags": ["causative"], "voice": "guz", "to": "joint"},
  {"use": "passive"},
  {"form": "(I)š", "tags": ["reciprocal"], "to": "joint"}
 ],
@@ -109,7 +110,7 @@
  {"use": "aspect"}
 ],
 "aspect": [
- {"form": "(I)wat", "tags": ["progressive"], "keep": "open", "root": true, "harmony": "back", "to": "tense"},
+ {"form": "(I)wat", "tags": ["progressive"], "keep": "open", "root": true, "harmony": "back", "to": "progressive"},
  {"form": "(I)wet", "tags": ["completive"], "root": true, "harmony": "front", "to": "auxiliary"},
  {"form": "(I)wal", "tags": ["for-oneself"], "root": true, "harmony": "back", "to": "auxiliary"},
  {"form": "(I)wer", "tags": ["continuative"], "keep": "open", "root": true, "harmony": "front", "to": "auxiliary"}
@@ -148,6 +149,7 @@
  {"form": "smiz", "tags": ["future-possible", "1pl"], "to": "finite"},
  {"form": "ssiler", "tags": ["future-possible", "2pl"], "harmony": "front", "to": "finite"},
  {"form": "slIQ", "tags": ["verbal-noun"], "to": "nominal"},
+ {"form": "smidi", "tags": ["future-possible", "question", "past", "3"], "to": "after"},
  {"form": "ywat", "tags": ["progressive"], "root": true, "harmony": "back", "to": "tense"}
 ],
 
@@ -199,7 +201,8 @@
  {"form": "(A)mduq", "tags": ["present-future", "question", "1pl"], "to": "after"},
  {"form": "(A)msiler", "tags": ["present-future", "question", "2pl"], "to": "after"},
  {"form": "(A)mdiken", "tags": ["present-future", "question", "reported", "3"], "to": "after"},
- {"form": "(A)mdikin", "tags": ["present-future", "question", "wondering", "3"], "to": "after"}
+ {"form": "(A)mdikin", "tags": ["present-future", "question", "wondering", "3"], "to": "after"},
+ {"form": "(A)mdimen", "tags": ["present-future", "question", "1sg"], "to": "after"}
 ],
 "positive": [
  {"form": "(A)r", "tags": ["future-possible", "3"], "to": "finite"},
@@ -209,7 +212,19 @@
  {"form": "(A)rmiz", "tags": ["future-possible", "1pl"], "to": "finite"},
  {"form": "(A)rsiler", "tags": ["future-possible", "2pl"], "harmony": "front", "to": "finite"},
  {"form": "(A)riken", "tags": ["future-possible", "reported", "3"], "harmony": "front", "to": "finite"},
- {"form": "Ur", "tags": ["future-possible", "old-form", "3"], "after": "C", "to": "finite"}
+ {"form": "Ur", "tags": ["future-possible", "old-form", "3"], "after": "C", "to": "finite"},
+ {"form": "Urmen", "tags": ["future-possible", "old-form", "1sg"], "after": "C", "to": "finite"},
+ {"form": "Ursen", "tags": ["future-possible", "old-form", "2sg"], "after": "C", "to": "finite"},
+ {"form": "Ursiz", "tags": ["future-possible", "old-form", "2sg-polite"], "after": "C", "to": "finite"},
+ {"form": "Urmiz", "tags": ["future-possible", "old-form", "1pl"], "after": "C", "to": "finite"},
+ {"form": "(A)rken", "tags": ["future-possible", "reported", "3"], "harmony": "front", "to": "finite"},
+ {"form": "(A)rdu", "tags": ["future-possible", "3", "supposed"], "to": "finite"},
+ {"form": "(A)rmidi", "tags": ["future-possible", "question", "past", "3"], "to": "after"},
+ {"form": "(A)rmidim", "tags": ["future-possible", "question", "past", "1sg"], "to": "after"},
+ {"form": "(A)rmidiñ", "tags": ["future-possible", "question", "past", "2sg"], "to": "after"},
+ {"form": "(A)rmidiñiz", "tags": ["future-possible", "question", "past", "2sg-polite"], "to": "after"},
+ {"form": "(A)rmiduq", "tags": ["future-possible", "question", "past", "1pl"], "harmony": "back", "to": "after"},
+ {"form": "(A)rmidiñlar", "tags": ["future-possible", "question", "past", "2pl"], "harmony": "back", "to": "after"}
 ],
 "perfect": [
  {"form": "GAn", "tags": ["participle", "past"], "to": "nominal"},
@@ -243,7 +258,8 @@
  {"form": "GAnmidiñ", "tags": ["pluperfect", "question", "2sg"], "to": "after"},
  {"form": "GAnmidiñiz", "tags": ["pluperfect", "question", "2sg-polite"], "to": "after"},
  {"form": "GAnmiduq", "tags": ["pluperfect", "question", "1pl"], "to": "after"},
- {"form": "GAnmidiñlar", "tags": ["pluperfect", "question", "2pl"], "to": "after"}
+ {"form": "GAnmidiñlar", "tags": ["pluperfect", "question", "2pl"], "to": "after"},
+ {"form": "GAnmidu", "tags": ["past-perfect", "question", "3"], "to": "after"}
 ],
 "conditional": [
  {"form": "sA", "tags": ["conditional", "3"], "to": "finite"},
@@ -253,6 +269,7 @@
  {"form": "sAQ", "tags": ["conditional", "1pl"], "to": "finite"},
  {"form": "sAñlar", "tags": ["conditional", "2pl"], "harmony": "back", "to": "finite"},
  {"form": "siken", "tags": ["conditional", "reported", "3"], "harmony": "front", "to": "finite"},
+ {"form": "siñizken", "tags": ["conditional", "reported", "2sg-polite"], "harmony": "front", "to": "finite"},
  {"form": "sidi", "tags": ["conditional", "past", "3"], "to": "finite"},
  {"form": "sidim", "tags": ["conditional", "past", "1sg"], "to": "finite"},
  {"form": "sidiñ", "tags": ["conditional", "past", "2sg"], "to": "finite"},
@@ -275,6 +292,7 @@
 ],
 "reported": [
  {"form": "(I)ptu", "tags": ["past", "reported", "3"], "to": "finite"},
+ {"form": "(I)ptumiš", "tags": ["past", "reported", "said-to-be", "3"], "to": "finite"},
  {"form": "(I)ptimen", "tags": ["past", "reported", "1sg"], "to": "finite"},
  {"form": "(I)psen", "tags": ["past", "reported", "2sg"], "to": "finite"},
  {"form": "(I)psiz", "tags": ["past", "reported", "2sg-polite"], "to": "finite"},
@@ -309,7 +327,13 @@
  {"form": "(I)widiñ", "tags": ["past", "when", "2sg"], "keep": "open", "to": "finite"},
  {"form": "(I)widiñiz", "tags": ["past", "when", "2sg-polite"], "keep": "open", "to": "finite"},
  {"form": "(I)widuq", "tags": ["past", "when", "1pl"], "keep": "open", "harmony": "back", "to": "finite"},
- {"form": "(I)widiñlar", "tags": ["past", "when", "2pl"], "keep": "open", "harmony": "back", "to": "finite"}
+ {"form": "(I)widiñlar", "tags": ["past", "when", "2pl"], "keep": "open", "harmony": "back", "to": "finite"},
+ {"form": "widi", "tags": ["past", "when", "3"], "to": "finite", "after": "V"},
+ {"form": "widim", "tags": ["past", "when", "1sg"], "to": "finite", "after": "V"},
+ {"form": "widiñ", "tags": ["past", "when", "2sg"], "to": "finite", "after": "V"},
+ {"form": "widiñiz", "tags": ["past", "when", "2sg-polite"], "to": "finite", "after": "V"},
+ {"form": "widuq", "tags": ["past", "when", "1pl"], "harmony": "back", "to": "finite", "after": "V"},
+ {"form": "widiñlar", "tags": ["past", "when", "2pl"], "harmony": "back", "to": "finite", "after": "V"}
 ],
 "intention": [
  {"form": "mAQci", "tags": ["intention", "3"], "to": "finite"},
@@ -319,6 +343,7 @@
  {"form": "mAQcimiz", "tags": ["intention", "1pl"], "to": "finite"},
  {"form": "mAQcisiler", "tags": ["intention", "2pl"], "harmony": "front", "to": "finite"},
  {"form": "mAQciken", "tags": ["intention", "reported", "3"], "harmony": "front", "to": "finite"},
+ {"form": "mAQcimiš", "tags": ["intention", "said-to-be", "3"], "to": "finite"},
  {"form": "mAQcidi", "tags": ["intention", "past", "3"], "to": "finite"},
  {"form": "mAQcidim", "tags": ["intention", "past", "1sg"], "to": "finite"},
  {"form": "mAQciduq", "tags": ["intention", "past", "1pl"], "harmony": "back", "to": "finite"}
@@ -340,7 +365,19 @@
  {"form": "GAysen", "tags": ["optative", "2sg"], "to": "finite"},
  {"form": "GAysiz", "tags": ["optative", "2sg-polite"], "to": "finite"},
  {"form": "GAymiz", "tags": ["optative", "1pl"], "to": "finite"},
- {"form": "GAysiler", "tags": ["optative", "2pl"], "harmony": "front", "to": "finite"}
+ {"form": "GAysiler", "tags": ["optative", "2pl"], "harmony": "front", "to": "finite"},
+ {"form": "GAydi", "tags": ["optative", "past", "3"], "to": "finite"},
+ {"form": "GAytti", "tags": ["optative", "past", "3"], "to": "finite"},
+ {"form": "Giydi", "tags": ["optative", "past", "3"], "to": "finite"},
+ {"form": "Giydim", "tags": ["optative", "past", "1sg"], "to": "finite"},
+ {"form": "Giydiñ", "tags": ["optative", "past", "2sg"], "to": "finite"},
+ {"form": "Giydiñiz", "tags": ["optative", "past", "2sg-polite"], "to": "finite"},
+ {"form": "Giyduq", "tags": ["optative", "past", "1pl"], "harmony": "back", "to": "finite"},
+ {"form": "Giytti", "tags": ["optative", "past", "3"], "to": "finite"},
+ {"form": "Giyttim", "tags": ["optative", "past", "1sg"], "to": "finite"},
+ {"form": "Giyttiñ", "tags": ["optative", "past", "2sg"], "to": "finite"},
+ {"form": "Giyttiñiz", "tags": ["optative", "past", "2sg-polite"], "to": "finite"},
+ {"form": "Giyttuq", "tags": ["optative", "past", "1pl"], "harmony": "back", "to": "finite"}
 ],
 "converbs": [
  {"form": "(I)p", "tags": ["converb", "and-then"], "to": "clitic"},
@@ -351,11 +388,12 @@
  {"form": "GAnséri", "tags": ["converb", "the-more"], "to": "clitic"},
  {"form": "GAc", "tags": ["converb", "while"], "to": "clitic"},
  {"form": "GAcGA", "tags": ["converb", "because"], "to": "clitic"},
- {"form": "GUdek", "tags": ["converb", "enough-to"], "harmony": "front", "to": "clitic"}
+ {"form": "GUdek", "tags": ["converb", "enough-to"], "harmony": "front", "to": "clitic"},
+ {"form": "Gidek", "tags": ["converb", "enough-to"], "harmony": "front", "to": "clitic"}
 ],
 "verbalNouns": [
  {"form": "(I)š", "tags": ["verbal-noun"], "long": true, "to": "nominal"},
- {"form": "mAQ", "tags": ["infinitive"], "to": "case"},
+ {"form": "mAQ", "tags": ["infinitive"], "to": "infinitive"},
  {"form": "Ydiğan", "tags": ["participle", "present-future"], "harmony": "back", "to": "nominal"},
  {"form": "GUci", "tags": ["agent-noun"], "to": "nominal"},
  {"form": "GUm", "tags": ["desire", "my"], "to": "case"},
@@ -364,6 +402,16 @@
  {"form": "GUsi", "tags": ["desire", "his-her-its-their"], "to": "case"},
  {"form": "GUmiz", "tags": ["desire", "our"], "to": "case"},
  {"form": "GUñlar", "tags": ["desire", "your-plural"], "harmony": "back", "to": "case"}
+],
+
+"infinitive": [
+ {"use": "case"},
+ {"use": "possessive"},
+ {"form": "lIQ", "tags": ["having-or-being"], "to": "nominal"}
+],
+"progressive": [
+ {"use": "tense"},
+ {"form": "mA", "tags": ["negative"], "to": "negated"}
 ],
 
 "finite": [
@@ -379,7 +427,8 @@
  {"form": "Hu", "tags": ["emphasis"], "final": true},
  {"form": "ki", "tags": ["that"], "final": true},
  {"form": "yu", "tags": ["but"], "final": true},
- {"form": "mikin", "tags": ["question", "wondering"], "final": true}
+ {"form": "mikin", "tags": ["question", "wondering"], "final": true},
+ {"form": "Dur", "tags": ["certainly-or-some"], "final": true}
 ],
 "after": [
  {"form": "", "tags": [], "final": true},
@@ -428,7 +477,11 @@
  {"form": "(I)ñ", "tags": ["your"], "poss": true, "to": "case"},
  {"form": "(i)ñiz", "tags": ["your-polite"], "poss": true, "to": "case"},
  {"form": "(i)miz", "tags": ["our"], "poss": true, "to": "case"},
- {"form": "(I)ñlar", "tags": ["your-plural"], "poss": true, "harmony": "back", "to": "case"}
+ {"form": "(I)ñlar", "tags": ["your-plural"], "poss": true, "harmony": "back", "to": "case"},
+ {"form": "m", "tags": ["my"], "after": "V", "to": "case"},
+ {"form": "ñ", "tags": ["your"], "after": "V", "to": "case"},
+ {"form": "miz", "tags": ["our"], "after": "V", "to": "case"},
+ {"form": "ñiz", "tags": ["your-polite"], "after": "V", "to": "case"}
 ],
 "case": [
  {"use": "clitic"},
@@ -443,7 +496,8 @@
  {"form": "DA", "tags": ["locative"], "to": "locative"},
  {"form": "Din", "tags": ["ablative"], "to": "clitic"},
  {"form": "Dek", "tags": ["like"], "harmony": "front", "to": "clitic"},
- {"form": "ce", "tags": ["as-much-as"], "harmony": "front", "to": "clitic"}
+ {"form": "ce", "tags": ["as-much-as"], "harmony": "front", "to": "clitic"},
+ {"form": "cilik", "tags": ["as-much-as"], "harmony": "front", "to": "clitic"}
 ],
 "genitive": [
  {"use": "clitic"},
@@ -464,6 +518,9 @@
  {"form": "iken", "tags": ["is", "reported"], "after": "C", "keep": "closed", "harmony": "front", "to": "clitic"},
  {"form": "miš", "tags": ["is", "said-to-be"], "to": "clitic"},
  {"form": "midi", "tags": ["is", "question", "past", "3"], "to": "after"},
+ {"form": "midu", "tags": ["is", "question", "3"], "to": "after"},
+ {"form": "miken", "tags": ["is", "question", "reported"], "harmony": "front", "to": "after"},
+ {"form": "ma", "tags": ["question"], "final": true},
  {"form": "Dur", "tags": ["certainly-or-some"], "to": "clitic"}
 ],
 

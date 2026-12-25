@@ -192,7 +192,8 @@ class _State {
       't' => takesT(),
       'dur' => !afterVowel && !takesT(),
       'ur' => _isShort && (last == 'c' || last == 'š'),
-      'guz' => _isSayOrEat || (!afterVowel && _isShort),
+      'guz' => _isSayOrEat ||
+          (!afterVowel && (_isShort || last == 't' || last == 'r')),
       _ => false,
     };
   }
@@ -475,7 +476,11 @@ class UyghurDictionary {
         short: short == null ? null : _encode(short),
         fixed: json['fixed'] == true);
     _words.add(word);
-    (_byStart[_State.stem(word).stableStart] ??= []).add(word);
+    // Where the lexicon only guesses, the vowel may weaken: list the word under
+    // the shorter start.
+    final unsure = word.fixedGuessed || word.harmonyGuessed;
+    final sure = unsure ? word.copy(short: word.short, fixed: false) : word;
+    (_byStart[_State.stem(sure).stableStart] ??= []).add(word);
   }
 
   String? _encode(String word) => _scripts.encode(word);
@@ -547,7 +552,10 @@ class UyghurDictionary {
     }
     if (word.fixedGuessed) {
       return [
-        for (final o in options) ...[o, o.copy(short: o.short, fixed: true)],
+        for (final o in options) ...[
+          o,
+          o.copy(short: o.short, fixed: !o.fixed)
+        ],
       ];
     }
     // Some writers keep the vowel that others drop: تەرىپى beside تەرپى.

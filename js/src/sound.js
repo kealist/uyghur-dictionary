@@ -164,7 +164,7 @@ export function allowed(state, arc) {
     case "t": return takesT;
     case "dur": return !afterVowel && !takesT;
     case "ur": return short && (last === "c" || last === "š");
-    case "guz": return isSayOrEat(state) || (!afterVowel && short);
+    case "guz": return isSayOrEat(state) || (!afterVowel && (short || last === "t" || last === "r")); // qarat-quz, qaytur-ğuz
     default: return false;
   }
 }
