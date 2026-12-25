@@ -11,7 +11,7 @@ Needs Node 22 or later, or Bun. The package is not on npm; install it from GitHu
 npm install github:kealist/uyghur-dictionary
 ```
 
-It is an ES module, so use `import`. It has no TypeScript types yet. For a web
+It is an ES module, so use `import`. TypeScript types are included. For a web
 page, use a bundler that supports `import … with { type: "json" }`. The word
 list is 1.7 MB, about 250 KB compressed.
 

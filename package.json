@@ -4,7 +4,7 @@
   "description": "Uyghur dictionary that understands conjugated and declined forms",
   "license": "GPL-3.0-only",
   "type": "module",
-  "exports": "./js/src/index.js",
+  "exports": { "types": "./js/src/index.d.ts", "default": "./js/src/index.js" },
   "files": ["js/src", "data", "LICENSE", "NOTICE.md"],
   "engines": { "node": ">=22" },
   "scripts": { "test": "node --test js/test/*.test.js" }

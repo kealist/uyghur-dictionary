@@ -1,0 +1,66 @@
+export type Script = "arabic" | "latin" | "yengi" | "turkish" | "cyrillic";
+
+export type PartOfSpeech =
+  | "verb" | "noun" | "name" | "adjective" | "pronoun" | "determiner" | "numeral"
+  | "copula" | "conjunction" | "postposition" | "adverb" | "interjection" | "particle";
+
+/** A dictionary entry. */
+export interface Entry {
+  pos: PartOfSpeech;
+  /** The infinitive of a verb or the bare word, in Arabic script. */
+  lemma: string;
+  /** The same in Latin letters (ULY). */
+  latin: string;
+  /** The part endings join to. */
+  stem: string;
+  /** English meanings; often empty. */
+  meanings: string[];
+  /** Reached through a Turkish translation, so only a hint. */
+  approximateMeanings: string[];
+  /** The Turkish translation those came from. */
+  turkish: string | null;
+  /** True when the sources do not settle how this word changes, so its forms may be wrong. */
+  uncertain: boolean;
+}
+
+/** One way to read a conjugated or declined word. */
+export interface Reading extends Entry {
+  /** What the endings mean, in order; see docs/grammar-labels.md. */
+  tags: string[];
+  /** The word as it grows, one ending at a time, from the stem. */
+  steps: string[];
+  /** In a hyphenated word such as ئاتا-ئانىسى, the parts before the last (ئاتا). */
+  before: string;
+}
+
+export interface Dictionary {
+  /** Every reading of a conjugated or declined word in any script, likeliest first. */
+  analyze(word: string): Reading[];
+  /** Dictionary entries for a word, verb stem or infinitive. */
+  lookup(word: string): Entry[];
+  /** The forms of a verb with exactly these labels, e.g. `["past", "1sg"]`. */
+  conjugate(word: string, tags: readonly string[]): string[];
+  /** The same for everything that is not a verb, e.g. `["plural", "dative"]`. */
+  decline(word: string, tags: readonly string[]): string[];
+  /** Rewrites a text in another script. Name the one it is in when Latin is ambiguous. */
+  convert(text: string, to: Script, from?: Script): string;
+  /** The number of words. */
+  readonly size: number;
+}
+
+export const analyze: Dictionary["analyze"];
+export const lookup: Dictionary["lookup"];
+export const conjugate: Dictionary["conjugate"];
+export const decline: Dictionary["decline"];
+export const convert: Dictionary["convert"];
+export const size: number;
+
+/** The same dictionary with your own meanings added: `{ stem: ["to ..."] }`. */
+export function withMeanings(extra: Readonly<Record<string, readonly string[]>>): Dictionary;
+
+/** Builds a dictionary from other data in the format of this package's `data/` folder. */
+export function createDictionary(
+  grammar: object,
+  lexicon: object,
+  extraMeanings?: Readonly<Record<string, readonly string[]>>,
+): Dictionary;
