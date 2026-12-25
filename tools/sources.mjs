@@ -31,7 +31,23 @@ export const verbForms = new Set(JSON.parse(readFileSync(new URL("tools/extra-no
 /** Meanings written by hand for common words the sources leave out. Unchecked by a speaker. */
 export const handMeanings = JSON.parse(readFileSync(new URL("tools/hand-meanings.json", root)));
 /** The meanings of an entry, with those that the sources missed added by hand, or put right by hand ("instead"). */
-export const extended = (pos, stem, meanings) => [...new Set([...(handMeanings.instead[`${pos}|${stem}`] ?? meanings), ...(handMeanings.also[`${pos}|${stem}`] ?? [])])];
+/**
+ * Shorter meanings: names without their Arabic origin, no full stop, and no long
+ * explanation in brackets: "pearl (rounded shelly concretion produced by …)". A place
+ * keeps the first words of its explanation.
+ */
+export function tidy(pos, meaning) {
+  let text = meaning.trim()
+    .replace(/ from Arabic(?: [^,(]*(?:\([^)]*\))?)?(?=,|$)/, "")
+    .replace(/,$/, "")
+    .replace(/^(an? (?:fe)?male given name), equivalent to English (\p{L}+).*$/u, "$1 ($2)")
+    .replace(/(?<!etc)\.$/, "");
+  if (text.length <= 60) return text;
+  if (pos === "name") return text.replace(/ \(([^(),;]*)[,;(].*$/, " ($1)");
+  const short = text.replace(/ ?\([^()]*(?:\([^()]*\)[^()]*)*\)/g, "").trim();
+  return short.length > 2 ? short : text;
+}
+export const extended = (pos, stem, meanings) => [...new Set([...(handMeanings.instead[`${pos}|${stem}`] ?? meanings.map((m) => tidy(pos, m))), ...(handMeanings.also[`${pos}|${stem}`] ?? [])])];
 /** Pairs with a hyphen: ئاتا-ئانا. The last word decides the endings, unless it is no entry of that class. */
 export const pairs = (list) =>
   JSON.parse(readFileSync(new URL("phrases.json", import.meta.url))).pair.map(([first, last, meanings, pos = "noun", harmony]) => {
