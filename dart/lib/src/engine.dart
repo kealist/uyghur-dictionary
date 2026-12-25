@@ -288,6 +288,7 @@ class UyghurDictionary {
       : _scripts = Scripts(grammar),
         _startStates = (grammar['start'] as Map).cast<String, String>(),
         _numbers = grammar['numbers'] as Map<String, dynamic>,
+        _english = grammar['english'] as Map<String, dynamic>,
         _oldSpellings = [
           for (final rule in grammar['oldSpellings'] as List)
             (RegExp(rule[0] as String, unicode: true), rule[1] as String),
@@ -605,31 +606,57 @@ class UyghurDictionary {
     return (main.isEmpty ? all : main).map(_describe).toList();
   }
 
-  /// Entries with an English word or phrase among their meanings. First those
-  /// that mean just that, main meanings before later ones; then those that
-  /// mention it.
+  /// Entries with an English word or phrase among their meanings. First those that
+  /// mean just that, main meanings before later ones; then those that mention it,
+  /// and last those that only have it as an approximate meaning. A form such as
+  /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
   List<Entry> search(String english) {
     final wanted = _bare(english);
     if (wanted.isEmpty) return [];
-    final mean = <int, List<_Word>>{}, mention = <_Word>[];
-    for (final word in _words) {
-      if (word.lemma != null) continue;
-      final parts = [
-        for (final meaning in word.strings('meanings'))
-          ...meaning.replaceAll(_brackets, ' ').split(_separators).map(_bare),
-      ];
-      final at = parts.indexOf(wanted);
+    final irregular = (_english['irregular'] as Map)[wanted] as String?;
+    final terms = [
+      wanted,
+      if (irregular != null) irregular,
+      for (final [find as String, put as String] in _english['endings'] as List)
+        wanted.replaceFirst(RegExp(find, unicode: true), put),
+    ].where((term) => term == wanted || term.length > 1);
+    final term = terms.firstWhere(
+        (term) => _meaningParts.any((m) => m.$2.contains(term)),
+        orElse: () => wanted);
+    final mean = <int, List<_Word>>{}, mention = <_Word>[], hinted = <_Word>[];
+    for (final (word, parts, hints) in _meaningParts) {
+      final at = parts.indexOf(term);
       if (at >= 0) {
         (mean[at] ??= []).add(word);
-      } else if (parts.any((part) => ' $part '.contains(' $wanted '))) {
+      } else if (parts.any((part) => ' $part '.contains(' $term '))) {
         mention.add(word);
+      } else if (hints.contains(term)) {
+        hinted.add(word);
       }
     }
     return [
       for (final at in mean.keys.toList()..sort()) ...mean[at]!,
       ...mention,
+      ...hinted,
     ].map(_describe).toList();
   }
+
+  final Map<String, dynamic> _english;
+
+  /// Each word with its meanings and approximate meanings, made by the first search.
+  late final List<(_Word, List<String>, List<String>)> _meaningParts = [
+    for (final word in _words)
+      if (word.lemma == null)
+        if ((_partsOf(word, 'meanings'), _partsOf(word, 'approx'))
+            case (final parts, final hints)
+            when parts.isNotEmpty || hints.isNotEmpty)
+          (word, parts, hints),
+  ];
+
+  static List<String> _partsOf(_Word word, String key) => [
+        for (final meaning in word.strings(key))
+          ...meaning.replaceAll(_brackets, ' ').split(_separators).map(_bare),
+      ];
 
   static final _brackets = RegExp(r'\([^)]*\)');
   static final _separators = RegExp('[,;/]');

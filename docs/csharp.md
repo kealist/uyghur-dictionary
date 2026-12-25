@@ -80,7 +80,8 @@ Each entry holds:
 ## Search in English: `Search`
 
 Takes an English word or phrase and returns the entries with that meaning, closest
-first. It does not search `ApproximateMeanings`.
+first. Forms such as "went" and "cities" work too. Words whose only link is an
+approximate meaning come last: their `Meanings` is empty, so show `ApproximateMeanings` as a hint.
 
 ```csharp
 uyghur.Search("to see")[0].Lemma; // → "كۆرمەك"

@@ -334,22 +334,34 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const bare = (english) =>
     english.replaceAll("İ", "i").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^(to|a|an|the) /, "");
 
+  const englishEndings = grammar.english.endings.map(([find, put]) => [new RegExp(find, "u"), put]);
+  const partsOf = (meanings) =>
+    (meanings ?? []).flatMap((m) => m.replace(/\([^)]*\)/g, " ").split(/[,;/]/)).map(bare);
+  let meaningParts; // made by the first search
+
   /**
    * Entries with an English word or phrase among their meanings. First those that
-   * mean just that, main meanings before later ones; then those that mention it.
+   * mean just that, main meanings before later ones; then those that mention it,
+   * and last those that only have it as an approximate meaning. A form such as
+   * "went" or "cities" is looked up as "go" or "city" if nothing means just that.
    */
   function search(english) {
     const wanted = bare(english);
     if (!wanted) return [];
-    const mean = [], mention = [];
-    for (const word of words) {
-      if (word.lemma || !word.meanings) continue;
-      const parts = word.meanings.flatMap((m) => m.replace(/\([^)]*\)/g, " ").split(/[,;/]/)).map(bare);
-      const at = parts.indexOf(wanted);
+    meaningParts ??= words.filter((w) => !w.lemma && (w.meanings || w.approx))
+      .map((word) => ({ word, parts: partsOf(word.meanings), hints: partsOf(word.approx) }));
+    const { irregular } = grammar.english;
+    const terms = [wanted, ...(Object.hasOwn(irregular, wanted) ? [irregular[wanted]] : []),
+      ...englishEndings.map(([find, put]) => wanted.replace(find, put)).filter((term) => term.length > 1)];
+    const term = terms.find((t) => meaningParts.some(({ parts }) => parts.includes(t))) ?? wanted;
+    const mean = [], mention = [], hinted = [];
+    for (const { word, parts, hints } of meaningParts) {
+      const at = parts.indexOf(term);
       if (at >= 0) (mean[at] ??= []).push(word);
-      else if (parts.some((part) => ` ${part} `.includes(` ${wanted} `))) mention.push(word);
+      else if (parts.some((part) => ` ${part} `.includes(` ${term} `))) mention.push(word);
+      else if (hints.includes(term)) hinted.push(word);
     }
-    return [...mean.flat(), ...mention].map(describe);
+    return [...mean.flat(), ...mention, ...hinted].map(describe);
   }
 
   return { analyze, lookup, search, conjugate, decline, convert, size: words.length };

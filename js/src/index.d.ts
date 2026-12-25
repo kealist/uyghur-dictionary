@@ -38,7 +38,7 @@ export interface Dictionary {
   analyze(word: string): Reading[];
   /** Dictionary entries for a word, verb stem or infinitive. */
   lookup(word: string): Entry[];
-  /** Entries with an English word or phrase among their meanings, closest first. */
+  /** Entries with an English word or phrase among their meanings, closest first; approximate meanings last. */
   search(english: string): Entry[];
   /** The forms of a verb with exactly these labels, e.g. `["past", "1sg"]`. */
   conjugate(word: string, tags: readonly string[]): string[];

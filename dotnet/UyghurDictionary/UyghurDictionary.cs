@@ -38,6 +38,11 @@ public sealed partial class UyghurDictionary
     private readonly (Regex Find, string Put)[] _oldSpellings;
     private readonly string[] _ones, _tens;
     private readonly Dictionary<string, string> _zeros;
+    private readonly Dictionary<string, string> _irregular;
+    private readonly (Regex Find, string Put)[] _englishEndings;
+
+    /// <summary>Each word with its meanings and approximate meanings, made by the first search.</summary>
+    private readonly Lazy<List<(Word Word, List<string> Parts, List<string> Hints)>> _meaningParts;
 
     private readonly Dictionary<string, string> _startStates;
 
@@ -71,6 +76,14 @@ public sealed partial class UyghurDictionary
         _ones = Strings(numbers, "ones");
         _tens = Strings(numbers, "tens");
         _zeros = numbers.GetProperty("zeros").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+
+        var english = grammar.GetProperty("english");
+        _irregular = english.GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _englishEndings = [.. english.GetProperty("endings").EnumerateArray()
+            .Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!))];
+        _meaningParts = new(() => [.. _words
+            .Where(w => w.Lemma is null && w.Meanings.Length + w.Approximate.Length > 0)
+            .Select(w => (w, PartsOf(w.Meanings), PartsOf(w.Approximate)))]);
 
         _startStates = grammar.GetProperty("start").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -252,23 +265,32 @@ public sealed partial class UyghurDictionary
 
     /// <summary>
     /// Entries with an English word or phrase among their meanings. First those that
-    /// mean just that, main meanings before later ones; then those that mention it.
+    /// mean just that, main meanings before later ones; then those that mention it,
+    /// and last those that only have it as an approximate meaning. A form such as
+    /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
     /// </summary>
     public IReadOnlyList<Entry> Search(string english)
     {
         var wanted = Bare(english);
         if (wanted.Length == 0) return [];
-        var found = new List<(int At, Word Word)>();
-        foreach (var word in _words)
+        var terms = new List<string> { wanted };
+        if (_irregular.TryGetValue(wanted, out var irregular)) terms.Add(irregular);
+        terms.AddRange(_englishEndings.Select(e => e.Find.Replace(wanted, e.Put, 1)).Where(t => t.Length > 1));
+        var term = terms.Find(t => _meaningParts.Value.Any(m => m.Parts.Contains(t))) ?? wanted;
+        const int mention = int.MaxValue - 1, hinted = int.MaxValue;
+        var found = new List<(int Rank, Word Word)>();
+        foreach (var (word, parts, hints) in _meaningParts.Value)
         {
-            if (word.Lemma is not null) continue;
-            var parts = word.Meanings.SelectMany(m => Brackets().Replace(m, " ").Split(',', ';', '/')).Select(Bare).ToList();
-            var at = parts.IndexOf(wanted);
+            var at = parts.IndexOf(term);
             if (at >= 0) found.Add((at, word));
-            else if (parts.Exists(part => $" {part} ".Contains($" {wanted} ", StringComparison.Ordinal))) found.Add((int.MaxValue, word));
+            else if (parts.Exists(part => $" {part} ".Contains($" {term} ", StringComparison.Ordinal))) found.Add((mention, word));
+            else if (hints.Contains(term)) found.Add((hinted, word));
         }
-        return found.OrderBy(f => f.At).Select(f => Describe(f.Word)).ToList();
+        return found.OrderBy(f => f.Rank).Select(f => Describe(f.Word)).ToList();
     }
+
+    private static List<string> PartsOf(string[] meanings) =>
+        meanings.SelectMany(m => Brackets().Replace(m, " ").Split(',', ';', '/')).Select(Bare).ToList();
 
     /// <summary>"To go" and "a house" are found as "go" and "house".</summary>
     private static string Bare(string english) =>

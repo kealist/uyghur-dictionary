@@ -82,7 +82,8 @@ Each entry holds:
 ## Search in English: `search`
 
 Takes an English word or phrase and returns the entries with that meaning, closest
-first. It does not search `approximateMeanings`.
+first. Forms such as "went" and "cities" work too. Words whose only link is an
+approximate meaning come last: their `meanings` is empty, so show `approximateMeanings` as a hint.
 
 ```dart
 uyghur.search('to see').first.lemma; // → "كۆرمەك"
