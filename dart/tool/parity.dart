@@ -1,0 +1,23 @@
+// Prints one line per input line, for tools/parity.sh.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:uyghur_dictionary/uyghur_dictionary.dart';
+
+void main(List<String> args) {
+  final out = StringBuffer();
+  for (final line in const LineSplitter().convert(File(args[0]).readAsStringSync())) {
+    final [word, ...tags] = line.split('\t');
+    if (tags.isNotEmpty) {
+      out.write('$line = ${uyghur.conjugate(word, tags).join(' ')}\n');
+      continue;
+    }
+    final readings = uyghur.analyze(word).map((r) => [
+          r.entry.lemma, r.entry.latin, r.entry.stem,
+          r.entry.meanings.join(';'), r.entry.approximateMeanings.join(';'),
+          r.entry.turkish ?? '', r.tags.join('+'), r.steps.join('>'),
+        ].join('|'));
+    out.write('$word = ${readings.join(' # ')}\n');
+  }
+  File(args[1]).writeAsStringSync(out.toString());
+}

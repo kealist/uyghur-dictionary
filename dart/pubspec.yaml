@@ -1,0 +1,8 @@
+name: uyghur_dictionary
+description: Uyghur verb dictionary that understands conjugated forms.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.4.0
+dev_dependencies:
+  test: ^1.25.0

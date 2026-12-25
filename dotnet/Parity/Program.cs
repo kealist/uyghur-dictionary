@@ -1,0 +1,21 @@
+// Prints one line per input line, for tools/parity.sh.
+using System.Text;
+using Uyghur;
+
+var dictionary = UyghurDictionary.Default;
+var output = new StringBuilder();
+foreach (var line in File.ReadAllText(args[0]).Split('\n')[..^1])
+{
+    var parts = line.Split('\t');
+    if (parts.Length > 1)
+    {
+        output.Append($"{line} = {string.Join(' ', dictionary.Conjugate(parts[0], parts[1..]))}\n");
+        continue;
+    }
+    var readings = dictionary.Analyze(line).Select(r => string.Join('|',
+        r.Entry.Lemma, r.Entry.Latin, r.Entry.Stem,
+        string.Join(';', r.Entry.Meanings), string.Join(';', r.Entry.ApproximateMeanings),
+        r.Entry.Turkish ?? "", string.Join('+', r.Tags), string.Join('>', r.Steps)));
+    output.Append($"{line} = {string.Join(" # ", readings)}\n");
+}
+File.WriteAllText(args[1], output.ToString());
