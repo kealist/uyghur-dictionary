@@ -1,6 +1,9 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["سادىر","قىل",["to commit (a crime, a mistake)"]],
+    ["مۇئامىلە","قىل",["to treat, to behave towards"]],
+    ["ئەكس","ئەت",["to be reflected, to reflect"]],
     ["ئاۋاز","بەر",["to vote"]],
     ["تەھدىت","سال",["to threaten"]],
     ["ئۆزىنى","ئۆلتۈر",["to commit suicide"]],
@@ -171,6 +174,7 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["قۇيرۇقلۇق","يۇلتۇز",["comet"]],
     ["كالا","گۆشى",["beef"]],
     ["بىر","قېتىم",["once, one time"]],
     ["ئىككى","قېتىم",["twice"]],
