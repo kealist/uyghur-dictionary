@@ -37,7 +37,9 @@ export const phrases = (pos, list) =>
   JSON.parse(readFileSync(new URL("phrases.json", import.meta.url)))[pos].map(([first, last, meanings]) => {
     const base = list.find((entry) => entry.stem === last && (entry.pos ?? "verb") === pos);
     if (!base) throw new Error(`no ${pos} ${last}`);
-    return { ...base, stem: `${first} ${last}`, meanings };
+    // بوش ۋاقىت keeps its first word when ۋاقىت loses a vowel: بوش ۋاقتى.
+    const short = base.short && { short: `${first} ${base.short}` };
+    return { ...base, ...short, stem: `${first} ${last}`, meanings };
   });
 const common = JSON.parse(readFileSync(new URL("common.json", import.meta.url)));
 /** Adds how common an entry is, from 1 to 8. Two-word entries are not counted, so they get a middling 4. */

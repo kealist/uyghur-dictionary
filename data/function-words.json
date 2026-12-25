@@ -7,7 +7,7 @@
 {"stem":"ئاجايىپ","pos":"adverb","harmony":"back","meanings":["very, fully, extremely"]},
 {"stem":"ئاخىر","pos":"adverb","harmony":"back","meanings":["finally, eventually","after all"],"common":5},
 {"stem":"ئاخىرى","pos":"adverb","harmony":"back","meanings":["in the end","finally"],"common":6},
-{"stem":"ئادەتتە","pos":"adverb","harmony":"front","meanings":["usually, ordinarily, customarily"],"common":5},
+{"stem":"ئادەتتە","pos":"adverb","harmony":"front","meanings":["usually, ordinarily, customarily"],"common":3},
 {"stem":"ئاران","pos":"adverb","harmony":"back","meanings":["barely"]},
 {"stem":"ئارقىسىچە","pos":"adverb","harmony":"front","meanings":["backwards"]},
 {"stem":"ئارقىلىق","pos":"postposition","harmony":"back","meanings":["through","by means of"],"common":7},
