@@ -146,7 +146,16 @@
     "ھەمە": "ھەممە",
     "مەنەۋىي": "مەنىۋى"
   },
-  "words": [["ھېلىم","adjective",["gentle, mild"]],
+  "words": [
+    ["جۈمەك","noun",["tap, faucet"]],
+    ["يېلىم","noun",["glue"]],
+    ["پرىنتېر","noun",["printer"]],
+    ["ئىسسىتقۇچ","noun",["heater"]],
+    ["كېلىشىم","noun",["agreement, deal"]],
+    ["شەرتنامە","noun",["treaty","contract"]],
+    ["تالون","noun",["receipt, coupon"]],
+    ["كەش","noun",["slippers, overshoes"]],
+    ["قىستاڭ","adjective",["crowded, cramped"]],["ھېلىم","adjective",["gentle, mild"]],
     ["ھېلىم","name",["a male given name"]],
     ["دەستەك","noun",["support, prop"]],
     ["سانغۇن","noun",["general (old title)"]],
