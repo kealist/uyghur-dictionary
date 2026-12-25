@@ -128,6 +128,7 @@ const [keeps, weakens, mostlyKeeps, mostlyWeakens, backNouns, frontNouns] =
 
 // What the 2009 spelling dictionary and the 2011 dictionary print about them.
 const notes = JSON.parse(readFileSync(new URL("dictionary-notes.json", import.meta.url)));
+const usuallyWeakens = new Set(extra.usuallyWeakens.map(encode));
 const printedKeeps = new Set(notes.keeps.map(encode));
 for (const stem of notes.drops) drops.add(encode(stem));
 
@@ -218,6 +219,13 @@ for (const entry of words.values()) {
   const { short, ...changes } = changesOf(entry, harmony.harmony);
   // Writers often weaken a last a or e whatever the dictionaries say: كالىلار for كالالار.
   if (changes.fixed && !short && /[ae]$/.test(code)) changes.fixedGuessed = true;
+  // Books print ئۇكىسى and سېپى, whatever a few words elsewhere say; ئۇكاسى is still read.
+  if (usuallyWeakens.has(code) || (/[ae]$/.test(code) && !/iye$/.test(code) && changes.fixed && !short && weakens.has(code))) {
+    delete changes.fixed;
+    changes.fixedGuessed = true;
+  }
+  // They print فەۋزىيەنى, never فەۋزىيىنى.
+  if (pos === "name" && /iye$/.test(code)) Object.assign(changes, { fixed: true, fixedGuessed: true });
   const item = { ...base, ...changes, ...(short ? { short: decode(short) } : {}) };
   const byHand = handMeanings[pos === "name" ? "names" : "others"][item.stem];
   if (entry.meanings.length) item.meanings = extended(item.pos, item.stem, entry.meanings);
