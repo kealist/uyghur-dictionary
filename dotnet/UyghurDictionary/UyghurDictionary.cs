@@ -366,8 +366,10 @@ public sealed partial class UyghurDictionary
 
     // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
     // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
+    // قوللارغا is "to the hands", seldom "to one who will support".
     private bool IsUnlikely(Reading r) =>
-        r.Tags.Contains("that") || (r.Entry.Pos == "adverb" && r.Tags.Any(tag => tag == "is" || _nounEndings.Contains(tag)));
+        r.Tags.Contains("that") || (r.Tags.Contains("future-possible") && r.Tags.Contains("dative"))
+        || (r.Entry.Pos == "adverb" && r.Tags.Any(tag => tag == "is" || _nounEndings.Contains(tag)));
 
     // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
     private IEnumerable<Reading> SimplestFirst(List<Reading> readings)

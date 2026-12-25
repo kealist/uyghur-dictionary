@@ -163,7 +163,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const rare = new Set(grammar.ranking.rare), nounEndings = new Set(grammar.ranking.nounEndings);
   // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
   // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
-  const isUnlikely = (r) => r.tags.includes("that") || (r.pos === "adverb" && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
+  // قوللارغا is "to the hands", seldom "to one who will support".
+  const isUnlikely = (r) => r.tags.includes("that") || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.pos === "adverb" && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
   const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 1)
     + (r.tags[0] === "imperative" && r.tags.length === r.steps.length + 1 ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".

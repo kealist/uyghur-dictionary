@@ -950,8 +950,10 @@ class UyghurDictionary {
 
   // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
   // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
+  // قوللارغا is "to the hands", seldom "to one who will support".
   bool _isUnlikely(Reading r) =>
       r.tags.contains('that') ||
+      (r.tags.contains('future-possible') && r.tags.contains('dative')) ||
       (r.entry.pos == 'adverb' &&
           r.tags.any((tag) => tag == 'is' || _nounEndings.contains(tag)));
 

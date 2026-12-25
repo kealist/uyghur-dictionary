@@ -3728,7 +3728,20 @@
     "ئەتكەس": ["smuggling"],
     "ئىجارىكەش": ["tenant"],
     "گۈلدان": ["vase"],
-    "چاكىنا": ["vulgar, cheap"]
+    "چاكىنا": ["vulgar, cheap"],
+    "چازا": ["sitting cross-legged (in چازا قۇرماق)"],
+    "دەس": ["at once, in one go (of standing up or lifting)"],
+    "غال": ["trembling (in غال-غال)"],
+    "لاغ": ["shivering (in لاغ-لاغ)"],
+    "ئەيۋەش": ["order, proper state (in ئەيۋەشكە كەلتۈرمەك)"],
+    "چىشلەم": ["mouthful, bite"],
+    "يايى": ["constable (in old China)"],
+    "زىل": ["clear, high (of a voice)"],
+    "جۇش": ["fervour (in جۇش ئۇرماق, to surge)"],
+    "جور": ["in accompaniment, joining in"],
+    "ياتقۇ": ["bedtime (in ئەل ياتقۇ)"],
+    "ئۈگە": ["joint (of the body)"],
+    "جىلە": ["cross, irritated"]
   },
   "names": {
     "ئوپال": ["Opal (place near Kashgar)"],
@@ -4007,7 +4020,13 @@
     "مەرۇپ": ["a male given name"],
     "روسۇل": ["a male given name"],
     "چوڭچىڭ": ["Chongqing"],
-    "ھەرەمباغ": ["Harembagh (a district of Ghulja)"]
+    "ھەرەمباغ": ["Harembagh (a district of Ghulja)"],
+    "ئاخۇنەك": ["a male given name"],
+    "ئاۋۇت": ["a male given name"],
+    "قېيۇم": ["a male given name"],
+    "خانلەيلۇن": ["a female given name"],
+    "ئايسىخان": ["a female given name"],
+    "جىرغىلاڭ": ["Jirghilang (a river and place in Ili)"]
   },
   "instead": {
     "noun|نەي": ["flute, reed pipe"],

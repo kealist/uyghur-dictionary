@@ -47,6 +47,7 @@ const tagLabels = {
   'having-or-being': 'having, or being',
   'comparative': 'more',
   'also-or-question': 'also, or a question',
+  'diminutive': 'nicely, rather',
   'name-ending': 'friendly or respectful name ending',
   'what-about-or-please': 'what about?, or please',
   'surely': 'surely, after all',
