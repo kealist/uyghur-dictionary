@@ -23,7 +23,7 @@ const tagLabels = {
   'passive': 'passive',
   'causative': 'makes someone do it',
   'reciprocal': 'together, each other',
-  'participle': 'who or which did',
+  'participle': 'who, which',
   'verbal-noun': 'the act of doing',
   'infinitive': 'to do',
   'agent-noun': 'the one who does',

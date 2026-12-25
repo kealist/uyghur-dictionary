@@ -146,7 +146,8 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Uyghur dictionary'),
+          title: const FittedBox(
+              fit: BoxFit.scaleDown, child: Text('Uyghur dictionary')),
           actions: [
             PopupMenuButton<String>(
               tooltip: 'Choose a script',
