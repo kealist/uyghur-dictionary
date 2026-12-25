@@ -109,7 +109,8 @@ node tools/check-docs.mjs   # runs every example in docs/
 `tools/evaluate.mjs` scores a Universal Dependencies file and
 `tools/evaluate-interlinear.mjs` a parsed Adverbum `.interlinear` text.
 
-`tools/count-words.mjs` counts how common each word is, for the order of English
+`tools/dictionary-notes.mjs` takes noun changes and standard spellings from the
+printed dictionaries. `tools/count-words.mjs` counts how common each word is, for the order of English
 search results. After changing anything in `data/`, run `node tools/sync-data.mjs` to update the
 Dart copy.
 

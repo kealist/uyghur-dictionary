@@ -69,6 +69,8 @@
     ["بولماق", "بوپتۇ", ["past", "reported", "3"]]
   ],
   "nouns": [
+    ["مۆھۈر", "مۆھرى", ["his-her-its-their"]],
+    ["ئىسپات", "ئىسپاتى", ["his-her-its-their"]],
     ["ئىلھام", "ئىلھامى", ["his-her-its-their"]],
     ["خەۋەر", "خەۋىرى", ["his-her-its-their"]],
     ["ناھىيە", "ناھىيىسى", ["his-her-its-their"]],
@@ -150,6 +152,7 @@
     ["بۇلار", "بۇ"]
   ],
   "spellings": [
+    ["ناھىيەسى", "ناھىيە", ["his-her-its-their"]],
     ["سورۇدۇم", "سورىماق", ["old-spelling", "past", "1sg"]],
     ["توختۇتۇپ", "توختاتماق", ["old-spelling", "converb", "and-then"]],
     ["بولۇمىز", "بولماق", ["old-spelling", "present-future", "1pl"]],
@@ -206,6 +209,7 @@
     ["", []]
   ],
   "search": [
+    ["mosque", ["مەسچىت"]],
     ["big", ["چوڭ"]],
     ["good", ["ياخشى"]],
     ["water", ["سۇ"]],

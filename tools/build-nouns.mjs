@@ -101,6 +101,11 @@ for (const [key, entry] of [...words]) {
 const books = JSON.parse(readFileSync(new URL("book-vowels.json", import.meta.url)));
 const [keeps, weakens] = [books.keeps, books.weakens].map((list) => new Set(list.map(encode)));
 
+// What the 2009 spelling dictionary and the 2011 dictionary print about them.
+const notes = JSON.parse(readFileSync(new URL("dictionary-notes.json", import.meta.url)));
+const printedKeeps = new Set(notes.keeps.map(encode));
+for (const stem of notes.drops) drops.add(encode(stem));
+
 const known = new Set([...words.values()].map((w) => w.code));
 
 function harmonyOf({ code, harmony }) {
@@ -118,6 +123,8 @@ function harmonyOf({ code, harmony }) {
 /** How the stem changes before a possessive vowel. */
 function changesOf(entry, harmony) {
   const { code, tables } = entry;
+  // The standard is ناھىيەسى, but many books have ناھىيىسى: accept both.
+  if (printedKeeps.has(code)) return /iye$/.test(code) || weakens.has(code) ? { fixedGuessed: true } : { fixed: true };
   // Apertium marks these unweakened, but text has ناھىيىسى and پائالىيىتى.
   if (/iyet?$/.test(code)) return {};
   const last = code.at(-1);

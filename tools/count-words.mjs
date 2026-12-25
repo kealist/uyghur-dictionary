@@ -25,15 +25,12 @@ for (const [word, n] of counts) {
   uses.set(key, (uses.get(key) ?? 0) + n);
 }
 // كىتاپ is كىتاب spelled as it is said: count it for the standard spelling.
-const parts = (e) => e.meanings.flatMap((m) => m.split(/[,;] */));
+const { standard } = JSON.parse(readFileSync(new URL("tools/dictionary-notes.json", root)));
 for (const [key, n] of [...uses]) {
   const [pos, stem] = key.split("|");
-  const standard = stem.replace(/پ$/, "ب").replace(/ت$/, "د");
-  if (standard === stem) continue;
-  const [said, right] = [stem, standard].map((s) => lookup(s).find((e) => e.pos === pos && e.stem === s));
-  if (!said || !right || !parts(said).some((m) => parts(right).includes(m))) continue;
-  console.log(stem, "counts for", standard);
-  uses.set(`${pos}|${standard}`, (uses.get(`${pos}|${standard}`) ?? 0) + n);
+  const right = `${pos}|${standard[stem]}`;
+  if (!standard[stem] || !lookup(standard[stem]).some((e) => e.pos === pos)) continue;
+  uses.set(right, (uses.get(right) ?? 0) + n);
   uses.delete(key);
 }
 const levels = [...uses].filter(([, n]) => n >= 4).map(([key, n]) => [key, Math.min(8, Math.floor(Math.log2(n)) - 1)])

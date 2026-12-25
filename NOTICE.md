@@ -14,6 +14,11 @@ change, these sources:
   `approx` meanings.
 - **UD Uyghur UDT** (https://github.com/UniversalDependencies/UD_Uyghur-UDT),
   CC BY-SA 4.0: its training part settled doubtful stems. No text is included.
+- **Uyghur Headword Lists**, by UyghurReferenceTexts
+  (https://github.com/UyghurReferenceTexts/uyghur-headword-lists),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): `tools/dictionary-notes.json`,
+  which says how nouns change and which spellings are standard, is drawn from its
+  2009 and 2011 lists.
 
 `tools/extra-verbs.json` and `tools/book-vowels.json` list single words settled by
 counting spellings in printed Uyghur books. No text from those books is included.
