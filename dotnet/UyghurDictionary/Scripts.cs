@@ -52,7 +52,8 @@ internal sealed partial class Scripts
     public string? Encode(string word)
     {
         var clean = Invisible().Replace(word, "").Replace("\u064a\u0654", "\u0626", StringComparison.Ordinal);
-        var text = string.Concat(clean.Select(ch => _normalize.TryGetValue(ch, out var s) ? s : ch.ToString())).Trim();
+        var text = string.Concat(clean.Select(ch => _normalize.TryGetValue(ch, out var s) ? s : ch.ToString()));
+        text = Space().Replace(text, " ").Trim();
         var result = new StringBuilder(text.Length);
         foreach (var ch in text)
         {
@@ -80,7 +81,10 @@ internal sealed partial class Scripts
     }
 
     private static string Lower(string word) =>
-        Invisible().Replace(word, "").Replace('İ', 'i').ToLowerInvariant().Trim();
+        Space().Replace(Invisible().Replace(word, "").Replace('İ', 'i').ToLowerInvariant(), " ").Trim();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Space();
 
     /// <summary>What a Latin or Cyrillic spelling can stand for, likeliest first.</summary>
     private string[] ReadAs(string word, string script)
@@ -92,7 +96,7 @@ internal sealed partial class Scripts
         var code = string.Concat(raw.Where((ch, i) => ch != '\'' || (i + 1 < raw.Length && IsVowel(raw[i + 1]))));
         if (code.Length > 0 && IsVowel(code[0])) code = "'" + code;
         var split = string.Concat(code.Select((ch, i) =>
-            i > 0 && IsVowel(ch) && IsVowel(code[i - 1]) ? $"'{ch}" : ch.ToString()));
+            i > 0 && IsVowel(ch) && (code[i - 1] == ' ' || IsVowel(code[i - 1])) ? $"'{ch}" : ch.ToString()));
         return split == code ? [code] : [split, code];
     }
 
@@ -140,7 +144,7 @@ internal sealed partial class Scripts
 
     /// <summary>Code to a script: arabic, latin, yengi, turkish or cyrillic.</summary>
     public string Write(string code, string script) =>
-        script == "arabic" ? Decode(code) : Translate(code.StartsWith('\'') ? code[1..] : code, _write[script])!;
+        script == "arabic" ? Decode(code) : Translate((code.StartsWith('\'') ? code[1..] : code).Replace(" '", " "), _write[script])!;
 
     /// <summary>Rewrites a text in another script; words that do not fit are left alone.</summary>
     public string Convert(string text, string to, string? from)
@@ -167,7 +171,7 @@ internal sealed partial class Scripts
     [GeneratedRegex(@"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]")]
     private static partial Regex Invisible();
 
-    [GeneratedRegex(@"^[a-z'’ʼ‘`]+\z")]
+    [GeneratedRegex(@"^[a-z'’ʼ‘` ]+\z")]
     private static partial Regex Plain();
 
     [GeneratedRegex(@"[\u0600-\u06ff\ufb50-\ufefe]")]

@@ -4,7 +4,7 @@
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { attach, stemState } from "../js/src/engine.js";
-import { decode, encode, extended, grammar, handMeanings, lines, repair, root, treebankWords, turkishMeanings, turkishWords, wrongHints } from "./sources.mjs";
+import { decode, encode, extended, grammar, handMeanings, lines, phrases, repair, root, treebankWords, turkishMeanings, turkishWords, wrongHints } from "./sources.mjs";
 
 const [lexcPath, wiktPath, trainPath, dixPath, turkishPath] = process.argv.slice(2);
 
@@ -170,6 +170,7 @@ const list = [...verbs]
     }
     return v;
   })
+  .flatMap((v, _, all) => (v === all[0] ? [v, ...phrases("verb", all)] : [v]))
   // Older books spell دې- as دى-: دىگەن, دىدى.
   .concat({ stem: "دى", harmony: "front", lemma: "دېمەك", tags: ["old-spelling"], meanings: verbs.get("de").meanings })
   .sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));

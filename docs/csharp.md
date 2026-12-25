@@ -38,6 +38,7 @@ A word it does not know gives an empty list.
 uyghur.Analyze("ئوقۇيالمايمەن")[0].Tags; // → ["ability","negative","present-future","1sg"]
 uyghur.Analyze("بالىلىرىمىز")[0].Steps; // → ["بالا","بالىلار","بالىلىرىمىز"]
 uyghur.Analyze("ئاتا-ئانىسى")[0].Before; // → "ئاتا"
+uyghur.Analyze("ياردەم بەردى")[0].Entry.Lemma; // → "ياردەم بەرمەك"
 uyghur.Analyze("zzz").Count; // → 0
 ```
 

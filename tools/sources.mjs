@@ -11,7 +11,7 @@ export function encode(word) {
   const clean = word.normalize("NFKC").replace(/[\u200b-\u200f]/g, "").replace(/ک/g, "ك");
   let out = "";
   for (const ch of clean) {
-    if (!(ch in grammar.alphabet)) return null;
+    if (ch === " " || !(ch in grammar.alphabet)) return null;
     out += grammar.alphabet[ch];
   }
   return out;
@@ -35,6 +35,14 @@ export const handMeanings = JSON.parse(readFileSync(new URL("tools/hand-meanings
 export const extended = (pos, stem, meanings) => [...new Set([...meanings, ...(handMeanings.also[`${pos}|${stem}`] ?? [])])];
 /** Words that the Turkish route gives a wrong meaning: رەڭگى is "its colour". */
 export const wrongHints = new Set(handMeanings.wrongHints);
+/** Two-word entries of a class, made from the entry of their last word: ياردەم قىل from قىل. */
+export const phrases = (pos, list) =>
+  JSON.parse(readFileSync(new URL("phrases.json", import.meta.url)))[pos].map(([first, last, meanings]) => {
+    const base = list.find((entry) => entry.stem === last && (entry.pos ?? "verb") === pos);
+    if (!base) throw new Error(`no ${pos} ${last}`);
+    const { turkish, approx, ...rest } = base;
+    return { ...rest, stem: `${first} ${last}`, meanings };
+  });
 export const lines = (path) => readFileSync(path, "utf8").split("\n");
 
 /** Words the treebank tags with one of these word classes. */

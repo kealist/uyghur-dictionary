@@ -1,6 +1,9 @@
 {
   "note": "Shared by every port. conjugate (cases) or decline (nouns): word + tags must give form. analyze: form must have a reading with that lemma and those tags.",
   "cases": [
+    ["ياردەم بەرمەك", "ياردەم بېرىدۇ", ["present-future", "3"]],
+    ["رەت قىلماق", "رەت قىلدى", ["past", "3"]],
+    ["دەم ئالماق", "دەم ئېلىپ", ["converb", "and-then"]],
     ["ئىرغىماق", "ئىرغىپ", ["converb", "and-then"]],
     ["پارقىرىماق", "پارقىراپ", ["converb", "and-then"]],
     ["كېچىكمەك", "كېچىكتىم", ["past", "1sg"]],
@@ -174,6 +177,8 @@
     ["sozlidim", "سۆزلىمەك", ["past", "1sg"]]
   ],
   "search": [
+    ["refuse", ["رەت قىلماق"]],
+    ["midnight", ["يېرىم كېچە"]],
     ["see", ["كۆرمەك"]],
     ["To see", ["كۆرمەك"]],
     ["a house", ["ئۆي"]],

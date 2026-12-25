@@ -19,6 +19,7 @@ export function createScripts(grammar) {
       .replace(INVISIBLE, "")
       .replace(/\u064a\u0654/g, "\u0626")
       .replace(/[\u06a9\ufb50-\ufefe]/g, (ch) => grammar.normalize[ch] ?? ch)
+      .replace(/\s+/g, " ")
       .trim();
     let out = "";
     for (const ch of clean) {
@@ -41,7 +42,7 @@ export function createScripts(grammar) {
     }
     return out;
   }
-  const lower = (word) => word.replace(INVISIBLE, "").replaceAll("İ", "i").toLowerCase().trim();
+  const lower = (word) => word.replace(INVISIBLE, "").replaceAll("İ", "i").toLowerCase().replace(/\s+/g, " ").trim();
 
   /** What a Latin or Cyrillic spelling can stand for, likeliest first. */
   function read(word, script) {
@@ -51,7 +52,7 @@ export function createScripts(grammar) {
     // apostrophe only counts before a vowel (sa'et), not when it splits n'g.
     code = [...code].filter((ch, i) => ch !== "'" || isVowel(code[i + 1] ?? "")).join("");
     if (isVowel(code[0])) code = `'${code}`;
-    const split = [...code].map((ch, i) => (i && isVowel(ch) && isVowel(code[i - 1]) ? `'${ch}` : ch)).join("");
+    const split = [...code].map((ch, i) => (i && isVowel(ch) && (code[i - 1] === " " || isVowel(code[i - 1])) ? `'${ch}` : ch)).join("");
     return split === code ? [code] : [split, code];
   }
 
@@ -71,7 +72,7 @@ export function createScripts(grammar) {
   const isYengi = (text) => [...text].some((ch) => yengiLetters.includes(ch));
 
   /** Whether a word is Latin without any accent, so o, u and e may be ö, ü and é. */
-  const isPlain = (word) => /^[a-z'’ʼ‘`]+$/.test(lower(trim(word)));
+  const isPlain = (word) => /^[a-z'’ʼ‘` ]+$/.test(lower(trim(word)));
 
   /** Groups of possible codes for a word in any script; try each group in turn. */
   function* candidates(text) {
@@ -93,7 +94,7 @@ export function createScripts(grammar) {
 
   /** Code to a script: arabic, latin, yengi, turkish or cyrillic. */
   const write = (code, script) =>
-    script === "arabic" ? decode(code) : translate(code.replace(/^'/, ""), scripts[script].write);
+    script === "arabic" ? decode(code) : translate(code.replace(/(^| )'/g, "$1"), scripts[script].write);
 
   /**
    * Rewrites a text in another script. The script it is in is worked out from

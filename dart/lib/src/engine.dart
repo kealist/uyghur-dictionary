@@ -75,14 +75,17 @@ class _State {
   _State(this.text, this.harmony,
       {required this.single, required this.fixed, this.short});
 
-  factory _State.stem(_Word verb) => _State(
-        verb.code,
-        verb.harmony,
-        fixed: verb.fixed,
-        short: verb.short,
-        single: verb.code.split('').where(_isVowel).length == 1 ||
-            (verb.pos == 'verb' && _compound.hasMatch(verb.code)),
-      );
+  factory _State.stem(_Word verb) {
+    final last = verb.code.split(' ').last; // of two words, as in ياردەم بەر
+    return _State(
+      verb.code,
+      verb.harmony,
+      fixed: verb.fixed,
+      short: verb.short,
+      single: last.split('').where(_isVowel).length == 1 ||
+          (verb.pos == 'verb' && _compound.hasMatch(last)),
+    );
+  }
 
   final String text, harmony;
 

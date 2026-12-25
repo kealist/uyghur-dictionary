@@ -55,9 +55,12 @@ internal readonly partial record struct State(string Text, string Harmony, bool 
         return stable[..i];
     }
 
-    public static State ForStem(Word verb) => new(
-        verb.Code, verb.Harmony,
-        verb.Code.Count(IsVowel) == 1 || (verb.Pos == "verb" && CompoundVerb().IsMatch(verb.Code)), verb.Fixed, verb.Short);
+    public static State ForStem(Word verb)
+    {
+        var last = verb.Code[(verb.Code.LastIndexOf(' ') + 1)..]; // of two words, as in ياردەم بەر
+        var single = last.Count(IsVowel) == 1 || (verb.Pos == "verb" && CompoundVerb().IsMatch(last));
+        return new(verb.Code, verb.Harmony, single, verb.Fixed, verb.Short);
+    }
 
     private string Pick(Arc arc)
     {

@@ -8,7 +8,8 @@ final _cyrillic = RegExp('[\u0400-\u052f]');
 final _word =
     RegExp(r"[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*", unicode: true);
 
-final _plain = RegExp(r"^[a-z'’ʼ‘`]+$");
+final _plain = RegExp(r"^[a-z'’ʼ‘` ]+$");
+final _space = RegExp(r'\s+');
 
 final _edges = RegExp(r'^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$', unicode: true);
 
@@ -47,6 +48,7 @@ class Scripts {
         .split('')
         .map((ch) => _normalize[ch] ?? ch)
         .join()
+        .replaceAll(_space, ' ')
         .trim();
     final out = StringBuffer();
     for (final ch in clean.split('')) {
@@ -79,6 +81,7 @@ class Scripts {
       .replaceAll(_invisible, '')
       .replaceAll('İ', 'i')
       .toLowerCase()
+      .replaceAll(_space, ' ')
       .trim();
 
   /// What a Latin or Cyrillic spelling can stand for, likeliest first.
@@ -97,7 +100,9 @@ class Scripts {
     if (code.isNotEmpty && _isVowel(code[0])) code = "'$code";
     final split = StringBuffer();
     for (var i = 0; i < code.length; i++) {
-      if (i > 0 && _isVowel(code[i]) && _isVowel(code[i - 1])) split.write("'");
+      if (i > 0 && _isVowel(code[i]) && (code[i - 1] == ' ' || _isVowel(code[i - 1]))) {
+        split.write("'");
+      }
       split.write(code[i]);
     }
     return split.length == code.length ? [code] : [split.toString(), code];
@@ -154,7 +159,8 @@ class Scripts {
   String write(String code, String script) => script == 'arabic'
       ? decode(code)
       : _translate(
-          code.startsWith("'") ? code.substring(1) : code, _write[script]!)!;
+          (code.startsWith("'") ? code.substring(1) : code).replaceAll(" '", ' '),
+          _write[script]!)!;
 
   /// Rewrites a text in another script. The script it is in is worked out from
   /// its letters unless you name it; words that do not fit are left alone.

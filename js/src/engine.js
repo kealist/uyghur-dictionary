@@ -43,7 +43,8 @@ const COMPOUND = /[aeiuüé]w(al|et|er)$|^'ekel$/;
  * short: the stem used before a possessive vowel (ئورۇن → ئورن, سۇ → سۈي).
  */
 export function stemState(stem, harmony, fixed = false, short = null, pos = "verb") {
-  return { text: stem, harmony, fixed, short, single: vowelCount(stem) === 1 || (pos === "verb" && COMPOUND.test(stem)) };
+  const last = stem.slice(stem.lastIndexOf(" ") + 1); // of two words, as in ياردەم بەر
+  return { text: stem, harmony, fixed, short, single: vowelCount(last) === 1 || (pos === "verb" && COMPOUND.test(last)) };
 }
 
 function pickForm(state, arc) {
