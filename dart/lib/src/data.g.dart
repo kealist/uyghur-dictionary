@@ -38,7 +38,7 @@ const grammarJson = r'''
   "loose": { "e": "eé", "o": "oö", "u": "uü" },
   "ranking": {
     "nounEndings": ["plural", "my", "your", "your-polite", "our", "your-plural", "his-her-its-their", "genitive", "accusative", "dative", "locative", "ablative"],
-    "rare": ["adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
+    "rare": ["adverb|بېرى", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "adjective|ساپ", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
   },
   "numbers": {
     "about": "The last spoken word of a number in digits, which its endings follow: by last digit, by last digit before one zero, then by how many zeros end it.",
@@ -1717,7 +1717,7 @@ const verbsJson = r'''
 {"stem":"تارتۇقلا","harmony":"back"},
 {"stem":"تارسىلدا","harmony":"back"},
 {"stem":"تارقا","harmony":"back","meanings":["to scatter, dismiss, disperse, spread"],"common":3},
-{"stem":"تارقات","harmony":"back","meanings":["synonym of تارقىماق (tarqimaq)"],"common":5},
+{"stem":"تارقات","harmony":"back","meanings":["to spread, to distribute"],"common":5},
 {"stem":"تارقاقلاش","harmony":"back"},
 {"stem":"تارقال","harmony":"back","meanings":["to spread","to disperse"],"common":5},
 {"stem":"تارلاش","harmony":"back"},
@@ -15066,7 +15066,7 @@ const nounsJson = r'''
 {"stem":"قىسقىسى","pos":"noun","harmony":"back"},
 {"stem":"قىسقىغىنا","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["short","brief"]},
 {"stem":"قىسقىيان","pos":"noun","harmony":"back","fixedGuessed":true},
-{"stem":"قىسقىچە","pos":"noun","harmony":"front","fixedGuessed":true},
+{"stem":"قىسقىچە","pos":"adjective","harmony":"front","fixedGuessed":true,"meanings":["brief, in short"]},
 {"stem":"قىسقۇچ","pos":"noun","harmony":"back"},
 {"stem":"قىسقۇچپاقا","pos":"noun","harmony":"back","fixedGuessed":true},
 {"stem":"قىسما","pos":"noun","harmony":"back","fixedGuessed":true},
@@ -16426,7 +16426,7 @@ const nounsJson = r'''
 {"stem":"كېكىرىك","pos":"noun","harmony":"front"},
 {"stem":"كېكەچ","pos":"noun","harmony":"front","fixedGuessed":true},
 {"stem":"كېكەچلىك","pos":"noun","harmony":"front"},
-{"stem":"كېلىش","pos":"noun","harmony":"front","meanings":["case"],"common":6},
+{"stem":"كېلىش","pos":"noun","harmony":"front","meanings":["coming","case (in grammar)"],"common":6},
 {"stem":"كېلىشتۈرمىچىلىك","pos":"noun","harmony":"front"},
 {"stem":"كېلىشكەن","pos":"noun","harmony":"front","meanings":["handsome"],"common":4},
 {"stem":"كېلىشىم","pos":"noun","harmony":"front"},

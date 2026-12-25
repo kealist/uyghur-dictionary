@@ -3117,6 +3117,8 @@
     "پاتىمە": ["a female given name"]
   },
   "instead": {
+    "noun|كېلىش": ["coming", "case (in grammar)"],
+    "verb|تارقات": ["to spread, to distribute"],
     "noun|بالا": ["child", "baby, infant", "young animal"],
     "adjective|بار": ["existing, there is","rich"],
     "noun|كۈن": ["day","the sun","time, period, days","life"],
