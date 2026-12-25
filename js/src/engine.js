@@ -340,10 +340,25 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return readOldSpelling(word);
   }
 
+  /** The places in words of each word, by its letters and those it is listed under. Made by the first look-up. */
+  let places;
+  function placesOf(code) {
+    if (!places) {
+      places = new Map();
+      words.forEach((word, at) => {
+        for (const key of new Set([word.code, citation(word)])) {
+          if (!places.has(key)) places.set(key, []);
+          places.get(key).push(at);
+        }
+      });
+    }
+    return places.get(code) ?? [];
+  }
+
   function find(word) {
     for (const codes of candidates(open(word))) {
-      const found = words.filter((w) => codes.includes(w.code) || codes.includes(citation(w)));
-      if (found.length) return found;
+      const found = new Set(codes.flatMap(placesOf));
+      if (found.size) return [...found].sort((a, b) => a - b).map((at) => words[at]);
     }
     return [];
   }

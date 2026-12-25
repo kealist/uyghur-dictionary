@@ -54,6 +54,9 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, List<string>> _bestAnswers;
     private readonly (Regex Find, string Put)[] _englishEndings;
 
+    /// <summary>The places in _words of each word, by its letters and those it is listed under. Made by the first look-up.</summary>
+    private readonly Lazy<ILookup<string, int>> _places;
+
     /// <summary>Each word with its meanings, made by the first search.</summary>
     private readonly Lazy<List<(Word Word, List<string> Parts)>> _meaningParts;
 
@@ -88,6 +91,8 @@ public sealed partial class UyghurDictionary
         _confused = Strings(grammar, "confused");
         _alphabet = [.. grammar.GetProperty("alphabet").EnumerateObject()
             .Select(p => p.Value.GetString()![0]).Where(ch => ch is not (' ' or '\'')).Distinct()];
+        _places = new(() => _words.SelectMany((w, at) => new[] { w.Code, LemmaCode(w) }.Distinct().Select(code => (code, at)))
+            .ToLookup(pair => pair.code, pair => pair.at));
         _commonness = new(() => _words.GroupBy(w => $"{w.Pos}|{w.Stem}").ToDictionary(g => g.Key, g => g.Max(w => w.Common)));
 
         var ranking = grammar.GetProperty("ranking");
@@ -592,7 +597,7 @@ public sealed partial class UyghurDictionary
     {
         foreach (var codes in _scripts.Candidates(Open(word)))
         {
-            var found = _words.FindAll(w => codes.Contains(w.Code) || codes.Contains(LemmaCode(w)));
+            var found = codes.SelectMany(code => _places.Value[code]).Distinct().Order().Select(at => _words[at]).ToList();
             if (found.Count > 0) return found;
         }
         return [];

@@ -1020,14 +1020,24 @@ class UyghurDictionary {
     return [for (final (_, reading) in indexed) reading];
   }
 
+  /// The places in [_words] of each word, by its letters and those it is listed
+  /// under. Made by the first look-up.
+  late final Map<String, List<int>> _places = () {
+    final out = <String, List<int>>{};
+    for (final (at, word) in _words.indexed) {
+      for (final key in {word.code, _lemma(word)}) {
+        (out[key] ??= []).add(at);
+      }
+    }
+    return out;
+  }();
+
   List<_Word> _find(String word) {
     for (final codes in _scripts.candidates(_open(word))) {
-      final found = [
-        for (final entry in _words)
-          if (codes.contains(entry.code) || codes.contains(_lemma(entry)))
-            entry,
-      ];
-      if (found.isNotEmpty) return found;
+      final found = {for (final code in codes) ...?_places[code]};
+      if (found.isNotEmpty) {
+        return [for (final at in found.toList()..sort()) _words[at]];
+      }
     }
     return [];
   }
