@@ -566,7 +566,7 @@ public sealed partial class UyghurDictionary
     {
         var code = word.Code;
         if (code[^1] is 'a' or 'e') code = code[..^1] + (harmony == "back" ? 'a' : 'e');
-        return word with { Code = code, Stem = Decode(code), Harmony = harmony };
+        return word with { Code = code, Stem = Show(word.Stem, Decode(code)), Harmony = harmony };
     }
 
     private IEnumerable<Word> Find(string word)
