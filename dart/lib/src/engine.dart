@@ -316,11 +316,7 @@ class UyghurDictionary {
         _rare = _ranking(grammar, 'rare'),
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _english = grammar['english'] as Map<String, dynamic>,
-        _oldSpellings = _rules(grammar['oldSpellings'] as List),
-        _looseSpellings = _rules([
-          ...grammar['oldSpellings'] as List,
-          ...grammar['looseSpellings'] as List,
-        ]),
+        _spellingStages = _stages(grammar['oldSpellings'] as List),
         _citation = _Arc.plain(grammar['citation'] as String) {
     final states = grammar['states'] as Map<String, dynamic>;
     List<_Arc> expand(String name) => _arcs[name] ??= [
@@ -501,7 +497,7 @@ class UyghurDictionary {
     ];
   }
 
-  final List<(RegExp, String)> _oldSpellings, _looseSpellings;
+  final List<List<(RegExp, String)>> _spellingStages;
   final Set<String> _rare, _nounEndings;
   final Map<String, dynamic> _numbers;
 
@@ -561,14 +557,29 @@ class UyghurDictionary {
   }
 
   /// Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ.
-  /// If that does not explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى.
-  List<Reading> _readOldSpelling(String word) =>
-      _readSpelling(word, _oldSpellings) ?? _readSpelling(word, _looseSpellings) ?? [];
+  /// If that does not explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى, سورۇدۇم.
+  List<Reading> _readOldSpelling(String word) {
+    for (final rules in _spellingStages) {
+      final found = _readSpelling(word, rules);
+      if (found != null) return found;
+    }
+    return [];
+  }
 
-  static List<(RegExp, String)> _rules(List<dynamic> list) => [
-        for (final rule in list)
-          (RegExp(rule[0] as String, unicode: true), rule[1] as String),
-      ];
+  /// Each stage adds its rules to those of the stages before it.
+  static List<List<(RegExp, String)>> _stages(List<dynamic> stages) {
+    final rules = <(RegExp, String)>[];
+    return [
+      for (final stage in stages)
+        [
+          ...rules
+            ..addAll([
+              for (final rule in stage as List)
+                (RegExp(rule[0] as String, unicode: true), rule[1] as String),
+            ]),
+        ],
+    ];
+  }
 
   List<Reading>? _readSpelling(String word, List<(RegExp, String)> spellings) {
     for (final codes in _scripts.candidates(word)) {

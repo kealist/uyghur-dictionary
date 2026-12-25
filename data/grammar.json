@@ -67,15 +67,24 @@
     "endings": [[" s$",""],["ves$","f"],["ves$","fe"],["ies$","y"],["(?<=s|x|z|ch|sh|o)es$",""],["(?<!s)s$",""],["(?<=(.))\\1(ed|ing|er|est)$",""],["ied$","y"],["ed$",""],["ed$","e"],["ing$",""],["ing$","e"],["ie(r|st)$","y"],["e(r|st)$",""],["e(r|st)$","e"],["our$","or"],["or$","our"]]
   },
   "oldSpellings": [
-    ["(?<=[aeouöüéi])ğ(?=[iu])", "q"],
-    ["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi])g(?=[iü])", "k"],
-    ["(?<=[aeouöüéi])b$", "p"]
-  ],
-  "looseSpellings": [
-    ["(?<=[ae])yt(?=[iu])", "ytt"],
-    ["[uü]d[uüi](?=ğan|ken)", "idi"],
-    ["[uü]du$", "idu"],
-    ["(?<=^[^aeouöüéi]*)i(?=[^aeouöüéi][aeiuü])", "é"]
+    [
+      ["(?<=[aeouöüéi])ğ(?=[iu])", "q"],
+      ["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi])g(?=[iü])", "k"],
+      ["(?<=[aeouöüéi])b$", "p"],
+      ["(?<=a)p(?=$|[nğql])", "b"]
+    ],
+    [
+      ["(?<=[ae])yt(?=[iu])", "ytt"],
+      ["[uü]d[uüi](?=ğan|ken)", "idi"],
+      ["(?<=[^aeouöüéi])di(?=ğan)", "idi"],
+      ["[uü]du$", "idu"]
+    ],
+    [
+      ["(?<=^[^aeouöüéi]*)i(?=[^aeouöüéi]+[aeiuü])", "é"]
+    ],
+    [
+      ["(?<=[aeouöüéi][^aeouöüéi]+)[uü](?=[^aeouöüéi])", "i"]
+    ]
   ],
   "citation": "mAK",
   "start": {
@@ -181,6 +190,7 @@
     ],
     "base": [
       { "form": "Di", "tags": ["past"], "to": "clitic", "add": ["3"] },
+      { "form": "Dide", "tags": ["past", "3", "emphasis"], "final": true },
       { "form": "DUm", "tags": ["past", "1sg"], "to": "clitic" },
       { "form": "DUñ", "tags": ["past", "2sg"], "to": "clitic" },
       { "form": "Diñiz", "tags": ["past", "2sg-polite"], "to": "clitic" },
@@ -288,6 +298,7 @@
       { "form": "siler", "tags": ["2pl"], "final": true }
     ],
     "idi": [
+      { "form": "ide", "tags": ["3", "emphasis"], "final": true },
       { "form": "im", "tags": ["1sg"], "to": "clitic" },
       { "form": "iñ", "tags": ["2sg"], "to": "clitic" },
       { "form": "iñiz", "tags": ["2sg-polite"], "to": "clitic" },

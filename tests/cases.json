@@ -1,6 +1,7 @@
 {
   "note": "Shared by every port. conjugate (cases) or decline (nouns): word + tags must give form. analyze: form must have a reading with that lemma and those tags.",
   "cases": [
+    ["دېمەك", "دېدىدە", ["past", "3", "emphasis"]],
     ["قىلماق", "قىلماقتىمىز", ["be-doing", "1pl"]],
     ["قىلماق", "قىلماقتا", ["be-doing", "3"]],
     ["كەلمەك", "كەلگەندىمەن", ["past-perfect", "1sg", "supposed"]],
@@ -149,6 +150,12 @@
     ["بۇلار", "بۇ"]
   ],
   "spellings": [
+    ["سورۇدۇم", "سورىماق", ["old-spelling", "past", "1sg"]],
+    ["توختۇتۇپ", "توختاتماق", ["old-spelling", "converb", "and-then"]],
+    ["بولۇمىز", "بولماق", ["old-spelling", "present-future", "1pl"]],
+    ["قىلدىغان", "قىلماق", ["old-spelling", "participle", "present-future"]],
+    ["مىھمانغا", "مېھمان", ["old-spelling", "dative"]],
+    ["ئىنقىلاپنىڭ", "ئىنقىلاب", ["old-spelling", "genitive"]],
     ["یاتقان", "ياتماق", ["participle", "past"]],
     ["ناھایىتى", "ناھايىتى", []],
     ["قىلدی", "قىلماق", ["past", "3"]],

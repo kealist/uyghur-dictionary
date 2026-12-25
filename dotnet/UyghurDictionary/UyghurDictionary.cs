@@ -42,7 +42,7 @@ public sealed partial class UyghurDictionary
     private readonly List<Word> _words = [];
     private readonly Dictionary<string, List<Word>> _byStart = new(StringComparer.Ordinal);
     private readonly Arc _citation;
-    private readonly (Regex Find, string Put)[] _oldSpellings, _looseSpellings;
+    private readonly (Regex Find, string Put)[][] _spellingStages;
     private readonly string[] _ones, _tens;
     private readonly HashSet<string> _rare, _nounEndings, _firstOfTwo;
     private readonly Dictionary<string, string> _zeros;
@@ -77,8 +77,7 @@ public sealed partial class UyghurDictionary
     {
         _scripts = new Scripts(grammar);
         _citation = Arc.Plain(grammar.GetProperty("citation").GetString()!);
-        _oldSpellings = Rules(grammar, "oldSpellings");
-        _looseSpellings = [.. _oldSpellings, .. Rules(grammar, "looseSpellings")];
+        _spellingStages = SpellingStages(grammar.GetProperty("oldSpellings"));
 
         var ranking = grammar.GetProperty("ranking");
         _rare = [.. Strings(ranking, "rare")];
@@ -245,14 +244,24 @@ public sealed partial class UyghurDictionary
         return ReadOldSpelling(word);
     }
 
-    private static (Regex Find, string Put)[] Rules(JsonElement grammar, string name) =>
-        [.. grammar.GetProperty(name).EnumerateArray().Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!))];
+    // Each stage adds its rules to those of the stages before it.
+    private static (Regex Find, string Put)[][] SpellingStages(JsonElement stages)
+    {
+        var rules = new List<(Regex Find, string Put)>();
+        var result = new List<(Regex Find, string Put)[]>();
+        foreach (var stage in stages.EnumerateArray())
+        {
+            rules.AddRange(stage.EnumerateArray().Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!)));
+            result.Add([.. rules]);
+        }
+        return [.. result];
+    }
 
     // Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ. If that does not
-    // explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى.
+    // explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى, سورۇدۇم.
     private List<Reading> ReadOldSpelling(string word)
     {
-        foreach (var spellings in new[] { _oldSpellings, _looseSpellings })
+        foreach (var spellings in _spellingStages)
         foreach (var codes in _scripts.Candidates(word))
         {
             var found = ReadingsOf(codes
