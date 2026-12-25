@@ -24,12 +24,7 @@ public sealed record Reading(Entry Entry, IReadOnlyList<string> Tags, IReadOnlyL
 /// <summary>Uyghur verb dictionary that understands conjugated forms. Safe to share between threads.</summary>
 public sealed partial class UyghurDictionary
 {
-    private static readonly Lazy<UyghurDictionary> Shared = new(() =>
-    {
-        using var grammar = Resource("grammar.json");
-        using var verbs = Resource("verbs.json");
-        return new UyghurDictionary(grammar.RootElement, verbs.RootElement);
-    });
+    private static readonly Lazy<UyghurDictionary> Shared = new(() => WithMeanings(new Dictionary<string, string[]>()));
 
     private readonly Dictionary<char, char> _toCode;
     private readonly Dictionary<char, char> _toArabic;
@@ -47,7 +42,15 @@ public sealed partial class UyghurDictionary
     /// <summary>Number of verbs in the dictionary.</summary>
     public int Count => _verbs.Count;
 
-    private UyghurDictionary(JsonElement grammar, JsonElement lexicon)
+    /// <summary>The same dictionary with your own meanings added, by stem. They never replace built-in ones.</summary>
+    public static UyghurDictionary WithMeanings(IReadOnlyDictionary<string, string[]> extra)
+    {
+        using var grammar = Resource("grammar.json");
+        using var verbs = Resource("verbs.json");
+        return new UyghurDictionary(grammar.RootElement, verbs.RootElement, extra);
+    }
+
+    private UyghurDictionary(JsonElement grammar, JsonElement lexicon, IReadOnlyDictionary<string, string[]> extra)
     {
         _toCode = grammar.GetProperty("alphabet").EnumerateObject()
             .ToDictionary(p => p.Name[0], p => p.Value.GetString()![0]);
@@ -63,9 +66,11 @@ public sealed partial class UyghurDictionary
         foreach (var json in lexicon.GetProperty("verbs").EnumerateArray())
         {
             var stem = Text(json, "stem")!;
+            var meanings = Strings(json, "meanings");
+            if (meanings.Length == 0 && extra.TryGetValue(stem, out var added)) meanings = added;
             var verb = new Verb(
                 Encode(stem)!, stem, Text(json, "harmony")!, Flag(json, "harmonyGuessed"), Flag(json, "fixed"),
-                Strings(json, "meanings"), Strings(json, "approx"), Text(json, "turkish"));
+                meanings, Strings(json, "approx"), Text(json, "turkish"));
             _verbs.Add(verb);
             var key = State.StablePart(verb.Code);
             if (!_byStart.TryGetValue(key, out var list)) _byStart[key] = list = [];

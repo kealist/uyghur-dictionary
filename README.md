@@ -38,6 +38,19 @@ UyghurDictionary.Default.Analyze("كەلدۇق")[0].Entry.Lemma; // كەلمەك
 | `tests/cases.json` | Test cases every version must pass |
 | `tools/` | Lexicon builder, accuracy check and version comparison |
 
+## Your own meanings
+
+Each version can load extra English meanings, as JSON that maps a stem to a
+list: `{ "شورا": ["to absorb"] }`. They fill gaps and never replace built-in ones.
+
+- JS: `withMeanings(extra)`
+- Dart: `withMeanings(extra)`
+- C#: `UyghurDictionary.WithMeanings(extra)`
+
+`tools/import-meanings.mjs` makes such a file from an English–Uyghur word list
+and saves it as `private/meanings.json`. Git ignores `private/`, and no package
+includes it, so use it for data you may not redistribute.
+
 ## Tests
 
 ```sh

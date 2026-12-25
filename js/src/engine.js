@@ -98,7 +98,8 @@ function allowed(state, arc) {
   return arc.only ? consonant === arc.only : consonant !== arc.unless;
 }
 
-export function createDictionary(grammar, lexicon) {
+/** extraMeanings maps a stem to English meanings, used where the lexicon has none. */
+export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const toCode = grammar.alphabet;
   const toArabic = Object.fromEntries(Object.entries(toCode).map(([a, c]) => [c, a]));
 
@@ -124,7 +125,11 @@ export function createDictionary(grammar, lexicon) {
     (arcs[name] ??= grammar.states[name].flatMap((arc) => (arc.use ? expand(arc.use) : [arc])));
   Object.keys(grammar.states).forEach(expand);
 
-  const verbs = lexicon.verbs.map((verb) => ({ ...verb, code: encode(verb.stem) }));
+  const verbs = lexicon.verbs.map((verb) => ({
+    ...verb,
+    meanings: verb.meanings ?? extraMeanings[verb.stem],
+    code: encode(verb.stem),
+  }));
   const byStart = new Map();
   for (const verb of verbs) {
     const key = stablePart(verb.code);

@@ -33,6 +33,19 @@ public class CasesTests
     public void RejectsOtherWords(string word) => Assert.Empty(Dictionary.Analyze(word));
 
     [Fact]
+    public void ExtraMeaningsFillGapsAndNeverReplaceBuiltInOnes()
+    {
+        var dict = UyghurDictionary.WithMeanings(new Dictionary<string, string[]>
+        {
+            ["شورا"] = ["to absorb"],
+            ["كەل"] = ["wrong"],
+        });
+        Assert.Equal(["to absorb"], dict.Analyze("شورىدى")[0].Entry.Meanings);
+        Assert.Equal(Dictionary.Lookup("كەل")[0].Meanings, dict.Lookup("كەل")[0].Meanings);
+        Assert.Empty(Dictionary.Lookup("شورا")[0].Meanings);
+    }
+
+    [Fact]
     public void LookupTakesAnInfinitiveOrAStem()
     {
         Assert.Equal("كەلمەك", Dictionary.Lookup("كەل")[0].Lemma);

@@ -21,6 +21,16 @@ void main() {
     test('"$word" is not accepted', () => expect(uyghur.analyze(word), isEmpty));
   }
 
+  test('extra meanings fill gaps and never replace built-in ones', () {
+    final dict = withMeanings({
+      'شورا': ['to absorb'],
+      'كەل': ['wrong'],
+    });
+    expect(dict.analyze('شورىدى').first.entry.meanings, ['to absorb']);
+    expect(dict.lookup('كەل').first.meanings, uyghur.lookup('كەل').first.meanings);
+    expect(uyghur.lookup('شورا').first.meanings, isEmpty);
+  });
+
   test('lookup takes an infinitive or a stem', () {
     expect(uyghur.lookup('كەل').first.lemma, 'كەلمەك');
     expect(uyghur.lookup('كەلمەك').first.meanings, isNotEmpty);

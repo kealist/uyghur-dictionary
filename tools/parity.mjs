@@ -1,8 +1,9 @@
 // Prints one line per input line, for tools/parity.sh.
 import { readFileSync, writeFileSync } from "node:fs";
-import { analyze, conjugate } from "../js/src/index.js";
+import { withMeanings } from "../js/src/index.js";
 
-const [input, output] = process.argv.slice(2);
+const [input, output, extra] = process.argv.slice(2);
+const { analyze, conjugate } = withMeanings(extra ? JSON.parse(readFileSync(extra, "utf8")) : {});
 let out = "";
 for (const line of readFileSync(input, "utf8").split("\n").slice(0, -1)) {
   const [word, ...tags] = line.split("\t");

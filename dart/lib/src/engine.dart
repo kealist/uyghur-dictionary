@@ -221,7 +221,10 @@ class _Hit {
 
 class UyghurDictionary {
   /// Takes the decoded contents of data/grammar.json and data/verbs.json.
-  UyghurDictionary(Map<String, dynamic> grammar, Map<String, dynamic> lexicon)
+  /// [extraMeanings] maps a stem to English meanings, used where the lexicon
+  /// has none.
+  UyghurDictionary(Map<String, dynamic> grammar, Map<String, dynamic> lexicon,
+      {Map<String, List<String>> extraMeanings = const {}})
       : _toCode = (grammar['alphabet'] as Map).cast<String, String>(),
         _normalize = (grammar['normalize'] as Map).cast<String, String>(),
         _latin = (grammar['latin'] as Map).cast<String, String>(),
@@ -235,8 +238,13 @@ class UyghurDictionary {
         ];
     states.keys.forEach(expand);
 
-    for (final json in (lexicon['verbs'] as List).cast<Map<String, dynamic>>()) {
-      final stem = json['stem'] as String;
+    for (final entry
+        in (lexicon['verbs'] as List).cast<Map<String, dynamic>>()) {
+      final stem = entry['stem'] as String;
+      final extra = extraMeanings[stem];
+      final json = extra == null || entry['meanings'] != null
+          ? entry
+          : {...entry, 'meanings': extra};
       final verb = _Verb(_encode(stem)!, stem, json['harmony'] as String, json);
       _verbs.add(verb);
       (_byStart[_stablePart(verb.code)] ??= []).add(verb);

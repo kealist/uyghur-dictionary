@@ -2,9 +2,13 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:uyghur_dictionary/uyghur_dictionary.dart';
+import 'package:uyghur_dictionary/uyghur_dictionary.dart' hide uyghur;
 
 void main(List<String> args) {
+  final Map<String, dynamic> extra =
+      args.length > 2 ? jsonDecode(File(args[2]).readAsStringSync()) : {};
+  final uyghur = withMeanings(
+      {for (final e in extra.entries) e.key: (e.value as List).cast<String>()});
   final out = StringBuffer();
   for (final line in const LineSplitter().convert(File(args[0]).readAsStringSync())) {
     final [word, ...tags] = line.split('\t');
