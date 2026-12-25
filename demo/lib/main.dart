@@ -309,7 +309,13 @@ class _ProverbState extends State<_Proverb> {
           child: SelectionArea(
               child: SelectableTextArea(
                   child: SizedText(
-                      child: Readings(word: word, script: widget.script)))),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                    _TappedWord(word, widget.script),
+                    const SizedBox(height: 12),
+                    Readings(word: word, script: widget.script),
+                  ])))),
         ),
       );
 
@@ -342,6 +348,30 @@ class _ProverbState extends State<_Proverb> {
       ),
       const SizedBox(height: 8),
       Text(widget.translation, style: Theme.of(context).textTheme.bodyMedium),
+    ]);
+  }
+}
+
+/// The word as it stands in the text, with how it sounds.
+class _TappedWord extends StatelessWidget {
+  const _TappedWord(this.word, this.script);
+
+  final String word, script;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(children: [
+      Uyghur(word, script, size: 32, weight: FontWeight.w700),
+      if (script != 'ipa')
+        Text(
+            [
+              if (script == 'arabic') uyghur.convert(word, 'latin', from: 'arabic'),
+              '/${uyghur.convert(word, 'ipa', from: 'arabic')}/',
+            ].join('  '),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
     ]);
   }
 }

@@ -203,5 +203,10 @@ void main() {
     await tester.tapOnText(find.textRange.ofSubstring('بولسا').first);
     await tester.pumpAndSettle();
     expect(find.textContaining(RegExp(r'^bolmaq  /')), findsOneWidget);
+    // The word as it stands in the proverb is at the top.
+    final full = find.textContaining(RegExp(r'^bolsa  /'));
+    expect(full, findsOneWidget);
+    expect(tester.getTopLeft(full).dy,
+        lessThan(tester.getTopLeft(find.textContaining(RegExp(r'^bolmaq  /'))).dy));
   });
 }
