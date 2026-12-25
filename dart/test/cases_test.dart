@@ -9,7 +9,8 @@ void main() {
 
   final all = [
     for (final c in shared['cases']) (uyghur.conjugate, c),
-    for (final c in shared['nouns']) (uyghur.decline, c),
+    for (final c in [...shared['nouns'], ...shared['others']])
+      (uyghur.decline, c),
   ];
   for (final (inflect, [String verb, String form, List tags]) in all) {
     test('$verb + ${tags.join(' ')} = $form', () {
@@ -40,10 +41,20 @@ void main() {
     expect(uyghur.lookup('كەلمەك').first.meanings, isNotEmpty);
   });
 
+  test('lookup finds the word an irregular form belongs to', () {
+    expect(uyghur.lookup('ماڭا').map((e) => e.lemma), ['مەن']);
+    expect(uyghur.lookup('مەن').length, 1);
+    expect(uyghur.lookup('ئىدى').first.meanings, contains('was'));
+  });
+
   test('built-in data matches data/', () {
-    final verbs = jsonDecode(File('../data/verbs.json').readAsStringSync());
-    final nouns = jsonDecode(File('../data/nouns.json').readAsStringSync());
-    expect(uyghur.size,
-        (verbs['verbs'] as List).length + (nouns['nouns'] as List).length);
+    int count(String file, String key) =>
+        (jsonDecode(File('../data/$file').readAsStringSync())[key] as List)
+            .length;
+    expect(
+        uyghur.size,
+        count('verbs.json', 'verbs') +
+            count('nouns.json', 'nouns') +
+            count('function-words.json', 'functionWords'));
   });
 }

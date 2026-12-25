@@ -115,8 +115,6 @@ function allowed(state, arc) {
   return arc.only ? consonant === arc.only : consonant !== arc.unless;
 }
 
-const START = { verb: "stem", noun: "noun", name: "noun", adjective: "adjective" };
-
 /** extraMeanings maps a verb stem to English meanings, used where the lexicon has none. */
 export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const toCode = grammar.alphabet;
@@ -149,8 +147,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       ...verb, pos: "verb", meanings: verb.meanings ?? extraMeanings[verb.stem],
     })),
     ...lexicon.nouns,
+    ...lexicon.functionWords,
   ].map((word) => ({ ...word, code: encode(word.stem), shortCode: word.short ? encode(word.short) : null }));
   const startOf = (word) => stemState(word.code, word.harmony, word.fixed, word.shortCode);
+  const stateOf = (word) => word.start ?? grammar.start[word.pos];
   const byStart = new Map();
   for (const word of words) {
     const key = stableStart(startOf(word));
@@ -158,9 +158,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     byStart.get(key).push(word);
   }
 
-  /** Verbs are listed as infinitives, everything else as the bare word. */
+  /** Verbs are listed as infinitives, irregular forms (ماڭا) under their word (مەن). */
   const citation = (word) =>
-    word.pos === "verb" ? attach(startOf(word), { form: grammar.citation }).text : word.code;
+    word.lemma ? encode(word.lemma) : word.pos === "verb" ? attach(startOf(word), { form: grammar.citation }).text : word.code;
 
   function* walk(state, name, tags, parts, keep) {
     for (const arc of arcs[name]) {
@@ -215,7 +215,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (let end = 1; end <= target.length; end++) {
       for (const verb of byStart.get(target.slice(0, end)) ?? []) {
         for (const option of optionsFor(verb)) {
-          for (const hit of walk(startOf(option), START[option.pos], [], [option.code], keep)) {
+          for (const hit of walk(startOf(option), stateOf(option), option.tags ?? [], [option.code], keep)) {
             if (hit.text !== target) continue;
             const key = `${option.pos}|${option.stem}|${option.short ?? ""}|${hit.tags.join(" ")}`;
             if (found.has(key)) continue;
@@ -239,8 +239,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return words.filter((word) => word.code === code || citation(word) === code);
   }
 
-  /** Dictionary entries for a noun, adjective, verb stem or infinitive. */
-  const lookup = (word) => find(word).map(describe);
+  /** Dictionary entries for a word, verb stem or infinitive. */
+  const lookup = (word) => {
+    const all = find(word), main = all.filter((w) => !w.lemma);
+    return (main.length ? main : all).map(describe);
+  };
 
   function inflect(entries, tags) {
     const wanted = [...tags].sort().join(" ");
@@ -249,7 +252,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const asked = (_, used) => used.every((t) => count(used, t) <= count(tags, t));
     const forms = new Set();
     for (const entry of entries) {
-      for (const hit of walk(startOf(entry), START[entry.pos], [], [], asked)) {
+      for (const hit of walk(startOf(entry), stateOf(entry), entry.tags ?? [], [], asked)) {
         if ([...hit.tags].sort().join(" ") === wanted) forms.add(decode(hit.text));
       }
     }
@@ -259,7 +262,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** The forms of a verb carrying exactly these tags, e.g. conjugate("كەلمەك", ["past", "1sg"]). */
   const conjugate = (word, tags) => inflect(find(word).filter((w) => w.pos === "verb"), tags);
 
-  /** The same for nouns, names and adjectives, e.g. decline("بالا", ["plural", "dative"]). */
+  /** The same for everything that is not a verb, e.g. decline("بالا", ["plural", "dative"]). */
   const decline = (word, tags) => inflect(find(word).filter((w) => w.pos !== "verb"), tags);
 
   return { analyze, lookup, conjugate, decline, size: words.length };

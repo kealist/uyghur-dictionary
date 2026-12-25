@@ -1,8 +1,8 @@
 # uyghur-dictionary
 
 A Uyghur dictionary for use in .NET, Flutter and JS. It recognises conjugated
-verbs and declined nouns, names and adjectives, and leads you back to the
-dictionary form.
+verbs and declined nouns, names, adjectives, pronouns and numbers, and leads you back
+to the dictionary form.
 
 The JS, Dart (Flutter) and C# versions share one grammar and one word list, and
 give identical answers.
@@ -37,6 +37,7 @@ UyghurDictionary.Default.Analyze("كەلدۇق")[0].Entry.Lemma; // كەلمەك
 | `data/grammar.json` | Suffixes, their order and their tags |
 | `data/verbs.json` | Verb stems, harmony and English meanings (generated) |
 | `data/nouns.json` | Nouns, names and adjectives, and how each changes (generated) |
+| `data/function-words.json` | Pronouns, numbers, conjunctions, adverbs and other small words (generated) |
 | `js/src/engine.js` | Sound rules and matching |
 | `dart/`, `dotnet/` | The Dart and C# versions |
 | `tests/cases.json` | Test cases every version must pass |
@@ -73,7 +74,7 @@ Dart copy.
 ## Known limits
 
 - Arabic script only.
-- No pronouns, numbers, conjunctions or other small words yet.
+- Hyphenated words and numbers written in digits are not split up.
 - Most words have no English meaning yet. `approximateMeanings` were reached
   through a Turkish translation, so treat them as hints.
 - `uncertain` marks words whose vowel changes the sources do not settle.

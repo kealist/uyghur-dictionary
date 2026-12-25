@@ -1,0 +1,95 @@
+// Builds data/function-words.json: pronouns, numbers, conjunctions, adverbs and
+// other small words. The closed classes are written out here by hand; adverbs,
+// interjections and postpositions are added from Apertium and Wiktionary.
+//   node tools/build-function-words.mjs <uig.lexc> <kaikki Uyghur .jsonl>
+// Then run tools/sync-data.mjs.
+import { writeFileSync } from "node:fs";
+import { decode, encode, lines, root } from "./sources.mjs";
+
+const [lexcPath, wiktPath] = process.argv.slice(2);
+const words = [];
+const harmonyOf = (code) => {
+  const deciding = [...code].reverse().find((ch) => "aoueöü".includes(ch));
+  if (deciding) return "aou".includes(deciding) ? "back" : "front";
+  return /[qğ]/.test(code) ? "back" : "front";
+};
+const add = (pos, stem, meanings, more = {}) =>
+  words.push({ stem, pos, harmony: harmonyOf(encode(stem)), ...more, ...(meanings.length ? { meanings } : {}) });
+
+/** "word=meaning/meaning, word=..." */
+const table = (pos, text, more) => {
+  for (const item of text.split(/,(?![^(]*\))/)) {
+    const [stem, meanings] = item.trim().split("=");
+    add(pos, stem, meanings.split("/"), more);
+  }
+};
+
+// Personal pronouns. I and you (singular) have forms of their own.
+const irregular = (lemma, meaning, forms) => {
+  add("pronoun", lemma, [meaning], { start: "pronoun-irregular" });
+  for (const [stem, tag] of forms) add("pronoun", stem, [meaning], { lemma, tags: [tag], start: "clitic" });
+  add("pronoun", `${forms[0][0]}كى`, [meaning], { lemma, tags: ["genitive", "attributive"], start: "nominal", harmony: "front" });
+};
+irregular("مەن", "I", [["مېنىڭ", "genitive"], ["مېنى", "accusative"], ["ماڭا", "dative"]]);
+irregular("سەن", "you (singular, informal)", [["سېنىڭ", "genitive"], ["سېنى", "accusative"], ["ساڭا", "dative"]]);
+table("pronoun", "بىز=we, سىز=you (singular, polite), سىلەر=you (plural), سىزلەر=you (plural, polite), سەنلەر=you (plural, informal), ئۇلار=they", { start: "case" });
+table("pronoun", "ئۇ=he/she/it/that, بۇ=this, شۇ=that, مۇشۇ=this, ئاشۇ=that, ئەشۇ=that, ماۋۇ=this one, ئاۋۇ=that one, مۇنۇ=this one, ئۇشبۇ=this", { start: "demonstrative" });
+table("pronoun", "ئۆز=self/own, كىم=who, نېمە=what, نىمە=what, قايسى=which, ھەممە=all/every, ھېچكىم=nobody, ھېچنېمە=nothing, ھېچقايسى=none, ھەركىم=everyone, ھەربىر=each, ھەرقايسى=each/every, بىراۋ=someone, بىرى=someone/one of them, بىرسى=someone/one of them, قەيەر=where, بارچە=all, باشقا=other, پالانى=so-and-so");
+add("pronoun", "نە", ["where", "what"], { fixed: true });
+table("determiner", "ھەر=every, ھېچ=no/any, بەزى=some, بىرنەچچە=several, بىرقانچە=several, بىرمۇنچە=quite a few, نەچچە=how many/several, قانچە=how many/how much, قانچىلىك=how much, شۇنچە=so much, بۇنچە=this much, مۇنچە=this much, ئۇنچە=that much, شۇنچىلىك=so much, ھەرقانداق=any, قانداق=how/what kind of, قانداقتۇر=some kind of, مۇنداق=like this, بۇنداق=like this, ئۇنداق=like that, شۇنداق=like that/yes, مۇشۇنداق=like this, ئاشۇنداق=like that, ھېچقانداق=no kind of");
+
+// Numbers. A few ordinals weaken the final vowel, which the rules do not cover.
+table("numeral", "نۆل=zero, بىر=one/a, ئىككى=two, ئۈچ=three, تۆت=four, تۆرت=four, سەككىز=eight, توققۇز=nine, ئون=ten, ئوتتۇز=thirty, قىرىق=forty, ئەللىك=fifty, ئاتمىش=sixty, ئالتمىش=sixty, يەتمىش=seventy, سەكسەن=eighty, توقسان=ninety, يۈز=hundred, مىڭ=thousand, مىليون=million, مىليارد=billion, يېرىم=half");
+table("numeral", "بەش=five", { fixed: true });
+for (const [stem, meaning] of [["ئالتە", "six"], ["يەتتە", "seven"], ["يىگىرمە", "twenty"]]) {
+  add("numeral", stem, [meaning]);
+  add("numeral", `${stem.slice(0, -1)}ىنچى`, [meaning], { lemma: stem, tags: ["ordinal"], start: "nominal" });
+}
+
+table("conjunction", "ۋە=and, ھەم=and/also, ھەمدە=and also, ياكى=or, يا=or/either, ئەمما=but, لېكىن=but/however, بىراق=but/however, چۈنكى=because, ئەگەر=if, گەرچە=although, يەنى=that is/namely, شۇڭا=therefore, شۇڭلاشقا=therefore, بەلكى=but rather/perhaps, ئەگەردە=if, ھالبۇكى=whereas, گويا=as if, كى=that, نە=neither/nor, خۇددى=just like, مانا=here is, مەيلى=whether/never mind");
+table("postposition", "بىلەن=with/and/by, ئۈچۈن=for/in order to, كېيىن=after, بۇرۇن=before/ago, ئىلگىرى=before/earlier, قەدەر=until/as far as, بۇيان=since, باشلاپ=starting from, تارتىپ=since/from, توغرىسىدا=about, توغرۇلۇق=about, ھەققىدە=about, بويىچە=according to/along, ئارقىلىق=through/by means of, قاتارلىق=such as/and so on, سېرى=the more, تامان=towards, قاراپ=towards, كەبى=like, ئوخشاش=like/same, قارىغاندا=compared with/according to");
+table("adverb", "يەنە=again/also, تېخى=still/yet, تېخىمۇ=even more, ھەتتا=even, ھازىر=now, ئەمدى=now/from now on, ناھايىتى=very, ئىنتايىن=extremely, بەك=very, ئەڭ=most, خېلى=quite/fairly, دەرھال=immediately, دەل=exactly, نېمىشقا=why, نېمىگە=why, قاچان=when, قېنى=where is, ھەرگىز=never, زادى=after all/ever, زادىلا=not at all, قايتا=again, ئەلۋەتتە=of course, ئاۋۋال=first/earlier, ئاندىن=then/after that, بەلكىم=maybe, بايا=just now, شۇنداقلا=as well as, مەسىلەن=for example, ھەقىقەتەن=really, ئاللىقاچان=already/long ago, پەقەت=only, دائىم=always, ھېلى=just now/still, ھېلىمۇ=still/even now, ئاران=barely, ئاستا=slowly, بىردىن=suddenly, بىرگە=together, بىللە=together, بىرلا=only one, نېرى=away/further, بېرى=since/this side, قايتىدىن=anew, ئەسلىدە=originally/actually, گەپنىڭ=in short, بۈگۈن=today, تۈنۈگۈن=yesterday, ئەتە=tomorrow, كەينىدىن=after, مۇبادا=in case, پەقەتلا=only, ھامان=always/sooner or later, ئەنە=there/look");
+table("interjection", "ھەئە=yes, ياق=no, ھە=yes/well, ھەي=hey, ۋاي=oh/ouch, ۋاھ=wow, ئېھ=oh, ئاھ=ah, خوش=well/goodbye, قېنى=come on, رەھمەت=thank you, مەرھەمەت=please");
+
+// The verb "to be".
+const was = { start: "idi", harmony: "back" };
+add("copula", "ئىد", ["was", "were"], { ...was, lemma: "ئىدى", tags: ["past"] });
+add("copula", "ئىكەن", ["is apparently", "turns out to be"], { start: "copula" });
+add("copula", "ئىكەنلىك", ["being", "the fact of being"], { lemma: "ئىكەن", tags: ["verbal-noun"], start: "nominal" });
+add("copula", "ئەمەس", ["is not"], { start: "copula" });
+add("copula", "ئەمەسلىك", ["not being"], { lemma: "ئەمەس", tags: ["verbal-noun"], start: "nominal" });
+add("copula", "ئىمىش", ["is said to be"], { start: "copula" });
+
+// Open classes from the two sources; anything above keeps its own entry.
+const have = new Set(words.map((w) => w.stem));
+const found = new Map();
+const more = (pos, word, glosses) => {
+  const code = encode(word);
+  if (!code || code.length < 2 || have.has(decode(code)) || !/[aeouöüéi]/.test(code)) return;
+  const entry = found.get(code) ?? found.set(code, { pos, glosses: [] }).get(code);
+  entry.glosses.push(...glosses.filter((g) => !entry.glosses.includes(g)));
+};
+const WIKT = { adv: "adverb", intj: "interjection", postp: "postposition", conj: "conjunction", particle: "particle" };
+for (const line of lines(wiktPath)) {
+  if (!line) continue;
+  const item = JSON.parse(line);
+  if (!WIKT[item.pos]) continue;
+  const glosses = item.senses.filter((s) => s.glosses && !s.form_of && !s.alt_of).map((s) => s.glosses.at(-1))
+    .filter((g) => !/transcription of|spelling of|romani[sz]ation of/i.test(g));
+  if (glosses.length) more(WIKT[item.pos], item.word, glosses);
+}
+const APERTIUM = { ADV: "adverb", INTERJ: "interjection", POST: "postposition", CC: "conjunction", CS: "conjunction", CA: "conjunction" };
+for (const line of lines(lexcPath)) {
+  const m = line.match(/^([^!:\s%][^:]*):(.*?) (ADV|INTERJ|POST|CC|CS|CA) *;(.*)$/);
+  if (m) more(APERTIUM[m[3]], m[1], (m[4].match(/"([^"]+)"/)?.[1] ?? "").split(/, */).filter(Boolean));
+}
+for (const [code, { pos, glosses }] of found) add(pos, decode(code), glosses);
+
+words.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
+writeFileSync(
+  new URL("data/function-words.json", root),
+  `{"functionWords":[\n${words.map((w) => JSON.stringify(w)).join(",\n")}\n]}\n`,
+);
+const by = {};
+for (const w of words) by[w.pos] = (by[w.pos] ?? 0) + 1;
+console.log(words.length, by, "with meanings:", words.filter((w) => w.meanings).length);

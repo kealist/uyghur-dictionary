@@ -14,6 +14,8 @@ public class CasesTests
 
     public static TheoryData<string, string, string> Nouns() => Read("nouns");
 
+    public static TheoryData<string, string, string> Others() => Read("others");
+
     private static TheoryData<string, string, string> Read(string section)
     {
         var data = new TheoryData<string, string, string>();
@@ -34,7 +36,7 @@ public class CasesTests
         Assert.Contains(Dictionary.Analyze(form), r => r.Entry.Lemma == verb && string.Join(' ', r.Tags) == tags);
     }
 
-    [Theory, MemberData(nameof(Nouns))]
+    [Theory, MemberData(nameof(Nouns)), MemberData(nameof(Others))]
     public void DeclinesAndAnalyzes(string noun, string form, string tags)
     {
         Assert.Contains(form, Dictionary.Decline(noun, tags.Split(' ')));
@@ -55,6 +57,14 @@ public class CasesTests
         Assert.Equal(["to absorb"], dict.Analyze("شورىدى")[0].Entry.Meanings);
         Assert.Equal(Dictionary.Lookup("كەل")[0].Meanings, dict.Lookup("كەل")[0].Meanings);
         Assert.Empty(Dictionary.Lookup("شورا")[0].Meanings);
+    }
+
+    [Fact]
+    public void LookupFindsTheWordAnIrregularFormBelongsTo()
+    {
+        Assert.Equal("مەن", Assert.Single(Dictionary.Lookup("ماڭا")).Lemma);
+        Assert.Single(Dictionary.Lookup("مەن"));
+        Assert.Contains("was", Dictionary.Lookup("ئىدى")[0].Meanings);
     }
 
     [Fact]

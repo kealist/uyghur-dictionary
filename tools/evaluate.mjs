@@ -1,10 +1,11 @@
 // How well the dictionary reads the hand-tagged words of a treebank file.
-//   node tools/evaluate.mjs <file.conllu> [VERB|NOUN|ADJ] [--missed]
+//   node tools/evaluate.mjs <file.conllu> [VERB|NOUN|ADJ|PRON|...] [--missed]
 import { readFileSync } from "node:fs";
 import { analyze } from "../js/src/index.js";
 
 const [path, wordClass = "VERB", flag] = process.argv.slice(2);
-const fits = wordClass === "VERB" ? (r) => r.pos === "verb" : (r) => r.pos !== "verb";
+const POS = { VERB: ["verb"], NOUN: ["noun", "name", "adjective"], ADJ: ["noun", "name", "adjective"] };
+const fits = (r) => !POS[wordClass] || POS[wordClass].includes(r.pos);
 const CASES = { Nom: null, Gen: "genitive", Acc: "accusative", Dat: "dative", Loc: "locative", Abl: "ablative" };
 const caseTags = Object.values(CASES).filter(Boolean);
 
@@ -21,7 +22,7 @@ for (const line of readFileSync(path, "utf8").split("\n")) {
   add("tokens", readings.length);
   if (!readings.length) { missed.set(c[1], (missed.get(c[1]) ?? 0) + 1); continue; }
   const weak = (s) => s.replace(/[اە]$/, "ى");
-  if (c[2] !== "_") add("lemma", readings.some((r) => weak(r.stem) === weak(c[2])));
+  if (c[2] !== "_") add("lemma", readings.some((r) => weak(r.stem) === weak(c[2]) || r.lemma === c[2]));
   if (wordClass !== "NOUN" || c[5] === "_") continue;
   // The simplest reading must have the case, possessor and number that people tagged.
   const tags = readings[0].tags;

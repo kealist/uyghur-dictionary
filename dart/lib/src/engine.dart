@@ -207,6 +207,8 @@ class _Word {
   final String? short;
   final bool fixed;
 
+  /// The word that this irregular form (ماڭا) belongs to (مەن).
+  String? get lemma => json['lemma'] as String?;
   bool get harmonyGuessed => json['harmonyGuessed'] == true;
   bool get fixedGuessed => json['fixedGuessed'] == true;
 
@@ -230,7 +232,8 @@ class Entry {
     required this.uncertain,
   });
 
-  /// verb, noun, name or adjective.
+  /// verb, noun, name, adjective, pronoun, determiner, numeral, copula,
+  /// conjunction, postposition, adverb, interjection or particle.
   final String pos;
 
   /// The infinitive of a verb or the bare word, in Arabic script and in Latin letters.
@@ -264,22 +267,16 @@ class _Hit {
   final List<String> tags, steps;
 }
 
-const _start = {
-  'verb': 'stem',
-  'noun': 'noun',
-  'name': 'noun',
-  'adjective': 'adjective',
-};
-
 class UyghurDictionary {
-  /// Takes the decoded contents of data/grammar.json, and the "verbs" and
-  /// "nouns" lists. [extraMeanings] maps a verb stem to English meanings, used where the lexicon
+  /// Takes the decoded contents of data/grammar.json, and the "verbs",
+  /// "nouns" and "functionWords" lists. [extraMeanings] maps a verb stem to English meanings, used where the lexicon
   /// has none.
   UyghurDictionary(Map<String, dynamic> grammar, Map<String, dynamic> lexicon,
       {Map<String, List<String>> extraMeanings = const {}})
       : _toCode = (grammar['alphabet'] as Map).cast<String, String>(),
         _normalize = (grammar['normalize'] as Map).cast<String, String>(),
         _latin = (grammar['latin'] as Map).cast<String, String>(),
+        _startStates = (grammar['start'] as Map).cast<String, String>(),
         _citation = _Arc.plain(grammar['citation'] as String) {
     _toArabic = {for (final e in _toCode.entries) e.value: e.key};
     final states = grammar['states'] as Map<String, dynamic>;
@@ -298,12 +295,14 @@ class UyghurDictionary {
           : {...entry, 'meanings': extra};
       _add('verb', json);
     }
-    for (final json in (lexicon['nouns'] as List).cast<Map<String, dynamic>>()) {
-      _add(json['pos'] as String, json);
+    for (final list in ['nouns', 'functionWords']) {
+      for (final json in (lexicon[list] as List).cast<Map<String, dynamic>>()) {
+        _add(json['pos'] as String, json);
+      }
     }
   }
 
-  final Map<String, String> _toCode, _normalize, _latin;
+  final Map<String, String> _toCode, _normalize, _latin, _startStates;
   late final Map<String, String> _toArabic;
   final _Arc _citation;
   final Map<String, List<_Arc>> _arcs = {};
@@ -344,10 +343,17 @@ class UyghurDictionary {
   String _decode(String code) =>
       code.split('').map((ch) => _toArabic[ch]!).join();
 
-  /// Verbs are listed as infinitives, everything else as the bare word.
-  String _lemma(_Word word) => word.pos == 'verb'
-      ? _State.stem(word).attach(_citation).text
-      : word.code;
+  String _stateOf(_Word word) =>
+      word.json['start'] as String? ?? _startStates[word.pos]!;
+
+  /// Verbs are listed as infinitives, irregular forms (ماڭا) under their word (مەن).
+  String _lemma(_Word word) {
+    final lemma = word.lemma;
+    if (lemma != null) return _encode(lemma)!;
+    return word.pos == 'verb'
+        ? _State.stem(word).attach(_citation).text
+        : word.code;
+  }
 
   Entry _describe(_Word verb) {
     final code = _lemma(verb);
@@ -423,7 +429,7 @@ class UyghurDictionary {
     for (var end = 1; end <= target.length; end++) {
       for (final verb in _byStart[target.substring(0, end)] ?? const <_Word>[]) {
         for (final option in _options(verb)) {
-          final hits = _walk(_State.stem(option), _start[option.pos]!, [],
+          final hits = _walk(_State.stem(option), _stateOf(option), option.strings('tags'),
               [option.code], keep);
           for (final hit in hits) {
             if (hit.text != target) continue;
@@ -458,15 +464,19 @@ class UyghurDictionary {
     ];
   }
 
-  /// Dictionary entries for a noun, adjective, verb stem or infinitive.
-  List<Entry> lookup(String word) => _find(word).map(_describe).toList();
+  /// Dictionary entries for a word, verb stem or infinitive.
+  List<Entry> lookup(String word) {
+    final all = _find(word);
+    final main = all.where((w) => w.lemma == null);
+    return (main.isEmpty ? all : main).map(_describe).toList();
+  }
 
   /// The forms of a verb carrying exactly these tags,
   /// e.g. `conjugate('كەلمەك', ['past', '1sg'])`.
   List<String> conjugate(String word, List<String> tags) =>
       _inflect(_find(word).where((w) => w.pos == 'verb'), tags);
 
-  /// The same for nouns, names and adjectives,
+  /// The same for everything that is not a verb,
   /// e.g. `decline('بالا', ['plural', 'dative'])`.
   List<String> decline(String word, List<String> tags) =>
       _inflect(_find(word).where((w) => w.pos != 'verb'), tags);
@@ -480,7 +490,7 @@ class UyghurDictionary {
     return {
       for (final entry in entries)
         for (final hit in _walk(
-            _State.stem(entry), _start[entry.pos]!, [], [], asked))
+            _State.stem(entry), _stateOf(entry), entry.strings('tags'), [], asked))
           if (hit.tags.length == tags.length) _decode(hit.text),
     }.toList();
   }

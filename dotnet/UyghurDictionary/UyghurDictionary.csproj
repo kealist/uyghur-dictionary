@@ -12,5 +12,6 @@
     <EmbeddedResource Include="../../data/grammar.json" LogicalName="grammar.json" />
     <EmbeddedResource Include="../../data/verbs.json" LogicalName="verbs.json" />
     <EmbeddedResource Include="../../data/nouns.json" LogicalName="nouns.json" />
+    <EmbeddedResource Include="../../data/function-words.json" LogicalName="function-words.json" />
   </ItemGroup>
 </Project>

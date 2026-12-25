@@ -18,6 +18,7 @@ UyghurDictionary withMeanings(Map<String, List<String>> extra) =>
       {
         ...jsonDecode(verbsJson) as Map<String, dynamic>,
         ...jsonDecode(nounsJson) as Map<String, dynamic>,
+        ...jsonDecode(functionWordsJson) as Map<String, dynamic>,
       },
       extraMeanings: extra,
     );

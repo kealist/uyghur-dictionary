@@ -1,7 +1,8 @@
 # Sources
 
-This project is licensed under GPL-3.0 (see LICENSE). `data/verbs.json`
-and `data/nouns.json` are generated from, and change, these sources:
+This project is licensed under GPL-3.0 (see LICENSE). `data/verbs.json`,
+`data/nouns.json` and part of `data/function-words.json` are generated from, and
+change, these sources:
 
 - **Apertium Uyghur** (https://github.com/apertium/apertium-uig), GPL-3.0:
   words, harmony and vowel marks, and some meanings.
