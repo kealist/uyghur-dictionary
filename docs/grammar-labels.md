@@ -102,7 +102,7 @@ you can pass them in any order.
 | `comparative` | more | `comparative` | ياخشىراق | better |
 | `ordinal` | -th | `ordinal` | ئۈچىنچى | third |
 | `in-numbers-of` | by the | `in-numbers-of` | يۈزلەپ | by the hundred |
-| `name-ending` | a friendly or respectful ending on a name: ‑جان, ‑خان, ‑ئاخۇن, ‑باي, ‑بەگ, ‑كام | `name-ending` | ئالىمجان | Alimjan, dear Alim |
+| `name-ending` | a friendly or respectful ending on a name: ‑جان, ‑خان, ‑ئاخۇن, ‑باي, ‑بەگ, ‑كام, ‑كا | `name-ending` | ئالىمجان | Alimjan, dear Alim |
 | `together` | as a group of | `together` | ئۈچەيلەن | the three together |
 
 ## Being, and small endings
