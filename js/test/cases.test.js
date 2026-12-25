@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import shared from "../../tests/cases.json" with { type: "json" };
-import { analyze, conjugate, decline, lookup, withMeanings } from "../src/index.js";
+import { analyze, conjugate, convert, decline, lookup, withMeanings } from "../src/index.js";
 
 const all = [...shared.cases.map((c) => [conjugate, ...c]), ...[...shared.nouns, ...shared.others].map((c) => [decline, ...c])];
 for (const [inflect, verb, form, tags] of all) {
@@ -35,4 +35,25 @@ test("lookup finds the word an irregular form belongs to", () => {
   assert.deepEqual(lookup("ماڭا").map((e) => e.lemma), ["مەن"]);
   assert.equal(lookup("مەن").length, 1);
   assert.ok(lookup("ئىدى")[0].meanings.includes("was"));
+});
+
+for (const [script, text] of shared.scripts) {
+  test(`converts to and from ${script}`, () => {
+    const arabic = shared.scripts[0][1];
+    assert.equal(convert(arabic, script), text);
+    assert.equal(convert(text, "arabic", script), arabic);
+    // Turkish-style spelling has to be named; the others show in the letters.
+    if (script !== "turkish") assert.equal(convert(text, "arabic"), arabic);
+  });
+}
+
+for (const [word, lemma, tags] of shared.spellings) {
+  test(`reads ${word}`, () => {
+    assert.ok(analyze(word).some((r) => r.lemma === lemma && r.tags.join(" ") === tags.join(" ")));
+  });
+}
+
+test("convert keeps capitals and other text, and rejects unknown scripts", () => {
+  assert.equal(convert("Қәшқәр 1,5 km", "latin"), "Qeshqer 1,5 km");
+  assert.throws(() => convert("a", "greek"));
 });

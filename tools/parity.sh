@@ -1,6 +1,7 @@
 #!/bin/sh
 # Checks that the JS, Dart and C# versions give identical answers.
-#   tools/parity.sh <file with one word per line, or verb<TAB>tag<TAB>tag...> [meanings.json]
+#   tools/parity.sh <file> [meanings.json]
+# Each line of the file is a word, verb<TAB>tag<TAB>tag..., or @script<TAB>text.
 set -eu
 input=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 extra=${2:+$(cd "$(dirname "$2")" && pwd)/$(basename "$2")}

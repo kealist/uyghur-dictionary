@@ -1,6 +1,4 @@
-using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace Uyghur;
 
@@ -25,14 +23,11 @@ public sealed record Entry(
 public sealed record Reading(Entry Entry, IReadOnlyList<string> Tags, IReadOnlyList<string> Steps);
 
 /// <summary>Uyghur dictionary that understands conjugated and declined forms. Safe to share between threads.</summary>
-public sealed partial class UyghurDictionary
+public sealed class UyghurDictionary
 {
     private static readonly Lazy<UyghurDictionary> Shared = new(() => WithMeanings(new Dictionary<string, string[]>()));
 
-    private readonly Dictionary<char, char> _toCode;
-    private readonly Dictionary<char, char> _toArabic;
-    private readonly Dictionary<char, string> _normalize;
-    private readonly Dictionary<char, string> _latin;
+    private readonly Scripts _scripts;
     private readonly Dictionary<string, List<Arc>> _arcs = [];
     private readonly List<Word> _words = [];
     private readonly Dictionary<string, List<Word>> _byStart = new(StringComparer.Ordinal);
@@ -61,11 +56,7 @@ public sealed partial class UyghurDictionary
         JsonElement grammar, JsonElement verbs, JsonElement nouns, JsonElement functionWords,
         IReadOnlyDictionary<string, string[]> extra)
     {
-        _toCode = grammar.GetProperty("alphabet").EnumerateObject()
-            .ToDictionary(p => p.Name[0], p => p.Value.GetString()![0]);
-        _toArabic = _toCode.ToDictionary(p => p.Value, p => p.Key);
-        _normalize = CharMap(grammar.GetProperty("normalize"));
-        _latin = CharMap(grammar.GetProperty("latin"));
+        _scripts = new Scripts(grammar);
         _citation = Arc.Plain(grammar.GetProperty("citation").GetString()!);
 
         _startStates = grammar.GetProperty("start").EnumerateObject()
@@ -105,11 +96,27 @@ public sealed partial class UyghurDictionary
         list.Add(word);
     }
 
-    /// <summary>Every reading of a conjugated or declined word, simplest first.</summary>
+    /// <summary>Every reading of a conjugated or declined word in any script, simplest first.</summary>
     public IReadOnlyList<Reading> Analyze(string word)
     {
-        var target = Encode(word);
-        if (string.IsNullOrEmpty(target)) return [];
+        foreach (var codes in _scripts.Candidates(word))
+        {
+            var found = codes.SelectMany(ReadingsOf).ToList();
+            if (found.Count > 0)
+                return found.OrderBy(r => r.Steps.Count).ThenByDescending(r => r.Entry.Meanings.Count).ToList();
+        }
+        return [];
+    }
+
+    /// <summary>
+    /// Rewrites a text in another script: arabic, latin (ULY), yengi, turkish or cyrillic.
+    /// The script it is in is worked out from its letters unless you name it;
+    /// words that do not fit are left alone.
+    /// </summary>
+    public string Convert(string text, string to, string? from = null) => _scripts.Convert(text, to, from);
+
+    private List<Reading> ReadingsOf(string target)
+    {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var found = new List<Reading>();
         bool Keep(State state, List<string> tags) =>
@@ -125,7 +132,7 @@ public sealed partial class UyghurDictionary
                 found.Add(new Reading(Describe(option), hit.Tags, hit.Steps.ConvertAll(Decode)));
             }
         }
-        return found.OrderBy(r => r.Steps.Count).ThenByDescending(r => r.Entry.Meanings.Count).ToList();
+        return found;
     }
 
     /// <summary>Dictionary entries for a word, verb stem or infinitive.</summary>
@@ -197,8 +204,12 @@ public sealed partial class UyghurDictionary
 
     private IEnumerable<Word> Find(string word)
     {
-        var code = Encode(word);
-        return code is null ? [] : _words.Where(v => v.Code == code || LemmaCode(v) == code);
+        foreach (var codes in _scripts.Candidates(word))
+        {
+            var found = _words.FindAll(w => codes.Contains(w.Code) || codes.Contains(LemmaCode(w)));
+            if (found.Count > 0) return found;
+        }
+        return [];
     }
 
     /// <summary>Verbs are listed as infinitives, irregular forms (ماڭا) under their word (مەن).</summary>
@@ -208,27 +219,14 @@ public sealed partial class UyghurDictionary
     private Entry Describe(Word verb)
     {
         var code = LemmaCode(verb);
-        var latin = string.Concat(code.Select(ch => _latin.TryGetValue(ch, out var s) ? s : ch.ToString()));
         return new Entry(
-            verb.Pos, Decode(code), latin, verb.Stem, verb.Meanings, verb.Approximate, verb.Turkish,
+            verb.Pos, Decode(code), _scripts.Write(code, "latin"), verb.Stem, verb.Meanings, verb.Approximate, verb.Turkish,
             verb.HarmonyGuessed || verb.FixedGuessed);
     }
 
-    [GeneratedRegex(@"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]")]
-    private static partial Regex Invisible();
+    private string? Encode(string word) => _scripts.Encode(word);
 
-    private string? Encode(string word)
-    {
-        var clean = new StringBuilder();
-        foreach (var ch in Invisible().Replace(word, "").Replace("\u064a\u0654", "\u0626", StringComparison.Ordinal))
-            clean.Append(_normalize.TryGetValue(ch, out var plain) ? plain : ch.ToString());
-        var letters = clean.ToString().Trim().ToCharArray();
-        for (var i = 0; i < letters.Length; i++)
-            if (!_toCode.TryGetValue(letters[i], out letters[i])) return null;
-        return new string(letters);
-    }
-
-    private string Decode(string code) => string.Concat(code.Select(ch => _toArabic[ch]));
+    private string Decode(string code) => _scripts.Decode(code);
 
     private List<Arc> Expand(JsonElement states, string name)
     {
@@ -260,9 +258,6 @@ public sealed partial class UyghurDictionary
         using var stream = typeof(UyghurDictionary).Assembly.GetManifestResourceStream(name)!;
         return JsonDocument.Parse(stream);
     }
-
-    private static Dictionary<char, string> CharMap(JsonElement json) =>
-        json.EnumerateObject().ToDictionary(p => p.Name[0], p => p.Value.GetString()!);
 
     private static string? Text(JsonElement json, string name) =>
         json.TryGetProperty(name, out var value) ? value.GetString() : null;

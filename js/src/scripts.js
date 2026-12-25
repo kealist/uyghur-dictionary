@@ -1,0 +1,114 @@
+// Reads and writes Uyghur in its different scripts. The letter tables are in
+// data/grammar.json under "scripts"; everything goes through the internal code.
+
+const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]/g;
+const WORD = /[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*/gu;
+const isVowel = (ch) => "aeouöüéi".includes(ch);
+
+export function createScripts(grammar) {
+  const toCode = grammar.alphabet;
+  const toArabic = Object.fromEntries(Object.entries(toCode).map(([a, c]) => [c, a]));
+  const { scripts, yengiLetters, loose } = grammar;
+
+  /** Arabic script to code, or null if a letter is not Uyghur. */
+  function encode(word) {
+    const clean = word
+      .replace(INVISIBLE, "")
+      .replace(/\u064a\u0654/g, "\u0626")
+      .replace(/[\u06a9\ufb50-\ufefe]/g, (ch) => grammar.normalize[ch] ?? ch)
+      .trim();
+    let out = "";
+    for (const ch of clean) {
+      if (!Object.hasOwn(toCode, ch)) return null;
+      out += toCode[ch];
+    }
+    return out;
+  }
+  const decode = (code) => [...code].map((ch) => toArabic[ch]).join("");
+
+  /** Replaces the longest listed run at each point; null if something is not listed. */
+  function translate(text, table) {
+    let out = "";
+    for (let at = 0; at < text.length; ) {
+      let size = Math.min(3, text.length - at);
+      while (size && !Object.hasOwn(table, text.slice(at, at + size))) size--;
+      if (!size) return null;
+      out += table[text.slice(at, at + size)];
+      at += size;
+    }
+    return out;
+  }
+  const lower = (word) => word.replace(INVISIBLE, "").replaceAll("İ", "i").toLowerCase().trim();
+
+  /** What a Latin or Cyrillic spelling can stand for, likeliest first. */
+  function read(word, script) {
+    let code = translate(word, scripts[script].read);
+    if (!code) return [];
+    // Arabic script writes ئ before a vowel that starts a word; elsewhere the
+    // apostrophe only counts before a vowel (sa'et), not when it splits n'g.
+    code = [...code].filter((ch, i) => ch !== "'" || isVowel(code[i + 1] ?? "")).join("");
+    if (isVowel(code[0])) code = `'${code}`;
+    const split = [...code].map((ch, i) => (i && isVowel(ch) && isVowel(code[i - 1]) ? `'${ch}` : ch)).join("");
+    return split === code ? [code] : [split, code];
+  }
+
+  /** The same with o, u and e also standing for ö, ü and é, as typed without accents. */
+  function readLoosely(word) {
+    return read(word, "latin").flatMap((code) => {
+      let all = [""];
+      for (const ch of code) {
+        const choices = loose[ch] ?? ch;
+        all = all.flatMap((start) => [...choices].map((c) => start + c));
+        if (all.length > 256) return [];
+      }
+      return all;
+    });
+  }
+
+  const isYengi = (text) => [...text].some((ch) => yengiLetters.includes(ch));
+
+  /** Groups of possible codes for a word in any script; try each group in turn. */
+  function* candidates(word) {
+    if (/[\u0600-\u06ff\ufb50-\ufefe]/.test(word)) {
+      const code = encode(word);
+      if (code) yield [code];
+      return;
+    }
+    const text = lower(word);
+    if (/[\u0400-\u052f]/.test(text)) return yield read(text, "cyrillic");
+    if (isYengi(text)) yield read(text, "yengi");
+    yield read(text, "latin");
+    yield read(text, "turkish");
+    yield read(text, "common");
+    if (!isYengi(text)) yield read(text, "yengi");
+    yield readLoosely(text);
+  }
+
+  /** Code to a script: arabic, latin, yengi, turkish or cyrillic. */
+  const write = (code, script) =>
+    script === "arabic" ? decode(code) : translate(code.replace(/^'/, ""), scripts[script].write);
+
+  /**
+   * Rewrites a text in another script. The script it is in is worked out from
+   * its letters unless you name it; words that do not fit are left alone.
+   */
+  function convert(text, to, from) {
+    if (to !== "arabic" && !scripts[to]?.write) throw new Error(`unknown script: ${to}`);
+    if (from && from !== "arabic" && !scripts[from]) throw new Error(`unknown script: ${from}`);
+    const latin = isYengi(text.toLowerCase()) ? "yengi" : "latin";
+    const out = text.replace(WORD, (word) => {
+      const script = from ??
+        (/[\u0600-\u06ff\ufb50-\ufefe]/.test(word) ? "arabic" : /[\u0400-\u052f]/.test(word) ? "cyrillic" : latin);
+      const code = script === "arabic" ? encode(word) : read(lower(word), script)[0];
+      const written = code && write(code, to);
+      if (!written) return word;
+      const first = word[0];
+      return first === first.toLowerCase() ? written : written[0].toUpperCase() + written.slice(1);
+    });
+    return to === "arabic"
+      ? out.replace(/[,;?](?!\d)/g, (ch) => ({ ",": "،", ";": "؛", "?": "؟" })[ch])
+      : out.replace(/[،؛؟]/g, (ch) => ({ "،": ",", "؛": ";", "؟": "?" })[ch]);
+  }
+
+  return { encode, decode, candidates, write, convert };
+}

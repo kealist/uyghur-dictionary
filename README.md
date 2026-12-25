@@ -8,7 +8,7 @@ The JS, Dart (Flutter) and C# versions share one grammar and one word list, and
 give identical answers.
 
 ```js
-import { analyze, conjugate, decline, lookup } from "uyghur-dictionary";
+import { analyze, conjugate, convert, decline, lookup } from "uyghur-dictionary";
 
 analyze("ئوقۇيالمايمەن")[0];
 // lemma: ئوقۇماق, meanings: ["to read", "to learn"],
@@ -30,6 +30,25 @@ using Uyghur;
 UyghurDictionary.Default.Analyze("كەلدۇق")[0].Entry.Lemma; // كەلمەك
 ```
 
+## Scripts
+
+Every function takes words in any of these scripts and works out which it is.
+Answers are in Arabic script; `convert` rewrites a word or a whole text.
+
+| Name | Example |
+|---|---|
+| `arabic` | ئۇيغۇرچە |
+| `latin` (ULY) | uyghurche |
+| `yengi` (Yëngi Yéziq) | uyƣurqə |
+| `turkish` (Turkish-style letters) | uyğurçe |
+| `cyrillic` | уйғурчә |
+
+```js
+analyze("кәлдим")[0].lemma;                  // "كەلمەك"
+convert("ئۇيغۇرچە", "cyrillic");             // "уйғурчә"
+convert("uyğurçe", "arabic", "turkish");     // name the script when Latin is ambiguous
+```
+
 ## Layout
 
 | Path | Contents |
@@ -38,6 +57,7 @@ UyghurDictionary.Default.Analyze("كەلدۇق")[0].Entry.Lemma; // كەلمەك
 | `data/verbs.json` | Verb stems, harmony and English meanings (generated) |
 | `data/nouns.json` | Nouns, names and adjectives, and how each changes (generated) |
 | `data/function-words.json` | Pronouns, numbers, conjunctions, adverbs and other small words (generated) |
+| `js/src/scripts.js`, `dart/lib/src/scripts.dart`, `dotnet/UyghurDictionary/Scripts.cs` | Reading and writing the scripts |
 | `js/src/engine.js` | Sound rules and matching |
 | `dart/`, `dotnet/` | The Dart and C# versions |
 | `tests/cases.json` | Test cases every version must pass |
@@ -73,7 +93,10 @@ Dart copy.
 
 ## Known limits
 
-- Arabic script only.
+- Latin or Cyrillic spellings that leave out ö, ü or ë are read only when the
+  spelling as typed gives nothing: `kordum` is read as كورد+ۇم, not كۆردۈم.
+- Cyrillic drops the hamza after a consonant (хәлқаралиқ), so a few words do
+  not come back exactly.
 - Hyphenated words and numbers written in digits are not split up.
 - Most words have no English meaning yet. `approximateMeanings` were reached
   through a Turkish translation, so treat them as hints.

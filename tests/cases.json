@@ -114,6 +114,25 @@
     ["ئەمەس", "ئەمەسمىدى", ["3", "question", "past", "3"]],
     ["ئۇ", "ئۇنىڭغىچە", ["up-to"]]
   ],
+  "scripts": [
+    ["arabic", "ئۇيغۇر تىلى، سائەت نەچچە؟ باشلانغۇچ مەكتەپ يېڭى ژۇرنال"],
+    ["latin", "uyghur tili, sa'et nechche? bashlan'ghuch mektep yëngi zhurnal"],
+    ["yengi", "uyƣur tili, sa'ət nəqqə? baxlanƣuq məktəp yengi ⱬurnal"],
+    ["turkish", "uyğur tili, sa'et neççe? başlanğuç mektep yéñi jurnal"],
+    ["cyrillic", "уйғур тили, саәт нәччә? башланғуч мәктәп йеңи журнал"]
+  ],
+  "spellings": [
+    ["keldim", "كەلمەك", ["past", "1sg"]],
+    ["kəldim", "كەلمەك", ["past", "1sg"]],
+    ["Кәлдим", "كەلمەك", ["past", "1sg"]],
+    ["kördüm", "كۆرمەك", ["past", "1sg"]],
+    ["көрдүм", "كۆرمەك", ["past", "1sg"]],
+    ["ⱪizlar", "قىز", ["plural"]],
+    ["mektepke", "مەكتەپ", ["dative"]],
+    ["bashlidi", "باشلىماق", ["past", "3"]],
+    ["başlidi", "باشلىماق", ["past", "3"]],
+    ["sozlidim", "سۆزلىمەك", ["past", "1sg"]]
+  ],
   "notWords": ["مەنگە", "ئۇغا", "كىتابغا", "ئۆيلار", "مەكتەپغا", "بېشلار"],
   "notVerbs": ["كەلىمەن", "بارىپ", "كەلدۇخ", "ئوينادى", "hello", ""]
 }

@@ -1,6 +1,8 @@
 // Uyghur word engine. All grammar lives in data/grammar.json; this file only
 // knows how to join a suffix to a stem. Ports must pass tests/cases.json.
 
+import { createScripts } from "./scripts.js";
+
 const VOWELS = new Set("aeouöüéi");
 // Final b and d are said as p and t, so they harden a suffix too: كىتابقا.
 const HARD = new Set("ptcxsšfqkhbd");
@@ -125,24 +127,7 @@ function allowed(state, arc) {
 
 /** extraMeanings maps a verb stem to English meanings, used where the lexicon has none. */
 export function createDictionary(grammar, lexicon, extraMeanings = {}) {
-  const toCode = grammar.alphabet;
-  const toArabic = Object.fromEntries(Object.entries(toCode).map(([a, c]) => [c, a]));
-
-  const encode = (word) => {
-    const clean = word
-      .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]/g, "")
-      .replace(/\u064a\u0654/g, "\u0626")
-      .replace(/[\u06a9\ufb50-\ufefe]/g, (ch) => grammar.normalize[ch] ?? ch)
-      .trim();
-    let out = "";
-    for (const ch of clean) {
-      if (!(ch in toCode)) return null;
-      out += toCode[ch];
-    }
-    return out;
-  };
-  const decode = (code) => [...code].map((ch) => toArabic[ch]).join("");
-  const latin = (code) => [...code].map((ch) => grammar.latin[ch] ?? ch).join("");
+  const { encode, decode, candidates, write, convert } = createScripts(grammar);
 
   // Expand "use" links once, so walking the grammar is a plain loop.
   const arcs = {};
@@ -187,7 +172,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return {
       pos: verb.pos,
       lemma: decode(code),
-      latin: latin(code),
+      latin: write(code, "latin"),
       stem: verb.stem,
       meanings: verb.meanings ?? [],
       // Reached through a Turkish translation, so only a hint.
@@ -214,10 +199,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return dropped ? options.flatMap((o) => [o, { ...o, short: undefined, shortCode: null }]) : options;
   };
 
-  /** Every reading of a conjugated or declined word, simplest first. */
-  function analyze(word) {
-    const target = encode(word);
-    if (!target) return [];
+  function readingsOf(target) {
     const found = new Map();
     const keep = (state) => target.startsWith(stableStart(state));
     for (let end = 1; end <= target.length; end++) {
@@ -236,15 +218,25 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         }
       }
     }
-    return [...found.values()].sort(
-      (a, b) => a.steps.length - b.steps.length || b.meanings.length - a.meanings.length,
-    );
+    return [...found.values()];
+  }
+
+  /** Every reading of a conjugated or declined word in any script, simplest first. */
+  function analyze(word) {
+    for (const codes of candidates(word)) {
+      const found = codes.flatMap(readingsOf);
+      if (found.length)
+        return found.sort((a, b) => a.steps.length - b.steps.length || b.meanings.length - a.meanings.length);
+    }
+    return [];
   }
 
   function find(word) {
-    const code = encode(word);
-    if (!code) return [];
-    return words.filter((word) => word.code === code || citation(word) === code);
+    for (const codes of candidates(word)) {
+      const found = words.filter((w) => codes.includes(w.code) || codes.includes(citation(w)));
+      if (found.length) return found;
+    }
+    return [];
   }
 
   /** Dictionary entries for a word, verb stem or infinitive. */
@@ -273,5 +265,5 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** The same for everything that is not a verb, e.g. decline("بالا", ["plural", "dative"]). */
   const decline = (word, tags) => inflect(find(word).filter((w) => w.pos !== "verb"), tags);
 
-  return { analyze, lookup, conjugate, decline, size: words.length };
+  return { analyze, lookup, conjugate, decline, convert, size: words.length };
 }

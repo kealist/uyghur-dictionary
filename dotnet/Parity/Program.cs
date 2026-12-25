@@ -9,6 +9,11 @@ var output = new StringBuilder();
 foreach (var line in File.ReadAllText(args[0]).Split('\n')[..^1])
 {
     var parts = line.Split('\t');
+    if (parts[0].StartsWith('@'))
+    {
+        output.Append($"{line} = {dictionary.Convert(parts[1], parts[0][1..])}\n");
+        continue;
+    }
     if (parts.Length > 1)
     {
         output.Append($"{line} = {string.Join(' ', dictionary.Conjugate(parts[0], parts[1..]).Concat(dictionary.Decline(parts[0], parts[1..])))}\n");

@@ -1,0 +1,182 @@
+// Port of js/src/scripts.js. Keep the two in step; tests/cases.json and
+// tools/parity.sh check that they agree.
+
+final _invisible =
+    RegExp('[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]');
+final _arabic = RegExp('[\u0600-\u06ff\ufb50-\ufefe]');
+final _cyrillic = RegExp('[\u0400-\u052f]');
+final _word =
+    RegExp(r"[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*", unicode: true);
+
+bool _isVowel(String ch) => ch.isNotEmpty && 'aeouöüéi'.contains(ch);
+
+/// Reads and writes Uyghur in its different scripts. The letter tables are in
+/// data/grammar.json; everything goes through the internal code.
+class Scripts {
+  Scripts(Map<String, dynamic> grammar)
+      : _toCode = (grammar['alphabet'] as Map).cast<String, String>(),
+        _normalize = (grammar['normalize'] as Map).cast<String, String>(),
+        _yengiLetters = grammar['yengiLetters'] as String,
+        _loose = (grammar['loose'] as Map).cast<String, String>() {
+    _toArabic = {for (final e in _toCode.entries) e.value: e.key};
+    for (final MapEntry(:key, :value) in (grammar['scripts'] as Map).entries) {
+      _read[key as String] = (value['read'] as Map).cast<String, String>();
+      if (value['write'] != null) {
+        _write[key] = (value['write'] as Map).cast<String, String>();
+      }
+    }
+  }
+
+  final Map<String, String> _toCode, _normalize, _loose;
+  final String _yengiLetters;
+  late final Map<String, String> _toArabic;
+  final Map<String, Map<String, String>> _read = {}, _write = {};
+
+  /// Arabic script to code, or null if a letter is not Uyghur.
+  String? encode(String word) {
+    final clean = word
+        .replaceAll(_invisible, '')
+        .replaceAll('\u064a\u0654', '\u0626')
+        .split('')
+        .map((ch) => _normalize[ch] ?? ch)
+        .join()
+        .trim();
+    final out = StringBuffer();
+    for (final ch in clean.split('')) {
+      final code = _toCode[ch];
+      if (code == null) return null;
+      out.write(code);
+    }
+    return out.toString();
+  }
+
+  String decode(String code) =>
+      code.split('').map((ch) => _toArabic[ch]!).join();
+
+  /// Replaces the longest listed run at each point; null if something is not listed.
+  static String? _translate(String text, Map<String, String> table) {
+    final out = StringBuffer();
+    for (var at = 0; at < text.length;) {
+      var size = text.length - at < 3 ? text.length - at : 3;
+      while (size > 0 && !table.containsKey(text.substring(at, at + size))) {
+        size--;
+      }
+      if (size == 0) return null;
+      out.write(table[text.substring(at, at + size)]);
+      at += size;
+    }
+    return out.toString();
+  }
+
+  static String _lower(String word) => word
+      .replaceAll(_invisible, '')
+      .replaceAll('İ', 'i')
+      .toLowerCase()
+      .trim();
+
+  /// What a Latin or Cyrillic spelling can stand for, likeliest first.
+  List<String> _readAs(String word, String script) {
+    final raw = _translate(word, _read[script]!);
+    if (raw == null || raw.isEmpty) return [];
+    // Arabic script writes ئ before a vowel that starts a word; elsewhere the
+    // apostrophe only counts before a vowel (sa'et), not when it splits n'g.
+    final kept = StringBuffer();
+    for (var i = 0; i < raw.length; i++) {
+      if (raw[i] != "'" || (i + 1 < raw.length && _isVowel(raw[i + 1]))) {
+        kept.write(raw[i]);
+      }
+    }
+    var code = kept.toString();
+    if (code.isNotEmpty && _isVowel(code[0])) code = "'$code";
+    final split = StringBuffer();
+    for (var i = 0; i < code.length; i++) {
+      if (i > 0 && _isVowel(code[i]) && _isVowel(code[i - 1])) split.write("'");
+      split.write(code[i]);
+    }
+    return split.length == code.length ? [code] : [split.toString(), code];
+  }
+
+  /// The same with o, u and e also standing for ö, ü and é, as typed without accents.
+  List<String> _readLoosely(String word) {
+    final out = <String>[];
+    for (final code in _readAs(word, 'latin')) {
+      var all = [''];
+      for (final ch in code.split('')) {
+        all = [
+          for (final start in all)
+            for (final choice in (_loose[ch] ?? ch).split('')) start + choice,
+        ];
+        if (all.length > 256) {
+          all = [];
+          break;
+        }
+      }
+      out.addAll(all);
+    }
+    return out;
+  }
+
+  bool _isYengi(String text) => text.split('').any(_yengiLetters.contains);
+
+  /// Groups of possible codes for a word in any script; try each group in turn.
+  Iterable<List<String>> candidates(String word) sync* {
+    if (_arabic.hasMatch(word)) {
+      final code = encode(word);
+      if (code != null && code.isNotEmpty) yield [code];
+      return;
+    }
+    final text = _lower(word);
+    if (_cyrillic.hasMatch(text)) {
+      yield _readAs(text, 'cyrillic');
+      return;
+    }
+    final yengi = _isYengi(text);
+    if (yengi) yield _readAs(text, 'yengi');
+    yield _readAs(text, 'latin');
+    yield _readAs(text, 'turkish');
+    yield _readAs(text, 'common');
+    if (!yengi) yield _readAs(text, 'yengi');
+    yield _readLoosely(text);
+  }
+
+  /// Code to a script: arabic, latin, yengi, turkish or cyrillic.
+  String write(String code, String script) => script == 'arabic'
+      ? decode(code)
+      : _translate(
+          code.startsWith("'") ? code.substring(1) : code, _write[script]!)!;
+
+  /// Rewrites a text in another script. The script it is in is worked out from
+  /// its letters unless you name it; words that do not fit are left alone.
+  String convert(String text, String to, {String? from}) {
+    if (to != 'arabic' && !_write.containsKey(to)) {
+      throw ArgumentError.value(to, 'to', 'unknown script');
+    }
+    if (from != null && from != 'arabic' && !_read.containsKey(from)) {
+      throw ArgumentError.value(from, 'from', 'unknown script');
+    }
+    final latin = _isYengi(text.toLowerCase()) ? 'yengi' : 'latin';
+    final out = text.replaceAllMapped(_word, (match) {
+      final word = match[0]!;
+      final script = from ??
+          (_arabic.hasMatch(word)
+              ? 'arabic'
+              : _cyrillic.hasMatch(word)
+                  ? 'cyrillic'
+                  : latin);
+      final code = script == 'arabic'
+          ? encode(word)
+          : _readAs(_lower(word), script).firstOrNull;
+      if (code == null || code.isEmpty) return word;
+      final written = write(code, to);
+      if (written.isEmpty) return word;
+      return word[0] == word[0].toLowerCase()
+          ? written
+          : written[0].toUpperCase() + written.substring(1);
+    });
+    return to == 'arabic'
+        ? out.replaceAllMapped(RegExp(r'[,;?](?!\d)'),
+            (m) => const {',': '،', ';': '؛', '?': '؟'}[m[0]]!)
+        : out.replaceAllMapped(RegExp('[،؛؟]'),
+            (m) => const {'،': ',', '؛': ';', '؟': '?'}[m[0]]!);
+  }
+}

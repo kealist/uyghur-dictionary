@@ -1,0 +1,174 @@
+// Port of js/src/scripts.js. Keep the two in step; tests/cases.json and
+// tools/parity.sh check that they agree.
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Uyghur;
+
+/// <summary>
+/// Reads and writes Uyghur in its different scripts. The letter tables are in
+/// data/grammar.json; everything goes through the internal code.
+/// </summary>
+internal sealed partial class Scripts
+{
+    private readonly Dictionary<char, char> _toCode;
+    private readonly Dictionary<char, char> _toArabic;
+    private readonly Dictionary<char, string> _normalize;
+    private readonly Dictionary<char, string> _loose;
+    private readonly string _yengiLetters;
+    private readonly Dictionary<string, Dictionary<string, string>> _read = [];
+    private readonly Dictionary<string, Dictionary<string, string>> _write = [];
+
+    public Scripts(JsonElement grammar)
+    {
+        _toCode = grammar.GetProperty("alphabet").EnumerateObject()
+            .ToDictionary(p => p.Name[0], p => p.Value.GetString()![0]);
+        _toArabic = _toCode.ToDictionary(p => p.Value, p => p.Key);
+        _normalize = grammar.GetProperty("normalize").EnumerateObject()
+            .ToDictionary(p => p.Name[0], p => p.Value.GetString()!);
+        _loose = grammar.GetProperty("loose").EnumerateObject()
+            .ToDictionary(p => p.Name[0], p => p.Value.GetString()!);
+        _yengiLetters = grammar.GetProperty("yengiLetters").GetString()!;
+        foreach (var script in grammar.GetProperty("scripts").EnumerateObject())
+        {
+            _read[script.Name] = Table(script.Value.GetProperty("read"));
+            if (script.Value.TryGetProperty("write", out var write)) _write[script.Name] = Table(write);
+        }
+    }
+
+    private static Dictionary<string, string> Table(JsonElement json) =>
+        json.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+
+    private static bool IsVowel(char ch) => State.IsVowel(ch);
+
+    /// <summary>Arabic script to code, or null if a letter is not Uyghur.</summary>
+    public string? Encode(string word)
+    {
+        var clean = Invisible().Replace(word, "").Replace("\u064a\u0654", "\u0626", StringComparison.Ordinal);
+        var text = string.Concat(clean.Select(ch => _normalize.TryGetValue(ch, out var s) ? s : ch.ToString())).Trim();
+        var result = new StringBuilder(text.Length);
+        foreach (var ch in text)
+        {
+            if (!_toCode.TryGetValue(ch, out var code)) return null;
+            result.Append(code);
+        }
+        return result.ToString();
+    }
+
+    public string Decode(string code) => string.Concat(code.Select(ch => _toArabic[ch]));
+
+    /// <summary>Replaces the longest listed run at each point; null if something is not listed.</summary>
+    private static string? Translate(string text, Dictionary<string, string> table)
+    {
+        var result = new StringBuilder(text.Length);
+        for (var at = 0; at < text.Length;)
+        {
+            var size = Math.Min(3, text.Length - at);
+            while (size > 0 && !table.ContainsKey(text.Substring(at, size))) size--;
+            if (size == 0) return null;
+            result.Append(table[text.Substring(at, size)]);
+            at += size;
+        }
+        return result.ToString();
+    }
+
+    private static string Lower(string word) =>
+        Invisible().Replace(word, "").Replace('İ', 'i').ToLowerInvariant().Trim();
+
+    /// <summary>What a Latin or Cyrillic spelling can stand for, likeliest first.</summary>
+    private string[] ReadAs(string word, string script)
+    {
+        var raw = Translate(word, _read[script]);
+        if (string.IsNullOrEmpty(raw)) return [];
+        // Arabic script writes ئ before a vowel that starts a word; elsewhere the
+        // apostrophe only counts before a vowel (sa'et), not when it splits n'g.
+        var code = string.Concat(raw.Where((ch, i) => ch != '\'' || (i + 1 < raw.Length && IsVowel(raw[i + 1]))));
+        if (code.Length > 0 && IsVowel(code[0])) code = "'" + code;
+        var split = string.Concat(code.Select((ch, i) =>
+            i > 0 && IsVowel(ch) && IsVowel(code[i - 1]) ? $"'{ch}" : ch.ToString()));
+        return split == code ? [code] : [split, code];
+    }
+
+    /// <summary>The same with o, u and e also standing for ö, ü and é, as typed without accents.</summary>
+    private string[] ReadLoosely(string word) => ReadAs(word, "latin").SelectMany(code =>
+    {
+        List<string> all = [""];
+        foreach (var ch in code)
+        {
+            var choices = _loose.TryGetValue(ch, out var s) ? s : ch.ToString();
+            all = [.. all.SelectMany(start => choices.Select(c => start + c))];
+            if (all.Count > 256) return [];
+        }
+        return all;
+    }).ToArray();
+
+    private bool IsYengi(string text) => text.Any(ch => _yengiLetters.Contains(ch));
+
+    /// <summary>Groups of possible codes for a word in any script; try each group in turn.</summary>
+    public IEnumerable<string[]> Candidates(string word)
+    {
+        if (Arabic().IsMatch(word))
+        {
+            if (Encode(word) is { Length: > 0 } code) yield return [code];
+            yield break;
+        }
+        var text = Lower(word);
+        if (Cyrillic().IsMatch(text))
+        {
+            yield return ReadAs(text, "cyrillic");
+            yield break;
+        }
+        var yengi = IsYengi(text);
+        if (yengi) yield return ReadAs(text, "yengi");
+        yield return ReadAs(text, "latin");
+        yield return ReadAs(text, "turkish");
+        yield return ReadAs(text, "common");
+        if (!yengi) yield return ReadAs(text, "yengi");
+        yield return ReadLoosely(text);
+    }
+
+    /// <summary>Code to a script: arabic, latin, yengi, turkish or cyrillic.</summary>
+    public string Write(string code, string script) =>
+        script == "arabic" ? Decode(code) : Translate(code.StartsWith('\'') ? code[1..] : code, _write[script])!;
+
+    /// <summary>Rewrites a text in another script; words that do not fit are left alone.</summary>
+    public string Convert(string text, string to, string? from)
+    {
+        if (to != "arabic" && !_write.ContainsKey(to)) throw new ArgumentException($"unknown script: {to}", nameof(to));
+        if (from is not null && from != "arabic" && !_read.ContainsKey(from))
+            throw new ArgumentException($"unknown script: {from}", nameof(from));
+        var latin = IsYengi(text.ToLowerInvariant()) ? "yengi" : "latin";
+        var result = WordPattern().Replace(text, match =>
+        {
+            var word = match.Value;
+            var script = from ?? (Arabic().IsMatch(word) ? "arabic" : Cyrillic().IsMatch(word) ? "cyrillic" : latin);
+            var code = script == "arabic" ? Encode(word) : ReadAs(Lower(word), script).FirstOrDefault();
+            if (string.IsNullOrEmpty(code)) return word;
+            var written = Write(code, to);
+            if (written.Length == 0) return word;
+            return word[0] == char.ToLowerInvariant(word[0]) ? written : char.ToUpperInvariant(written[0]) + written[1..];
+        });
+        return to == "arabic"
+            ? LatinMarks().Replace(result, m => m.Value switch { "," => "،", ";" => "؛", _ => "؟" })
+            : ArabicMarks().Replace(result, m => m.Value switch { "،" => ",", "؛" => ";", _ => "?" });
+    }
+
+    [GeneratedRegex(@"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]")]
+    private static partial Regex Invisible();
+
+    [GeneratedRegex(@"[\u0600-\u06ff\ufb50-\ufefe]")]
+    private static partial Regex Arabic();
+
+    [GeneratedRegex(@"[\u0400-\u052f]")]
+    private static partial Regex Cyrillic();
+
+    [GeneratedRegex(@"[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*")]
+    private static partial Regex WordPattern();
+
+    [GeneratedRegex(@"[,;?](?![0-9])")]
+    private static partial Regex LatinMarks();
+
+    [GeneratedRegex("[،؛؟]")]
+    private static partial Regex ArabicMarks();
+}

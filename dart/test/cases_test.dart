@@ -26,6 +26,30 @@ void main() {
     test('"$word" is not accepted', () => expect(uyghur.analyze(word), isEmpty));
   }
 
+  final String arabic = shared['scripts'][0][1];
+  for (final [String script, String text] in shared['scripts']) {
+    test('converts to and from $script', () {
+      expect(uyghur.convert(arabic, script), text);
+      expect(uyghur.convert(text, 'arabic', from: script), arabic);
+      // Turkish-style spelling has to be named; the others show in the letters.
+      if (script != 'turkish') expect(uyghur.convert(text, 'arabic'), arabic);
+    });
+  }
+
+  for (final [String word, String lemma, List tags] in shared['spellings']) {
+    test('reads $word', () {
+      expect(
+        uyghur.analyze(word).map((r) => '${r.entry.lemma} ${r.tags.join(' ')}'),
+        contains('$lemma ${tags.join(' ')}'),
+      );
+    });
+  }
+
+  test('convert keeps capitals and other text, and rejects unknown scripts', () {
+    expect(uyghur.convert('Қәшқәр 1,5 km', 'latin'), 'Qeshqer 1,5 km');
+    expect(() => uyghur.convert('a', 'greek'), throwsArgumentError);
+  });
+
   test('extra meanings fill gaps and never replace built-in ones', () {
     final dict = withMeanings({
       'شورا': ['to absorb'],

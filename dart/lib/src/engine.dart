@@ -1,5 +1,6 @@
 // Port of js/src/engine.js. Keep the two in step; tests/cases.json and
 // tools/parity.sh check that they agree.
+import 'scripts.dart';
 
 const _vowels = 'aeouöüéi';
 // Final b and d are said as p and t, so they harden a suffix too: كىتابقا.
@@ -27,9 +28,6 @@ String _stablePart(String s) {
 }
 
 final _compound = RegExp(r"[aeiuüé]w(al|et|er)$|^'ekel$");
-final _invisible =
-    RegExp('[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]');
-
 class _Arc {
   _Arc(Map<String, dynamic> json)
       : forms = json['form'] is String
@@ -284,12 +282,9 @@ class UyghurDictionary {
   /// has none.
   UyghurDictionary(Map<String, dynamic> grammar, Map<String, dynamic> lexicon,
       {Map<String, List<String>> extraMeanings = const {}})
-      : _toCode = (grammar['alphabet'] as Map).cast<String, String>(),
-        _normalize = (grammar['normalize'] as Map).cast<String, String>(),
-        _latin = (grammar['latin'] as Map).cast<String, String>(),
+      : _scripts = Scripts(grammar),
         _startStates = (grammar['start'] as Map).cast<String, String>(),
         _citation = _Arc.plain(grammar['citation'] as String) {
-    _toArabic = {for (final e in _toCode.entries) e.value: e.key};
     final states = grammar['states'] as Map<String, dynamic>;
     List<_Arc> expand(String name) => _arcs[name] ??= [
           for (final arc in (states[name] as List).cast<Map<String, dynamic>>())
@@ -313,8 +308,8 @@ class UyghurDictionary {
     }
   }
 
-  final Map<String, String> _toCode, _normalize, _latin, _startStates;
-  late final Map<String, String> _toArabic;
+  final Scripts _scripts;
+  final Map<String, String> _startStates;
   final _Arc _citation;
   final Map<String, List<_Arc>> _arcs = {};
   final List<_Word> _words = [];
@@ -334,25 +329,9 @@ class UyghurDictionary {
     (_byStart[_State.stem(word).stableStart] ??= []).add(word);
   }
 
-  String? _encode(String word) {
-    final clean = word
-        .replaceAll(_invisible, '')
-        .replaceAll('\u064a\u0654', '\u0626')
-        .split('')
-        .map((ch) => _normalize[ch] ?? ch)
-        .join()
-        .trim();
-    final out = StringBuffer();
-    for (final ch in clean.split('')) {
-      final code = _toCode[ch];
-      if (code == null) return null;
-      out.write(code);
-    }
-    return out.toString();
-  }
+  String? _encode(String word) => _scripts.encode(word);
 
-  String _decode(String code) =>
-      code.split('').map((ch) => _toArabic[ch]!).join();
+  String _decode(String code) => _scripts.decode(code);
 
   String _stateOf(_Word word) =>
       word.json['start'] as String? ?? _startStates[word.pos]!;
@@ -371,7 +350,7 @@ class UyghurDictionary {
     return Entry(
       pos: verb.pos,
       lemma: _decode(code),
-      latin: code.split('').map((ch) => _latin[ch] ?? ch).join(),
+      latin: _scripts.write(code, 'latin'),
       stem: verb.stem,
       meanings: verb.strings('meanings'),
       approximateMeanings: verb.strings('approx'),
@@ -430,10 +409,16 @@ class UyghurDictionary {
     return options;
   }
 
-  /// Every reading of a conjugated or declined word, simplest first.
+  /// Every reading of a conjugated or declined word in any script, simplest first.
   List<Reading> analyze(String word) {
-    final target = _encode(word);
-    if (target == null || target.isEmpty) return [];
+    for (final codes in _scripts.candidates(word)) {
+      final found = [for (final code in codes) ..._readingsOf(code)];
+      if (found.isNotEmpty) return _simplestFirst(found);
+    }
+    return [];
+  }
+
+  Iterable<Reading> _readingsOf(String target) {
     final found = <String, Reading>{};
     bool keep(_State state, List<String> _) =>
         target.startsWith(state.stableStart);
@@ -454,8 +439,12 @@ class UyghurDictionary {
         }
       }
     }
+    return found.values;
+  }
+
+  static List<Reading> _simplestFirst(List<Reading> found) {
     // List.sort is not stable, so the original position breaks ties.
-    final indexed = found.values.indexed.toList()
+    final indexed = found.indexed.toList()
       ..sort((a, b) {
         final bySteps = a.$2.steps.length - b.$2.steps.length;
         if (bySteps != 0) return bySteps;
@@ -467,13 +456,21 @@ class UyghurDictionary {
   }
 
   List<_Word> _find(String word) {
-    final code = _encode(word);
-    if (code == null) return [];
-    return [
-      for (final verb in _words)
-        if (verb.code == code || _lemma(verb) == code) verb,
-    ];
+    for (final codes in _scripts.candidates(word)) {
+      final found = [
+        for (final entry in _words)
+          if (codes.contains(entry.code) || codes.contains(_lemma(entry))) entry,
+      ];
+      if (found.isNotEmpty) return found;
+    }
+    return [];
   }
+
+  /// Rewrites a text in another script: arabic, latin (ULY), yengi, turkish or
+  /// cyrillic. The script it is in is worked out from its letters unless you
+  /// name it with [from]; words that do not fit are left alone.
+  String convert(String text, String to, {String? from}) =>
+      _scripts.convert(text, to, from: from);
 
   /// Dictionary entries for a word, verb stem or infinitive.
   List<Entry> lookup(String word) {

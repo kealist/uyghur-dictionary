@@ -46,6 +46,36 @@ public class CasesTests
     [Theory, MemberData(nameof(NotVerbs))]
     public void RejectsOtherWords(string word) => Assert.Empty(Dictionary.Analyze(word));
 
+    public static TheoryData<string, string, string> Spellings() => Read("spellings");
+
+    public static TheoryData<string, string> ScriptTexts()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var s in Shared.GetProperty("scripts").EnumerateArray()) data.Add(s[0].GetString()!, s[1].GetString()!);
+        return data;
+    }
+
+    [Theory, MemberData(nameof(ScriptTexts))]
+    public void ConvertsBetweenScripts(string script, string text)
+    {
+        var arabic = Shared.GetProperty("scripts")[0][1].GetString()!;
+        Assert.Equal(text, Dictionary.Convert(arabic, script));
+        Assert.Equal(arabic, Dictionary.Convert(text, "arabic", script));
+        // Turkish-style spelling has to be named; the others show in the letters.
+        if (script != "turkish") Assert.Equal(arabic, Dictionary.Convert(text, "arabic"));
+    }
+
+    [Theory, MemberData(nameof(Spellings))]
+    public void ReadsOtherScripts(string word, string lemma, string tags) =>
+        Assert.Contains(Dictionary.Analyze(word), r => r.Entry.Lemma == lemma && string.Join(' ', r.Tags) == tags);
+
+    [Fact]
+    public void ConvertKeepsCapitalsAndOtherTextAndRejectsUnknownScripts()
+    {
+        Assert.Equal("Qeshqer 1,5 km", Dictionary.Convert("Қәшқәр 1,5 km", "latin"));
+        Assert.Throws<ArgumentException>(() => Dictionary.Convert("a", "greek"));
+    }
+
     [Fact]
     public void ExtraMeaningsFillGapsAndNeverReplaceBuiltInOnes()
     {

@@ -12,6 +12,10 @@ void main(List<String> args) {
   final out = StringBuffer();
   for (final line in const LineSplitter().convert(File(args[0]).readAsStringSync())) {
     final [word, ...tags] = line.split('\t');
+    if (word.startsWith('@')) {
+      out.write('$line = ${uyghur.convert(tags[0], word.substring(1))}\n');
+      continue;
+    }
     if (tags.isNotEmpty) {
       out.write('$line = ${[...uyghur.conjugate(word, tags), ...uyghur.decline(word, tags)].join(' ')}\n');
       continue;
