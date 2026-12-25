@@ -152,6 +152,21 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["بۇلدوزېر","noun",["bulldozer"]],
+    ["سۇۋەرەك","noun",["cockroach"]],
+    ["پاروم","noun",["ferry"]],
+    ["گورىللا","noun",["gorilla"]],
+    ["شلانكا","noun",["hose"]],
+    ["لەۋسۇرۇخ","noun",["lipstick"]],
+    ["پىززا","noun",["pizza"]],
+    ["پوچتالىيون","noun",["postman"]],
+    ["پىرامىدا","noun",["pyramid"]],
+    ["شپرىس","noun",["syringe"]],
+    ["ماشىنكا","noun",["typewriter"]],
+    ["ۋىدېئو","noun",["video"]],
+    ["تېننىس","noun",["tennis"]],
+    ["پروبكا","noun",["cork, stopper"]],
+    
     ["باغداد","name",["Baghdad"]],
     ["قەشقەرىيە","name",["Kashgaria, the Kashgar region"]],
     ["قاراشەھەر","name",["Karashahr (town and county)"]],
