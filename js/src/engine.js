@@ -1,8 +1,9 @@
-// Uyghur verb engine. All grammar lives in data/grammar.json; this file only
+// Uyghur word engine. All grammar lives in data/grammar.json; this file only
 // knows how to join a suffix to a stem. Ports must pass tests/cases.json.
 
 const VOWELS = new Set("aeouöüéi");
-const VOICELESS = new Set("ptcxsšfqkh");
+// Final b and d are said as p and t, so they harden a suffix too: كىتابقا.
+const HARD = new Set("ptcxsšfqkhbd");
 const isVowel = (ch) => VOWELS.has(ch);
 
 function vowelCount(s) {
@@ -23,11 +24,24 @@ function stablePart(s) {
   return s.endsWith("l") ? s.slice(0, -1) : s; // بول loses its l in بوپتۇ
 }
 
+/** The start that a stem shares with all of its forms. */
+function stableStart(state) {
+  const stable = stablePart(state.text);
+  if (!state.short) return stable;
+  let i = 0;
+  while (i < stable.length && stable[i] === state.short[i]) i++;
+  return stable.slice(0, i);
+}
+
 /** Stems such as سېتىۋال end in an old one-syllable verb, which keeps its own vowel rules. */
 const COMPOUND = /[aeiuüé]w(al|et|er)$|^'ekel$/;
 
-export function stemState(stem, harmony, fixed = false) {
-  return { text: stem, harmony, fixed, single: vowelCount(stem) === 1 || COMPOUND.test(stem) };
+/**
+ * fixed: the last vowel never weakens (ئاۋازى).
+ * short: the stem used before a possessive vowel (ئورۇن → ئورن, سۇ → سۈي).
+ */
+export function stemState(stem, harmony, fixed = false, short = null) {
+  return { text: stem, harmony, fixed, short, single: vowelCount(stem) === 1 || COMPOUND.test(stem) };
 }
 
 function pickForm(state, arc) {
@@ -42,11 +56,13 @@ function pickForm(state, arc) {
 
 /** Join one suffix to a word, applying harmony, assimilation and vowel weakening. */
 export function attach(state, arc) {
-  const pattern = pickForm(state, arc);
+  const shortened = state.short && /^[iU]/.test(arc.form.c ?? "");
+  const pattern = shortened ? arc.form.c : pickForm(state, arc);
   const back = state.harmony === "back";
-  let text = arc.drop ? state.text.slice(0, -arc.drop.length) : state.text;
+  let text = shortened ? state.short : state.text;
+  if (arc.drop) text = text.slice(0, -arc.drop.length);
 
-  if (pattern && !arc.drop && !state.fixed) {
+  if (pattern && !arc.drop && !state.fixed && !shortened) {
     const at = lastVowelIndex(text);
     const vowel = text[at];
     const endsInVowel = at === text.length - 1;
@@ -71,9 +87,9 @@ export function attach(state, arc) {
     else if (symbol === "W") out = back ? "u" : "ü";
     else if (symbol === "K") out = back ? "q" : "k";
     else if (symbol === "ı") out = "i";
-    else if (symbol === "D") out = VOICELESS.has(prev) ? "t" : "d";
+    else if (symbol === "D") out = HARD.has(prev) ? "t" : "d";
     else if (symbol === "G") {
-      const hard = VOICELESS.has(prev) || prev === "ğ" || prev === "g";
+      const hard = HARD.has(prev) || prev === "ğ" || prev === "g";
       out = hard ? (back ? "q" : "k") : back ? "ğ" : "g";
     } else if (symbol === "U") {
       const v = text[lastVowelIndex(text)];
@@ -86,6 +102,7 @@ export function attach(state, arc) {
     text,
     harmony: arc.harmony ?? state.harmony,
     fixed: pattern ? false : state.fixed,
+    short: pattern ? null : state.short,
     single: pattern ? Boolean(arc.compound) : state.single,
   };
 }
@@ -98,7 +115,9 @@ function allowed(state, arc) {
   return arc.only ? consonant === arc.only : consonant !== arc.unless;
 }
 
-/** extraMeanings maps a stem to English meanings, used where the lexicon has none. */
+const START = { verb: "stem", noun: "noun", name: "noun", adjective: "adjective" };
+
+/** extraMeanings maps a verb stem to English meanings, used where the lexicon has none. */
 export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const toCode = grammar.alphabet;
   const toArabic = Object.fromEntries(Object.entries(toCode).map(([a, c]) => [c, a]));
@@ -125,27 +144,30 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     (arcs[name] ??= grammar.states[name].flatMap((arc) => (arc.use ? expand(arc.use) : [arc])));
   Object.keys(grammar.states).forEach(expand);
 
-  const verbs = lexicon.verbs.map((verb) => ({
-    ...verb,
-    meanings: verb.meanings ?? extraMeanings[verb.stem],
-    code: encode(verb.stem),
-  }));
+  const words = [
+    ...lexicon.verbs.map((verb) => ({
+      ...verb, pos: "verb", meanings: verb.meanings ?? extraMeanings[verb.stem],
+    })),
+    ...lexicon.nouns,
+  ].map((word) => ({ ...word, code: encode(word.stem), shortCode: word.short ? encode(word.short) : null }));
+  const startOf = (word) => stemState(word.code, word.harmony, word.fixed, word.shortCode);
   const byStart = new Map();
-  for (const verb of verbs) {
-    const key = stablePart(verb.code);
+  for (const word of words) {
+    const key = stableStart(startOf(word));
     if (!byStart.has(key)) byStart.set(key, []);
-    byStart.get(key).push(verb);
+    byStart.get(key).push(word);
   }
 
-  const citation = (verb) =>
-    attach(stemState(verb.code, verb.harmony, verb.fixed), { form: grammar.citation }).text;
+  /** Verbs are listed as infinitives, everything else as the bare word. */
+  const citation = (word) =>
+    word.pos === "verb" ? attach(startOf(word), { form: grammar.citation }).text : word.code;
 
   function* walk(state, name, tags, parts, keep) {
     for (const arc of arcs[name]) {
       if (!allowed(state, arc)) continue;
       const next = attach(state, arc);
       const nextTags = [...tags, ...arc.tags, ...(arc.add ?? [])];
-      if (!keep(next.text, nextTags)) continue;
+      if (!keep(next, nextTags)) continue;
       const nextParts = arc.form === "" ? parts : [...parts, next.text];
       if (arc.final) yield { text: next.text, tags: nextTags, steps: nextParts };
       else yield* walk(next, arc.to, nextTags, nextParts, keep);
@@ -155,6 +177,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const describe = (verb) => {
     const code = citation(verb);
     return {
+      pos: verb.pos,
       lemma: decode(code),
       latin: latin(code),
       stem: verb.stem,
@@ -162,31 +185,39 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       // Reached through a Turkish translation, so only a hint.
       approximateMeanings: verb.approx ?? [],
       turkish: verb.turkish ?? null,
+      // True when the sources do not settle how this word changes, so forms
+      // made from it may be wrong.
+      uncertain: Boolean(verb.harmonyGuessed || verb.fixedGuessed),
     };
   };
 
-  /** Where the harmony of a stem is only a guess, try both; a final a/e follows it. */
-  const harmonyOptions = (verb) => {
-    if (!verb.harmonyGuessed) return [verb];
-    return ["front", "back"].map((harmony) => {
-      const code = verb.code.replace(/[ae]$/, harmony === "back" ? "a" : "e");
-      return { ...verb, harmony, code, stem: decode(code) };
-    });
+  /** Where the lexicon only guesses, try both; a final a/e follows harmony. */
+  const optionsFor = (word) => {
+    let options = [word];
+    if (word.harmonyGuessed) {
+      options = ["front", "back"].map((harmony) => {
+        const code = word.code.replace(/[ae]$/, harmony === "back" ? "a" : "e");
+        return { ...word, harmony, code, stem: decode(code) };
+      });
+    }
+    if (word.fixedGuessed) return options.flatMap((o) => [o, { ...o, fixed: true }]);
+    // Some writers keep the vowel that others drop: تەرىپى beside تەرپى.
+    const dropped = word.shortCode && !isVowel(word.code.at(-1));
+    return dropped ? options.flatMap((o) => [o, { ...o, short: undefined, shortCode: null }]) : options;
   };
 
-  /** Every reading of a conjugated verb, simplest first. */
+  /** Every reading of a conjugated or declined word, simplest first. */
   function analyze(word) {
     const target = encode(word);
     if (!target) return [];
     const found = new Map();
-    const keep = (text) => target.startsWith(stablePart(text));
+    const keep = (state) => target.startsWith(stableStart(state));
     for (let end = 1; end <= target.length; end++) {
       for (const verb of byStart.get(target.slice(0, end)) ?? []) {
-        for (const option of harmonyOptions(verb)) {
-          const start = stemState(option.code, option.harmony, option.fixed);
-          for (const hit of walk(start, grammar.start, [], [option.code], keep)) {
+        for (const option of optionsFor(verb)) {
+          for (const hit of walk(startOf(option), START[option.pos], [], [option.code], keep)) {
             if (hit.text !== target) continue;
-            const key = `${option.stem}|${hit.tags.join(" ")}`;
+            const key = `${option.pos}|${option.stem}|${option.short ?? ""}|${hit.tags.join(" ")}`;
             if (found.has(key)) continue;
             found.set(key, {
               ...describe(option),
@@ -205,26 +236,31 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function find(word) {
     const code = encode(word);
     if (!code) return [];
-    return verbs.filter((verb) => verb.code === code || citation(verb) === code);
+    return words.filter((word) => word.code === code || citation(word) === code);
   }
 
-  /** Dictionary entries for a stem or an infinitive. */
+  /** Dictionary entries for a noun, adjective, verb stem or infinitive. */
   const lookup = (word) => find(word).map(describe);
 
-  /** The form of a verb carrying exactly these tags, e.g. conjugate("كەلمەك", ["past", "1sg"]). */
-  function conjugate(word, tags) {
+  function inflect(entries, tags) {
     const wanted = [...tags].sort().join(" ");
     // The grammar has loops, so only follow suffixes that were asked for.
     const count = (list, tag) => list.filter((t) => t === tag).length;
     const asked = (_, used) => used.every((t) => count(used, t) <= count(tags, t));
     const forms = new Set();
-    for (const verb of find(word)) {
-      for (const hit of walk(stemState(verb.code, verb.harmony, verb.fixed), grammar.start, [], [], asked)) {
+    for (const entry of entries) {
+      for (const hit of walk(startOf(entry), START[entry.pos], [], [], asked)) {
         if ([...hit.tags].sort().join(" ") === wanted) forms.add(decode(hit.text));
       }
     }
     return [...forms];
   }
 
-  return { analyze, lookup, conjugate, size: verbs.length };
+  /** The forms of a verb carrying exactly these tags, e.g. conjugate("كەلمەك", ["past", "1sg"]). */
+  const conjugate = (word, tags) => inflect(find(word).filter((w) => w.pos === "verb"), tags);
+
+  /** The same for nouns, names and adjectives, e.g. decline("بالا", ["plural", "dative"]). */
+  const decline = (word, tags) => inflect(find(word).filter((w) => w.pos !== "verb"), tags);
+
+  return { analyze, lookup, conjugate, decline, size: words.length };
 }

@@ -2,25 +2,11 @@
 //   node tools/build-lexicon.mjs <uig.lexc> <kaikki.jsonl> <ug_udt-ud-train.conllu> \
 //     <apertium-uig-tur.uig-tur.dix> <kaikki Turkish verbs .jsonl>
 // Then run tools/sync-data.mjs.
-import { createReadStream, readFileSync, writeFileSync } from "node:fs";
-import { createInterface } from "node:readline";
+import { writeFileSync } from "node:fs";
 import { attach, stemState } from "../js/src/engine.js";
+import { decode, encode, grammar, lines, root, treebankWords, turkishMeanings, turkishWords } from "./sources.mjs";
 
 const [lexcPath, wiktPath, trainPath, dixPath, turkishPath] = process.argv.slice(2);
-const root = new URL("..", import.meta.url);
-const grammar = JSON.parse(readFileSync(new URL("data/grammar.json", root)));
-const toArabic = Object.fromEntries(Object.entries(grammar.alphabet).map(([a, c]) => [c, a]));
-const decode = (code) => [...code].map((ch) => toArabic[ch]).join("");
-const encode = (word) => {
-  const clean = word.normalize("NFKC").replace(/[\u200b-\u200f]/g, "").replace(/ک/g, "ك");
-  let out = "";
-  for (const ch of clean) {
-    if (!(ch in grammar.alphabet)) return null;
-    out += grammar.alphabet[ch];
-  }
-  return out;
-};
-const lines = (path) => readFileSync(path, "utf8").split("\n");
 
 // 1. Apertium stems, with its harmony marks and the few English meanings it has.
 const raw = new Map();
@@ -56,35 +42,14 @@ for (const line of lines(wiktPath)) {
 
 // Turkish translations, and English meanings of those Turkish verbs.
 const turkish = new Map();
-for (const line of lines(dixPath)) {
-  const m = line.match(/^\s*<e[^>]*><p><l>([^<]+)<s n="v"\/>.*<r>((?:[^<]|<b\/>)+)<s n="v"\/>/);
-  const code = m && encode(m[1]);
-  if (!code) continue;
-  const stem = m[2].replaceAll("<b/>", " ");
+for (const [code, stem] of turkishWords(dixPath, "v")) {
   const vowel = [...stem].reverse().find((ch) => "aıoueiöü".includes(ch));
-  if (vowel && !turkish.has(code)) turkish.set(code, stem + ("aıou".includes(vowel) ? "mak" : "mek"));
+  if (vowel) turkish.set(code, stem + ("aıou".includes(vowel) ? "mak" : "mek"));
 }
-const wanted = new Set(turkish.values());
-const turkishMeanings = new Map();
-for await (const line of createInterface({ input: createReadStream(turkishPath) })) {
-  const word = line.match(/"word": ?"([^"]+)"/)?.[1];
-  if (!wanted.has(word)) continue;
-  const entry = JSON.parse(line);
-  if (entry.word !== word || entry.lang_code !== "tr") continue;
-  const list = turkishMeanings.get(word) ?? [];
-  for (const sense of entry.senses) {
-    const gloss = sense.glosses?.at(-1);
-    if (gloss && !sense.form_of && !sense.alt_of && list.length < 2 && !list.includes(gloss)) list.push(gloss);
-  }
-  turkishMeanings.set(word, list);
-}
+const viaTurkish = await turkishMeanings(turkishPath, new Set(turkish.values()));
 
 // 3. Words seen in the treebank's TRAINING part, used only to settle doubtful stems.
-const seen = new Set();
-for (const line of lines(trainPath)) {
-  const cols = line.split("\t");
-  if (cols[3] === "VERB") seen.add(encode(cols[1]));
-}
+const seen = treebankWords(trainPath, "VERB");
 const forms = (stem, harmony, patterns) =>
   patterns.map((form) => attach(stemState(stem, harmony), { form }).text);
 
@@ -164,7 +129,7 @@ const list = [...verbs]
     if (!v.meanings.length) {
       delete v.meanings;
       const word = turkish.get(code);
-      const approx = turkishMeanings.get(word);
+      const approx = viaTurkish.get(word);
       if (approx?.length) Object.assign(v, { turkish: word, approx });
     }
     return v;

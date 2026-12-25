@@ -1,5 +1,5 @@
 {
-  "note": "Shared by every port. conjugate: verb + tags must give form. analyze: form must have a reading with that lemma and those tags.",
+  "note": "Shared by every port. conjugate (cases) or decline (nouns): word + tags must give form. analyze: form must have a reading with that lemma and those tags.",
   "cases": [
     ["كەلمەك", "كېلىمەن", ["present-future", "1sg"]],
     ["كەلمەك", "كەلمەيدۇ", ["negative", "present-future", "3"]],
@@ -44,5 +44,35 @@
     ["دېمەك", "دېدى", ["past", "3"]],
     ["بولماق", "بوپتۇ", ["past", "reported", "3"]]
   ],
+  "nouns": [
+    ["كىتاب", "كىتابلار", ["plural"]],
+    ["كىتاب", "كىتابىم", ["my"]],
+    ["كىتاب", "كىتابقا", ["dative"]],
+    ["كىتاب", "كىتابتا", ["locative"]],
+    ["بالا", "بالىلار", ["plural"]],
+    ["بالا", "بالام", ["my"]],
+    ["بالا", "بالىسى", ["his-her-its-their"]],
+    ["بالا", "بالىغا", ["dative"]],
+    ["بالا", "بالىلىرىمىز", ["plural", "our"]],
+    ["باش", "بېشى", ["his-her-its-their"]],
+    ["باش", "باشقا", ["dative"]],
+    ["ئات", "ئېتىم", ["my"]],
+    ["ئۆي", "ئۆيۈم", ["my"]],
+    ["ئۆي", "ئۆيىدە", ["his-her-its-their", "locative"]],
+    ["ئۆي", "ئۆيلەرگە", ["plural", "dative"]],
+    ["ئۆي", "ئۆيدىكى", ["locative", "attributive"]],
+    ["يول", "يولۇمغا", ["my", "dative"]],
+    ["ئورۇن", "ئورنى", ["his-her-its-their"]],
+    ["كۆڭۈل", "كۆڭلۈم", ["my"]],
+    ["سۇ", "سۈيى", ["his-her-its-their"]],
+    ["مەكتەپ", "مەكتەپكە", ["dative"]],
+    ["مەكتەپ", "مەكتىپىمىزدىن", ["our", "ablative"]],
+    ["قۇلاق", "قۇلىقى", ["his-her-its-their"]],
+    ["ئىش", "ئىشقا", ["dative"]],
+    ["ئايال", "ئايالىم", ["my"]],
+    ["دۇنيا", "دۇنيانىڭ", ["genitive"]],
+    ["ياخشى", "ياخشىراق", ["comparative"]]
+  ],
+  "notWords": ["كىتابغا", "ئۆيلار", "مەكتەپغا", "بېشلار"],
   "notVerbs": ["كەلىمەن", "بارىپ", "كەلدۇخ", "ئوينادى", "hello", ""]
 }

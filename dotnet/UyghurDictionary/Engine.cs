@@ -6,26 +6,27 @@ namespace Uyghur;
 
 internal sealed record Arc(
     string C, string V, string? V1, string? V1R, string[] Tags, string? To,
-    string? Harmony, char? Only, char? Unless, char? Drop, bool Keep, bool Compound, bool Final)
+    string? Harmony, char? Only, char? Unless, char? Drop, bool Keep, bool Compound, bool Final, bool Varies)
 {
     public static Arc Plain(string form) =>
-        new(form, form, null, null, [], null, null, null, null, null, false, false, true);
+        new(form, form, null, null, [], null, null, null, null, null, false, false, true, false);
 }
 
-internal sealed record Verb(
-    string Code, string Stem, string Harmony, bool Guessed, bool Fixed,
-    string[] Meanings, string[] Approximate, string? Turkish);
+internal sealed record Word(
+    string Pos, string Code, string Stem, string Harmony, bool HarmonyGuessed, bool Fixed, bool FixedGuessed,
+    string? Short, bool Variant, string[] Meanings, string[] Approximate, string? Turkish);
 
-internal readonly partial record struct State(string Text, string Harmony, bool Single, bool Fixed)
+internal readonly partial record struct State(string Text, string Harmony, bool Single, bool Fixed, string? Short)
 {
     private const string Vowels = "aeouöüéi";
-    private const string Voiceless = "ptcxsšfqkh";
+    // Final b and d are said as p and t, so they harden a suffix too: كىتابقا.
+    private const string Hard = "ptcxsšfqkhbd";
     private const string VowelSymbols = "aeouöüéiıAUW";
 
     [GeneratedRegex("[aeiuüé]w(al|et|er)$|^'ekel$", RegexOptions.CultureInvariant)]
     private static partial Regex CompoundVerb();
 
-    private static bool IsVowel(char ch) => Vowels.Contains(ch);
+    public static bool IsVowel(char ch) => Vowels.Contains(ch);
 
     private static int LastVowel(string s)
     {
@@ -35,16 +36,26 @@ internal readonly partial record struct State(string Text, string Harmony, bool 
     }
 
     /// <summary>The part of a surface form that no later suffix can change.</summary>
-    public static string StablePart(string s)
+    private static string StablePart(string s)
     {
         var i = LastVowel(s);
         if (i >= 0 && i >= s.Length - 2 && (s[i] is 'a' or 'e')) return s[..i];
         return s.EndsWith('l') ? s[..^1] : s;
     }
 
-    public static State ForStem(Verb verb) => new(
+    /// <summary>The start that this state shares with every form made from it.</summary>
+    public string StableStart()
+    {
+        var stable = StablePart(Text);
+        if (Short is null) return stable;
+        var i = 0;
+        while (i < stable.Length && i < Short.Length && stable[i] == Short[i]) i++;
+        return stable[..i];
+    }
+
+    public static State ForStem(Word verb) => new(
         verb.Code, verb.Harmony,
-        verb.Code.Count(IsVowel) == 1 || CompoundVerb().IsMatch(verb.Code), verb.Fixed);
+        verb.Code.Count(IsVowel) == 1 || CompoundVerb().IsMatch(verb.Code), verb.Fixed, verb.Short);
 
     private string Pick(Arc arc)
     {
@@ -65,11 +76,13 @@ internal readonly partial record struct State(string Text, string Harmony, bool 
     /// <summary>Join one suffix, applying harmony, assimilation and vowel weakening.</summary>
     public State Attach(Arc arc)
     {
-        var pattern = Pick(arc);
+        var shortened = arc.Varies && Short is not null && arc.C.Length > 0 && (arc.C[0] is 'i' or 'U');
+        var pattern = shortened ? arc.C : Pick(arc);
         var back = Harmony == "back";
-        var text = arc.Drop is null ? Text : Text[..^1];
+        var text = shortened ? Short! : Text;
+        if (arc.Drop is not null) text = text[..^1];
 
-        if (pattern.Length > 0 && arc.Drop is null && !Fixed)
+        if (pattern.Length > 0 && arc.Drop is null && !Fixed && !shortened)
         {
             var at = LastVowel(text);
             var vowel = at < 0 ? '\0' : text[at];
@@ -89,7 +102,7 @@ internal readonly partial record struct State(string Text, string Harmony, bool 
         foreach (var symbol in pattern)
         {
             var prev = text.Length == 0 ? '\0' : text[^1];
-            var voiceless = Voiceless.Contains(prev);
+            var voiceless = Hard.Contains(prev);
             text += symbol switch
             {
                 'A' => back ? 'a' : 'e',
@@ -106,7 +119,7 @@ internal readonly partial record struct State(string Text, string Harmony, bool 
 
         return pattern.Length == 0
             ? this with { Text = text, Harmony = arc.Harmony ?? Harmony }
-            : new State(text, arc.Harmony ?? Harmony, arc.Compound, false);
+            : new State(text, arc.Harmony ?? Harmony, arc.Compound, false, null);
     }
 
     private static char Rounded(string text)

@@ -1,5 +1,5 @@
 name: uyghur_dictionary
-description: Uyghur verb dictionary that understands conjugated forms.
+description: Uyghur dictionary that understands conjugated and declined forms.
 version: 0.1.0
 publish_to: none
 environment:

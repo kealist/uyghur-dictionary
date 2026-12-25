@@ -2,7 +2,8 @@
 // tools/parity.sh check that they agree.
 
 const _vowels = 'aeouöüéi';
-const _voiceless = 'ptcxsšfqkh';
+// Final b and d are said as p and t, so they harden a suffix too: كىتابقا.
+const _hard = 'ptcxsšfqkhbd';
 const _vowelSymbols = 'aeouöüéiıAUW';
 
 bool _isVowel(String ch) => _vowels.contains(ch);
@@ -34,6 +35,7 @@ class _Arc {
       : forms = json['form'] is String
             ? {'c': json['form'] as String, 'v': json['form'] as String}
             : (json['form'] as Map).cast<String, String>(),
+        varies = json['form'] is! String,
         tags = [
           ...(json['tags'] as List).cast<String>(),
           ...((json['add'] as List?) ?? const []).cast<String>(),
@@ -49,6 +51,7 @@ class _Arc {
 
   _Arc.plain(String form)
       : forms = {'c': form, 'v': form},
+        varies = false,
         tags = const [],
         to = null,
         harmony = null,
@@ -60,24 +63,44 @@ class _Arc {
         isFinal = true;
 
   final Map<String, String> forms;
+
+  /// Whether the suffix differs after a vowel.
+  final bool varies;
   final List<String> tags;
   final String? to, harmony, only, unless, drop;
   final bool keep, compound, isFinal;
 }
 
 class _State {
-  _State(this.text, this.harmony, {required this.single, required this.fixed});
+  _State(this.text, this.harmony,
+      {required this.single, required this.fixed, this.short});
 
-  factory _State.stem(_Verb verb) => _State(
+  factory _State.stem(_Word verb) => _State(
         verb.code,
         verb.harmony,
         fixed: verb.fixed,
+        short: verb.short,
         single: verb.code.split('').where(_isVowel).length == 1 ||
             _compound.hasMatch(verb.code),
       );
 
   final String text, harmony;
+
+  /// The stem used before a possessive vowel (ئورۇن → ئورن).
+  final String? short;
   final bool single, fixed;
+
+  /// The start that this state shares with every form made from it.
+  String get stableStart {
+    final stable = _stablePart(text);
+    final other = short;
+    if (other == null) return stable;
+    var i = 0;
+    while (i < stable.length && i < other.length && stable[i] == other[i]) {
+      i++;
+    }
+    return stable.substring(0, i);
+  }
 
   String _pick(_Arc arc) {
     final last = _last(text);
@@ -101,13 +124,18 @@ class _State {
 
   /// Join one suffix, applying harmony, assimilation and vowel weakening.
   _State attach(_Arc arc) {
-    final pattern = _pick(arc);
+    final other = arc.varies &&
+            (arc.forms['c']!.startsWith('i') || arc.forms['c']!.startsWith('U'))
+        ? short
+        : null;
+    final pattern = other != null ? arc.forms['c']! : _pick(arc);
+    final base = other ?? text;
     final back = harmony == 'back';
     var out = arc.drop == null
-        ? text
-        : text.substring(0, text.length - arc.drop!.length);
+        ? base
+        : base.substring(0, base.length - arc.drop!.length);
 
-    if (pattern.isNotEmpty && arc.drop == null && !fixed) {
+    if (pattern.isNotEmpty && arc.drop == null && !fixed && other == null) {
       final at = _lastVowel(out);
       final vowel = at < 0 ? '' : out[at];
       final endsInVowel = at == out.length - 1;
@@ -132,7 +160,7 @@ class _State {
 
     for (final symbol in pattern.split('')) {
       final prev = _last(out);
-      final voiceless = prev.isNotEmpty && _voiceless.contains(prev);
+      final voiceless = prev.isNotEmpty && _hard.contains(prev);
       switch (symbol) {
         case 'A':
           out += back ? 'a' : 'e';
@@ -164,19 +192,27 @@ class _State {
       out,
       arc.harmony ?? harmony,
       fixed: pattern.isEmpty && fixed,
+      short: pattern.isEmpty ? short : null,
       single: pattern.isEmpty ? single : arc.compound,
     );
   }
 }
 
-class _Verb {
-  _Verb(this.code, this.stem, this.harmony, this.json);
+class _Word {
+  _Word(this.pos, this.code, this.stem, this.harmony, this.json,
+      {required this.short, required this.fixed});
 
-  final String code, stem, harmony;
+  final String pos, code, stem, harmony;
   final Map<String, dynamic> json;
+  final String? short;
+  final bool fixed;
 
-  bool get fixed => json['fixed'] == true;
   bool get harmonyGuessed => json['harmonyGuessed'] == true;
+  bool get fixedGuessed => json['fixedGuessed'] == true;
+
+  _Word copy({String? short, required bool fixed}) =>
+      _Word(pos, code, stem, harmony, json, short: short, fixed: fixed);
+
   List<String> strings(String key) =>
       ((json[key] as List?) ?? const []).cast<String>();
 }
@@ -184,15 +220,20 @@ class _Verb {
 /// A dictionary entry.
 class Entry {
   const Entry({
+    required this.pos,
     required this.lemma,
     required this.latin,
     required this.stem,
     required this.meanings,
     required this.approximateMeanings,
     required this.turkish,
+    required this.uncertain,
   });
 
-  /// The infinitive, in Arabic script and in Latin letters.
+  /// verb, noun, name or adjective.
+  final String pos;
+
+  /// The infinitive of a verb or the bare word, in Arabic script and in Latin letters.
   final String lemma, latin;
   final String stem;
   final List<String> meanings;
@@ -200,9 +241,13 @@ class Entry {
   /// Reached through a Turkish translation, so only a hint.
   final List<String> approximateMeanings;
   final String? turkish;
+
+  /// True when the sources do not settle how this word changes, so forms made
+  /// from it may be wrong.
+  final bool uncertain;
 }
 
-/// One way to read a conjugated word.
+/// One way to read a conjugated or declined word.
 class Reading {
   const Reading(this.entry, this.tags, this.steps);
 
@@ -219,17 +264,23 @@ class _Hit {
   final List<String> tags, steps;
 }
 
+const _start = {
+  'verb': 'stem',
+  'noun': 'noun',
+  'name': 'noun',
+  'adjective': 'adjective',
+};
+
 class UyghurDictionary {
-  /// Takes the decoded contents of data/grammar.json and data/verbs.json.
-  /// [extraMeanings] maps a stem to English meanings, used where the lexicon
+  /// Takes the decoded contents of data/grammar.json, and the "verbs" and
+  /// "nouns" lists. [extraMeanings] maps a verb stem to English meanings, used where the lexicon
   /// has none.
   UyghurDictionary(Map<String, dynamic> grammar, Map<String, dynamic> lexicon,
       {Map<String, List<String>> extraMeanings = const {}})
       : _toCode = (grammar['alphabet'] as Map).cast<String, String>(),
         _normalize = (grammar['normalize'] as Map).cast<String, String>(),
         _latin = (grammar['latin'] as Map).cast<String, String>(),
-        _citation = _Arc.plain(grammar['citation'] as String),
-        _start = grammar['start'] as String {
+        _citation = _Arc.plain(grammar['citation'] as String) {
     _toArabic = {for (final e in _toCode.entries) e.value: e.key};
     final states = grammar['states'] as Map<String, dynamic>;
     List<_Arc> expand(String name) => _arcs[name] ??= [
@@ -245,22 +296,33 @@ class UyghurDictionary {
       final json = extra == null || entry['meanings'] != null
           ? entry
           : {...entry, 'meanings': extra};
-      final verb = _Verb(_encode(stem)!, stem, json['harmony'] as String, json);
-      _verbs.add(verb);
-      (_byStart[_stablePart(verb.code)] ??= []).add(verb);
+      _add('verb', json);
+    }
+    for (final json in (lexicon['nouns'] as List).cast<Map<String, dynamic>>()) {
+      _add(json['pos'] as String, json);
     }
   }
 
   final Map<String, String> _toCode, _normalize, _latin;
   late final Map<String, String> _toArabic;
   final _Arc _citation;
-  final String _start;
   final Map<String, List<_Arc>> _arcs = {};
-  final List<_Verb> _verbs = [];
-  final Map<String, List<_Verb>> _byStart = {};
+  final List<_Word> _words = [];
+  final Map<String, List<_Word>> _byStart = {};
 
-  /// Number of verbs in the dictionary.
-  int get size => _verbs.length;
+  /// Number of words in the dictionary.
+  int get size => _words.length;
+
+  void _add(String pos, Map<String, dynamic> json) {
+    final stem = json['stem'] as String;
+    final short = json['short'] as String?;
+    final word = _Word(
+        pos, _encode(stem)!, stem, json['harmony'] as String, json,
+        short: short == null ? null : _encode(short),
+        fixed: json['fixed'] == true);
+    _words.add(word);
+    (_byStart[_State.stem(word).stableStart] ??= []).add(word);
+  }
 
   String? _encode(String word) {
     final clean = word
@@ -282,17 +344,22 @@ class UyghurDictionary {
   String _decode(String code) =>
       code.split('').map((ch) => _toArabic[ch]!).join();
 
-  String _lemma(_Verb verb) => _State.stem(verb).attach(_citation).text;
+  /// Verbs are listed as infinitives, everything else as the bare word.
+  String _lemma(_Word word) => word.pos == 'verb'
+      ? _State.stem(word).attach(_citation).text
+      : word.code;
 
-  Entry _describe(_Verb verb) {
+  Entry _describe(_Word verb) {
     final code = _lemma(verb);
     return Entry(
+      pos: verb.pos,
       lemma: _decode(code),
       latin: code.split('').map((ch) => _latin[ch] ?? ch).join(),
       stem: verb.stem,
       meanings: verb.strings('meanings'),
       approximateMeanings: verb.strings('approx'),
       turkish: verb.json['turkish'] as String?,
+      uncertain: verb.harmonyGuessed || verb.fixedGuessed,
     );
   }
 
@@ -301,13 +368,13 @@ class UyghurDictionary {
     String name,
     List<String> tags,
     List<String> steps,
-    bool Function(String text, List<String> tags) keep,
+    bool Function(_State state, List<String> tags) keep,
   ) sync* {
     for (final arc in _arcs[name]!) {
       if (!state.allows(arc)) continue;
       final next = state.attach(arc);
       final nextTags = [...tags, ...arc.tags];
-      if (!keep(next.text, nextTags)) continue;
+      if (!keep(next, nextTags)) continue;
       final nextSteps =
           arc.forms['c']!.isEmpty ? steps : [...steps, next.text];
       if (arc.isFinal) {
@@ -318,35 +385,51 @@ class UyghurDictionary {
     }
   }
 
-  /// Where harmony is only a guess, try both; a final a/e follows it.
-  List<_Verb> _options(_Verb verb) {
-    if (!verb.harmonyGuessed) return [verb];
-    return [
-      for (final harmony in const ['front', 'back'])
-        () {
-          final code = verb.code.replaceFirst(
-              RegExp(r'[ae]$'), harmony == 'back' ? 'a' : 'e');
-          return _Verb(code, _decode(code), harmony, verb.json);
-        }(),
-    ];
+  /// Where the lexicon only guesses, try both; a final a/e follows harmony.
+  List<_Word> _options(_Word word) {
+    var options = [word];
+    if (word.harmonyGuessed) {
+      options = [
+        for (final harmony in const ['front', 'back'])
+          () {
+            final code = word.code
+                .replaceFirst(RegExp(r'[ae]$'), harmony == 'back' ? 'a' : 'e');
+            return _Word(word.pos, code, _decode(code), harmony, word.json,
+                short: word.short, fixed: word.fixed);
+          }(),
+      ];
+    }
+    if (word.fixedGuessed) {
+      return [
+        for (final o in options) ...[o, o.copy(short: o.short, fixed: true)],
+      ];
+    }
+    // Some writers keep the vowel that others drop: تەرىپى beside تەرپى.
+    if (word.short != null && !_isVowel(_last(word.code))) {
+      return [
+        for (final o in options) ...[o, o.copy(fixed: o.fixed)],
+      ];
+    }
+    return options;
   }
 
-  /// Every reading of a conjugated verb, simplest first.
+  /// Every reading of a conjugated or declined word, simplest first.
   List<Reading> analyze(String word) {
     final target = _encode(word);
     if (target == null || target.isEmpty) return [];
     final found = <String, Reading>{};
-    bool keep(String text, List<String> _) =>
-        target.startsWith(_stablePart(text));
+    bool keep(_State state, List<String> _) =>
+        target.startsWith(state.stableStart);
     for (var end = 1; end <= target.length; end++) {
-      for (final verb in _byStart[target.substring(0, end)] ?? const <_Verb>[]) {
+      for (final verb in _byStart[target.substring(0, end)] ?? const <_Word>[]) {
         for (final option in _options(verb)) {
-          final hits =
-              _walk(_State.stem(option), _start, [], [option.code], keep);
+          final hits = _walk(_State.stem(option), _start[option.pos]!, [],
+              [option.code], keep);
           for (final hit in hits) {
             if (hit.text != target) continue;
             found.putIfAbsent(
-              '${option.stem}|${hit.tags.join(' ')}',
+              '${option.pos}|${option.stem}|${option.json['short'] ?? ''}|'
+              '${option.short == null}|${hit.tags.join(' ')}',
               () => Reading(_describe(option), hit.tags,
                   hit.steps.map(_decode).toList()),
             );
@@ -366,29 +449,38 @@ class UyghurDictionary {
     return [for (final (_, reading) in indexed) reading];
   }
 
-  List<_Verb> _find(String word) {
+  List<_Word> _find(String word) {
     final code = _encode(word);
     if (code == null) return [];
     return [
-      for (final verb in _verbs)
+      for (final verb in _words)
         if (verb.code == code || _lemma(verb) == code) verb,
     ];
   }
 
-  /// Dictionary entries for a stem or an infinitive.
+  /// Dictionary entries for a noun, adjective, verb stem or infinitive.
   List<Entry> lookup(String word) => _find(word).map(_describe).toList();
 
   /// The forms of a verb carrying exactly these tags,
   /// e.g. `conjugate('كەلمەك', ['past', '1sg'])`.
-  List<String> conjugate(String word, List<String> tags) {
+  List<String> conjugate(String word, List<String> tags) =>
+      _inflect(_find(word).where((w) => w.pos == 'verb'), tags);
+
+  /// The same for nouns, names and adjectives,
+  /// e.g. `decline('بالا', ['plural', 'dative'])`.
+  List<String> decline(String word, List<String> tags) =>
+      _inflect(_find(word).where((w) => w.pos != 'verb'), tags);
+
+  List<String> _inflect(Iterable<_Word> entries, List<String> tags) {
     int count(List<String> list, String tag) =>
         list.where((t) => t == tag).length;
     // The grammar has loops, so only follow suffixes that were asked for.
-    bool asked(String _, List<String> used) =>
+    bool asked(_State _, List<String> used) =>
         used.every((t) => count(used, t) <= count(tags, t));
     return {
-      for (final verb in _find(word))
-        for (final hit in _walk(_State.stem(verb), _start, [], [], asked))
+      for (final entry in entries)
+        for (final hit in _walk(
+            _State.stem(entry), _start[entry.pos]!, [], [], asked))
           if (hit.tags.length == tags.length) _decode(hit.text),
     }.toList();
   }

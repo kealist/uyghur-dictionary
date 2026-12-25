@@ -7,9 +7,13 @@ import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 void main() {
   final shared = jsonDecode(File('../tests/cases.json').readAsStringSync());
 
-  for (final [String verb, String form, List tags] in shared['cases']) {
+  final all = [
+    for (final c in shared['cases']) (uyghur.conjugate, c),
+    for (final c in shared['nouns']) (uyghur.decline, c),
+  ];
+  for (final (inflect, [String verb, String form, List tags]) in all) {
     test('$verb + ${tags.join(' ')} = $form', () {
-      expect(uyghur.conjugate(verb, tags.cast<String>()), contains(form));
+      expect(inflect(verb, tags.cast<String>()), contains(form));
       expect(
         uyghur.analyze(form).map((r) => '${r.entry.lemma} ${r.tags.join(' ')}'),
         contains('$verb ${tags.join(' ')}'),
@@ -17,7 +21,7 @@ void main() {
     });
   }
 
-  for (final word in shared['notVerbs']) {
+  for (final word in [...shared['notVerbs'], ...shared['notWords']]) {
     test('"$word" is not accepted', () => expect(uyghur.analyze(word), isEmpty));
   }
 
@@ -38,6 +42,8 @@ void main() {
 
   test('built-in data matches data/', () {
     final verbs = jsonDecode(File('../data/verbs.json').readAsStringSync());
-    expect(uyghur.size, (verbs['verbs'] as List).length);
+    final nouns = jsonDecode(File('../data/nouns.json').readAsStringSync());
+    expect(uyghur.size,
+        (verbs['verbs'] as List).length + (nouns['nouns'] as List).length);
   });
 }

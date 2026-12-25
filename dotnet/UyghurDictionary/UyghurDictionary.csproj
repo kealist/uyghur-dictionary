@@ -5,11 +5,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Version>0.1.0</Version>
-    <Description>Uyghur verb dictionary that understands conjugated forms</Description>
+    <Description>Uyghur dictionary that understands conjugated and declined forms</Description>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../data/grammar.json" LogicalName="grammar.json" />
     <EmbeddedResource Include="../../data/verbs.json" LogicalName="verbs.json" />
+    <EmbeddedResource Include="../../data/nouns.json" LogicalName="nouns.json" />
   </ItemGroup>
 </Project>

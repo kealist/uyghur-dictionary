@@ -13,11 +13,11 @@ void main(List<String> args) {
   for (final line in const LineSplitter().convert(File(args[0]).readAsStringSync())) {
     final [word, ...tags] = line.split('\t');
     if (tags.isNotEmpty) {
-      out.write('$line = ${uyghur.conjugate(word, tags).join(' ')}\n');
+      out.write('$line = ${[...uyghur.conjugate(word, tags), ...uyghur.decline(word, tags)].join(' ')}\n');
       continue;
     }
     final readings = uyghur.analyze(word).map((r) => [
-          r.entry.lemma, r.entry.latin, r.entry.stem,
+          r.entry.pos, r.entry.uncertain, r.entry.lemma, r.entry.latin, r.entry.stem,
           r.entry.meanings.join(';'), r.entry.approximateMeanings.join(';'),
           r.entry.turkish ?? '', r.tags.join('+'), r.steps.join('>'),
         ].join('|'));

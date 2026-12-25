@@ -1,0 +1,60 @@
+// Readers shared by the lexicon builders.
+import { createReadStream, readFileSync } from "node:fs";
+import { createInterface } from "node:readline";
+
+export const root = new URL("..", import.meta.url);
+export const grammar = JSON.parse(readFileSync(new URL("data/grammar.json", root)));
+const toArabic = Object.fromEntries(Object.entries(grammar.alphabet).map(([a, c]) => [c, a]));
+
+export const decode = (code) => [...code].map((ch) => toArabic[ch]).join("");
+export function encode(word) {
+  const clean = word.normalize("NFKC").replace(/[\u200b-\u200f]/g, "").replace(/ک/g, "ك");
+  let out = "";
+  for (const ch of clean) {
+    if (!(ch in grammar.alphabet)) return null;
+    out += grammar.alphabet[ch];
+  }
+  return out;
+}
+export const lines = (path) => readFileSync(path, "utf8").split("\n");
+
+/** Words the treebank tags with one of these word classes. */
+export function treebankWords(path, ...classes) {
+  const seen = new Set();
+  for (const line of lines(path)) {
+    const cols = line.split("\t");
+    if (classes.includes(cols[3])) seen.add(encode(cols[1]));
+  }
+  return seen;
+}
+
+/** Turkish translations from the Apertium dictionary, by Uyghur word. */
+export function turkishWords(path, tag) {
+  const found = new Map();
+  const pattern = new RegExp(
+    `^\\s*<e[^>]*><p><l>([^<]+)<s n="${tag}"/>.*<r>((?:[^<]|<b/>)+)<s n="${tag}"/>`);
+  for (const line of lines(path)) {
+    const m = line.match(pattern);
+    const code = m && encode(m[1]);
+    if (code && !found.has(code)) found.set(code, m[2].replaceAll("<b/>", " "));
+  }
+  return found;
+}
+
+/** The first two English meanings of each wanted Turkish word. */
+export async function turkishMeanings(path, wanted) {
+  const meanings = new Map();
+  for await (const line of createInterface({ input: createReadStream(path) })) {
+    const word = line.match(/"word": ?"([^"]+)"/)?.[1];
+    if (!wanted.has(word)) continue;
+    const entry = JSON.parse(line);
+    if (entry.word !== word || entry.lang_code !== "tr") continue;
+    const list = meanings.get(word) ?? [];
+    for (const sense of entry.senses) {
+      const gloss = sense.glosses?.at(-1);
+      if (gloss && !sense.form_of && !sense.alt_of && list.length < 2 && !list.includes(gloss)) list.push(gloss);
+    }
+    meanings.set(word, list);
+  }
+  return meanings;
+}

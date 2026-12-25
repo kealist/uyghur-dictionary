@@ -1,4 +1,4 @@
-/// Uyghur verb dictionary that understands conjugated forms.
+/// Uyghur dictionary that understands conjugated and declined forms.
 library;
 
 import 'dart:convert';
@@ -11,10 +11,13 @@ export 'src/engine.dart' show UyghurDictionary, Entry, Reading;
 /// The built-in dictionary. Loaded on first use.
 final UyghurDictionary uyghur = withMeanings(const {});
 
-/// The same dictionary with your own meanings added, by stem.
+/// The same dictionary with your own meanings added, by verb stem.
 UyghurDictionary withMeanings(Map<String, List<String>> extra) =>
     UyghurDictionary(
       jsonDecode(grammarJson) as Map<String, dynamic>,
-      jsonDecode(verbsJson) as Map<String, dynamic>,
+      {
+        ...jsonDecode(verbsJson) as Map<String, dynamic>,
+        ...jsonDecode(nounsJson) as Map<String, dynamic>,
+      },
       extraMeanings: extra,
     );

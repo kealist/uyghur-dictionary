@@ -11,11 +11,11 @@ foreach (var line in File.ReadAllText(args[0]).Split('\n')[..^1])
     var parts = line.Split('\t');
     if (parts.Length > 1)
     {
-        output.Append($"{line} = {string.Join(' ', dictionary.Conjugate(parts[0], parts[1..]))}\n");
+        output.Append($"{line} = {string.Join(' ', dictionary.Conjugate(parts[0], parts[1..]).Concat(dictionary.Decline(parts[0], parts[1..])))}\n");
         continue;
     }
     var readings = dictionary.Analyze(line).Select(r => string.Join('|',
-        r.Entry.Lemma, r.Entry.Latin, r.Entry.Stem,
+        r.Entry.Pos, r.Entry.Uncertain ? "true" : "false", r.Entry.Lemma, r.Entry.Latin, r.Entry.Stem,
         string.Join(';', r.Entry.Meanings), string.Join(';', r.Entry.ApproximateMeanings),
         r.Entry.Turkish ?? "", string.Join('+', r.Tags), string.Join('>', r.Steps)));
     output.Append($"{line} = {string.Join(" # ", readings)}\n");

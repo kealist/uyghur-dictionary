@@ -3,16 +3,16 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { withMeanings } from "../js/src/index.js";
 
 const [input, output, extra] = process.argv.slice(2);
-const { analyze, conjugate } = withMeanings(extra ? JSON.parse(readFileSync(extra, "utf8")) : {});
+const { analyze, conjugate, decline } = withMeanings(extra ? JSON.parse(readFileSync(extra, "utf8")) : {});
 let out = "";
 for (const line of readFileSync(input, "utf8").split("\n").slice(0, -1)) {
   const [word, ...tags] = line.split("\t");
   if (tags.length) {
-    out += `${line} = ${conjugate(word, tags).join(" ")}\n`;
+    out += `${line} = ${[...conjugate(word, tags), ...decline(word, tags)].join(" ")}\n`;
     continue;
   }
   const readings = analyze(word).map((r) =>
-    [r.lemma, r.latin, r.stem, r.meanings.join(";"), r.approximateMeanings.join(";"),
+    [r.pos, r.uncertain, r.lemma, r.latin, r.stem, r.meanings.join(";"), r.approximateMeanings.join(";"),
       r.turkish ?? "", r.tags.join("+"), r.steps.join(">")].join("|"));
   out += `${word} = ${readings.join(" # ")}\n`;
 }

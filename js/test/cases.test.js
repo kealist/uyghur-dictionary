@@ -1,11 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import shared from "../../tests/cases.json" with { type: "json" };
-import { analyze, conjugate, lookup, withMeanings } from "../src/index.js";
+import { analyze, conjugate, decline, lookup, withMeanings } from "../src/index.js";
 
-for (const [verb, form, tags] of shared.cases) {
+const all = [...shared.cases.map((c) => [conjugate, ...c]), ...shared.nouns.map((c) => [decline, ...c])];
+for (const [inflect, verb, form, tags] of all) {
   test(`${verb} + ${tags.join(" ")} = ${form}`, () => {
-    assert.ok(conjugate(verb, tags).includes(form), `got ${conjugate(verb, tags)}`);
+    assert.ok(inflect(verb, tags).includes(form), `got ${inflect(verb, tags)}`);
     const readings = analyze(form);
     assert.ok(
       readings.some((r) => r.lemma === verb && r.tags.join(" ") === tags.join(" ")),
@@ -14,7 +15,7 @@ for (const [verb, form, tags] of shared.cases) {
   });
 }
 
-for (const word of shared.notVerbs) {
+for (const word of [...shared.notVerbs, ...shared.notWords]) {
   test(`"${word}" is not accepted`, () => assert.deepEqual(analyze(word), []));
 }
 

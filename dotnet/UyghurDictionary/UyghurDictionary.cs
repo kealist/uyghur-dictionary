@@ -5,23 +5,25 @@ using System.Text.RegularExpressions;
 namespace Uyghur;
 
 /// <summary>A dictionary entry.</summary>
-/// <param name="Lemma">The infinitive, in Arabic script.</param>
-/// <param name="Latin">The infinitive, in Latin letters.</param>
+/// <param name="Pos">verb, noun, name or adjective.</param>
+/// <param name="Lemma">The infinitive of a verb or the bare word, in Arabic script.</param>
+/// <param name="Latin">The same in Latin letters.</param>
 /// <param name="Stem">The stem that suffixes join to.</param>
 /// <param name="Meanings">English meanings.</param>
 /// <param name="ApproximateMeanings">Reached through a Turkish translation, so only a hint.</param>
 /// <param name="Turkish">The Turkish translation those came from.</param>
+/// <param name="Uncertain">True when the sources do not settle how this word changes, so its forms may be wrong.</param>
 public sealed record Entry(
-    string Lemma, string Latin, string Stem,
-    IReadOnlyList<string> Meanings, IReadOnlyList<string> ApproximateMeanings, string? Turkish);
+    string Pos, string Lemma, string Latin, string Stem,
+    IReadOnlyList<string> Meanings, IReadOnlyList<string> ApproximateMeanings, string? Turkish, bool Uncertain);
 
-/// <summary>One way to read a conjugated word.</summary>
-/// <param name="Entry">The verb it comes from.</param>
+/// <summary>One way to read a conjugated or declined word.</summary>
+/// <param name="Entry">The word it comes from.</param>
 /// <param name="Tags">What the suffixes mean, in order.</param>
 /// <param name="Steps">The word as it grows, one suffix at a time, from the stem.</param>
 public sealed record Reading(Entry Entry, IReadOnlyList<string> Tags, IReadOnlyList<string> Steps);
 
-/// <summary>Uyghur verb dictionary that understands conjugated forms. Safe to share between threads.</summary>
+/// <summary>Uyghur dictionary that understands conjugated and declined forms. Safe to share between threads.</summary>
 public sealed partial class UyghurDictionary
 {
     private static readonly Lazy<UyghurDictionary> Shared = new(() => WithMeanings(new Dictionary<string, string[]>()));
@@ -31,26 +33,34 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<char, string> _normalize;
     private readonly Dictionary<char, string> _latin;
     private readonly Dictionary<string, List<Arc>> _arcs = [];
-    private readonly List<Verb> _verbs = [];
-    private readonly Dictionary<string, List<Verb>> _byStart = new(StringComparer.Ordinal);
+    private readonly List<Word> _words = [];
+    private readonly Dictionary<string, List<Word>> _byStart = new(StringComparer.Ordinal);
     private readonly Arc _citation;
-    private readonly string _start;
+
+    private static string StartOf(Word word) => word.Pos switch
+    {
+        "verb" => "stem",
+        "adjective" => "adjective",
+        _ => "noun",
+    };
 
     /// <summary>The built-in dictionary, loaded on first use.</summary>
     public static UyghurDictionary Default => Shared.Value;
 
-    /// <summary>Number of verbs in the dictionary.</summary>
-    public int Count => _verbs.Count;
+    /// <summary>Number of words in the dictionary.</summary>
+    public int Count => _words.Count;
 
-    /// <summary>The same dictionary with your own meanings added, by stem. They never replace built-in ones.</summary>
+    /// <summary>The same dictionary with your own meanings added, by verb stem. They never replace built-in ones.</summary>
     public static UyghurDictionary WithMeanings(IReadOnlyDictionary<string, string[]> extra)
     {
         using var grammar = Resource("grammar.json");
         using var verbs = Resource("verbs.json");
-        return new UyghurDictionary(grammar.RootElement, verbs.RootElement, extra);
+        using var nouns = Resource("nouns.json");
+        return new UyghurDictionary(grammar.RootElement, verbs.RootElement, nouns.RootElement, extra);
     }
 
-    private UyghurDictionary(JsonElement grammar, JsonElement lexicon, IReadOnlyDictionary<string, string[]> extra)
+    private UyghurDictionary(
+        JsonElement grammar, JsonElement verbs, JsonElement nouns, IReadOnlyDictionary<string, string[]> extra)
     {
         _toCode = grammar.GetProperty("alphabet").EnumerateObject()
             .ToDictionary(p => p.Name[0], p => p.Value.GetString()![0]);
@@ -58,60 +68,80 @@ public sealed partial class UyghurDictionary
         _normalize = CharMap(grammar.GetProperty("normalize"));
         _latin = CharMap(grammar.GetProperty("latin"));
         _citation = Arc.Plain(grammar.GetProperty("citation").GetString()!);
-        _start = grammar.GetProperty("start").GetString()!;
 
         var states = grammar.GetProperty("states");
         foreach (var state in states.EnumerateObject()) Expand(states, state.Name);
 
-        foreach (var json in lexicon.GetProperty("verbs").EnumerateArray())
+        foreach (var json in verbs.GetProperty("verbs").EnumerateArray())
         {
-            var stem = Text(json, "stem")!;
-            var meanings = Strings(json, "meanings");
-            if (meanings.Length == 0 && extra.TryGetValue(stem, out var added)) meanings = added;
-            var verb = new Verb(
-                Encode(stem)!, stem, Text(json, "harmony")!, Flag(json, "harmonyGuessed"), Flag(json, "fixed"),
-                meanings, Strings(json, "approx"), Text(json, "turkish"));
-            _verbs.Add(verb);
-            var key = State.StablePart(verb.Code);
-            if (!_byStart.TryGetValue(key, out var list)) _byStart[key] = list = [];
-            list.Add(verb);
+            var word = ReadWord(json, "verb");
+            if (word.Meanings.Length == 0 && extra.TryGetValue(word.Stem, out var added))
+                word = word with { Meanings = added };
+            Add(word);
         }
+        foreach (var json in nouns.GetProperty("nouns").EnumerateArray())
+            Add(ReadWord(json, Text(json, "pos")!));
     }
 
-    /// <summary>Every reading of a conjugated verb, simplest first.</summary>
+    private Word ReadWord(JsonElement json, string pos)
+    {
+        var stem = Text(json, "stem")!;
+        var shortStem = Text(json, "short");
+        return new Word(
+            pos, Encode(stem)!, stem, Text(json, "harmony")!, Flag(json, "harmonyGuessed"),
+            Flag(json, "fixed"), Flag(json, "fixedGuessed"), shortStem is null ? null : Encode(shortStem),
+            shortStem is not null, Strings(json, "meanings"), Strings(json, "approx"), Text(json, "turkish"));
+    }
+
+    private void Add(Word word)
+    {
+        _words.Add(word);
+        var key = State.ForStem(word).StableStart();
+        if (!_byStart.TryGetValue(key, out var list)) _byStart[key] = list = [];
+        list.Add(word);
+    }
+
+    /// <summary>Every reading of a conjugated or declined word, simplest first.</summary>
     public IReadOnlyList<Reading> Analyze(string word)
     {
         var target = Encode(word);
         if (string.IsNullOrEmpty(target)) return [];
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var found = new List<Reading>();
-        bool Keep(string text, List<string> tags) =>
-            target.StartsWith(State.StablePart(text), StringComparison.Ordinal);
+        bool Keep(State state, List<string> tags) =>
+            target.StartsWith(state.StableStart(), StringComparison.Ordinal);
 
         for (var end = 1; end <= target.Length; end++)
         {
-            if (!_byStart.TryGetValue(target[..end], out var verbs)) continue;
-            foreach (var option in verbs.SelectMany(Options))
-            foreach (var hit in Walk(State.ForStem(option), _start, [], [option.Code], Keep))
+            if (!_byStart.TryGetValue(target[..end], out var words)) continue;
+            foreach (var option in words.SelectMany(Options))
+            foreach (var hit in Walk(State.ForStem(option), StartOf(option), [], [option.Code], Keep))
             {
-                if (hit.Text != target || !seen.Add($"{option.Stem}|{string.Join(' ', hit.Tags)}")) continue;
+                if (hit.Text != target || !seen.Add($"{option.Pos}|{option.Stem}|{option.Variant}|{string.Join(' ', hit.Tags)}")) continue;
                 found.Add(new Reading(Describe(option), hit.Tags, hit.Steps.ConvertAll(Decode)));
             }
         }
         return found.OrderBy(r => r.Steps.Count).ThenByDescending(r => r.Entry.Meanings.Count).ToList();
     }
 
-    /// <summary>Dictionary entries for a stem or an infinitive.</summary>
+    /// <summary>Dictionary entries for a noun, adjective, verb stem or infinitive.</summary>
     public IReadOnlyList<Entry> Lookup(string word) => Find(word).Select(Describe).ToList();
 
     /// <summary>The forms of a verb carrying exactly these tags, e.g. "past", "1sg".</summary>
-    public IReadOnlyList<string> Conjugate(string word, params string[] tags)
+    public IReadOnlyList<string> Conjugate(string word, params string[] tags) =>
+        Inflect(Find(word).Where(w => w.Pos == "verb"), tags);
+
+    /// <summary>The same for nouns, names and adjectives, e.g. "plural", "dative".</summary>
+    public IReadOnlyList<string> Decline(string word, params string[] tags) =>
+        Inflect(Find(word).Where(w => w.Pos != "verb"), tags);
+
+    private List<string> Inflect(IEnumerable<Word> entries, string[] tags)
     {
         // The grammar has loops, so only follow suffixes that were asked for.
-        bool Asked(string text, List<string> used) =>
+        bool Asked(State state, List<string> used) =>
             used.All(t => used.Count(u => u == t) <= tags.Count(u => u == t));
-        return Find(word)
-            .SelectMany(verb => Walk(State.ForStem(verb), _start, [], [], Asked))
+        return entries
+            .SelectMany(entry => Walk(State.ForStem(entry), StartOf(entry), [], [], Asked))
             .Where(hit => hit.Tags.Count == tags.Length)
             .Select(hit => Decode(hit.Text))
             .Distinct()
@@ -121,14 +151,14 @@ public sealed partial class UyghurDictionary
     private sealed record Hit(string Text, List<string> Tags, List<string> Steps);
 
     private IEnumerable<Hit> Walk(
-        State state, string name, List<string> tags, List<string> steps, Func<string, List<string>, bool> keep)
+        State state, string name, List<string> tags, List<string> steps, Func<State, List<string>, bool> keep)
     {
         foreach (var arc in _arcs[name])
         {
             if (!state.Allows(arc)) continue;
             var next = state.Attach(arc);
             List<string> nextTags = [.. tags, .. arc.Tags];
-            if (!keep(next.Text, nextTags)) continue;
+            if (!keep(next, nextTags)) continue;
             List<string> nextSteps = arc.C.Length == 0 ? steps : [.. steps, next.Text];
             if (arc.Final) yield return new Hit(next.Text, nextTags, nextSteps);
             else
@@ -137,35 +167,42 @@ public sealed partial class UyghurDictionary
         }
     }
 
-    /// <summary>Where harmony is only a guess, try both; a final a/e follows it.</summary>
-    private IEnumerable<Verb> Options(Verb verb)
+    /// <summary>Where the lexicon only guesses, try both; a final a/e follows harmony.</summary>
+    private IEnumerable<Word> Options(Word word)
     {
-        if (!verb.Guessed)
-        {
-            yield return verb;
-            yield break;
-        }
-        foreach (var harmony in new[] { "front", "back" })
-        {
-            var code = verb.Code;
-            if (code[^1] is 'a' or 'e') code = code[..^1] + (harmony == "back" ? 'a' : 'e');
-            yield return verb with { Code = code, Stem = Decode(code), Harmony = harmony };
-        }
+        Word[] options = [word];
+        if (word.HarmonyGuessed) options = [WithHarmony(word, "front"), WithHarmony(word, "back")];
+        if (word.FixedGuessed) return options.SelectMany(o => new[] { o, o with { Fixed = true } });
+        // Some writers keep the vowel that others drop: تەرىپى beside تەرپى.
+        return word.Short is not null && !State.IsVowel(word.Code[^1])
+            ? options.SelectMany(o => new[] { o, o with { Short = null, Variant = false } })
+            : options;
     }
 
-    private IEnumerable<Verb> Find(string word)
+    private Word WithHarmony(Word word, string harmony)
+    {
+        var code = word.Code;
+        if (code[^1] is 'a' or 'e') code = code[..^1] + (harmony == "back" ? 'a' : 'e');
+        return word with { Code = code, Stem = Decode(code), Harmony = harmony };
+    }
+
+    private IEnumerable<Word> Find(string word)
     {
         var code = Encode(word);
-        return code is null ? [] : _verbs.Where(v => v.Code == code || LemmaCode(v) == code);
+        return code is null ? [] : _words.Where(v => v.Code == code || LemmaCode(v) == code);
     }
 
-    private string LemmaCode(Verb verb) => State.ForStem(verb).Attach(_citation).Text;
+    /// <summary>Verbs are listed as infinitives, everything else as the bare word.</summary>
+    private string LemmaCode(Word word) =>
+        word.Pos == "verb" ? State.ForStem(word).Attach(_citation).Text : word.Code;
 
-    private Entry Describe(Verb verb)
+    private Entry Describe(Word verb)
     {
         var code = LemmaCode(verb);
         var latin = string.Concat(code.Select(ch => _latin.TryGetValue(ch, out var s) ? s : ch.ToString()));
-        return new Entry(Decode(code), latin, verb.Stem, verb.Meanings, verb.Approximate, verb.Turkish);
+        return new Entry(
+            verb.Pos, Decode(code), latin, verb.Stem, verb.Meanings, verb.Approximate, verb.Turkish,
+            verb.HarmonyGuessed || verb.FixedGuessed);
     }
 
     [GeneratedRegex(@"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]")]
@@ -205,7 +242,7 @@ public sealed partial class UyghurDictionary
             plain is null ? Text(form, "v1") : null, plain is null ? Text(form, "v1r") : null,
             [.. Strings(json, "tags"), .. Strings(json, "add")], Text(json, "to"), Text(json, "harmony"),
             Text(json, "only")?[0], Text(json, "unless")?[0], Text(json, "drop")?[0],
-            Flag(json, "keep"), Flag(json, "compound"), Flag(json, "final"));
+            Flag(json, "keep"), Flag(json, "compound"), Flag(json, "final"), plain is null);
     }
 
     private static JsonDocument Resource(string name)

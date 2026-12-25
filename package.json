@@ -1,7 +1,7 @@
 {
   "name": "uyghur-dictionary",
   "version": "0.1.0",
-  "description": "Uyghur verb dictionary that understands conjugated forms",
+  "description": "Uyghur dictionary that understands conjugated and declined forms",
   "license": "GPL-3.0-only",
   "type": "module",
   "exports": "./js/src/index.js",

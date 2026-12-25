@@ -10,23 +10,35 @@ public class CasesTests
 
     private static readonly UyghurDictionary Dictionary = UyghurDictionary.Default;
 
-    public static TheoryData<string, string, string> Cases()
+    public static TheoryData<string, string, string> Cases() => Read("cases");
+
+    public static TheoryData<string, string, string> Nouns() => Read("nouns");
+
+    private static TheoryData<string, string, string> Read(string section)
     {
         var data = new TheoryData<string, string, string>();
-        foreach (var c in Shared.GetProperty("cases").EnumerateArray())
+        foreach (var c in Shared.GetProperty(section).EnumerateArray())
             data.Add(c[0].GetString()!, c[1].GetString()!,
                 string.Join(' ', c[2].EnumerateArray().Select(t => t.GetString())));
         return data;
     }
 
     public static TheoryData<string> NotVerbs() =>
-        new(Shared.GetProperty("notVerbs").EnumerateArray().Select(w => w.GetString()!));
+        new(Shared.GetProperty("notVerbs").EnumerateArray().Concat(Shared.GetProperty("notWords").EnumerateArray())
+            .Select(w => w.GetString()!));
 
     [Theory, MemberData(nameof(Cases))]
     public void ConjugatesAndAnalyzes(string verb, string form, string tags)
     {
         Assert.Contains(form, Dictionary.Conjugate(verb, tags.Split(' ')));
         Assert.Contains(Dictionary.Analyze(form), r => r.Entry.Lemma == verb && string.Join(' ', r.Tags) == tags);
+    }
+
+    [Theory, MemberData(nameof(Nouns))]
+    public void DeclinesAndAnalyzes(string noun, string form, string tags)
+    {
+        Assert.Contains(form, Dictionary.Decline(noun, tags.Split(' ')));
+        Assert.Contains(Dictionary.Analyze(form), r => r.Entry.Lemma == noun && string.Join(' ', r.Tags) == tags);
     }
 
     [Theory, MemberData(nameof(NotVerbs))]

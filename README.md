@@ -1,19 +1,22 @@
 # uyghur-dictionary
 
 A Uyghur dictionary for use in .NET, Flutter and JS. It recognises conjugated
-verbs and leads you back to the dictionary form.
+verbs and declined nouns, names and adjectives, and leads you back to the
+dictionary form.
 
-The JS, Dart (Flutter) and C# versions share one grammar and one verb list, and
+The JS, Dart (Flutter) and C# versions share one grammar and one word list, and
 give identical answers.
 
 ```js
-import { analyze, conjugate, lookup } from "uyghur-dictionary";
+import { analyze, conjugate, decline, lookup } from "uyghur-dictionary";
 
 analyze("ئوقۇيالمايمەن")[0];
 // lemma: ئوقۇماق, meanings: ["to read", "to learn"],
 // tags: ["ability", "negative", "present-future", "1sg"]
 
 conjugate("كەلمەك", ["past", "1pl"]); // ["كەلدۇق"]
+analyze("بالىلىرىمىز")[0].tags;        // ["plural", "our"], from بالا "child"
+decline("باش", ["his-her-its-their"]); // ["بېشى"]
 lookup("كەل");                        // dictionary entry for كەلمەك
 ```
 
@@ -33,6 +36,7 @@ UyghurDictionary.Default.Analyze("كەلدۇق")[0].Entry.Lemma; // كەلمەك
 |---|---|
 | `data/grammar.json` | Suffixes, their order and their tags |
 | `data/verbs.json` | Verb stems, harmony and English meanings (generated) |
+| `data/nouns.json` | Nouns, names and adjectives, and how each changes (generated) |
 | `js/src/engine.js` | Sound rules and matching |
 | `dart/`, `dotnet/` | The Dart and C# versions |
 | `tests/cases.json` | Test cases every version must pass |
@@ -60,13 +64,18 @@ dotnet test dotnet/UyghurDictionary.Tests
 tools/parity.sh words.txt   # one word per line; compares all three versions
 ```
 
+`tools/evaluate.mjs` scores a Universal Dependencies file and
+`tools/evaluate-interlinear.mjs` a parsed Adverbum `.interlinear` text.
+
 After changing anything in `data/`, run `node tools/sync-data.mjs` to update the
 Dart copy.
 
 ## Known limits
 
-- Verbs only, in Arabic script.
-- Most verbs have no English meaning yet. `approximateMeanings` were reached
+- Arabic script only.
+- No pronouns, numbers, conjunctions or other small words yet.
+- Most words have no English meaning yet. `approximateMeanings` were reached
   through a Turkish translation, so treat them as hints.
-- `harmonyGuessed` marks stems whose front/back harmony is a guess.
+- `uncertain` marks words whose vowel changes the sources do not settle.
+  `analyze` tries each possibility; `decline` and `conjugate` give the likelier.
 - The test cases have not been reviewed by a Uyghur speaker.
