@@ -70,7 +70,7 @@ table("pronoun", "بىرنېمە=something, بىرنەرسە=something, بىرە
 table("determiner", "بارلىق=all, ھېچبىر=not any, قايسىبىر=a certain/some");
 for (const [stem, meaning] of [["بالدۇر", "early"], ["كېيىن", "later"], ["بۇرۇن", "earlier"]])
   add("adverb", `${stem}راق`.replace("كېيىنراق", "كېيىنرەك"), [meaning], { lemma: stem, tags: ["comparative"] });
-table("adverb", "باياتىن=a while ago/just now, ئەگىپ=around (going around something), كاشكى=if only, ھەرھالدا=in any case, نېمانداق=how/what a, قاياققا=where to, يېنىشلاپ=again and again, شۇغىنىسى=only/the trouble is, چورت=flatly/abruptly, ئوڭدىسىغا=on one's back, نېمىدەپ=why, شۇنچىۋالا=so much, بۇنچىۋالا=this much, ئۇنچىۋالا=that much, لەپپىدە=in a flash/suddenly");
+table("adverb", "باياتىن=a while ago/just now, ئەگىپ=around (going around something), كاشكى=if only, ھەرھالدا=in any case, نېمانداق=how/what a, قاياققا=where to, يېنىشلاپ=again and again, ئەپسۇسكى=unfortunately, ھېچيەردە=nowhere, شۇغىنىسى=only/the trouble is, چورت=flatly/abruptly, ئوڭدىسىغا=on one's back, نېمىدەپ=why, شۇنچىۋالا=so much, بۇنچىۋالا=this much, ئۇنچىۋالا=that much, لەپپىدە=in a flash/suddenly");
 table("interjection", "يوقسۇ=not at all/no indeed, ۋەسسالام=and that is all, بەللى=well done/bravo, ۋاييەي=ouch/oh dear, ئەسسالام=peace (be upon you), ۋەئەلەيكۇم=and upon you");
 add("noun", "سىڭلىسى", ["younger sister"], { lemma: "سىڭىل", tags: ["his-her-its-their"], start: "case", harmony: "back" });
 add("particle", "دە", ["and then", "(adds emphasis)"]);
