@@ -75,6 +75,23 @@ export function createScripts(grammar) {
 
   const isYengi = (text) => [...text].some((ch) => yengiLetters.includes(ch));
 
+  /**
+   * Which Latin alphabet a text is in. One ə settles it for every word, also those
+   * that would mean something else alone: qong is چوڭ beside mən. So does a c that
+   * is not ch in a text with ş, ç or ğ: there can is جان.
+   */
+  function latinOf(text) {
+    const small = text.toLowerCase();
+    return isYengi(small) ? "yengi" : /[çşğ]/.test(small) && /c(?!h)/.test(small) ? "turkish" : "latin";
+  }
+
+  /** Spellings that leave out the apostrophe of mes'ul or düshmen'ge. */
+  const withApostrophe = (codes) => codes.flatMap((code) => [...code].flatMap((ch, i) => {
+    const start = code.slice(0, i), end = code.slice(i + 1);
+    if (ch === "ñ" && isVowel(end[0] ?? "")) return [`${start}ng${end}`];
+    return i && isVowel(ch) && !isVowel(code[i - 1]) && !"' ".includes(code[i - 1]) ? [`${start}'${ch}${end}`] : [];
+  }));
+
   /** Whether a word is Latin without any accent, so o, u and e may be ö, ü and é. */
   const isPlain = (word) => /^[a-z'’ʼ‘` ]+$/.test(lower(trim(word)));
 
@@ -87,13 +104,18 @@ export function createScripts(grammar) {
       return;
     }
     const plain = lower(word);
-    if (/[\u0400-\u052f]/.test(plain)) return yield read(plain, "cyrillic");
+    if (/[\u0400-\u052f]/.test(plain)) {
+      yield read(plain, "cyrillic");
+      yield withApostrophe(read(plain, "cyrillic"));
+      return;
+    }
     if (isYengi(plain)) yield read(plain, "yengi");
     yield read(plain, "latin");
     yield read(plain, "turkish");
     yield read(plain, "common");
     if (!isYengi(plain)) yield read(plain, "yengi");
     yield readLoosely(plain);
+    yield withApostrophe(read(plain, "latin"));
   }
 
   // A b, d or g that ends a word is said p, t or k: كىتاب is /kitɑp/.
@@ -111,7 +133,7 @@ export function createScripts(grammar) {
   function convert(text, to, from) {
     if (to !== "arabic" && !scripts[to]?.write) throw new Error(`unknown script: ${to}`);
     if (from && from !== "arabic" && !scripts[from]?.read) throw new Error(`unknown script: ${from}`);
-    const latin = isYengi(text.toLowerCase()) ? "yengi" : "latin";
+    const latin = latinOf(text);
     const out = text.replace(WORD, (word) => {
       const script = from ??
         (/[\u0600-\u06ff\ufb50-\ufefe]/.test(word) ? "arabic" : /[\u0400-\u052f]/.test(word) ? "cyrillic" : latin);
@@ -126,5 +148,5 @@ export function createScripts(grammar) {
       : out.replace(/[،؛؟]/g, (ch) => ({ "،": ",", "؛": ";", "؟": "?" })[ch]);
   }
 
-  return { encode, decode, candidates, isPlain, readLoosely: (word) => readLoosely(lower(trim(word))), write, convert };
+  return { encode, decode, candidates, latinOf, isPlain, readLoosely: (word) => readLoosely(lower(trim(word))), write, convert };
 }

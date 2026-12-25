@@ -123,6 +123,25 @@ internal sealed partial class Scripts
 
     private bool IsYengi(string text) => text.Any(ch => _yengiLetters.Contains(ch));
 
+    /// <summary>
+    /// Which Latin alphabet a text is in. One ə settles it for every word, also those
+    /// that would mean something else alone: qong is چوڭ beside mən. So does a c that
+    /// is not ch in a text with ş, ç or ğ: there can is جان.
+    /// </summary>
+    public string LatinOf(string text)
+    {
+        var small = text.ToLowerInvariant();
+        if (IsYengi(small)) return "yengi";
+        var plainC = small.Where((ch, i) => ch == 'c' && (i + 1 == small.Length || small[i + 1] != 'h')).Any();
+        return plainC && small.Any("çşğ".Contains) ? "turkish" : "latin";
+    }
+
+    /// <summary>Spellings that leave out the apostrophe of mes'ul or düshmen'ge.</summary>
+    private static string[] WithApostrophe(string[] codes) => codes.SelectMany(code => code.Select((ch, i) =>
+        ch == 'ñ' && i + 1 < code.Length && IsVowel(code[i + 1]) ? $"{code[..i]}ng{code[(i + 1)..]}"
+        : i > 0 && IsVowel(ch) && !IsVowel(code[i - 1]) && !"' ".Contains(code[i - 1]) ? $"{code[..i]}'{code[i..]}"
+        : null).OfType<string>()).ToArray();
+
     /// <summary>Groups of possible codes for a word in any script; try each group in turn.</summary>
     public IEnumerable<string[]> Candidates(string given)
     {
@@ -136,6 +155,7 @@ internal sealed partial class Scripts
         if (Cyrillic().IsMatch(text))
         {
             yield return ReadAs(text, "cyrillic");
+            yield return WithApostrophe(ReadAs(text, "cyrillic"));
             yield break;
         }
         var yengi = IsYengi(text);
@@ -145,6 +165,7 @@ internal sealed partial class Scripts
         yield return ReadAs(text, "common");
         if (!yengi) yield return ReadAs(text, "yengi");
         yield return ReadLoosely(text);
+        yield return WithApostrophe(ReadAs(text, "latin"));
     }
 
     // A b, d or g that ends a word is said p, t or k: كىتاب is /kitɑp/.
@@ -165,7 +186,7 @@ internal sealed partial class Scripts
         if (to != "arabic" && !_write.ContainsKey(to)) throw new ArgumentException($"unknown script: {to}", nameof(to));
         if (from is not null && from != "arabic" && !_read.ContainsKey(from))
             throw new ArgumentException($"unknown script: {from}", nameof(from));
-        var latin = IsYengi(text.ToLowerInvariant()) ? "yengi" : "latin";
+        var latin = LatinOf(text);
         var result = WordPattern().Replace(text, match =>
         {
             var word = match.Value;

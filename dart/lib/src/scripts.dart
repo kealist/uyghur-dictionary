@@ -5,8 +5,7 @@ final _invisible =
     RegExp('[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]');
 final _arabic = RegExp('[\u0600-\u06ff\ufb50-\ufefe]');
 final _cyrillic = RegExp('[\u0400-\u052f]');
-final _word =
-    RegExp(r"[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*", unicode: true);
+final _word = RegExp(r"[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*", unicode: true);
 
 final _plain = RegExp(r"^[a-z'’ʼ‘` ]+$");
 final _space = RegExp(r'\s+');
@@ -14,7 +13,8 @@ final _space = RegExp(r'\s+');
 /// Persian keyboards have one letter for ي and ى: beside a vowel it is ي.
 final _persianYeh = RegExp(r'(?<=[اەېىوۇۆۈ])\u06cc|\u06cc(?=[اەېىوۇۆۈ])');
 
-final _edges = RegExp(r'^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$', unicode: true);
+final _edges =
+    RegExp(r'^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$', unicode: true);
 
 /// Drops quotation marks and other punctuation around a word.
 String trimWord(String word) => word.replaceAll(_edges, '');
@@ -106,7 +106,9 @@ class Scripts {
     if (code.isNotEmpty && _isVowel(code[0])) code = "'$code";
     final split = StringBuffer();
     for (var i = 0; i < code.length; i++) {
-      if (i > 0 && _isVowel(code[i]) && (code[i - 1] == ' ' || _isVowel(code[i - 1]))) {
+      if (i > 0 &&
+          _isVowel(code[i]) &&
+          (code[i - 1] == ' ' || _isVowel(code[i - 1]))) {
         split.write("'");
       }
       split.write(code[i]);
@@ -136,6 +138,36 @@ class Scripts {
 
   bool _isYengi(String text) => text.split('').any(_yengiLetters.contains);
 
+  /// Which Latin alphabet a text is in. One ə settles it for every word, also
+  /// those that would mean something else alone: qong is چوڭ beside mən. So does
+  /// a c that is not ch in a text with ş, ç or ğ: there can is جان.
+  String latinOf(String text) {
+    final small = text.toLowerCase();
+    if (_isYengi(small)) return 'yengi';
+    return RegExp('[çşğ]').hasMatch(small) && RegExp('c(?!h)').hasMatch(small)
+        ? 'turkish'
+        : 'latin';
+  }
+
+  /// Spellings that leave out the apostrophe of mes'ul or düshmen'ge.
+  List<String> _withApostrophe(List<String> codes) {
+    final out = <String>[];
+    for (final code in codes) {
+      for (var i = 0; i < code.length; i++) {
+        final ch = code[i], next = i + 1 < code.length ? code[i + 1] : '';
+        if (ch == 'ñ' && _isVowel(next)) {
+          out.add('${code.substring(0, i)}ng${code.substring(i + 1)}');
+        } else if (i > 0 &&
+            _isVowel(ch) &&
+            !_isVowel(code[i - 1]) &&
+            !"' ".contains(code[i - 1])) {
+          out.add("${code.substring(0, i)}'${code.substring(i)}");
+        }
+      }
+    }
+    return out;
+  }
+
   /// Whether a word is Latin without any accent, so o, u and e may be ö, ü and é.
   bool isPlain(String word) => _plain.hasMatch(_lower(trimWord(word)));
 
@@ -150,6 +182,7 @@ class Scripts {
     final text = _lower(word);
     if (_cyrillic.hasMatch(text)) {
       yield _readAs(text, 'cyrillic');
+      yield _withApostrophe(_readAs(text, 'cyrillic'));
       return;
     }
     final yengi = _isYengi(text);
@@ -159,11 +192,13 @@ class Scripts {
     yield _readAs(text, 'common');
     if (!yengi) yield _readAs(text, 'yengi');
     yield readLoosely(text);
+    yield _withApostrophe(_readAs(text, 'latin'));
   }
 
   /// A b, d or g that ends a word is said p, t or k: كىتاب is /kitɑp/.
   static String _spoken(String code) => code.replaceAllMapped(
-      RegExp(r'[bdg](?= |$)'), (m) => const {'b': 'p', 'd': 't', 'g': 'k'}[m[0]]!);
+      RegExp(r'[bdg](?= |$)'),
+      (m) => const {'b': 'p', 'd': 't', 'g': 'k'}[m[0]]!);
 
   /// Code to a script: arabic, latin, yengi, turkish, cyrillic or ipa. Only ipa
   /// shows a hamza that starts a word.
@@ -185,7 +220,7 @@ class Scripts {
     if (from != null && from != 'arabic' && !_read.containsKey(from)) {
       throw ArgumentError.value(from, 'from', 'unknown script');
     }
-    final latin = _isYengi(text.toLowerCase()) ? 'yengi' : 'latin';
+    final latin = latinOf(text);
     final out = text.replaceAllMapped(_word, (match) {
       final word = match[0]!;
       final script = from ??

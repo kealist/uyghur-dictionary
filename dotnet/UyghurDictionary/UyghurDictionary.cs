@@ -162,6 +162,11 @@ public sealed partial class UyghurDictionary
     public IReadOnlyList<TextWord> AnalyzeText(string text)
     {
         var found = InText().Matches(text);
+        var latin = _scripts.LatinOf(text);
+        // In the alphabet of the whole text first, then in any other.
+        IReadOnlyList<Reading> Read(string words) =>
+            latin != "latin" && words.Any(char.IsAsciiLetter) && Analyze(Convert(words, "arabic", latin)) is { Count: > 0 } readings
+                ? readings : Analyze(words);
         var result = new List<TextWord>();
         for (var i = 0; i < found.Count; i++)
         {
@@ -170,14 +175,14 @@ public sealed partial class UyghurDictionary
                 && _scripts.Candidates(word.Value).Any(codes => codes.Any(_firstOfTwo.Contains)))
             {
                 var both = text[word.Index..(found[i + 1].Index + found[i + 1].Length)];
-                if (Analyze(both) is { Count: > 0 } readings)
+                if (Read(both) is { Count: > 0 } readings)
                 {
                     result.Add(new TextWord(both, word.Index, readings));
                     i++;
                     continue;
                 }
             }
-            result.Add(new TextWord(word.Value, word.Index, Analyze(word.Value)));
+            result.Add(new TextWord(word.Value, word.Index, Read(word.Value)));
         }
         return result;
     }

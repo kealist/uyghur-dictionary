@@ -589,6 +589,16 @@ class UyghurDictionary {
   /// that are one entry, such as ياردەم بەردى, come as one.
   List<TextWord> analyzeText(String text) {
     final found = _inText.allMatches(text).toList();
+    final latin = _scripts.latinOf(text);
+    // In the alphabet of the whole text first, then in any other.
+    List<Reading> read(String words) {
+      if (latin != 'latin' && words.contains(RegExp('[a-zA-Z]'))) {
+        final readings = analyze(convert(words, 'arabic', from: latin));
+        if (readings.isNotEmpty) return readings;
+      }
+      return analyze(words);
+    }
+
     final out = <TextWord>[];
     for (var i = 0; i < found.length; i++) {
       final word = found[i][0]!, start = found[i].start;
@@ -598,14 +608,14 @@ class UyghurDictionary {
               .candidates(word)
               .any((codes) => codes.any(_firstOfTwo.contains))) {
         final both = text.substring(start, found[i + 1].end);
-        final readings = analyze(both);
+        final readings = read(both);
         if (readings.isNotEmpty) {
           out.add(TextWord(both, start, readings));
           i++;
           continue;
         }
       }
-      out.add(TextWord(word, start, analyze(word)));
+      out.add(TextWord(word, start, read(word)));
     }
     return out;
   }
@@ -811,8 +821,7 @@ class UyghurDictionary {
       r.steps.length +
       (_rare.contains('${r.entry.pos}|${r.entry.stem}') ? 2 : 0) +
       (r.entry.meanings.isEmpty ? 1 : 0) +
-      (r.tags.firstOrNull == 'imperative' &&
-              r.tags.length == r.steps.length + 1
+      (r.tags.firstOrNull == 'imperative' && r.tags.length == r.steps.length + 1
           ? 1
           : 0) +
       (_isUnlikely(r) ? 2 : 0);
@@ -980,9 +989,8 @@ class UyghurDictionary {
     // Common words first; then endings in the order asked for, so that
     // his + in + being gives قولىدىكى before قولدىكىسى.
     final byCommon = entries.indexed.toList()
-      ..sort((a, b) => a.$2.common != b.$2.common
-          ? b.$2.common - a.$2.common
-          : a.$1 - b.$1);
+      ..sort((a, b) =>
+          a.$2.common != b.$2.common ? b.$2.common - a.$2.common : a.$1 - b.$1);
     final forms = <String>{}, others = <String>{};
     for (final (_, entry) in byCommon) {
       for (final hit in _walk(_State.stem(entry), _stateOf(entry),

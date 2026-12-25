@@ -22,7 +22,7 @@ function lastVowelIndex(s) {
 
 /** extraMeanings maps a verb stem to English meanings, used where the lexicon has none. */
 export function createDictionary(grammar, lexicon, extraMeanings = {}) {
-  const { encode, decode, candidates, isPlain, readLoosely, write, convert } = createScripts(grammar);
+  const { encode, decode, candidates, latinOf, isPlain, readLoosely, write, convert } = createScripts(grammar);
 
   // Expand "use" links once, so walking the grammar is a plain loop.
   const arcs = {};
@@ -179,19 +179,25 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    */
   function analyzeText(text) {
     const found = [...text.matchAll(IN_TEXT)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+    const latin = latinOf(text);
+    // In the alphabet of the whole text first, then in any other.
+    const read = (words) => {
+      const readings = latin !== "latin" && /[a-z]/i.test(words) ? analyze(convert(words, "arabic", latin)) : [];
+      return readings.length ? readings : analyze(words);
+    };
     const out = [];
     for (let i = 0; i < found.length; i++) {
       const { start, end } = found[i], next = found[i + 1];
       const word = text.slice(start, end);
       if (next && !text.slice(end, next.start).trim() && [...candidates(word)].flat().some((code) => firstOfTwo.has(code))) {
-        const both = text.slice(start, next.end), readings = analyze(both);
+        const both = text.slice(start, next.end), readings = read(both);
         if (readings.length) {
           out.push({ text: both, start, readings });
           i++;
           continue;
         }
       }
-      out.push({ text: word, start, readings: analyze(word) });
+      out.push({ text: word, start, readings: read(word) });
     }
     return out;
   }
