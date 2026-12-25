@@ -22,3 +22,13 @@ The meanings in `tools/hand-meanings.json`, `tools/extra-nouns.json` and
 `tools/extra-verbs.json`, and many of
 those in `data/function-words.json`, were written for this project and have not
 been checked by a Uyghur speaker.
+
+## Demo app
+
+- `demo/assets/proverbs.json`: thirty proverbs from Albert von Le Coq, *Sprichwörter
+  und Lieder aus der Gegend von Turfan* (Leipzig and Berlin: Teubner, 1911; public
+  domain). Modern spelling and English translations by Interlinear (kealist),
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Changed here: the
+  word-by-word glosses were removed.
+- Fonts: Noto Sans and Noto Naskh Arabic, SIL Open Font License 1.1
+  (`demo/assets/fonts/OFL-*.txt`).

@@ -6154,6 +6154,7 @@
 {"stem":"جۇڭگۇ","pos":"name","harmony":"back"},
 {"stem":"جۇڭگۇچە","pos":"noun","harmony":"front","fixedGuessed":true},
 {"stem":"جۇڭۋېي","pos":"noun","harmony":"back"},
+{"stem":"جۇۋا","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["fur coat","sheepskin coat"]},
 {"stem":"جۇۋازچى","pos":"noun","harmony":"back"},
 {"stem":"جۇۋازچىلىق","pos":"noun","harmony":"back"},
 {"stem":"جۇۋان","pos":"noun","harmony":"back","meanings":["young married woman"]},

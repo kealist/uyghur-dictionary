@@ -223,7 +223,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   // A word with no meaning counts as one step further: such entries are often
   // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
-  const distance = (r) => r.steps.length + (r.meanings.length || r.approximateMeanings.length ? 0 : 1);
+  // So does a bare command: ياغ is more often "fat" than "rain!".
+  const distance = (r) => r.steps.length + (r.meanings.length || r.approximateMeanings.length ? 0 : 1)
+    + (r.steps.length === 1 && r.tags[0] === "imperative" ? 1 : 0);
   const simplestFirst = (readings) =>
     readings.sort((a, b) => distance(a) - distance(b) || b.meanings.length - a.meanings.length);
 

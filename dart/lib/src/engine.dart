@@ -503,9 +503,11 @@ class UyghurDictionary {
 
   // A word with no meaning counts as one step further: such entries are often
   // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
+  // So does a bare command: ياغ is more often "fat" than "rain!".
   static int _distance(Reading r) =>
       r.steps.length +
-      (r.entry.meanings.isEmpty && r.entry.approximateMeanings.isEmpty ? 1 : 0);
+      (r.entry.meanings.isEmpty && r.entry.approximateMeanings.isEmpty ? 1 : 0) +
+      (r.steps.length == 1 && r.tags.firstOrNull == 'imperative' ? 1 : 0);
 
   static List<Reading> _simplestFirst(List<Reading> found) {
     // List.sort is not stable, so the original position breaks ties.

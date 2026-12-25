@@ -63,6 +63,15 @@ convert("uyğurçe", "arabic", "turkish");     // name the script when Latin is 
 | `tests/cases.json` | Test cases every version must pass |
 | `tools/` | Lexicon builder, accuracy check and version comparison |
 
+## Demo app
+
+`demo/` is a Flutter app: tap any word of thirty proverbs to see what it means and
+how it is built, look up a word in any script, and see verb and noun tables.
+
+```sh
+cd demo && flutter run -d chrome
+```
+
 ## Your own meanings
 
 Each version can load extra English meanings, as JSON that maps a stem to a

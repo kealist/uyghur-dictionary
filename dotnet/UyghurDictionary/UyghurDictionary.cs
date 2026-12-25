@@ -159,7 +159,9 @@ public sealed partial class UyghurDictionary
     // A word with no meaning counts as one step further: such entries are often
     // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
     private static int Distance(Reading r) =>
-        r.Steps.Count + (r.Entry.Meanings.Count == 0 && r.Entry.ApproximateMeanings.Count == 0 ? 1 : 0);
+        r.Steps.Count + (r.Entry.Meanings.Count == 0 && r.Entry.ApproximateMeanings.Count == 0 ? 1 : 0)
+        // So does a bare command: ياغ is more often "fat" than "rain!".
+        + (r.Steps.Count == 1 && r.Tags.FirstOrDefault() == "imperative" ? 1 : 0);
 
     private static IEnumerable<Reading> SimplestFirst(IEnumerable<Reading> readings) =>
         readings.OrderBy(Distance).ThenByDescending(r => r.Entry.Meanings.Count);
