@@ -33,6 +33,8 @@ export const verbForms = new Set(JSON.parse(readFileSync(new URL("tools/extra-no
 export const handMeanings = JSON.parse(readFileSync(new URL("tools/hand-meanings.json", root)));
 /** The meanings of an entry, with those that the sources missed added by hand. */
 export const extended = (pos, stem, meanings) => [...new Set([...meanings, ...(handMeanings.also[`${pos}|${stem}`] ?? [])])];
+/** Words that the Turkish route gives a wrong meaning: رەڭگى is "its colour". */
+export const wrongHints = new Set(handMeanings.wrongHints);
 export const lines = (path) => readFileSync(path, "utf8").split("\n");
 
 /** Words the treebank tags with one of these word classes. */
