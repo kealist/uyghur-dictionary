@@ -83,8 +83,8 @@ Each entry holds:
 | `entry.ipa` | Pronunciation in IPA, worked out from the spelling; empty for a number in digits |
 | `entry.stem` | The part endings join to |
 | `entry.meanings` | English meanings; often empty |
-| `entry.approximateMeanings` | Meanings reached through Turkish. Show them only as hints |
-| `entry.turkish` | The Turkish word those came from, or null |
+| `entry.approximateMeanings` | Always empty now: the hints reached through Turkish were removed |
+| `entry.turkish` | Always null now |
 | `entry.uncertain` | True when the sources disagree on how the word changes, so its forms may be wrong |
 
 `lookup` returns entries directly, so there it is `lemma`, not `entry.lemma`.
@@ -92,8 +92,7 @@ Each entry holds:
 ## Search in English: `search`
 
 Takes an English word or phrase and returns the entries with that meaning, closest
-and most common first. Forms such as "went" and "cities" work too. Words whose only link is an
-approximate meaning come last: their `meanings` is empty, so show `approximateMeanings` as a hint.
+and most common first. Forms such as "went" and "cities" work too.
 
 ```dart
 uyghur.search('to see').first.lemma; // → "كۆرمەك"
@@ -182,5 +181,6 @@ The [demo app](../demo) is a complete example, and you can
 
 ## Licence
 
-GPL-3.0. An app you distribute with this library must come under compatible
-terms, with its source available. The credits to keep are in [NOTICE.md](../NOTICE.md).
+The code is MIT. The word data is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/):
+your app can be closed source, but it must credit the sources in [NOTICE.md](../NOTICE.md),
+and if you share a changed version of the word data, that must stay CC BY-SA 4.0.

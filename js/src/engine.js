@@ -1,11 +1,10 @@
-// Uyghur word engine. All grammar lives in data/grammar.json; this file only
-// knows how to join a suffix to a stem. Ports must pass tests/cases.json.
+// Uyghur word engine. The endings are in data/grammar.json and the sound rules in
+// sound.js; this file walks them. Ports must pass tests/cases.json.
 
 import { createScripts, trim } from "./scripts.js";
+import { allowed, attach, stableStart, stemState } from "./sound.js";
 
 const VOWELS = new Set("aeouöüéi");
-// Final b and d are said as p and t, so they harden a suffix too: كىتابقا.
-const HARD = new Set("ptcxsšfqkhbd");
 const isVowel = (ch) => VOWELS.has(ch);
 /** A word in running text: with hyphens, apostrophes, and numbers such as 1,5. */
 const IN_TEXT = /[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*/gu;
@@ -19,113 +18,6 @@ function vowelCount(s) {
 function lastVowelIndex(s) {
   for (let i = s.length - 1; i >= 0; i--) if (isVowel(s[i])) return i;
   return -1;
-}
-
-/** The part of a surface form that no later suffix can change. */
-function stablePart(s) {
-  const i = lastVowelIndex(s);
-  if (i >= s.length - 2 && (s[i] === "a" || s[i] === "e")) return s.slice(0, i);
-  return s.endsWith("l") ? s.slice(0, -1) : s; // بول loses its l in بوپتۇ
-}
-
-/** The start that a stem shares with all of its forms. */
-function stableStart(state) {
-  const stable = stablePart(state.text);
-  if (!state.short) return stable;
-  let i = 0;
-  while (i < stable.length && stable[i] === state.short[i]) i++;
-  return stable.slice(0, i);
-}
-
-/** Stems such as سېتىۋال end in an old one-syllable verb, which keeps its own vowel rules. */
-const COMPOUND = /[aeiuüé]w(al|et|er)$|^'ekel$/;
-
-/**
- * fixed: the last vowel never weakens (ئاۋازى).
- * short: the stem used before a possessive vowel (ئورۇن → ئورن, سۇ → سۈي).
- */
-export function stemState(stem, harmony, fixed = false, short = null, pos = "verb") {
-  const last = stem.slice(stem.lastIndexOf(" ") + 1); // of two words, as in ياردەم بەر
-  return { text: stem, harmony, fixed, short, single: vowelCount(last) === 1 || (pos === "verb" && COMPOUND.test(last)) };
-}
-
-function pickForm(state, arc) {
-  const { form } = arc;
-  if (typeof form === "string") return form;
-  const last = state.text.at(-1);
-  if (!isVowel(last)) return form.c;
-  if (state.single && (last === "u" || last === "ü") && form.v1r) return form.v1r;
-  if (state.single && form.v1) return form.v1;
-  return form.v;
-}
-
-/** Join one suffix to a word, applying harmony, assimilation and vowel weakening. */
-export function attach(state, arc) {
-  const shortened = state.short && /^[iU]/.test(arc.form.c ?? "");
-  const pattern = shortened ? arc.form.c : pickForm(state, arc);
-  const back = state.harmony === "back";
-  let text = shortened ? state.short : state.text;
-  if (arc.drop) text = text.slice(0, -arc.drop.length);
-
-  if (pattern && !arc.drop && !state.fixed && !shortened) {
-    const at = lastVowelIndex(text);
-    const vowel = text[at];
-    const endsInVowel = at === text.length - 1;
-    const startsWithVowel = /^[aeouöüéiıAUW]/.test(pattern);
-    const opens = endsInVowel
-      ? !startsWithVowel && /^.[aeouöüéiıAUW]/.test(pattern)
-      : at === text.length - 2 && startsWithVowel;
-    if (opens && !(arc.keep && endsInVowel) && (vowel === "a" || vowel === "e")) {
-      let weak = "i";
-      if (state.single) {
-        const raises = vowel === "e" || /^[iU]/.test(pattern);
-        weak = raises ? "é" : vowel;
-      }
-      text = text.slice(0, at) + weak + text.slice(at + 1);
-    }
-  }
-
-  for (const symbol of pattern) {
-    const prev = text.at(-1);
-    let out = symbol;
-    if (symbol === "A") out = back ? "a" : "e";
-    else if (symbol === "W") out = back ? "u" : "ü";
-    else if (symbol === "K") out = back ? "q" : "k";
-    else if (symbol === "ı") out = "i";
-    else if (symbol === "D") out = HARD.has(prev) ? "t" : "d";
-    else if (symbol === "G") {
-      const hard = HARD.has(prev) || prev === "ğ" || prev === "g";
-      out = hard ? (back || prev === "q" ? "q" : "k") : back ? "ğ" : "g";
-    } else if (symbol === "U") {
-      const v = text[lastVowelIndex(text)];
-      out = v === "o" || v === "u" ? "u" : v === "ö" || v === "ü" ? "ü" : "i";
-    }
-    text += out;
-  }
-
-  return {
-    text,
-    harmony: arc.harmony ?? state.harmony,
-    fixed: pattern ? false : state.fixed,
-    short: pattern ? null : state.short,
-    single: pattern ? Boolean(arc.compound) : state.single,
-  };
-}
-
-/**
- * Some suffixes join only certain stems. "after" looks at the last letter
- * ("vowel", "consonant" or one letter), "only" and "unless" at the last consonant:
- * the passive is -n when that is l, as in ئال → ئېلىن.
- */
-function allowed(state, arc) {
-  if (arc.after) {
-    const last = state.text.at(-1);
-    return arc.after.length === 1 ? last === arc.after : isVowel(last) === (arc.after === "vowel");
-  }
-  if (arc.drop) return state.text.endsWith(arc.drop);
-  if (!arc.only && !arc.unless) return true;
-  const consonant = [...state.text].reverse().find((ch) => !isVowel(ch));
-  return arc.only ? consonant === arc.only : consonant !== arc.unless;
 }
 
 /** extraMeanings maps a verb stem to English meanings, used where the lexicon has none. */

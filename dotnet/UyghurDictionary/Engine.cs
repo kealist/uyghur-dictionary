@@ -1,137 +1,195 @@
-// Port of js/src/engine.js. Keep the two in step; tests/cases.json and
-// tools/parity.sh check that they agree.
-using System.Text.RegularExpressions;
-
+// Port of js/src/sound.js, which explains the letters and fields used in the
+// endings. Keep the two in step; tests/cases.json and tools/parity.sh check that they agree.
 namespace Uyghur;
 
+/// <summary>One ending in the grammar, and where it leads.</summary>
 internal sealed record Arc(
-    string C, string V, string? V1, string? V1R, string[] Tags, string? To,
-    string? Harmony, char? Only, char? Unless, char? Drop, bool Keep, bool Compound, bool Final, bool Varies,
-    string? After = null)
-{
-    public static Arc Plain(string form) =>
-        new(form, form, null, null, [], null, null, null, null, null, false, false, true, false);
-}
+    string Form, string[] Tags, string? To = null, string? Harmony = null, string? After = null,
+    string? Voice = null, string? Keep = null, bool Possessive = false, bool Long = false, bool Raise = false,
+    bool Root = false, bool Drop = false, bool Hold = false, bool Final = false);
 
 internal sealed record Word(
     string Pos, string Code, string Stem, string Harmony, bool HarmonyGuessed, bool Fixed, bool FixedGuessed,
     string? Short, bool Variant, string[] Meanings, string[] Approximate, string? Turkish,
     string? Lemma, string Start, string[] Tags, int Common);
 
-internal readonly partial record struct State(string Text, string Harmony, bool Single, bool Fixed, string? Short)
+/// <summary>A word so far, and what decides how the next ending joins it.</summary>
+/// <param name="Short">The stem used before a possessive vowel (ئورۇن, ئورن).</param>
+/// <param name="Root">Where the last word or auxiliary verb starts.</param>
+internal readonly record struct State(string Text, bool Front, bool Fixed, string? Short, string Pos, int Root)
 {
     private const string Vowels = "aeouöüéi";
-    // Final b and d are said as p and t, so they harden a suffix too: كىتابقا.
-    private const string Hard = "ptcxsšfqkhbd";
-    private const string VowelSymbols = "aeouöüéiıAUW";
-
-    [GeneratedRegex("[aeiuüé]w(al|et|er)$|^'ekel$", RegexOptions.CultureInvariant)]
-    private static partial Regex CompoundVerb();
+    private const string Rounded = "ouöü";
+    // b and d are said p and t at the end of a syllable, so they count: كىتابقا.
+    private const string Voiceless = "ptkqcšsxfhbd";
+    private static readonly HashSet<string> LosesL = ["kel", "qal", "'al", "bol", "qil", "wal"];
 
     public static bool IsVowel(char ch) => Vowels.Contains(ch);
 
-    private static int LastVowel(string s)
+    private static char Last(string s) => s.Length == 0 ? '\0' : s[^1];
+
+    private static char BeforeLast(string s) => s.Length < 2 ? '\0' : s[^2];
+
+    private static int CountVowels(ReadOnlySpan<char> s)
     {
-        for (var i = s.Length - 1; i >= 0; i--)
-            if (IsVowel(s[i])) return i;
-        return -1;
+        var n = 0;
+        foreach (var ch in s) if (IsVowel(ch)) n++;
+        return n;
     }
 
-    /// <summary>The part of a surface form that no later suffix can change.</summary>
-    private static string StablePart(string s)
-    {
-        var i = LastVowel(s);
-        if (i >= 0 && i >= s.Length - 2 && (s[i] is 'a' or 'e')) return s[..i];
-        return s.EndsWith('l') ? s[..^1] : s;
-    }
+    public static State ForStem(Word word) => new(
+        word.Code, word.Harmony == "front", word.Fixed, word.Short, word.Pos, word.Code.LastIndexOf(' ') + 1);
+
+    private bool IsShort => CountVowels(Text.AsSpan(Root)) == 1;
+
+    /// <summary>de- "say" and ye- "eat".</summary>
+    private bool IsSayOrEat => Pos == "verb" && (Last(Text) is 'e' or 'é') && IsShort;
+
+    /// <summary>su "water" becomes süy- before a possessive.</summary>
+    private bool IsWater => Pos == "noun" && Last(Text) == 'u' && IsShort;
+
+    private bool LosesItsL => LosesL.Contains(Text[Root..]);
 
     /// <summary>The start that this state shares with every form made from it.</summary>
     public string StableStart()
     {
-        var stable = StablePart(Text);
-        if (Short is null) return stable;
-        var i = 0;
-        while (i < stable.Length && i < Short.Length && stable[i] == Short[i]) i++;
-        return stable[..i];
-    }
-
-    public static State ForStem(Word verb)
-    {
-        var last = verb.Code[(verb.Code.LastIndexOf(' ') + 1)..]; // of two words, as in ياردەم بەر
-        var single = last.Count(IsVowel) == 1 || (verb.Pos == "verb" && CompoundVerb().IsMatch(last));
-        return new(verb.Code, verb.Harmony, single, verb.Fixed, verb.Short);
-    }
-
-    private string Pick(Arc arc)
-    {
-        if (Text.Length == 0 || !IsVowel(Text[^1])) return arc.C;
-        if (Single && (Text[^1] is 'u' or 'ü') && arc.V1R is not null) return arc.V1R;
-        if (Single && arc.V1 is not null) return arc.V1;
-        return arc.V;
+        var end = Text.Length;
+        if (Short is not null)
+        {
+            var same = 0;
+            while (same < end && same < Short.Length && Text[same] == Short[same]) same++;
+            end = same;
+        }
+        if (IsSayOrEat || IsWater) end = Math.Min(end, Text.Length - 1);
+        if (!Fixed)
+        {
+            var last = Last(Text);
+            if (last is 'a' or 'e') end = Math.Min(end, Text.Length - 1);
+            else if (!IsVowel(last) && (BeforeLast(Text) is 'a' or 'e')) end = Math.Min(end, Text.Length - 2);
+        }
+        if (Pos == "verb" && LosesItsL) end = Math.Min(end, Text.Length - 1);
+        return Text[..end];
     }
 
     public bool Allows(Arc arc)
     {
-        if (arc.After is { } after)
-            return after.Length == 1 ? Text[^1] == after[0] : IsVowel(Text[^1]) == (after == "vowel");
-        if (arc.Drop is { } drop) return Text.EndsWith(drop);
-        if (arc.Only is null && arc.Unless is null) return true;
-        var consonant = Text.LastOrDefault(ch => !IsVowel(ch));
-        return arc.Only is { } only ? consonant == only : consonant != arc.Unless;
+        if (arc.Drop && !LosesItsL) return false;
+        if (arc.Hold && (Fixed || !Text.EndsWith("iye", StringComparison.Ordinal))) return false;
+        var last = Last(Text);
+        var afterVowel = IsVowel(last);
+        if (arc.After == "C" && afterVowel) return false;
+        if (arc.After == "V" && !afterVowel) return false;
+        if (arc.Voice is null) return true;
+
+        // -n- after l (él-in, bašla-n), -l- after the rest (yéz-il, oqu-l).
+        var nearL = last == 'l' || (afterVowel && BeforeLast(Text) == 'l');
+        var takesT = afterVowel ? !IsSayOrEat : !IsShort && (last is 'r' or 'y');
+        return arc.Voice switch
+        {
+            "n" => nearL,
+            "l" => !nearL,
+            "t" => takesT,
+            "dur" => !afterVowel && !takesT,
+            "ur" => IsShort && (last is 'c' or 'š'),
+            "guz" => IsSayOrEat || (!afterVowel && IsShort),
+            _ => false,
+        };
     }
 
-    /// <summary>Join one suffix, applying harmony, assimilation and vowel weakening.</summary>
+    /// <summary>Joins one ending, applying harmony, assimilation and vowel weakening.</summary>
     public State Attach(Arc arc)
     {
-        var shortened = arc.Varies && Short is not null && arc.C.Length > 0 && (arc.C[0] is 'i' or 'U');
-        var pattern = shortened ? arc.C : Pick(arc);
-        var back = Harmony == "back";
-        var text = shortened ? Short! : Text;
-        if (arc.Drop is not null) text = text[..^1];
+        if (arc.Form.Length == 0) return arc.Hold ? this with { Fixed = true } : this;
 
-        if (pattern.Length > 0 && arc.Drop is null && !Fixed && !shortened)
+        var text = Text;
+        var front = Front;
+        if (arc.Possessive && Short is not null)
         {
-            var at = LastVowel(text);
-            var vowel = at < 0 ? '\0' : text[at];
-            var endsInVowel = at == text.Length - 1;
-            var startsWithVowel = VowelSymbols.Contains(pattern[0]);
-            var opens = endsInVowel
-                ? !startsWithVowel && pattern.Length > 1 && VowelSymbols.Contains(pattern[1])
-                : at == text.Length - 2 && startsWithVowel;
-            if (opens && !(arc.Keep && endsInVowel) && (vowel is 'a' or 'e'))
-            {
-                var weak = 'i';
-                if (Single) weak = vowel == 'e' || (pattern[0] is 'i' or 'U') ? 'é' : vowel;
-                text = text[..at] + weak + text[(at + 1)..];
-            }
+            text = Short;
+            front = front || text.Contains('ü') || text.Contains('ö');
         }
-
-        foreach (var symbol in pattern)
+        else if (arc.Possessive && IsWater)
         {
-            var prev = text.Length == 0 ? '\0' : text[^1];
-            var voiceless = Hard.Contains(prev);
-            text += symbol switch
-            {
-                'A' => back ? 'a' : 'e',
-                'W' => back ? 'u' : 'ü',
-                'K' => back ? 'q' : 'k',
-                'ı' => 'i',
-                'D' => voiceless ? 't' : 'd',
-                'G' when voiceless || (prev is 'ğ' or 'g') => back || prev == 'q' ? 'q' : 'k',
-                'G' => back ? 'ğ' : 'g',
-                'U' => Rounded(text),
-                _ => symbol,
-            };
+            text = text[..^1] + "üy";
+            front = true;
         }
+        if (arc.Drop) text = text[..^1];
 
-        return pattern.Length == 0
-            ? this with { Text = text, Harmony = arc.Harmony ?? Harmony }
-            : new State(text, arc.Harmony ?? Harmony, arc.Compound, false, null);
+        var ending = Spell(arc, text, front);
+        text = Weaken(text, ending, arc);
+        return new State(
+            text + ending,
+            arc.Harmony is null ? front : arc.Harmony == "front",
+            // Only the last a/e of the stem itself is protected, not that of an ending.
+            Fixed && CountVowels(ending) == 0,
+            null, Pos,
+            arc.Root ? text.Length + ending.IndexOf('w') : Root);
     }
 
-    private static char Rounded(string text)
+    /// <summary>The ending as it sounds after a text.</summary>
+    private string Spell(Arc arc, string text, bool front)
     {
-        var i = LastVowel(text);
-        return i < 0 ? 'i' : text[i] switch { 'o' or 'u' => 'u', 'ö' or 'ü' => 'ü', _ => 'i' };
+        var form = arc.Form;
+        var all = text;
+        var at = 0;
+        if (form[0] == '(')
+        {
+            var link = form[1];
+            var afterVowel = IsVowel(Last(text));
+            at = 3;
+            if (link is 'A' or 'I' or 'U' or 'i')
+            {
+                var roundPossessive = arc.Possessive && Rounded.Contains(Last(text));
+                if (!afterVowel) all += SoundOf(link, text, front);
+                else if (roundPossessive || (arc.Long && IsSayOrEat)) all += "y" + SoundOf(link, text, front);
+            }
+            else if (afterVowel) all += link;
+        }
+        for (; at < form.Length; at++) all += SoundOf(form[at], all, front);
+        return all[text.Length..];
+    }
+
+    /// <summary>One letter of a form as it sounds after the text so far.</summary>
+    private static char SoundOf(char ch, string before, bool front)
+    {
+        var last = Last(before);
+        var voiceless = Voiceless.Contains(last);
+        switch (ch)
+        {
+            case 'A': return front ? 'e' : 'a';
+            case 'U': return front ? 'ü' : 'u';
+            case 'I':
+                var at = before.AsSpan().LastIndexOfAny(Vowels);
+                if (at < 0 || !Rounded.Contains(before[at])) return 'i';
+                return front ? 'ü' : 'u';
+            case 'Q': return front ? 'k' : 'q';
+            case 'D': return voiceless ? 't' : 'd';
+            case 'H': return voiceless ? 'q' : 'ğ';
+            case 'G':
+                if (voiceless || last is 'ğ' or 'g') return front && last != 'q' ? 'k' : 'q';
+                return front ? 'g' : 'ğ';
+            case 'Y': return IsVowel(last) ? 'y' : 'i';
+            case 'Z': return IsVowel(last) ? 'y' : front ? 'e' : 'a';
+            default: return ch;
+        }
+    }
+
+    /// <summary>a and e weaken when the ending leaves them in an open syllable: bala → bali-lar, baš → béš-i.</summary>
+    private string Weaken(string text, string ending, Arc arc)
+    {
+        var last = Last(text);
+        var first = ending.Length == 0 ? '\0' : ending[0];
+        var opens = !IsVowel(first) && ending.Length > 1 && IsVowel(ending[1]);
+        if (IsSayOrEat) return text[..^1] + (opens && arc.Keep != "open" ? 'é' : 'e');
+        if (Fixed || arc.Drop) return text;
+
+        var isShort = CountVowels(Root < text.Length ? text.AsSpan(Root) : []) == 1;
+        if (last is 'a' or 'e')
+            return isShort || arc.Keep == "open" || !(opens || arc.Raise) ? text : text[..^1] + "i";
+        var vowel = BeforeLast(text);
+        if (IsVowel(last) || vowel is not ('a' or 'e') || !IsVowel(first) || arc.Keep == "closed") return text;
+        if (!isShort) return text[..^2] + "i" + last;
+        // In a short word e always weakens, a only before i, and not in the present: bar-idu.
+        return vowel == 'e' || (first == 'i' && arc.Form[0] != 'Y') ? text[..^2] + "é" + last : text;
     }
 }

@@ -67,7 +67,8 @@ convert("uyğurçe", "arabic", "turkish");     // name the script when Latin is 
 | `data/nouns.json` | Nouns, names and adjectives, and how each changes (generated) |
 | `data/function-words.json` | Pronouns, numbers, conjunctions, adverbs and other small words (generated) |
 | `js/src/scripts.js`, `dart/lib/src/scripts.dart`, `dotnet/UyghurDictionary/Scripts.cs` | Reading and writing the scripts |
-| `js/src/engine.js` | Sound rules and matching |
+| `js/src/sound.js` | Sound rules, and what the letters and fields in the endings mean |
+| `js/src/engine.js` | Matching words to entries and endings |
 | `dart/`, `dotnet/` | The Dart and C# versions |
 | `tests/cases.json` | Test cases every version must pass |
 | `tools/` | Lexicon builder, accuracy check and version comparison |
@@ -128,8 +129,12 @@ Dart copy.
 - About 120 common two-word entries, such as ياردەم بەرمەك "to help", are read and
   conjugated like one word. They are listed in `tools/phrases.json`. `analyzeText`
   reads a whole text and finds them in it.
-- Most words have no English meaning yet. `approximateMeanings` were reached
-  through a Turkish translation, so treat them as hints.
+- Most words have no English meaning yet.
 - `uncertain` marks words whose vowel changes the sources do not settle.
   `analyze` tries each possibility; `decline` and `conjugate` give the likelier.
 - The test cases have not been reviewed by a Uyghur speaker.
+
+## Licence
+
+The code is MIT. The word data is CC BY-SA 4.0, so credit the sources in
+[NOTICE.md](NOTICE.md), and share any changed version of the data under the same terms.

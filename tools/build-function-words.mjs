@@ -1,12 +1,13 @@
 // Builds data/function-words.json: pronouns, numbers, conjunctions, adverbs and
 // other small words. The closed classes are written out here by hand; adverbs,
-// interjections and postpositions are added from Apertium and Wiktionary.
-//   node tools/build-function-words.mjs <uig.lexc> <kaikki Uyghur .jsonl>
+// interjections and postpositions are added from Wiktionary and
+// from tools/word-classes.json.
+//   node tools/build-function-words.mjs <kaikki Uyghur .jsonl>
 // Then run tools/sync-data.mjs.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { decode, encode, handMeanings, lines, root, verbForms, withCommon } from "./sources.mjs";
 
-const [lexcPath, wiktPath] = process.argv.slice(2);
+const [wiktPath] = process.argv.slice(2);
 const words = [];
 const harmonyOf = (code) => {
   const deciding = [...code].reverse().find((ch) => "aoueöü".includes(ch));
@@ -83,7 +84,7 @@ add("copula", "ئەمەس", ["is not"], { start: "copula" });
 add("copula", "ئەمەسلىك", ["not being"], { lemma: "ئەمەس", tags: ["verbal-noun"], start: "nominal" });
 add("copula", "ئىمىش", ["is said to be"], { start: "copula" });
 
-// Open classes from the two sources; anything above keeps its own entry.
+// Open classes; anything above keeps its own entry.
 const have = new Set(words.map((w) => w.stem));
 const found = new Map();
 const more = (pos, word, glosses) => {
@@ -101,11 +102,9 @@ for (const line of lines(wiktPath)) {
     .filter((g) => !/transcription of|spelling of|romani[sz]ation of/i.test(g));
   if (glosses.length) more(WIKT[item.pos], item.word, glosses);
 }
-const APERTIUM = { ADV: "adverb", INTERJ: "interjection", POST: "postposition", CC: "conjunction", CS: "conjunction", CA: "conjunction" };
-for (const line of lines(lexcPath)) {
-  const m = line.match(/^([^!:\s%][^:]*):(.*?) (ADV|INTERJ|POST|CC|CS|CA) *;(.*)$/);
-  if (m) more(APERTIUM[m[3]], m[1], (m[4].match(/"([^"]+)"/)?.[1] ?? "").split(/, */).filter(Boolean));
-}
+// Words with a hand-written meaning whose class was also chosen by hand.
+for (const [stem, classes] of Object.entries(JSON.parse(readFileSync(new URL("word-classes.json", import.meta.url)))))
+  for (const pos of classes) if (Object.values(WIKT).includes(pos)) more(pos, stem, handMeanings.others[stem]);
 for (const [code, { pos, glosses }] of found) if (glosses.length || !verbForms.has(decode(code))) add(pos, decode(code), glosses.length ? glosses : handMeanings.others[decode(code)] ?? []);
 
 words.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));

@@ -76,7 +76,7 @@ public sealed partial class UyghurDictionary
         IReadOnlyDictionary<string, string[]> extra)
     {
         _scripts = new Scripts(grammar);
-        _citation = Arc.Plain(grammar.GetProperty("citation").GetString()!);
+        _citation = new Arc(grammar.GetProperty("citation").GetString()!, []);
         _spellingStages = SpellingStages(grammar.GetProperty("oldSpellings"));
 
         var ranking = grammar.GetProperty("ranking");
@@ -412,7 +412,7 @@ public sealed partial class UyghurDictionary
             var next = state.Attach(arc);
             List<string> nextTags = [.. tags, .. arc.Tags];
             if (!keep(next, nextTags)) continue;
-            List<string> nextSteps = arc.C.Length == 0 ? steps : [.. steps, next.Text];
+            List<string> nextSteps = arc.Form.Length == 0 ? steps : [.. steps, next.Text];
             if (arc.Final) yield return new Hit(next.Text, nextTags, nextSteps);
             else
                 foreach (var hit in Walk(next, arc.To!, nextTags, nextSteps, keep))
@@ -479,15 +479,11 @@ public sealed partial class UyghurDictionary
 
     private static Arc ReadArc(JsonElement json)
     {
-        var form = json.GetProperty("form");
-        var plain = form.ValueKind == JsonValueKind.String ? form.GetString() : null;
         return new Arc(
-            plain ?? Text(form, "c")!, plain ?? Text(form, "v")!,
-            plain is null ? Text(form, "v1") : null, plain is null ? Text(form, "v1r") : null,
-            [.. Strings(json, "tags"), .. Strings(json, "add")], Text(json, "to"), Text(json, "harmony"),
-            Text(json, "only")?[0], Text(json, "unless")?[0], Text(json, "drop")?[0],
-            Flag(json, "keep"), Flag(json, "compound"), Flag(json, "final"), plain is null,
-            Text(json, "after"));
+            Text(json, "form")!, [.. Strings(json, "tags"), .. Strings(json, "add")], Text(json, "to"),
+            Text(json, "harmony"), Text(json, "after"), Text(json, "voice"), Text(json, "keep"),
+            Flag(json, "poss"), Flag(json, "long"), Flag(json, "raise"), Flag(json, "root"),
+            Flag(json, "drop"), Flag(json, "hold"), Flag(json, "final"));
     }
 
     private static JsonDocument Resource(string name)

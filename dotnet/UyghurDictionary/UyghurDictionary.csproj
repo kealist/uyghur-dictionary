@@ -6,7 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Version>0.1.0</Version>
     <Description>Uyghur dictionary that understands conjugated and declined forms</Description>
-    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <PackageLicenseExpression>MIT AND CC-BY-SA-4.0</PackageLicenseExpression>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../data/grammar.json" LogicalName="grammar.json" />

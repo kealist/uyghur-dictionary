@@ -137,7 +137,7 @@ class _HomeState extends State<Home> {
 const _about = '''
 The proverbs were taken down by Albert von Le Coq near Turfan in 1905 and printed in 1911 (Sprichwörter und Lieder aus der Gegend von Turfan, public domain). The modern spelling and English translations are by Interlinear (kealist), CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. The word-by-word glosses were left out here.
 
-The dictionary is GPL-3.0. Its words come from Apertium (GPL-3.0), Wiktionary (CC BY-SA 4.0) and the Uyghur UDT treebank (CC BY-SA 4.0).
+The dictionary's code is MIT and its word data CC BY-SA 4.0. The words come from the Uyghur Headword Lists by UyghurReferenceTexts (CC BY 4.0), Wiktionary (CC BY-SA 4.0) and the Uyghur UDT treebank (CC BY-SA 4.0), combined and changed here.
 
 Many English meanings were written for this project and have not been checked by a Uyghur speaker.
 

@@ -2,211 +2,276 @@
 // tools/parity.sh check that they agree.
 import 'scripts.dart';
 
+// The sound rules, from js/src/sound.js. That file explains the letters and
+// fields used in the endings.
 const _vowels = 'aeouöüéi';
-// Final b and d are said as p and t, so they harden a suffix too: كىتابقا.
-const _hard = 'ptcxsšfqkhbd';
-const _vowelSymbols = 'aeouöüéiıAUW';
+const _rounded = 'ouöü';
+// b and d are said p and t at the end of a syllable, so they count: كىتابقا.
+const _voiceless = 'ptkqcšsxfhbd';
+const _losesL = {'kel', 'qal', "'al", 'bol', 'qil', 'wal'};
 
-bool _isVowel(String ch) => _vowels.contains(ch);
-
-int _lastVowel(String s) {
-  for (var i = s.length - 1; i >= 0; i--) {
-    if (_isVowel(s[i])) return i;
-  }
-  return -1;
-}
+bool _isVowel(String ch) => ch.isNotEmpty && _vowels.contains(ch);
 
 String _last(String s) => s.isEmpty ? '' : s[s.length - 1];
 
-/// The part of a surface form that no later suffix can change.
-String _stablePart(String s) {
-  final i = _lastVowel(s);
-  if (i >= 0 && i >= s.length - 2 && (s[i] == 'a' || s[i] == 'e')) {
-    return s.substring(0, i);
+String _beforeLast(String s) => s.length < 2 ? '' : s[s.length - 2];
+
+int _countVowels(String s) {
+  var n = 0;
+  for (var i = 0; i < s.length; i++) {
+    if (_isVowel(s[i])) n++;
   }
-  return s.endsWith('l') ? s.substring(0, s.length - 1) : s;
+  return n;
 }
 
-final _compound = RegExp(r"[aeiuüé]w(al|et|er)$|^'ekel$");
+String _lastVowel(String s) {
+  for (var i = s.length - 1; i >= 0; i--) {
+    if (_isVowel(s[i])) return s[i];
+  }
+  return '';
+}
+
+/// One ending in the grammar, and where it leads.
 class _Arc {
   _Arc(Map<String, dynamic> json)
-      : forms = json['form'] is String
-            ? {'c': json['form'] as String, 'v': json['form'] as String}
-            : (json['form'] as Map).cast<String, String>(),
-        varies = json['form'] is! String,
+      : form = json['form'] as String,
         tags = [
           ...(json['tags'] as List).cast<String>(),
           ...((json['add'] as List?) ?? const []).cast<String>(),
         ],
         to = json['to'] as String?,
         harmony = json['harmony'] as String?,
-        only = json['only'] as String?,
-        unless = json['unless'] as String?,
         after = json['after'] as String?,
-        drop = json['drop'] as String?,
-        keep = json['keep'] == true,
-        compound = json['compound'] == true,
+        voice = json['voice'] as String?,
+        keep = json['keep'] as String?,
+        possessive = json['poss'] == true,
+        long = json['long'] == true,
+        raise = json['raise'] == true,
+        root = json['root'] == true,
+        drop = json['drop'] == true,
+        hold = json['hold'] == true,
         isFinal = json['final'] == true;
 
-  _Arc.plain(String form)
-      : forms = {'c': form, 'v': form},
-        varies = false,
-        tags = const [],
-        to = null,
-        harmony = null,
-        only = null,
-        unless = null,
-        after = null,
-        drop = null,
-        keep = false,
-        compound = false,
-        isFinal = true;
-
-  final Map<String, String> forms;
-
-  /// Whether the suffix differs after a vowel.
-  final bool varies;
+  final String form;
   final List<String> tags;
-  final String? to, harmony, only, unless, after, drop;
-  final bool keep, compound, isFinal;
+  final String? to, harmony, after, voice, keep;
+  final bool possessive, long, raise, root, drop, hold, isFinal;
 }
 
+/// A word so far, and what decides how the next ending joins it.
 class _State {
-  _State(this.text, this.harmony,
-      {required this.single, required this.fixed, this.short});
+  _State(this.text,
+      {required this.front,
+      required this.fixed,
+      required this.short,
+      required this.pos,
+      required this.root});
 
-  factory _State.stem(_Word verb) {
-    final last = verb.code.split(' ').last; // of two words, as in ياردەم بەر
-    return _State(
-      verb.code,
-      verb.harmony,
-      fixed: verb.fixed,
-      short: verb.short,
-      single: last.split('').where(_isVowel).length == 1 ||
-          (verb.pos == 'verb' && _compound.hasMatch(last)),
-    );
-  }
+  factory _State.stem(_Word word) => _State(
+        word.code,
+        front: word.harmony == 'front',
+        fixed: word.fixed,
+        short: word.short,
+        pos: word.pos,
+        root: word.code.lastIndexOf(' ') + 1,
+      );
 
-  final String text, harmony;
+  final String text, pos;
 
   /// The stem used before a possessive vowel (ئورۇن → ئورن).
   final String? short;
-  final bool single, fixed;
+  final bool front, fixed;
+
+  /// Where the last word or auxiliary verb starts.
+  final int root;
+
+  late final bool _isShort = _countVowels(text.substring(root)) == 1;
+
+  /// de- "say" and ye- "eat".
+  late final bool _isSayOrEat =
+      pos == 'verb' && (_last(text) == 'e' || _last(text) == 'é') && _isShort;
+
+  /// su "water" becomes süy- before a possessive.
+  bool get _isWater => pos == 'noun' && _last(text) == 'u' && _isShort;
+
+  bool get _losesItsL => _losesL.contains(text.substring(root));
 
   /// The start that this state shares with every form made from it.
   String get stableStart {
-    final stable = _stablePart(text);
+    var end = text.length;
     final other = short;
-    if (other == null) return stable;
-    var i = 0;
-    while (i < stable.length && i < other.length && stable[i] == other[i]) {
-      i++;
+    if (other != null) {
+      var same = 0;
+      while (same < end && same < other.length && text[same] == other[same]) {
+        same++;
+      }
+      end = same;
     }
-    return stable.substring(0, i);
-  }
+    void atMost(int length) {
+      if (length < end) end = length;
+    }
 
-  String _pick(_Arc arc) {
-    final last = _last(text);
-    if (!_isVowel(last) || last.isEmpty) return arc.forms['c']!;
-    if (single && (last == 'u' || last == 'ü') && arc.forms['v1r'] != null) {
-      return arc.forms['v1r']!;
+    if (_isSayOrEat || _isWater) atMost(text.length - 1);
+    if (!fixed) {
+      final last = _last(text), vowel = _beforeLast(text);
+      if (last == 'a' || last == 'e') {
+        atMost(text.length - 1);
+      } else if (!_isVowel(last) && (vowel == 'a' || vowel == 'e')) {
+        atMost(text.length - 2);
+      }
     }
-    if (single && arc.forms['v1'] != null) return arc.forms['v1']!;
-    return arc.forms['v']!;
+    if (pos == 'verb' && _losesItsL) atMost(text.length - 1);
+    return text.substring(0, end);
   }
 
   bool allows(_Arc arc) {
-    final after = arc.after;
-    if (after != null) {
-      final last = _last(text);
-      return after.length == 1
-          ? last == after
-          : _isVowel(last) == (after == 'vowel');
-    }
-    if (arc.drop != null) return text.endsWith(arc.drop!);
-    if (arc.only == null && arc.unless == null) return true;
-    var consonant = '';
-    for (var i = text.length - 1; i >= 0 && consonant.isEmpty; i--) {
-      if (!_isVowel(text[i])) consonant = text[i];
-    }
-    return arc.only != null ? consonant == arc.only : consonant != arc.unless;
+    if (arc.drop && !_losesItsL) return false;
+    if (arc.hold && (fixed || !text.endsWith('iye'))) return false;
+    final last = _last(text), afterVowel = _isVowel(last);
+    if (arc.after == 'C' && afterVowel) return false;
+    if (arc.after == 'V' && !afterVowel) return false;
+    // -n- after l (él-in, bašla-n), -l- after the rest (yéz-il, oqu-l).
+    bool nearL() => last == 'l' || (afterVowel && _beforeLast(text) == 'l');
+    bool takesT() =>
+        afterVowel ? !_isSayOrEat : !_isShort && (last == 'r' || last == 'y');
+    return switch (arc.voice) {
+      null => true,
+      'n' => nearL(),
+      'l' => !nearL(),
+      't' => takesT(),
+      'dur' => !afterVowel && !takesT(),
+      'ur' => _isShort && (last == 'c' || last == 'š'),
+      'guz' => _isSayOrEat || (!afterVowel && _isShort),
+      _ => false,
+    };
   }
 
-  /// Join one suffix, applying harmony, assimilation and vowel weakening.
+  /// Joins one ending, applying harmony, assimilation and vowel weakening.
   _State attach(_Arc arc) {
-    final other = arc.varies &&
-            (arc.forms['c']!.startsWith('i') || arc.forms['c']!.startsWith('U'))
-        ? short
-        : null;
-    final pattern = other != null ? arc.forms['c']! : _pick(arc);
-    final base = other ?? text;
-    final back = harmony == 'back';
-    var out = arc.drop == null
-        ? base
-        : base.substring(0, base.length - arc.drop!.length);
-
-    if (pattern.isNotEmpty && arc.drop == null && !fixed && other == null) {
-      final at = _lastVowel(out);
-      final vowel = at < 0 ? '' : out[at];
-      final endsInVowel = at == out.length - 1;
-      final startsWithVowel = _vowelSymbols.contains(pattern[0]);
-      final opens = endsInVowel
-          ? !startsWithVowel &&
-              pattern.length > 1 &&
-              _vowelSymbols.contains(pattern[1])
-          : at == out.length - 2 && startsWithVowel;
-      if (opens &&
-          !(arc.keep && endsInVowel) &&
-          (vowel == 'a' || vowel == 'e')) {
-        var weak = 'i';
-        if (single) {
-          final raises =
-              vowel == 'e' || pattern[0] == 'i' || pattern[0] == 'U';
-          weak = raises ? 'é' : vowel;
-        }
-        out = out.substring(0, at) + weak + out.substring(at + 1);
-      }
+    if (arc.form.isEmpty) {
+      return arc.hold
+          ? _State(text,
+              front: front, fixed: true, short: short, pos: pos, root: root)
+          : this;
     }
-
-    for (final symbol in pattern.split('')) {
-      final prev = _last(out);
-      final voiceless = prev.isNotEmpty && _hard.contains(prev);
-      switch (symbol) {
-        case 'A':
-          out += back ? 'a' : 'e';
-        case 'W':
-          out += back ? 'u' : 'ü';
-        case 'K':
-          out += back ? 'q' : 'k';
-        case 'ı':
-          out += 'i';
-        case 'D':
-          out += voiceless ? 't' : 'd';
-        case 'G':
-          final hard = voiceless || prev == 'ğ' || prev == 'g';
-          out += hard
-              ? (back || prev == 'q' ? 'q' : 'k')
-              : (back ? 'ğ' : 'g');
-        case 'U':
-          final i = _lastVowel(out);
-          final v = i < 0 ? '' : out[i];
-          out += v == 'o' || v == 'u'
-              ? 'u'
-              : v == 'ö' || v == 'ü'
-                  ? 'ü'
-                  : 'i';
-        default:
-          out += symbol;
-      }
+    var stem = text, isFront = front;
+    final other = short;
+    if (arc.possessive && other != null) {
+      stem = other;
+      isFront = isFront || stem.contains('ü') || stem.contains('ö');
+    } else if (arc.possessive && _isWater) {
+      stem = '${stem.substring(0, stem.length - 1)}üy';
+      isFront = true;
     }
+    if (arc.drop) stem = stem.substring(0, stem.length - 1);
 
+    final ending = _spell(arc, stem, isFront);
+    stem = _weaken(stem, ending, arc);
     return _State(
-      out,
-      arc.harmony ?? harmony,
-      fixed: pattern.isEmpty && fixed,
-      short: pattern.isEmpty ? short : null,
-      single: pattern.isEmpty ? single : arc.compound,
+      stem + ending,
+      front: arc.harmony == null ? isFront : arc.harmony == 'front',
+      // Only the last a/e of the stem itself is protected, not that of an ending.
+      fixed: fixed && _countVowels(ending) == 0,
+      short: null,
+      pos: pos,
+      root: arc.root ? stem.length + ending.indexOf('w') : root,
     );
+  }
+
+  /// The ending as it sounds after a stem.
+  String _spell(_Arc arc, String stem, bool front) {
+    final form = arc.form;
+    var out = '', at = 0;
+    if (form.startsWith('(')) {
+      final link = form[1], afterVowel = _isVowel(_last(stem));
+      at = 3;
+      if ('AIUi'.contains(link)) {
+        final roundPossessive =
+            arc.possessive && stem.isNotEmpty && _rounded.contains(_last(stem));
+        if (!afterVowel) {
+          out = _soundOf(link, stem, front);
+        } else if (roundPossessive || (arc.long && _isSayOrEat)) {
+          out = 'y${_soundOf(link, stem, front)}';
+        }
+      } else if (afterVowel) {
+        out = link;
+      }
+    }
+    for (; at < form.length; at++) {
+      out += _soundOf(form[at], stem + out, front);
+    }
+    return out;
+  }
+
+  /// One letter of a form as it sounds after the text so far.
+  static String _soundOf(String ch, String before, bool front) {
+    final last = _last(before);
+    final voiceless = last.isNotEmpty && _voiceless.contains(last);
+    switch (ch) {
+      case 'A':
+        return front ? 'e' : 'a';
+      case 'U':
+        return front ? 'ü' : 'u';
+      case 'I':
+        final vowel = _lastVowel(before);
+        if (vowel.isEmpty || !_rounded.contains(vowel)) return 'i';
+        return front ? 'ü' : 'u';
+      case 'Q':
+        return front ? 'k' : 'q';
+      case 'D':
+        return voiceless ? 't' : 'd';
+      case 'H':
+        return voiceless ? 'q' : 'ğ';
+      case 'G':
+        if (voiceless || last == 'ğ' || last == 'g') {
+          return front && last != 'q' ? 'k' : 'q';
+        }
+        return front ? 'g' : 'ğ';
+      case 'Y':
+        return _isVowel(last) ? 'y' : 'i';
+      case 'Z':
+        return _isVowel(last)
+            ? 'y'
+            : front
+                ? 'e'
+                : 'a';
+      default:
+        return ch;
+    }
+  }
+
+  /// a and e weaken when the ending leaves them in an open syllable:
+  /// bala → bali-lar, baš → béš-i.
+  String _weaken(String stem, String ending, _Arc arc) {
+    final last = _last(stem);
+    final first = ending.isEmpty ? '' : ending[0];
+    final opens = !_isVowel(first) && ending.length > 1 && _isVowel(ending[1]);
+    if (_isSayOrEat) {
+      return stem.substring(0, stem.length - 1) +
+          (opens && arc.keep != 'open' ? 'é' : 'e');
+    }
+    if (fixed || arc.drop) return stem;
+
+    final isShort =
+        _countVowels(root < stem.length ? stem.substring(root) : '') == 1;
+    if (last == 'a' || last == 'e') {
+      if (isShort || arc.keep == 'open' || !(opens || arc.raise)) return stem;
+      return '${stem.substring(0, stem.length - 1)}i';
+    }
+    final vowel = _beforeLast(stem);
+    if (_isVowel(last) ||
+        !(vowel == 'a' || vowel == 'e') ||
+        !_isVowel(first) ||
+        arc.keep == 'closed') {
+      return stem;
+    }
+    final start = stem.substring(0, stem.length - 2);
+    if (!isShort) return '${start}i$last';
+    // In a short word e always weakens, a only before i, and not in the present: bar-idu.
+    if (vowel == 'e' || (first == 'i' && !arc.form.startsWith('Y'))) {
+      return '${start}é$last';
+    }
+    return stem;
   }
 }
 
@@ -221,6 +286,7 @@ class _Word {
 
   /// The word that this irregular form (ماڭا) belongs to (مەن).
   String? get lemma => json['lemma'] as String?;
+
   /// How common the word is, from 0 to 8.
   int get common => json['common'] as int? ?? 0;
   bool get harmonyGuessed => json['harmonyGuessed'] == true;
@@ -319,11 +385,14 @@ class UyghurDictionary {
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _english = grammar['english'] as Map<String, dynamic>,
         _spellingStages = _stages(grammar['oldSpellings'] as List),
-        _citation = _Arc.plain(grammar['citation'] as String) {
+        _citation = _Arc({'form': grammar['citation'], 'tags': const []}) {
     final states = grammar['states'] as Map<String, dynamic>;
     List<_Arc> expand(String name) => _arcs[name] ??= [
           for (final arc in (states[name] as List).cast<Map<String, dynamic>>())
-            if (arc['use'] != null) ...expand(arc['use'] as String) else _Arc(arc),
+            if (arc['use'] != null)
+              ...expand(arc['use'] as String)
+            else
+              _Arc(arc),
         ];
     states.keys.forEach(expand);
 
@@ -407,8 +476,7 @@ class UyghurDictionary {
       final next = state.attach(arc);
       final nextTags = [...tags, ...arc.tags];
       if (!keep(next, nextTags)) continue;
-      final nextSteps =
-          arc.forms['c']!.isEmpty ? steps : [...steps, next.text];
+      final nextSteps = arc.form.isEmpty ? steps : [...steps, next.text];
       if (arc.isFinal) {
         yield _Hit(next.text, nextTags, nextSteps);
       } else {
@@ -459,7 +527,9 @@ class UyghurDictionary {
       final word = found[i][0]!, start = found[i].start;
       if (i + 1 < found.length &&
           text.substring(found[i].end, found[i + 1].start).trim().isEmpty &&
-          _scripts.candidates(word).any((codes) => codes.any(_firstOfTwo.contains))) {
+          _scripts
+              .candidates(word)
+              .any((codes) => codes.any(_firstOfTwo.contains))) {
         final both = text.substring(start, found[i + 1].end);
         final readings = analyze(both);
         if (readings.isNotEmpty) {
@@ -529,7 +599,10 @@ class UyghurDictionary {
       ...(_numbers['tens'] as List).cast<String>(),
     ].nonNulls) {
       final found = [
-        for (final start in {spoken, spoken.replaceFirst(RegExp(r'[ەا]$'), 'ى')})
+        for (final start in {
+          spoken,
+          spoken.replaceFirst(RegExp(r'[ەا]$'), 'ى')
+        })
           for (final r in _readWord(start + ending))
             if (r.entry.pos == 'numeral' &&
                 r.entry.stem == spoken &&
@@ -624,24 +697,26 @@ class UyghurDictionary {
   List<Reading> _readingsOf(List<String> targets) {
     final found = {for (final target in targets) target: <String, Reading>{}};
     final starts = {''};
-    final longest = targets.fold(0, (n, target) => target.length > n ? target.length : n);
+    final longest =
+        targets.fold(0, (n, target) => target.length > n ? target.length : n);
     for (var end = 1; end <= longest; end++) {
       for (final target in targets) {
         if (end <= target.length) starts.add(target.substring(0, end));
       }
     }
-    bool keep(_State state, List<String> _) => starts.contains(state.stableStart);
+    bool keep(_State state, List<String> _) =>
+        starts.contains(state.stableStart);
     for (final start in starts) {
       for (final verb in _byStart[start] ?? const <_Word>[]) {
         for (final option in _options(verb)) {
-          final hits = _walk(_State.stem(option), _stateOf(option), option.strings('tags'),
-              [option.code], keep);
+          final hits = _walk(_State.stem(option), _stateOf(option),
+              option.strings('tags'), [option.code], keep);
           for (final hit in hits) {
             found[hit.text]?.putIfAbsent(
               '${option.pos}|${option.stem}|${option.json['short'] ?? ''}|'
               '${hit.tags.join(' ')}',
-              () => Reading(_describe(option), hit.tags,
-                  hit.steps.map(_decode).toList()),
+              () => Reading(
+                  _describe(option), hit.tags, hit.steps.map(_decode).toList()),
             );
           }
         }
@@ -650,8 +725,10 @@ class UyghurDictionary {
     return [for (final target in targets) ...found[target]!.values];
   }
 
-  static Set<String> _ranking(Map<String, dynamic> grammar, String name) =>
-      {...((grammar['ranking'] as Map<String, dynamic>)[name] as List).cast<String>()};
+  static Set<String> _ranking(Map<String, dynamic> grammar, String name) => {
+        ...((grammar['ranking'] as Map<String, dynamic>)[name] as List)
+            .cast<String>()
+      };
 
   // A word with no meaning counts as one step further: such entries are often
   // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
@@ -661,7 +738,9 @@ class UyghurDictionary {
   int _distance(Reading r) =>
       r.steps.length +
       (_rare.contains('${r.entry.pos}|${r.entry.stem}') ? 2 : 0) +
-      (r.entry.meanings.isEmpty && r.entry.approximateMeanings.isEmpty ? 1 : 0) +
+      (r.entry.meanings.isEmpty && r.entry.approximateMeanings.isEmpty
+          ? 1
+          : 0) +
       (r.steps.length == 1 && r.tags.firstOrNull == 'imperative' ? 1 : 0);
 
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
@@ -693,7 +772,8 @@ class UyghurDictionary {
     for (final codes in _scripts.candidates(word)) {
       final found = [
         for (final entry in _words)
-          if (codes.contains(entry.code) || codes.contains(_lemma(entry))) entry,
+          if (codes.contains(entry.code) || codes.contains(_lemma(entry)))
+            entry,
       ];
       if (found.isNotEmpty) return found;
     }
@@ -800,8 +880,8 @@ class UyghurDictionary {
         used.every((t) => count(used, t) <= count(tags, t));
     return {
       for (final entry in entries)
-        for (final hit in _walk(
-            _State.stem(entry), _stateOf(entry), entry.strings('tags'), [], asked))
+        for (final hit in _walk(_State.stem(entry), _stateOf(entry),
+            entry.strings('tags'), [], asked))
           if (hit.tags.length == tags.length) _decode(hit.text),
     }.toList();
   }

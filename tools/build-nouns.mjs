@@ -1,12 +1,10 @@
 // Builds data/nouns.json: nouns, names and adjectives.
-//   node tools/build-nouns.mjs <uig.lexc> <kaikki Uyghur .jsonl> <ug_udt-ud-train.conllu> \
-//     <apertium-uig-tur.uig-tur.dix> <kaikki Turkish nouns .jsonl> <kaikki Turkish adjectives .jsonl>
+//   node tools/build-nouns.mjs <headword list folder> <kaikki Uyghur .jsonl> <ug_udt-ud-train.conllu>
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
-import { attach, stemState } from "../js/src/engine.js";
-import { decode, encode, extended, grammar, handMeanings, lines, phrases, repair, root, treebankWords, turkishMeanings, turkishWords, verbForms, withCommon, wrongHints } from "./sources.mjs";
+import { decode, encode, extended, handMeanings, headwords, lines, phrases, repair, root, treebankClasses, treebankWords, verbForms, withCommon } from "./sources.mjs";
 
-const [lexcPath, wiktPath, trainPath, dixPath, turkishNouns, turkishAdjectives] = process.argv.slice(2);
+const [listFolder, wiktPath, trainPath] = process.argv.slice(2);
 const POS = { noun: "noun", name: "name", adj: "adjective" };
 const isVowel = (ch) => "aeouöüéi".includes(ch);
 
@@ -16,19 +14,7 @@ const entryFor = (pos, code) => {
   return words.get(key) ?? words.set(key, { pos, code, harmony: new Set(), meanings: [], tables: new Set() }).get(key);
 };
 
-// 1. Apertium: the words, and marks for harmony, unweakened and dropped vowels.
-for (const line of lines(lexcPath)) {
-  const m = line.match(/^([^!:\s][^:]*):(.*?) (N1|A[1-4]|NP-[A-Z-]+) *;/);
-  const code = m && encode(m[1]);
-  if (!code) continue;
-  const entry = entryFor(m[3] === "N1" ? "noun" : m[3][0] === "A" ? "adjective" : "name", code);
-  if (m[2].includes("%{e%}")) entry.harmony.add("front");
-  if (m[2].includes("%{a%}")) entry.harmony.add("back");
-  if (m[2].includes("%{☫%}")) entry.fixed = true;
-  if (m[2].includes("%{û%}")) entry.drops = true;
-}
-
-// 2. Wiktionary: meanings, harmony from the plural, irregular possessives.
+// 1. Wiktionary: meanings, harmony from the plural, irregular possessives.
 for (const line of lines(wiktPath)) {
   if (!line) continue;
   const item = JSON.parse(line);
@@ -68,24 +54,55 @@ for (const stem of extra.weakens) for (const pos of Object.values(POS)) {
 }
 const [drops, doubles] = [extra.drops, extra.doubles].map((list) => new Set(list.map(encode)));
 
-// 3. Turkish translations for words with no direct meaning.
-const turkish = { noun: turkishWords(dixPath, "n"), adjective: turkishWords(dixPath, "adj") };
-const [nounMeanings, adjectiveMeanings] = await Promise.all([
-  turkishMeanings(turkishNouns, new Set(turkish.noun.values())),
-  turkishMeanings(turkishAdjectives, new Set(turkish.adjective.values())),
-]);
-const viaTurkish = { noun: nounMeanings, adjective: adjectiveMeanings };
-
-// 4. The treebank's TRAINING part settles what the others leave open.
-const seen = treebankWords(trainPath, "NOUN", "PROPN", "ADJ");
-const possessive = [{ c: "Um", v: "m" }, { c: "Uñ", v: "ñ" }, { c: "i", v: "si" }, { c: "imiz", v: "miz" }];
-const endings = ["", "niñ", "ni", "GA", "DA", "Din", "Diki"];
-function count(code, harmony, fixed, short, forms) {
-  let n = 0;
-  for (const form of forms) {
-    const base = attach(stemState(code, harmony, fixed, short, "noun"), { form });
-    for (const ending of endings) if (seen.has(attach(base, { form: ending }).text)) n++;
+// 2. The printed dictionaries: every word that both list, and those that one lists
+// if the treebank or the books use them. They give no word class, so that comes from
+// the treebank, from the ending, or from tools/word-classes.json.
+const { heads } = headwords(listFolder);
+const classes = treebankClasses(trainPath);
+const used = new Set(JSON.parse(readFileSync(new URL("book-words.json", import.meta.url))).map(encode));
+const small = new Set(JSON.parse(readFileSync(new URL("data/function-words.json", root))).functionWords.flatMap((w) => [w.stem, w.lemma ?? w.stem]).map(encode));
+const chosen = JSON.parse(readFileSync(new URL("word-classes.json", import.meta.url)));
+const listed = new Set([...words.values()].map((w) => w.code));
+const unclassed = [];
+const wanted = new Set([...heads].filter(([code, n]) => n > 1 || used.has(code) || classes.has(code)).map(([code]) => code));
+for (const stem of Object.keys(handMeanings.others)) wanted.add(encode(stem));
+for (const code of wanted) {
+  if (!code || listed.has(code) || small.has(code)) continue;
+  const stem = decode(code), counts = classes.get(code) ?? {};
+  // The dictionaries also list some plain forms: قولىدا "in the hand".
+  if (/(?:i[dt][ae]|i[dt]in|[dt]iki|l[ie]ri)$/.test(code) && !chosen[stem] && !handMeanings.others[stem]) continue;
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const share = (tag) => (counts[tag] ?? 0) / (total || 1);
+  let as = chosen[stem] ?? [];
+  if (!as.length) as = [share("NOUN") > 0.15 && "noun", share("ADJ") > 0.15 && "adjective"].filter(Boolean);
+  if (!as.length) {
+    if (handMeanings.others[stem]) unclassed.push(stem);
+    as = [/(?:siz|raq|rek)$/.test(code) ? "adjective" : "noun"];
   }
+  for (const pos of as) entryFor(pos, code);
+}
+for (const stem of Object.keys(handMeanings.names)) entryFor("name", encode(stem));
+
+// 3. The treebank's TRAINING part settles what the others leave open.
+const seen = treebankWords(trainPath, "NOUN", "PROPN", "ADJ");
+const bareForms = (h) => (h === "back" ? ["lar", "larni", "larniñ", "ğa", "qa", "larğa"] : ["ler", "lerni", "lerniñ", "ge", "ke", "lerge"]);
+/** The stem as it stands before a possessive: خەۋەر, خەۋىرى and باش, بېشى. */
+const theirStem = (code, fixed) => {
+  if (fixed) return code;
+  const at = isVowel(code.at(-1)) ? code.length - 1 : code.length - 2;
+  if (!"ae".includes(code[at])) return code;
+  return code.slice(0, at) + ([...code].filter(isVowel).length === 1 ? "é" : "i") + code.slice(at + 1);
+};
+/** How many possessive forms of the word the treebank has, if it changes in this way. */
+function count(code, harmony, fixed, short) {
+  const stem = short ?? theirStem(code, fixed), back = harmony === "back";
+  const open = isVowel(stem.at(-1));
+  const round = [...code].reverse().find(isVowel);
+  const link = open ? "" : "ou".includes(round) ? "u" : "öü".includes(round) ? "ü" : "i";
+  const dative = back ? "ğa" : "ge", da = back ? "da" : "de";
+  let n = 0;
+  for (const form of [link + "m", link + "ñ", open ? "si" : "i", open ? "miz" : "imiz"])
+    for (const end of ["", "niñ", "ni", dative, da, "din", "diki"]) if (seen.has(stem + form + end)) n++;
   return n;
 }
 
@@ -96,7 +113,7 @@ for (const [key, entry] of [...words]) {
   if (right) words.set(`${entry.pos}|${right}`, { ...entry, code: right });
 }
 
-// 5. Which nouns keep a final-syllable a or e (ئىلھامى) and which weaken it,
+// 4. Which nouns keep a final-syllable a or e (ئىلھامى) and which weaken it,
 // settled by counting both spellings in some 480 printed books.
 const books = JSON.parse(readFileSync(new URL("book-vowels.json", import.meta.url)));
 const [keeps, weakens] = [books.keeps, books.weakens].map((list) => new Set(list.map(encode)));
@@ -112,7 +129,7 @@ function harmonyOf({ code, harmony }) {
   if (harmony.size === 1) return { harmony: [...harmony][0] };
   const deciding = [...code].reverse().find((ch) => "aoueöü".includes(ch));
   if (deciding) return { harmony: "aou".includes(deciding) ? "back" : "front" };
-  const score = (h) => count(code, h, false, null, ["", "lAr"]);
+  const score = (h) => bareForms(h).filter((form) => seen.has(code + form)).length;
   const [back, front] = [score("back"), score("front")];
   if (back !== front) return { harmony: back > front ? "back" : "front" };
   const last = [...code].reverse().find((ch) => "qğkg".includes(ch));
@@ -125,36 +142,34 @@ function changesOf(entry, harmony) {
   const { code, tables } = entry;
   // The standard is ناھىيەسى, but many books have ناھىيىسى: accept both.
   if (printedKeeps.has(code)) return /iye$/.test(code) || weakens.has(code) ? { fixedGuessed: true } : { fixed: true };
-  // Apertium marks these unweakened, but text has ناھىيىسى and پائالىيىتى.
+  // Text has ناھىيىسى and پائالىيىتى.
   if (/iyet?$/.test(code)) return {};
   const last = code.at(-1);
   if (doubles.has(code)) return { fixed: true, short: code + last };
   if (isVowel(last)) {
     const short = code + "y";
     if (tables.has("süyi")) return { short: "süy" };
-    if (!entry.weakens && seen.has(short + "i") || (entry.fixed && tables.has(short + "i"))) return { fixed: true, short };
+    if (!entry.weakens && seen.has(short + "i")) return { fixed: true, short };
     if (!"ae".includes(last) || entry.weakens) return {};
-    if (entry.fixed) return { fixed: true };
-    return tables.has(code.slice(0, -1) + "isi") ? {} : guess(code, harmony, [...possessive, "lAr", ""]);
+    return tables.has(code.slice(0, -1) + "isi") ? {} : guess(code, harmony);
   }
   const vowelAt = code.length - 2;
   if (!isVowel(code[vowelAt])) return {};
   const short = code.slice(0, vowelAt) + last;
   const canDrop = [...code].filter(isVowel).length > 1 && !isVowel(code[vowelAt - 1]);
-  if (canDrop && (entry.drops || drops.has(code) || tables.has(short + "i"))) return { short };
+  if (canDrop && (drops.has(code) || tables.has(short + "i"))) return { short };
   // Without a source that says so, a dropped i, u or ü needs two forms seen in
   // text, and no other word that would explain them (ئالما for ئالم-).
   const explained = ["", "a", "e", "i", "u"].some((end) => known.has(short + end));
-  if (canDrop && !"ae".includes(code[vowelAt]) && !explained && count(code, harmony, false, short, possessive) > 1)
+  if (canDrop && !"ae".includes(code[vowelAt]) && !explained && count(code, harmony, false, short) > 1)
     return { short };
   if (!"ae".includes(code[vowelAt])) return {};
-  if (entry.fixed) return { fixed: true };
-  const weak = attach(stemState(code, harmony, false, null, "noun"), { form: "i" }).text;
-  return tables.has(weak) ? {} : guess(code, harmony, possessive);
+  const weak = theirStem(code, false) + "i";
+  return tables.has(weak) ? {} : guess(code, harmony);
 }
-function guess(code, harmony, forms) {
-  const weak = count(code, harmony, false, null, forms);
-  const fixed = count(code, harmony, true, null, forms);
+function guess(code, harmony) {
+  const weak = count(code, harmony, false);
+  const fixed = count(code, harmony, true);
   // Forms that look the same either way count on both sides and cancel out.
   if (weak !== fixed) return fixed > weak ? { fixed: true } : {};
   if (keeps.has(code)) return { fixed: true };
@@ -175,12 +190,9 @@ for (const entry of words.values()) {
   }
   const { short, ...changes } = changesOf(entry, harmony.harmony);
   const item = { ...base, ...changes, ...(short ? { short: decode(short) } : {}) };
-  const word = turkish[pos]?.get(code);
-  const approx = viaTurkish[pos]?.get(word);
   const byHand = handMeanings[pos === "name" ? "names" : "others"][item.stem];
   if (entry.meanings.length) item.meanings = extended(item.pos, item.stem, entry.meanings);
   else if (byHand) item.meanings = byHand;
-  else if (approx?.length && !wrongHints.has(item.stem)) Object.assign(item, { turkish: word, approx });
   list.push(item);
 }
 list.push(...phrases("noun", list));
@@ -189,10 +201,11 @@ writeFileSync(
   new URL("data/nouns.json", root),
   `{"nouns":[\n${list.map((v) => JSON.stringify(withCommon(v))).join(",\n")}\n]}\n`,
 );
+if (unclassed.length) console.log("no word class known, taken as nouns:", unclassed.join(" "));
 const n = (test) => list.filter(test).length;
 console.log({
   words: list.length, nouns: n((v) => v.pos === "noun"), adjectives: n((v) => v.pos === "adjective"), names: n((v) => v.pos === "name"),
-  withMeanings: n((v) => v.meanings), withApproximateMeanings: n((v) => v.approx),
+  withMeanings: n((v) => v.meanings),
   harmonyGuessed: n((v) => v.harmonyGuessed), fixed: n((v) => v.fixed), fixedGuessed: n((v) => v.fixedGuessed),
   short: list.filter((v) => v.short).map((v) => `${v.stem}→${v.short}`).join(" "),
 });

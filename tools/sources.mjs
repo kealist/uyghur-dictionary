@@ -1,6 +1,5 @@
 // Readers shared by the lexicon builders.
-import { createReadStream, readFileSync } from "node:fs";
-import { createInterface } from "node:readline";
+import { readFileSync, readdirSync } from "node:fs";
 
 export const root = new URL("..", import.meta.url);
 export const grammar = JSON.parse(readFileSync(new URL("data/grammar.json", root)));
@@ -33,15 +32,12 @@ export const verbForms = new Set(JSON.parse(readFileSync(new URL("tools/extra-no
 export const handMeanings = JSON.parse(readFileSync(new URL("tools/hand-meanings.json", root)));
 /** The meanings of an entry, with those that the sources missed added by hand. */
 export const extended = (pos, stem, meanings) => [...new Set([...meanings, ...(handMeanings.also[`${pos}|${stem}`] ?? [])])];
-/** Words that the Turkish route gives a wrong meaning: رەڭگى is "its colour". */
-export const wrongHints = new Set(handMeanings.wrongHints);
 /** Two-word entries of a class, made from the entry of their last word: ياردەم قىل from قىل. */
 export const phrases = (pos, list) =>
   JSON.parse(readFileSync(new URL("phrases.json", import.meta.url)))[pos].map(([first, last, meanings]) => {
     const base = list.find((entry) => entry.stem === last && (entry.pos ?? "verb") === pos);
     if (!base) throw new Error(`no ${pos} ${last}`);
-    const { turkish, approx, ...rest } = base;
-    return { ...rest, stem: `${first} ${last}`, meanings };
+    return { ...base, stem: `${first} ${last}`, meanings };
   });
 const common = JSON.parse(readFileSync(new URL("common.json", import.meta.url)));
 /** Adds how common an entry is, from 1 to 8. Two-word entries are not counted, so they get a middling 4. */
@@ -61,33 +57,43 @@ export function treebankWords(path, ...classes) {
   return seen;
 }
 
-/** Turkish translations from the Apertium dictionary, by Uyghur word. */
-export function turkishWords(path, tag) {
-  const found = new Map();
-  const pattern = new RegExp(
-    `^\\s*<e[^>]*><p><l>([^<]+)<s n="${tag}"/>.*<r>((?:[^<]|<b/>)+)<s n="${tag}"/>`);
-  for (const line of lines(path)) {
-    const m = line.match(pattern);
-    const code = m && encode(m[1]);
-    if (code && !found.has(code)) found.set(code, m[2].replaceAll("<b/>", " "));
+/**
+ * The words in the printed dictionaries' headword lists (CC BY 4.0,
+ * https://github.com/UyghurReferenceTexts/uyghur-headword-lists).
+ *   heads: code → how many of the 2009 and 2011 dictionaries list it
+ *   stems: verb stems of the 2009 dictionary
+ *   infinitives: every infinitive in any of the lists, older ones too
+ *   modern: those of them that the 2009 dictionary lists
+ */
+export function headwords(folder) {
+  const heads = new Map(), stems = new Set(), infinitives = new Set(), modern = new Set();
+  const listedIn = new Map();
+  for (const file of readdirSync(folder).filter((f) => f.endsWith("_headwords.tsv")).sort()) {
+    const year = file.match(/\d{4}s?/)[0];
+    for (const line of lines(`${folder}/${file}`).slice(1)) {
+      const [, entry, type] = line.split("\t");
+      const code = entry && encode(entry.trim().replace(/[¹²³⁴⁵]+$/, ""));
+      if (!code) continue;
+      if (/(maq|mek)$/.test(code)) infinitives.add(code);
+      if (year === "1990s") continue; // older than today's spelling
+      if (year === "2009" && type === "headword" && /(maq|mek)$/.test(code)) modern.add(code);
+      if (type === "verb_stem") stems.add(code);
+      if (type === "headword" && !/(maq|mek)$/.test(code)) listedIn.set(code, (listedIn.get(code) ?? new Set()).add(year));
+    }
   }
-  return found;
+  for (const [code, years] of listedIn) heads.set(code, years.size);
+  return { heads, stems, infinitives, modern };
 }
 
-/** The first two English meanings of each wanted Turkish word. */
-export async function turkishMeanings(path, wanted) {
-  const meanings = new Map();
-  for await (const line of createInterface({ input: createReadStream(path) })) {
-    const word = line.match(/"word": ?"([^"]+)"/)?.[1];
-    if (!wanted.has(word)) continue;
-    const entry = JSON.parse(line);
-    if (entry.word !== word || entry.lang_code !== "tr") continue;
-    const list = meanings.get(word) ?? [];
-    for (const sense of entry.senses) {
-      const gloss = sense.glosses?.at(-1);
-      if (gloss && !sense.form_of && !sense.alt_of && list.length < 2 && !list.includes(gloss)) list.push(gloss);
-    }
-    meanings.set(word, list);
+/** Word classes the treebank's TRAINING part gives each dictionary form. */
+export function treebankClasses(path) {
+  const found = new Map();
+  for (const line of lines(path)) {
+    const cols = line.split("\t");
+    const code = cols[2] && cols[2] !== "_" && encode(cols[2]);
+    if (!code) continue;
+    const counts = found.get(code) ?? found.set(code, {}).get(code);
+    counts[cols[3]] = (counts[cols[3]] ?? 0) + 1;
   }
-  return meanings;
+  return found;
 }
