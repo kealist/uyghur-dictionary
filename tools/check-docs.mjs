@@ -76,7 +76,7 @@ const used = new Set(["grammar", "function-words"].flatMap((file) => {
   return found;
 }));
 for (const label of used) if (!described.has(label)) fail(`label ${label} is not described`);
-const words = ["كەلمەك", "يازماق", "بالا", "كىتاب", "ياخشى", "ئۈچ", "يۈز"];
+const words = ["ئالىم", "كەلمەك", "يازماق", "بالا", "كىتاب", "ياخشى", "ئۈچ", "يۈز"];
 for (const [, label, , tags, example] of labels.filter((cells) => cells.length > 5)) {
   const list = tags.replaceAll("`", "").split(" ");
   if (!words.some((word) => [...conjugate(word, list), ...decline(word, list)].includes(example))) fail(`${label}: ${example} is not a form with ${list}`);
