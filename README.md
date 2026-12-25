@@ -140,7 +140,7 @@ Dart copy.
   reads a whole text and finds them in it.
 - Most entries, some 14,000 of 22,000, have no English meaning yet. They are mostly rare
   words: in running text, about nine words in ten get a meaning.
-- Nearly half of the meanings were written for this project and have not been checked
+- About half of the meanings were written for this project and have not been checked
   by a Uyghur speaker.
 - `uncertain` marks words whose vowel changes the sources do not settle.
   `analyze` tries each possibility; `decline` and `conjugate` give the likelier.
