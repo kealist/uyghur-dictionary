@@ -36,7 +36,7 @@
   "loose": { "e": "eé", "o": "oö", "u": "uü" },
   "ranking": {
     "nounEndings": ["plural", "my", "your", "your-polite", "our", "your-plural", "his-her-its-their", "genitive", "accusative", "dative", "locative", "ablative"],
-    "rare": ["noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "adjective|ساپ", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
+    "rare": ["noun|قالدۇق", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "adjective|ساپ", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
   },
   "numbers": {
     "about": "The last spoken word of a number in digits, which its endings follow: by last digit, by last digit before one zero, then by how many zeros end it.",

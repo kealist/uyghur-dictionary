@@ -131,6 +131,13 @@ const notes = JSON.parse(readFileSync(new URL("dictionary-notes.json", import.me
 const printedKeeps = new Set(notes.keeps.map(encode));
 for (const stem of notes.drops) drops.add(encode(stem));
 
+// A variant spelling that no source lists is made from the standard word.
+for (const [variant, standard] of Object.entries(extra.standard)) for (const pos of ["noun", "adjective"]) {
+  const code = encode(variant), of = words.get(`${pos}|${encode(standard)}`);
+  const meanings = of?.meanings.length ? of.meanings : handMeanings.others[standard];
+  if (of && meanings && !words.has(`${pos}|${code}`)) words.set(`${pos}|${code}`, { ...of, code, meanings });
+}
+
 const known = new Set([...words.values()].map((w) => w.code));
 
 function harmonyOf({ code, harmony }) {
