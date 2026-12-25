@@ -27,6 +27,8 @@ export function repair(code, isListed) {
   if (isListed(fixed)) return null;
   return /^[^aeouöüéi].*(?:[uü]e|ua|ao)/.test(code) ? code : fixed;
 }
+/** Plain verb forms that the sources also list as nouns or small words. */
+export const verbForms = new Set(JSON.parse(readFileSync(new URL("tools/extra-nouns.json", root))).verbForms);
 /** Meanings written by hand for common words the sources leave out. Unchecked by a speaker. */
 export const handMeanings = JSON.parse(readFileSync(new URL("tools/hand-meanings.json", root)));
 export const lines = (path) => readFileSync(path, "utf8").split("\n");

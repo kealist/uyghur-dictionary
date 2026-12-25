@@ -4,7 +4,7 @@
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { attach, stemState } from "../js/src/engine.js";
-import { decode, encode, grammar, handMeanings, lines, repair, root, treebankWords, turkishMeanings, turkishWords } from "./sources.mjs";
+import { decode, encode, grammar, handMeanings, lines, repair, root, treebankWords, turkishMeanings, turkishWords, verbForms } from "./sources.mjs";
 
 const [lexcPath, wiktPath, trainPath, dixPath, turkishNouns, turkishAdjectives] = process.argv.slice(2);
 const POS = { noun: "noun", name: "name", adj: "adjective" };
@@ -156,6 +156,7 @@ const list = [];
 for (const entry of words.values()) {
   const { pos, code, byTable } = entry;
   if (![...code].some(isVowel) || code.length < 2) continue;
+  if (!entry.meanings.length && verbForms.has(decode(code))) continue;
   const harmony = harmonyOf(entry);
   const base = { stem: decode(code), pos, ...harmony };
   if (byTable?.has("y") && byTable?.has("s") && /[ae]$/.test(code)) {
