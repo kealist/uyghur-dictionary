@@ -115,12 +115,12 @@ internal readonly record struct State(string Text, bool Front, bool Fixed, strin
         return Text[..end];
     }
 
+    public bool EndsInVowel => IsVowel(Last(Text));
+
     /// <summary>
     /// A quick look before joining: can the ending begin with a letter that the words being
     /// read have next? letters[i] holds the letters they have at place i.
     /// </summary>
-    public bool EndsInVowel => IsVowel(Last(Text));
-
     public bool MayFollow(Arc arc, IReadOnlyList<string> letters)
     {
         var last = Last(Text);
