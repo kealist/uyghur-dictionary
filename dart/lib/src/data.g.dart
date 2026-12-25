@@ -65,7 +65,13 @@ const grammarJson = r'''
       ["(?<=[ae])yt(?=[iu])", "ytt"],
       ["[uü]d[uüi](?=ğan|ken)", "idi"],
       ["(?<=[^aeouöüéi])di(?=ğan)", "idi"],
-      ["[uü]du$", "idu"]
+      ["[uü]du$", "idu"],
+      ["(?<=[wm])éd(?=i|uq)", "id"],
+      ["(?<=^'?)éken", "iken"],
+      ["(?<=[ou][^aeouöüéi]+)i(?=w(?:[aeé][ltr]|id))", "u"],
+      ["(?<=[öü][^aeouöüéi]+)i(?=w(?:[aeé][ltr]|id))", "ü"],
+      ["(?<=^[dy])e(?=w(?:[aeé][ltr]|id))", "é"],
+      ["(?<=[^aeouöüéi])[ae](?=w(?:[aeé][ltr]|id))", "i"]
     ],
     [
       ["(?<=^[^aeouöüéi]*)i(?=[^aeouöüéi]+[aeiuü])", "é"]

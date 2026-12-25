@@ -251,6 +251,12 @@
     ["بۇلار", "بۇ"]
   ],
   "spellings": [
+    ["قىلىۋېدى", "قىلماق", ["old-spelling", "past", "when", "3"]],
+    ["ئېكەنلىگىنى", "ئىكەن", ["old-spelling", "verbal-noun", "his-her-its-their", "accusative"]],
+    ["بولىۋاتاتتى", "بولماق", ["old-spelling", "progressive", "past-habitual", "3"]],
+    ["كۆرىۋاتىدۇ", "كۆرمەك", ["old-spelling", "progressive", "present-future", "3"]],
+    ["قاراۋالدى", "قارىماق", ["old-spelling", "for-oneself", "past", "3"]],
+    ["دەۋەتتى", "دېمەك", ["old-spelling", "completive", "past", "3"]],
     ["شۇئارلار", "شوئار", ["old-spelling", "plural"]],
     ["چۇڭ", "چوڭ", ["old-spelling"]],
     ["گېنىرالنىڭ", "گېنېرال", ["old-spelling", "genitive"]],
