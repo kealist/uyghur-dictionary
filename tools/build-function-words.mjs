@@ -58,6 +58,7 @@ for (const [stem, lemma, meaning, tag] of [["مىنىڭ", "مەن", "I", "geniti
   add("pronoun", stem, [meaning], { lemma, tags: ["old-spelling", tag], start: "clitic" });
 add("pronoun", "سىلى", ["you (respectful, spoken)"], { start: "case" });
 add("adverb", "ئاڭغىچە", ["meanwhile, until then"], { lemma: "ئۇنىڭغىچە", tags: ["spoken"] });
+add("postposition", "كۆرە", ["rather than, than"]);
 add("adverb", "دايىم", ["always"], { lemma: "دائىم", tags: ["old-spelling"] });
 add("determiner", "موشۇنداق", ["like this"], { lemma: "مۇشۇنداق", tags: ["spoken"] });
 for (const [stem, lemma, meaning] of [["مېنىڭ", "مەن", "I"], ["سېنىڭ", "سەن", "you (singular, informal)"]]) {
