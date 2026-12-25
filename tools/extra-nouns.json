@@ -139,7 +139,11 @@
     "ھەمە": "ھەممە",
     "مەنەۋىي": "مەنىۋى"
   },
-  "words": [["ساۋاتسىز","adjective",["illiterate"]],
+  "words": [["تەجرىبىلىك","adjective",["experienced"]],
+    ["چوڭقۇرلۇق","noun",["depth"]],
+    ["قولايلىق","adjective",["convenient, handy"]],
+    ["تۇتقا","noun",["handle"]],
+    ["ساۋاتسىز","adjective",["illiterate"]],
     ["قوليازما","noun",["manuscript"]],
     ["سۇغىرىش","noun",["watering, irrigation"]],
     ["ئوربىتا","noun",["orbit"]],

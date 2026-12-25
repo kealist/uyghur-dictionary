@@ -3532,7 +3532,13 @@
     "ئاممىباب": ["popular, for everyone"],
     "نەيچە": ["tube, thin pipe"],
     "تۇرۇبا": ["pipe, tube"],
-    "يانباغىر": ["hillside, slope"]
+    "يانباغىر": ["hillside, slope"],
+    "تەنقىدچى": ["critic"],
+    "رامكا": ["frame (of a picture or window)"],
+    "گۇۋاھنامە": ["certificate, identity document"],
+    "لىنزا": ["lens"],
+    "قۇرۇلۇشچى": ["builder, construction worker"],
+    "كارخانىچى": ["entrepreneur, factory owner"]
   },
   "names": {
     "ئوپال": ["Opal (place near Kashgar)"],
@@ -3751,7 +3757,9 @@
     "noun|نىشانە": ["sign, mark, target"],
     "noun|ھەيران": ["common swift (a swallow-like bird)"],
     "noun|يىرتقۇچ": ["beast of prey, predator"],
-    "verb|تېرى": ["to plant, to cultivate", "to sow"]
+    "verb|تېرى": ["to plant, to cultivate", "to sow"],
+    "noun|كەسىپ": ["profession, trade, career", "field of study, major"],
+    "noun|پوزىتسىيە": ["attitude, stance"]
   },
   "also": {
     "verb|ئورۇندا": ["to perform"],
@@ -3879,6 +3887,8 @@
     "verb|يۇقۇملان": ["to catch an infection"],
     "verb|سۆھبەتلەش": ["to negotiate, to hold talks"],
     "noun|ئاھالە": ["inhabitant"],
-    "verb|تارت": ["to weigh"]
+    "verb|تارت": ["to weigh"],
+    "noun|ئېغىز": ["entrance"],
+    "noun|مىلتىق": ["gun"]
   }
 }
