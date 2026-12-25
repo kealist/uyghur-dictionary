@@ -4,7 +4,7 @@
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { attach, stemState } from "../js/src/engine.js";
-import { decode, encode, grammar, handMeanings, lines, repair, root, treebankWords, turkishMeanings, turkishWords } from "./sources.mjs";
+import { decode, encode, extended, grammar, handMeanings, lines, repair, root, treebankWords, turkishMeanings, turkishWords } from "./sources.mjs";
 
 const [lexcPath, wiktPath, trainPath, dixPath, turkishPath] = process.argv.slice(2);
 
@@ -161,6 +161,7 @@ const list = [...verbs]
   })
   .map(([code, v]) => {
     if (!v.meanings.length) v.meanings = handMeanings.verbs[v.stem] ?? [];
+    v.meanings = extended("verb", v.stem, v.meanings);
     if (!v.meanings.length) {
       delete v.meanings;
       const word = turkish.get(code);

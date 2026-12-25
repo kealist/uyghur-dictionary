@@ -31,6 +31,8 @@ export function repair(code, isListed) {
 export const verbForms = new Set(JSON.parse(readFileSync(new URL("tools/extra-nouns.json", root))).verbForms);
 /** Meanings written by hand for common words the sources leave out. Unchecked by a speaker. */
 export const handMeanings = JSON.parse(readFileSync(new URL("tools/hand-meanings.json", root)));
+/** The meanings of an entry, with those that the sources missed added by hand. */
+export const extended = (pos, stem, meanings) => [...new Set([...meanings, ...(handMeanings.also[`${pos}|${stem}`] ?? [])])];
 export const lines = (path) => readFileSync(path, "utf8").split("\n");
 
 /** Words the treebank tags with one of these word classes. */
