@@ -57,7 +57,7 @@ internal readonly partial record struct State(string Text, string Harmony, bool 
 
     public static State ForStem(Word verb) => new(
         verb.Code, verb.Harmony,
-        verb.Code.Count(IsVowel) == 1 || CompoundVerb().IsMatch(verb.Code), verb.Fixed, verb.Short);
+        verb.Code.Count(IsVowel) == 1 || (verb.Pos == "verb" && CompoundVerb().IsMatch(verb.Code)), verb.Fixed, verb.Short);
 
     private string Pick(Arc arc)
     {

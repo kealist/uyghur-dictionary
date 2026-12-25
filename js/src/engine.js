@@ -40,8 +40,8 @@ const COMPOUND = /[aeiuüé]w(al|et|er)$|^'ekel$/;
  * fixed: the last vowel never weakens (ئاۋازى).
  * short: the stem used before a possessive vowel (ئورۇن → ئورن, سۇ → سۈي).
  */
-export function stemState(stem, harmony, fixed = false, short = null) {
-  return { text: stem, harmony, fixed, short, single: vowelCount(stem) === 1 || COMPOUND.test(stem) };
+export function stemState(stem, harmony, fixed = false, short = null, pos = "verb") {
+  return { text: stem, harmony, fixed, short, single: vowelCount(stem) === 1 || (pos === "verb" && COMPOUND.test(stem)) };
 }
 
 function pickForm(state, arc) {
@@ -157,7 +157,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     ...lexicon.nouns,
     ...lexicon.functionWords,
   ].map((word) => ({ ...word, code: encode(word.stem), shortCode: word.short ? encode(word.short) : null }));
-  const startOf = (word) => stemState(word.code, word.harmony, word.fixed, word.shortCode);
+  const startOf = (word) => stemState(word.code, word.harmony, word.fixed, word.shortCode, word.pos);
   const stateOf = (word) => word.start ?? grammar.start[word.pos];
   const byStart = new Map();
   for (const word of words) {

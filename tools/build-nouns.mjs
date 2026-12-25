@@ -68,7 +68,7 @@ const endings = ["", "niñ", "ni", "GA", "DA", "Din", "Diki"];
 function count(code, harmony, fixed, short, forms) {
   let n = 0;
   for (const form of forms) {
-    const base = attach(stemState(code, harmony, fixed, short), { form });
+    const base = attach(stemState(code, harmony, fixed, short, "noun"), { form });
     for (const ending of endings) if (seen.has(attach(base, { form: ending }).text)) n++;
   }
   return n;
@@ -91,6 +91,8 @@ function harmonyOf({ code, harmony }) {
 /** How the stem changes before a possessive vowel. */
 function changesOf(entry, harmony) {
   const { code, tables } = entry;
+  // Apertium marks these unweakened, but text has ناھىيىسى and پائالىيىتى.
+  if (/iyet?$/.test(code)) return {};
   const last = code.at(-1);
   if (isVowel(last)) {
     const short = code + "y";
@@ -112,7 +114,7 @@ function changesOf(entry, harmony) {
     return { short };
   if (!"ae".includes(code[vowelAt])) return {};
   if (entry.fixed) return { fixed: true };
-  const weak = attach(stemState(code, harmony), { form: "i" }).text;
+  const weak = attach(stemState(code, harmony, false, null, "noun"), { form: "i" }).text;
   return tables.has(weak) ? {} : guess(code, harmony, possessive);
 }
 function guess(code, harmony, forms) {

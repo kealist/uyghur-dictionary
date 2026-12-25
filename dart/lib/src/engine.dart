@@ -83,7 +83,7 @@ class _State {
         fixed: verb.fixed,
         short: verb.short,
         single: verb.code.split('').where(_isVowel).length == 1 ||
-            _compound.hasMatch(verb.code),
+            (verb.pos == 'verb' && _compound.hasMatch(verb.code)),
       );
 
   final String text, harmony;

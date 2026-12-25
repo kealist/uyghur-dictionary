@@ -2,7 +2,7 @@
 //   node tools/build-lexicon.mjs <uig.lexc> <kaikki.jsonl> <ug_udt-ud-train.conllu> \
 //     <apertium-uig-tur.uig-tur.dix> <kaikki Turkish verbs .jsonl>
 // Then run tools/sync-data.mjs.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { attach, stemState } from "../js/src/engine.js";
 import { decode, encode, grammar, lines, root, treebankWords, turkishMeanings, turkishWords } from "./sources.mjs";
 
@@ -88,6 +88,10 @@ function restoreVowel(code, harmony) {
   return evidence(code) > evidence(full) ? code : full;
 }
 
+// Printed books show these keep their i: ئىرغىپ, never ئىرغاپ.
+const FINAL_I = new Set(
+  ("ئالجا ئىتتە ئىرغا ئىششە ئىۋە ئېرە ئېرەنشە ئەرزە ئەكچە تاراقشا جىجە رەنجە سارقا ساقا سىرغا سىلكە سىيرە سەمرە سەگە شالاقشا غودۇڭشا غىڭشا قايرا قوداڭشا قېرا كاپشا كەڭرە لايقا مىجە نالا يانجا يانچىلا يەڭگە پالاقشا چاپچا چىمدە ھالقا ھاۋشا ۋاڭشا").split(" "));
+
 // Stems whose last vowel never weakens: ئەۋەتىپ, not ئەۋېتىپ.
 const FIXED = new Set(["'ewet"]);
 
@@ -100,7 +104,8 @@ function add(code, info) {
   const known = info.harmony ?? wikt.get(code)?.harmony ??
     (spelled ? (full[0] === "a" ? "back" : "front") : undefined);
   const { harmony, harmonyGuessed } = known ? { harmony: known } : guessHarmony(code);
-  const stem = code === "di" ? "de" : code === "yé" ? "ye" : spelled ?? restoreVowel(code, harmony);
+  const restored = code === "di" ? "de" : code === "yé" ? "ye" : spelled ?? restoreVowel(code, harmony);
+  const stem = FINAL_I.has(decode(restored)) ? restored.slice(0, -1) + "i" : restored;
   const citation = attach(stemState(stem, harmony), { form: grammar.citation }).text.slice(0, -3);
   const meanings = [...new Set([...(wikt.get(citation)?.meanings ?? []), ...(info.meanings ?? [])])];
   const old = verbs.get(stem);
@@ -123,6 +128,16 @@ const covered = new Set([...verbs.keys()].map((stem) => {
   return attach(stemState(stem, harmony), { form: grammar.citation }).text.slice(0, -3);
 }));
 for (const [code, info] of wikt) if (!covered.has(code)) add(code, info);
+
+// 4. Verbs the sources lack, found by counting words in printed Uyghur books.
+// Picked and glossed by hand; the meanings have not been checked by a speaker.
+const extra = JSON.parse(readFileSync(new URL("extra-verbs.json", import.meta.url)));
+for (const [stem, info] of Object.entries(extra)) {
+  const code = encode(stem);
+  const old = verbs.get(code);
+  if (!old) verbs.set(code, { stem, ...info });
+  else if (!old.meanings.length) old.meanings = info.meanings;
+}
 
 const list = [...verbs]
   .map(([code, v]) => {

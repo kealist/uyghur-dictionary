@@ -1,6 +1,9 @@
 {
   "note": "Shared by every port. conjugate (cases) or decline (nouns): word + tags must give form. analyze: form must have a reading with that lemma and those tags.",
   "cases": [
+    ["ئىرغىماق", "ئىرغىپ", ["converb", "and-then"]],
+    ["پارقىرىماق", "پارقىراپ", ["converb", "and-then"]],
+    ["كېچىكمەك", "كېچىكتىم", ["past", "1sg"]],
     ["قىلماق", "قىلىۋېتىلگەن", ["completive", "passive", "participle", "past"]],
     ["ياغماق", "ياغدۇرۇپ", ["causative", "converb", "and-then"]],
     ["تۇتماق", "تۇتقۇزدى", ["causative", "past", "3"]],
@@ -58,6 +61,9 @@
     ["بولماق", "بوپتۇ", ["past", "reported", "3"]]
   ],
   "nouns": [
+    ["خەۋەر", "خەۋىرى", ["his-her-its-their"]],
+    ["ناھىيە", "ناھىيىسى", ["his-her-its-their"]],
+    ["پائالىيەت", "پائالىيىتىگە", ["his-her-its-their", "dative"]],
     ["كىتاب", "كىتابلار", ["plural"]],
     ["كىتاب", "كىتابىم", ["my"]],
     ["كىتاب", "كىتابقا", ["dative"]],
