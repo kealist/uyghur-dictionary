@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 
 import 'labels.dart';
+import 'selectable.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -165,20 +166,19 @@ class _ReadPageState extends State<ReadPage> {
           if (proverbs == null) {
             return const Center(child: CircularProgressIndicator());
           }
-          return ListView.separated(
-            padding: const EdgeInsets.all(20),
-            itemCount: proverbs.length + 1,
-            separatorBuilder: (_, __) => const Divider(height: 36),
-            itemBuilder: (context, i) => i == 0
-                ? Text('Thirty proverbs from Turfan, written down in 1905. '
-                    'Tap any word to see what it means and how it is built.',
-                    style: Theme.of(context).textTheme.bodyLarge)
-                : _Proverb(
-                    text: proverbs[i - 1]['text'] as String,
-                    translation: proverbs[i - 1]['translation'] as String,
-                    script: widget.script,
-                  ),
-          );
+          return SelectablePage(children: [
+            Text('Thirty proverbs from Turfan, written down in 1905. '
+                'Tap any word to see what it means and how it is built.',
+                style: Theme.of(context).textTheme.bodyLarge),
+            for (final proverb in proverbs) ...[
+              const Divider(height: 36),
+              _Proverb(
+                text: proverb['text'] as String,
+                translation: proverb['translation'] as String,
+                script: widget.script,
+              ),
+            ],
+          ]);
         },
       );
 }
@@ -216,7 +216,9 @@ class _ProverbState extends State<_Proverb> {
             maxWidth: 760, maxHeight: MediaQuery.sizeOf(context).height * .75),
         builder: (_) => SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-          child: Readings(word: word, script: widget.script),
+          child: SelectionArea(
+              child: SelectableTextArea(
+                  child: Readings(word: word, script: widget.script))),
         ),
       );
 
@@ -464,7 +466,10 @@ class _MatchTileState extends State<_MatchTile> {
     final theme = Theme.of(context);
     final _MatchTile(:match, :script) = widget;
     return InkWell(
-      onTap: () => setState(() => _open = !_open),
+      onTap: () {
+        clearSelection(context);
+        setState(() => _open = !_open);
+      },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
         child:
@@ -582,7 +587,8 @@ class _WordField extends StatelessWidget {
                     )),
         ),
         const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        SelectionContainer.disabled(
+            child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           const Text('Try'),
           for (final example in examples)
             ActionChip(
@@ -592,7 +598,7 @@ class _WordField extends StatelessWidget {
                 onChanged();
               },
             ),
-        ]),
+        ])),
       ]);
 }
 
@@ -616,7 +622,7 @@ class _LookupPageState extends State<LookupPage> {
 
   @override
   Widget build(BuildContext context) =>
-      ListView(padding: const EdgeInsets.all(20), children: [
+      SelectablePage(children: [
         _WordField(
           controller: _word,
           label: 'Uyghur word or sentence, or English word',
@@ -640,11 +646,16 @@ class _LookupPageState extends State<LookupPage> {
         title: 'Uyghur for “$text”',
         children: [
           for (final entry in english.take(20))
-            InkWell(
-              onTap: () => setState(() => _word.text = entry.lemma),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
-                child: _Headword([entry], widget.script),
+            Builder(
+              builder: (context) => InkWell(
+                onTap: () {
+                  clearSelection(context);
+                  setState(() => _word.text = entry.lemma);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
+                  child: _Headword([entry], widget.script),
+                ),
               ),
             ),
         ],
@@ -726,6 +737,6 @@ class _FormsPageState extends State<FormsPage> {
             style: theme.textTheme.bodyLarge),
       ));
     }
-    return ListView(padding: const EdgeInsets.all(20), children: children);
+    return SelectablePage(children: children);
   }
 }

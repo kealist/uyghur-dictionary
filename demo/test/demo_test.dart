@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
@@ -79,5 +80,45 @@ void main() {
     await tester.tap(find.text('Forms'));
     await tester.pumpAndSettle();
     expect(find.text('كەلدىم'), findsOneWidget);
+  });
+
+  testWidgets('text can be selected and copied, line by line', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('house'));
+    await tester.pumpAndSettle();
+    final from = tester.getTopRight(find.text('ئۆي').last);
+    final to = tester.getBottomRight(find.textContaining('noun  house', findRichText: true).first);
+    final mouse = await tester.startGesture(from - const Offset(1, -4),
+        kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 100));
+    await mouse.moveTo(to - const Offset(1, 4));
+    await tester.pump();
+    await mouse.up();
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    expect(copied, startsWith('ئۆي  öy  /ʔøj/\nnoun  house'));
+  });
+
+  testWidgets('a tap on a proverb still explains the word', (tester) async {
+    await tester.runAsync(() async {
+      await tester.pumpWidget(const DemoApp());
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    await tester.tapOnText(find.textRange.ofSubstring('بولسا').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'^bolmaq  /')), findsOneWidget);
   });
 }
