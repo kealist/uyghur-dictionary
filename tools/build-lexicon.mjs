@@ -139,6 +139,20 @@ for (const [stem, info] of Object.entries(extra)) {
   else if (!old.meanings.length) old.meanings = info.meanings;
 }
 
+// 5. Verbs whose harmony the sources leave open, settled by counting endings in
+// printed books: سىزماق, never سىزمەك.
+const settled = JSON.parse(readFileSync(new URL("book-vowels.json", import.meta.url))).verbs;
+for (const [harmony, stems] of Object.entries(settled)) {
+  for (const stem of stems) {
+    const code = encode(stem), guess = code.replace(/a$/, "e");
+    const found = verbs.get(code) ?? verbs.get(guess);
+    if (!found) throw new Error(`no verb ${stem}`);
+    verbs.delete(guess);
+    delete found.harmonyGuessed;
+    verbs.set(code, { ...found, stem, harmony });
+  }
+}
+
 const list = [...verbs]
   .filter(([code, v]) => {
     const right = repair(code, (c) => verbs.has(c));

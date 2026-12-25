@@ -168,7 +168,7 @@ for (const entry of words.values()) {
   const item = { ...base, ...changes, ...(short ? { short: decode(short) } : {}) };
   const word = turkish[pos]?.get(code);
   const approx = viaTurkish[pos]?.get(word);
-  const byHand = pos !== "name" && handMeanings.others[item.stem];
+  const byHand = handMeanings[pos === "name" ? "names" : "others"][item.stem];
   if (entry.meanings.length) item.meanings = entry.meanings;
   else if (byHand) item.meanings = byHand;
   else if (approx?.length) Object.assign(item, { turkish: word, approx });
