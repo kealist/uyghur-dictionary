@@ -2,7 +2,7 @@
 // sound.js; this file walks them. Ports must pass tests/cases.json.
 
 import { createScripts, trim } from "./scripts.js";
-import { allowed, attach, stableStart, stemState } from "./sound.js";
+import { allowed, attach, firstLetters, mayFollow, stableStart, stemState } from "./sound.js";
 
 const VOWELS = new Set("aeouöüéi");
 const isVowel = (ch) => VOWELS.has(ch);
@@ -27,7 +27,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // Expand "use" links once, so walking the grammar is a plain loop.
   const arcs = {};
   const expand = (name) =>
-    (arcs[name] ??= grammar.states[name].flatMap((arc) => (arc.use ? expand(arc.use) : [arc])));
+    (arcs[name] ??= grammar.states[name].flatMap((arc) => (arc.use ? expand(arc.use) : [{ ...arc, first: firstLetters(arc.form) }])));
   Object.keys(grammar.states).forEach(expand);
 
   const words = [
@@ -50,15 +50,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const citation = (word) =>
     word.lemma ? encode(word.lemma) : word.pos === "verb" ? attach(startOf(word), { form: grammar.citation }).text : word.code;
 
-  function* walk(state, name, tags, parts, keep) {
+  /** letters: what the words being read have at each place, if any are being read. */
+  function* walk(state, name, tags, parts, keep, letters) {
     for (const arc of arcs[name]) {
+      if (letters && !mayFollow(state, arc, letters)) continue;
       if (!allowed(state, arc)) continue;
       const next = attach(state, arc);
       const nextTags = [...tags, ...arc.tags, ...(arc.add ?? [])];
       if (!keep(next, nextTags)) continue;
       const nextParts = arc.form === "" ? parts : [...parts, next.text];
       if (arc.final) yield { text: next.text, tags: nextTags, steps: nextParts };
-      else yield* walk(next, arc.to, nextTags, nextParts, keep);
+      else yield* walk(next, arc.to, nextTags, nextParts, keep, letters);
     }
   }
 
@@ -107,10 +109,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       for (const target of targets) if (end <= target.length) starts.add(target.slice(0, end));
     }
     const keep = (state) => starts.has(stableStart(state));
+    const letters = Array.from({ length: longest }, (_, i) => [...new Set(targets.map((target) => target[i] ?? ""))].join(""));
     for (const start of starts) {
       for (const verb of byStart.get(start) ?? []) {
         for (const option of optionsFor(verb)) {
-          for (const hit of walk(startOf(option), stateOf(option), option.tags ?? [], [option.code], keep)) {
+          for (const hit of walk(startOf(option), stateOf(option), option.tags ?? [], [option.code], keep, letters)) {
             const readings = found.get(hit.text);
             if (!readings) continue;
             const key = `${option.pos}|${option.stem}|${verb.short ?? ""}|${hit.tags.join(" ")}`;

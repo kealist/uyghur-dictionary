@@ -169,6 +169,45 @@ export function allowed(state, arc) {
   }
 }
 
+/** What each symbol can begin with. An a or e may still weaken to i or é. */
+const SOUNDS = { A: "aeié", a: "aeié", e: "aeié", U: "uü", I: "iuü", Q: "qk", D: "dt", H: "ğq", G: "ğgqk" };
+
+/** The letters a form can begin with after a consonant and after a vowel; null if it may add nothing. */
+export function firstLetters(form) {
+  const after = (vowel) => {
+    let at = 0, first = "";
+    if (form[0] === "(") {
+      const linksVowels = "AIUi".includes(form[1]);
+      if (linksVowels !== vowel) return SOUNDS[form[1]] ?? form[1];
+      if (linksVowels) first = "y"; // dé-yi-š, su-yu-m
+      at = 3;
+    }
+    const ch = form[at];
+    if (ch === undefined) return null;
+    if (ch === "Y") return first + (vowel ? "y" : "i");
+    if (ch === "Z") return first + (vowel ? "y" : SOUNDS.A);
+    return first + (SOUNDS[ch] ?? ch);
+  };
+  return { consonant: after(false), vowel: after(true) };
+}
+
+/**
+ * A quick look before joining: can the ending begin with a letter that the words being
+ * read have next? letters[i] holds the letters they have at place i. The passive -l is
+ * taken as never lost, unlike the l of kel-: qa-l- does not give qa-ptu.
+ */
+export function mayFollow(state, arc, letters) {
+  const { text } = state, last = lastOf(text);
+  // These change the length of the stem, so the ending starts somewhere else.
+  if (arc.drop || (arc.poss && (state.short || last === "u"))) return true;
+  const first = isVowel(last) ? arc.first.vowel : arc.first.consonant;
+  if (first === null) return true;
+  const next = letters[text.length];
+  if (next === undefined) return false;
+  for (const ch of next) if (first.includes(ch)) return true;
+  return false;
+}
+
 export function stableStart(state) {
   const { text } = state;
   let end = text.length;

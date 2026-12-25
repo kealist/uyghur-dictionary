@@ -313,12 +313,14 @@ public sealed partial class UyghurDictionary
         foreach (var target in targets)
             if (end <= target.Length && starts.Add(target[..end])) inOrder.Add(target[..end]);
         bool Keep(State state, List<string> tags) => starts.Contains(state.StableStart());
+        var letters = Enumerable.Range(0, targets.Select(target => target.Length).DefaultIfEmpty().Max())
+            .Select(i => string.Concat(targets.Where(target => i < target.Length).Select(target => target[i]).Distinct())).ToList();
 
         foreach (var start in inOrder)
         {
             if (!_byStart.TryGetValue(start, out var words)) continue;
             foreach (var option in words.SelectMany(Options))
-            foreach (var hit in Walk(State.ForStem(option), option.Start, [.. option.Tags], [option.Code], Keep))
+            foreach (var hit in Walk(State.ForStem(option), option.Start, [.. option.Tags], [option.Code], Keep, letters))
             {
                 if (!found.TryGetValue(hit.Text, out var readings)
                     || !seen.Add($"{hit.Text}|{option.Pos}|{option.Stem}|{option.Variant}|{string.Join(' ', hit.Tags)}")) continue;
@@ -404,10 +406,13 @@ public sealed partial class UyghurDictionary
     private sealed record Hit(string Text, List<string> Tags, List<string> Steps);
 
     private IEnumerable<Hit> Walk(
-        State state, string name, List<string> tags, List<string> steps, Func<State, List<string>, bool> keep)
+        State state, string name, List<string> tags, List<string> steps, Func<State, List<string>, bool> keep,
+        IReadOnlyList<string>? letters = null)
     {
         foreach (var arc in _arcs[name])
         {
+            // letters: what the words being read have at each place, if any are being read.
+            if (letters is not null && !state.MayFollow(arc, letters)) continue;
             if (!state.Allows(arc)) continue;
             var next = state.Attach(arc);
             List<string> nextTags = [.. tags, .. arc.Tags];
@@ -415,7 +420,7 @@ public sealed partial class UyghurDictionary
             List<string> nextSteps = arc.Form.Length == 0 ? steps : [.. steps, next.Text];
             if (arc.Final) yield return new Hit(next.Text, nextTags, nextSteps);
             else
-                foreach (var hit in Walk(next, arc.To!, nextTags, nextSteps, keep))
+                foreach (var hit in Walk(next, arc.To!, nextTags, nextSteps, keep, letters))
                     yield return hit;
         }
     }

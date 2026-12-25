@@ -31,6 +31,34 @@ String _lastVowel(String s) {
   return '';
 }
 
+/// What each symbol can begin with. An a or e may still weaken to i or é.
+const _sounds = {
+  'A': 'aeié',
+  'a': 'aeié',
+  'e': 'aeié',
+  'U': 'uü',
+  'I': 'iuü',
+  'Q': 'qk',
+  'D': 'dt',
+  'H': 'ğq',
+  'G': 'ğgqk',
+};
+
+String? _firstLetters(String form, {required bool vowel}) {
+  var at = 0, first = '';
+  if (form.startsWith('(')) {
+    final linksVowels = 'AIUi'.contains(form[1]);
+    if (linksVowels != vowel) return _sounds[form[1]] ?? form[1];
+    if (linksVowels) first = 'y'; // dé-yi-š, su-yu-m
+    at = 3;
+  }
+  if (at >= form.length) return null;
+  final ch = form[at];
+  if (ch == 'Y') return first + (vowel ? 'y' : 'i');
+  if (ch == 'Z') return first + (vowel ? 'y' : _sounds['A']!);
+  return first + (_sounds[ch] ?? ch);
+}
+
 /// One ending in the grammar, and where it leads.
 class _Arc {
   _Arc(Map<String, dynamic> json)
@@ -50,7 +78,12 @@ class _Arc {
         root = json['root'] == true,
         drop = json['drop'] == true,
         hold = json['hold'] == true,
-        isFinal = json['final'] == true;
+        isFinal = json['final'] == true,
+        afterConsonant = _firstLetters(json['form'] as String, vowel: false),
+        afterVowel = _firstLetters(json['form'] as String, vowel: true);
+
+  /// The letters the ending can begin with; null if it may add nothing.
+  final String? afterConsonant, afterVowel;
 
   final String form;
   final List<String> tags;
@@ -122,6 +155,24 @@ class _State {
     }
     if (pos == 'verb' && _losesItsL) atMost(text.length - 1);
     return text.substring(0, end);
+  }
+
+  /// A quick look before joining: can the ending begin with a letter that the words
+  /// being read have next? letters[i] holds the letters they have at place i.
+  bool mayFollow(_Arc arc, List<String> letters) {
+    final last = _last(text);
+    // These change the length of the stem, so the ending starts somewhere else.
+    if (arc.drop || (arc.possessive && (short != null || last == 'u'))) {
+      return true;
+    }
+    final first = _isVowel(last) ? arc.afterVowel : arc.afterConsonant;
+    if (first == null) return true;
+    if (text.length >= letters.length) return false;
+    final next = letters[text.length];
+    for (var i = 0; i < next.length; i++) {
+      if (first.contains(next[i])) return true;
+    }
+    return false;
   }
 
   bool allows(_Arc arc) {
@@ -469,9 +520,12 @@ class UyghurDictionary {
     String name,
     List<String> tags,
     List<String> steps,
-    bool Function(_State state, List<String> tags) keep,
-  ) sync* {
+    bool Function(_State state, List<String> tags) keep, [
+    // What the words being read have at each place, if any are being read.
+    List<String>? letters,
+  ]) sync* {
     for (final arc in _arcs[name]!) {
+      if (letters != null && !state.mayFollow(arc, letters)) continue;
       if (!state.allows(arc)) continue;
       final next = state.attach(arc);
       final nextTags = [...tags, ...arc.tags];
@@ -480,7 +534,7 @@ class UyghurDictionary {
       if (arc.isFinal) {
         yield _Hit(next.text, nextTags, nextSteps);
       } else {
-        yield* _walk(next, arc.to!, nextTags, nextSteps, keep);
+        yield* _walk(next, arc.to!, nextTags, nextSteps, keep, letters);
       }
     }
   }
@@ -706,11 +760,18 @@ class UyghurDictionary {
     }
     bool keep(_State state, List<String> _) =>
         starts.contains(state.stableStart);
+    final letters = [
+      for (var i = 0; i < longest; i++)
+        {
+          for (final target in targets)
+            if (i < target.length) target[i]
+        }.join(),
+    ];
     for (final start in starts) {
       for (final verb in _byStart[start] ?? const <_Word>[]) {
         for (final option in _options(verb)) {
           final hits = _walk(_State.stem(option), _stateOf(option),
-              option.strings('tags'), [option.code], keep);
+              option.strings('tags'), [option.code], keep, letters);
           for (final hit in hits) {
             found[hit.text]?.putIfAbsent(
               '${option.pos}|${option.stem}|${option.json['short'] ?? ''}|'

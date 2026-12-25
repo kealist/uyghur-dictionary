@@ -6,7 +6,46 @@ namespace Uyghur;
 internal sealed record Arc(
     string Form, string[] Tags, string? To = null, string? Harmony = null, string? After = null,
     string? Voice = null, string? Keep = null, bool Possessive = false, bool Long = false, bool Raise = false,
-    bool Root = false, bool Drop = false, bool Hold = false, bool Final = false);
+    bool Root = false, bool Drop = false, bool Hold = false, bool Final = false)
+{
+    /// <summary>The letters the ending can begin with; null if it may add nothing.</summary>
+    public string? AfterConsonant { get; } = FirstLetters(Form, vowel: false);
+
+    public string? AfterVowel { get; } = FirstLetters(Form, vowel: true);
+
+    // What each symbol can begin with. An a or e may still weaken to i or é.
+    private static string Sounds(char ch) => ch switch
+    {
+        'A' or 'a' or 'e' => "aeié",
+        'U' => "uü",
+        'I' => "iuü",
+        'Q' => "qk",
+        'D' => "dt",
+        'H' => "ğq",
+        'G' => "ğgqk",
+        _ => ch.ToString(),
+    };
+
+    private static string? FirstLetters(string form, bool vowel)
+    {
+        var at = 0;
+        var first = "";
+        if (form.StartsWith('('))
+        {
+            var linksVowels = form[1] is 'A' or 'I' or 'U' or 'i';
+            if (linksVowels != vowel) return Sounds(form[1]);
+            if (linksVowels) first = "y"; // dé-yi-š, su-yu-m
+            at = 3;
+        }
+        if (at >= form.Length) return null;
+        return first + form[at] switch
+        {
+            'Y' => vowel ? "y" : "i",
+            'Z' => vowel ? "y" : Sounds('A'),
+            var ch => Sounds(ch),
+        };
+    }
+}
 
 internal sealed record Word(
     string Pos, string Code, string Stem, string Harmony, bool HarmonyGuessed, bool Fixed, bool FixedGuessed,
@@ -69,6 +108,20 @@ internal readonly record struct State(string Text, bool Front, bool Fixed, strin
         }
         if (Pos == "verb" && LosesItsL) end = Math.Min(end, Text.Length - 1);
         return Text[..end];
+    }
+
+    /// <summary>
+    /// A quick look before joining: can the ending begin with a letter that the words being
+    /// read have next? letters[i] holds the letters they have at place i.
+    /// </summary>
+    public bool MayFollow(Arc arc, IReadOnlyList<string> letters)
+    {
+        var last = Last(Text);
+        // These change the length of the stem, so the ending starts somewhere else.
+        if (arc.Drop || (arc.Possessive && (Short is not null || last == 'u'))) return true;
+        var first = IsVowel(last) ? arc.AfterVowel : arc.AfterConsonant;
+        if (first is null) return true;
+        return Text.Length < letters.Count && letters[Text.Length].AsSpan().IndexOfAny(first) >= 0;
     }
 
     public bool Allows(Arc arc)
