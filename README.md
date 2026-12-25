@@ -119,7 +119,7 @@ Dart copy.
 - Spellings found in older books (باشلىغى, بولۇب) are read as the modern word and
   tagged `old-spelling`.
 - Hyphenated words are described by their last part, the one with the endings
-  (`before` has the rest). Numbers in digits with endings (40تىن) are not read.
+  (`before` has the rest), and so are words stuck to a number (1934يىلى).
 - Most words have no English meaning yet. `approximateMeanings` were reached
   through a Turkish translation, so treat them as hints.
 - `uncertain` marks words whose vowel changes the sources do not settle.

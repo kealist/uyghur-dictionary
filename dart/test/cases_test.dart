@@ -50,6 +50,14 @@ void main() {
         () => expect(uyghur.analyze(word).first.entry.lemma, lemma));
   }
 
+  for (final [String word, String lemma, String before, List tags]
+      in shared['numbers']) {
+    test('reads the number in $word', () {
+      final r = uyghur.analyze(word).first;
+      expect([r.entry.lemma, r.before, r.tags], [lemma, before, tags]);
+    });
+  }
+
   test('lists a noun that can lose a vowel only once', () {
     expect(uyghur.analyze('كۆڭۈلنى'), hasLength(1));
   });

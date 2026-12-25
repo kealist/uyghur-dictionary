@@ -287,6 +287,7 @@ class UyghurDictionary {
       {Map<String, List<String>> extraMeanings = const {}})
       : _scripts = Scripts(grammar),
         _startStates = (grammar['start'] as Map).cast<String, String>(),
+        _numbers = grammar['numbers'] as Map<String, dynamic>,
         _oldSpellings = [
           for (final rule in grammar['oldSpellings'] as List)
             (RegExp(rule[0] as String, unicode: true), rule[1] as String),
@@ -428,8 +429,11 @@ class UyghurDictionary {
     }
     final before = parts.map((p) => convert(p, 'arabic')).join('-');
     final readings = [
-      for (final r in _readWord(last))
-        Reading(r.entry, r.tags, r.steps, before: before),
+      for (final r in last.startsWith(RegExp('[0-9]'))
+          ? _readNumber(last)
+          : _readWord(last))
+        Reading(r.entry, r.tags, r.steps,
+            before: [before, r.before].where((p) => p.isNotEmpty).join('-')),
     ];
     // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
     bool particle(Reading r) => parts.isNotEmpty && r.entry.pos == 'particle';
@@ -440,6 +444,61 @@ class UyghurDictionary {
   }
 
   final List<(RegExp, String)> _oldSpellings;
+  final Map<String, dynamic> _numbers;
+
+  /// The last spoken word of a number: 40 → قىرىق, 1200 → يۈز.
+  String? _spokenEnd(String digits) {
+    final match = RegExp(r'([1-9]?)(0*)$').firstMatch(digits)!;
+    final last = match[1]!, zeros = match[2]!.length;
+    if (last.isEmpty || zeros == 0) {
+      return (_numbers['ones'] as List)[int.tryParse(last) ?? 0] as String;
+    }
+    return zeros == 1
+        ? (_numbers['tens'] as List)[int.parse(last)] as String
+        : (_numbers['zeros'] as Map)['$zeros'] as String?;
+  }
+
+  /// A number in digits with an ending (40تىن) or stuck to a word (1934يىلى).
+  List<Reading> _readNumber(String word) {
+    final match = RegExp(r'^([0-9]+(?:[.,][0-9]+)*)(.*)$', dotAll: true)
+        .firstMatch(word)!;
+    final number = match[1]!, rest = match[2]!;
+    final ending = convert(rest, 'arabic').replaceFirst(RegExp('^ئ'), '');
+    // Endings weaken the last vowel of يەتتە and ئالتە: 7دىن is read يەتتىدىن.
+    // Not everyone matches the ending to the number (50قا), so then try the others.
+    for (final spoken in [
+      _spokenEnd(number.replaceAll(RegExp('[.,]'), '')),
+      ...(_numbers['ones'] as List).cast<String>(),
+      ...(_numbers['tens'] as List).cast<String>(),
+    ].nonNulls) {
+      final found = [
+        for (final start in {spoken, spoken.replaceFirst(RegExp(r'[ەا]$'), 'ى')})
+          for (final r in _readWord(start + ending))
+            if (r.entry.pos == 'numeral' &&
+                r.entry.stem == spoken &&
+                !r.tags.contains('old-spelling'))
+              Reading(
+                Entry(
+                  pos: r.entry.pos,
+                  lemma: number,
+                  latin: number,
+                  stem: number,
+                  meanings: [number],
+                  approximateMeanings: r.entry.approximateMeanings,
+                  turkish: r.entry.turkish,
+                  uncertain: r.entry.uncertain,
+                ),
+                r.tags,
+                [for (final s in r.steps) number + s.substring(spoken.length)],
+              ),
+      ];
+      if (found.isNotEmpty) return found;
+    }
+    return [
+      for (final r in _readWord(rest))
+        Reading(r.entry, r.tags, r.steps, before: number),
+    ];
+  }
 
   /// Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ.
   List<Reading> _readOldSpelling(String word) {

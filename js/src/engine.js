@@ -239,10 +239,38 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const last = parts.pop();
     if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return [];
     const before = parts.map((part) => convert(part, "arabic")).join("-");
-    const readings = readWord(last).map((reading) => ({ ...reading, before }));
+    const readings = (/^[0-9]/.test(last) ? readNumber(last) : readWord(last))
+      .map((r) => ({ ...r, before: [before, r.before].filter(Boolean).join("-") }));
     // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
     const particle = (r) => parts.length > 0 && r.pos === "particle";
     return [...readings.filter(particle), ...readings.filter((r) => !particle(r))];
+  }
+
+  /** The last spoken word of a number: 40 → قىرىق, 1200 → يۈز. */
+  function spokenEnd(digits) {
+    const { ones, tens, zeros } = grammar.numbers;
+    const [, last, end] = digits.match(/([1-9]?)(0*)$/);
+    if (!last || !end) return ones[last || 0];
+    return end.length === 1 ? tens[last] : zeros[end.length];
+  }
+
+  /** A number in digits with an ending (40تىن) or stuck to a word (1934يىلى). */
+  function readNumber(word) {
+    const [, number, rest] = word.match(/^([0-9]+(?:[.,][0-9]+)*)(.*)$/su);
+    const { ones, tens } = grammar.numbers;
+    const ending = convert(rest, "arabic").replace(/^ئ/, "");
+    // Endings weaken the last vowel of يەتتە and ئالتە: 7دىن is read يەتتىدىن.
+    // Not everyone matches the ending to the number (50قا), so then try the others.
+    for (const spoken of [spokenEnd(number.replace(/[.,]/g, "")), ...ones, ...tens]) {
+      if (!spoken) continue;
+      const found = [...new Set([spoken, spoken.replace(/[ەا]$/, "ى")])].flatMap((start) => readWord(start + ending))
+        .filter((r) => r.pos === "numeral" && r.stem === spoken && !r.tags.includes("old-spelling"));
+      if (found.length) return found.map((r) => ({
+        ...r, lemma: number, latin: number, stem: number, meanings: [number],
+        steps: r.steps.map((step) => number + step.slice(spoken.length)),
+      }));
+    }
+    return readWord(rest).map((r) => ({ ...r, before: number }));
   }
 
   const oldSpellings = grammar.oldSpellings.map(([find, put]) => [new RegExp(find, "gu"), put]);

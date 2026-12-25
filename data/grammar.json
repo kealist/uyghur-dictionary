@@ -47,6 +47,12 @@
   },
   "yengiLetters": "əɵⱨⱪƣⱬ",
   "loose": { "e": "eé", "o": "oö", "u": "uü" },
+  "numbers": {
+    "about": "The last spoken word of a number in digits, which its endings follow: by last digit, by last digit before one zero, then by how many zeros end it.",
+    "ones": ["نۆل", "بىر", "ئىككى", "ئۈچ", "تۆت", "بەش", "ئالتە", "يەتتە", "سەككىز", "توققۇز"],
+    "tens": ["نۆل", "ئون", "يىگىرمە", "ئوتتۇز", "قىرىق", "ئەللىك", "ئاتمىش", "يەتمىش", "سەكسەن", "توقسان"],
+    "zeros": { "2": "يۈز", "3": "مىڭ", "4": "مىڭ", "5": "مىڭ", "6": "مىليون", "7": "مىليون", "8": "مىليون" }
+  },
   "oldSpellings": [
     ["(?<=[aeouöüéi])ğ(?=[iu])", "q"],
     ["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi])g(?=[iü])", "k"],

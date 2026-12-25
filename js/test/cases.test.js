@@ -57,6 +57,13 @@ for (const [word, lemma] of shared.first) {
   test(`${word} is first read as ${lemma}`, () => assert.equal(analyze(word)[0].lemma, lemma));
 }
 
+for (const [word, lemma, before, tags] of shared.numbers) {
+  test(`reads the number in ${word}`, () => {
+    const [r] = analyze(word);
+    assert.deepEqual([r.lemma, r.before, r.tags], [lemma, before, tags]);
+  });
+}
+
 test("lists a noun that can lose a vowel only once", () => {
   assert.equal(analyze("كۆڭۈلنى").length, 1);
 });

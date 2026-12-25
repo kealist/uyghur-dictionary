@@ -36,6 +36,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, List<Word>> _byStart = new(StringComparer.Ordinal);
     private readonly Arc _citation;
     private readonly (Regex Find, string Put)[] _oldSpellings;
+    private readonly string[] _ones, _tens;
+    private readonly Dictionary<string, string> _zeros;
 
     private readonly Dictionary<string, string> _startStates;
 
@@ -64,6 +66,11 @@ public sealed partial class UyghurDictionary
         _citation = Arc.Plain(grammar.GetProperty("citation").GetString()!);
         _oldSpellings = [.. grammar.GetProperty("oldSpellings").EnumerateArray()
             .Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!))];
+
+        var numbers = grammar.GetProperty("numbers");
+        _ones = Strings(numbers, "ones");
+        _tens = Strings(numbers, "tens");
+        _zeros = numbers.GetProperty("zeros").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
 
         _startStates = grammar.GetProperty("start").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -113,8 +120,9 @@ public sealed partial class UyghurDictionary
         if (!parts[..^1].All(p => Number().IsMatch(p) || ReadSingle(p).Count > 0)) return [];
         var before = string.Join('-', parts[..^1].Select(p => Convert(p, "arabic")));
         // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
-        return ReadSingle(parts[^1])
-            .Select(r => r with { Before = before })
+        var last = parts[^1];
+        return (last.Length > 0 && char.IsAsciiDigit(last[0]) ? ReadNumber(last) : ReadSingle(last))
+            .Select(r => r with { Before = string.Join('-', new[] { before, r.Before }.Where(p => p.Length > 0)) })
             .OrderBy(r => parts.Length > 1 && r.Entry.Pos == "particle" ? 0 : 1)
             .ToList();
     }
@@ -124,6 +132,47 @@ public sealed partial class UyghurDictionary
 
     [GeneratedRegex(@"^\p{N}+\z")]
     private static partial Regex Number();
+
+    [GeneratedRegex(@"([1-9]?)(0*)\z")]
+    private static partial Regex NumberEnd();
+
+    [GeneratedRegex(@"^([0-9]+(?:[.,][0-9]+)*)(.*)\z", RegexOptions.Singleline)]
+    private static partial Regex NumberStart();
+
+    /// <summary>The last spoken word of a number: 40 → قىرىق, 1200 → يۈز.</summary>
+    private string? SpokenEnd(string digits)
+    {
+        var match = NumberEnd().Match(digits);
+        int last = match.Groups[1].Length == 0 ? 0 : digits[match.Index] - '0', zeros = match.Groups[2].Length;
+        if (last == 0 || zeros == 0) return _ones[last];
+        return zeros == 1 ? _tens[last] : _zeros.GetValueOrDefault(zeros.ToString());
+    }
+
+    /// <summary>A number in digits with an ending (40تىن) or stuck to a word (1934يىلى).</summary>
+    private List<Reading> ReadNumber(string word)
+    {
+        var match = NumberStart().Match(word);
+        string number = match.Groups[1].Value, rest = match.Groups[2].Value;
+        var ending = Convert(rest, "arabic");
+        if (ending.StartsWith('ئ')) ending = ending[1..];
+        // Not everyone matches the ending to the number (50قا), so then try the others.
+        foreach (var spoken in new[] { SpokenEnd(number.Replace(".", "").Replace(",", "")) }.Concat(_ones).Concat(_tens).OfType<string>())
+        {
+            // Endings weaken the last vowel of يەتتە and ئالتە: 7دىن is read يەتتىدىن.
+            var weak = spoken[^1] is 'ە' or 'ا' ? spoken[..^1] + 'ى' : spoken;
+            var found = new[] { spoken, weak }.Distinct()
+                .SelectMany(start => ReadSingle(start + ending))
+                .Where(r => r.Entry.Pos == "numeral" && r.Entry.Stem == spoken && !r.Tags.Contains("old-spelling"))
+                .Select(r => r with
+                {
+                    Entry = r.Entry with { Lemma = number, Latin = number, Stem = number, Meanings = [number] },
+                    Steps = [.. r.Steps.Select(step => number + step[spoken.Length..])],
+                })
+                .ToList();
+            if (found.Count > 0) return found;
+        }
+        return ReadSingle(rest).ConvertAll(r => r with { Before = number });
+    }
 
     private List<Reading> ReadSingle(string word)
     {

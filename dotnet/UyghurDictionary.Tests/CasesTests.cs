@@ -80,6 +80,21 @@ public class CasesTests
     public void PutsTheLikeliestWordFirst(string word, string lemma) =>
         Assert.Equal(lemma, Dictionary.Analyze(word)[0].Entry.Lemma);
 
+    public static TheoryData<string, string, string, string> Numbers()
+    {
+        var data = new TheoryData<string, string, string, string>();
+        foreach (var c in Shared.GetProperty("numbers").EnumerateArray())
+            data.Add(c[0].GetString()!, c[1].GetString()!, c[2].GetString()!, string.Join(' ', c[3].EnumerateArray().Select(t => t.GetString())));
+        return data;
+    }
+
+    [Theory, MemberData(nameof(Numbers))]
+    public void ReadsNumbersInDigits(string word, string lemma, string before, string tags)
+    {
+        var reading = Dictionary.Analyze(word)[0];
+        Assert.Equal((lemma, before, tags), (reading.Entry.Lemma, reading.Before, string.Join(' ', reading.Tags)));
+    }
+
     [Fact]
     public void ListsANounThatCanLoseAVowelOnlyOnce() =>
         Assert.Single(Dictionary.Analyze("كۆڭۈلنى"));
