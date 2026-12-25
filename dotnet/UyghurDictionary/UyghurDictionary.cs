@@ -102,11 +102,18 @@ public sealed class UyghurDictionary
         foreach (var codes in _scripts.Candidates(word))
         {
             var found = codes.SelectMany(ReadingsOf).ToList();
-            if (found.Count > 0)
-                return found.OrderBy(r => r.Steps.Count).ThenByDescending(r => r.Entry.Meanings.Count).ToList();
+            if (found.Count == 0) continue;
+            // Typed without accents, "kordum" may also be kördüm: list those after.
+            var others = _scripts.IsPlain(word)
+                ? _scripts.ReadLoosely(word).Where(code => !codes.Contains(code)).SelectMany(ReadingsOf)
+                : [];
+            return [.. SimplestFirst(found), .. SimplestFirst(others)];
         }
         return [];
     }
+
+    private static IEnumerable<Reading> SimplestFirst(IEnumerable<Reading> readings) =>
+        readings.OrderBy(r => r.Steps.Count).ThenByDescending(r => r.Entry.Meanings.Count);
 
     /// <summary>
     /// Rewrites a text in another script: arabic, latin (ULY), yengi, turkish or cyrillic.

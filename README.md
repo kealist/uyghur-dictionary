@@ -93,8 +93,8 @@ Dart copy.
 
 ## Known limits
 
-- Latin or Cyrillic spellings that leave out ö, ü or ë are read only when the
-  spelling as typed gives nothing: `kordum` is read as كورد+ۇم, not كۆردۈم.
+- Latin typed without accents gives the readings as typed first, then those with
+  ö, ü or ë: `kordum` gives كوردۇم before كۆردۈم.
 - Cyrillic drops the hamza after a consonant (хәлқаралиқ), so a few words do
   not come back exactly.
 - Hyphenated words and numbers written in digits are not split up.

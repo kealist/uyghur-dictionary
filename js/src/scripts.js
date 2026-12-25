@@ -67,6 +67,9 @@ export function createScripts(grammar) {
 
   const isYengi = (text) => [...text].some((ch) => yengiLetters.includes(ch));
 
+  /** Whether a word is Latin without any accent, so o, u and e may be ö, ü and é. */
+  const isPlain = (word) => /^[a-z'’ʼ‘`]+$/.test(lower(word));
+
   /** Groups of possible codes for a word in any script; try each group in turn. */
   function* candidates(word) {
     if (/[\u0600-\u06ff\ufb50-\ufefe]/.test(word)) {
@@ -110,5 +113,5 @@ export function createScripts(grammar) {
       : out.replace(/[،؛؟]/g, (ch) => ({ "،": ",", "؛": ";", "؟": "?" })[ch]);
   }
 
-  return { encode, decode, candidates, write, convert };
+  return { encode, decode, candidates, isPlain, readLoosely: (word) => readLoosely(lower(word)), write, convert };
 }

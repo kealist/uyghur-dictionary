@@ -16,6 +16,17 @@ export function encode(word) {
   }
   return out;
 }
+/**
+ * Some source words lack the ئ that goes before a vowel (تەبىەت for تەبىئەت).
+ * Gives the right spelling, or null when that word is already listed. Chinese
+ * names and words such as يۈەن are really written without it.
+ */
+export function repair(code, isListed) {
+  const fixed = code.replace(/^(?=[aeouöüéi])|(?<=[aeouöüéi])(?=[aeouöüéi])/g, "'");
+  if (fixed === code) return code;
+  if (isListed(fixed)) return null;
+  return /^[^aeouöüéi].*(?:[uü]e|ua|ao)/.test(code) ? code : fixed;
+}
 export const lines = (path) => readFileSync(path, "utf8").split("\n");
 
 /** Words the treebank tags with one of these word classes. */

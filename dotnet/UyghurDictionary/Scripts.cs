@@ -91,7 +91,7 @@ internal sealed partial class Scripts
     }
 
     /// <summary>The same with o, u and e also standing for ö, ü and é, as typed without accents.</summary>
-    private string[] ReadLoosely(string word) => ReadAs(word, "latin").SelectMany(code =>
+    public string[] ReadLoosely(string word) => ReadAs(Lower(word), "latin").SelectMany(code =>
     {
         List<string> all = [""];
         foreach (var ch in code)
@@ -102,6 +102,9 @@ internal sealed partial class Scripts
         }
         return all;
     }).ToArray();
+
+    /// <summary>Whether a word is Latin without any accent, so o, u and e may be ö, ü and é.</summary>
+    public bool IsPlain(string word) => Plain().IsMatch(Lower(word));
 
     private bool IsYengi(string text) => text.Any(ch => _yengiLetters.Contains(ch));
 
@@ -156,6 +159,9 @@ internal sealed partial class Scripts
 
     [GeneratedRegex(@"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]")]
     private static partial Regex Invisible();
+
+    [GeneratedRegex(@"^[a-z'’ʼ‘`]+\z")]
+    private static partial Regex Plain();
 
     [GeneratedRegex(@"[\u0600-\u06ff\ufb50-\ufefe]")]
     private static partial Regex Arabic();

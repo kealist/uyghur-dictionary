@@ -127,7 +127,7 @@ function allowed(state, arc) {
 
 /** extraMeanings maps a verb stem to English meanings, used where the lexicon has none. */
 export function createDictionary(grammar, lexicon, extraMeanings = {}) {
-  const { encode, decode, candidates, write, convert } = createScripts(grammar);
+  const { encode, decode, candidates, isPlain, readLoosely, write, convert } = createScripts(grammar);
 
   // Expand "use" links once, so walking the grammar is a plain loop.
   const arcs = {};
@@ -221,12 +221,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return [...found.values()];
   }
 
+  const simplestFirst = (readings) =>
+    readings.sort((a, b) => a.steps.length - b.steps.length || b.meanings.length - a.meanings.length);
+
   /** Every reading of a conjugated or declined word in any script, simplest first. */
   function analyze(word) {
     for (const codes of candidates(word)) {
       const found = codes.flatMap(readingsOf);
-      if (found.length)
-        return found.sort((a, b) => a.steps.length - b.steps.length || b.meanings.length - a.meanings.length);
+      if (!found.length) continue;
+      // Typed without accents, "kordum" may also be kördüm: list those after.
+      const others = isPlain(word) ? readLoosely(word).filter((code) => !codes.includes(code)) : [];
+      return [...simplestFirst(found), ...simplestFirst(others.flatMap(readingsOf))];
     }
     return [];
   }

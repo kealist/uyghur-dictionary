@@ -413,7 +413,14 @@ class UyghurDictionary {
   List<Reading> analyze(String word) {
     for (final codes in _scripts.candidates(word)) {
       final found = [for (final code in codes) ..._readingsOf(code)];
-      if (found.isNotEmpty) return _simplestFirst(found);
+      if (found.isEmpty) continue;
+      // Typed without accents, "kordum" may also be kördüm: list those after.
+      final others = [
+        if (_scripts.isPlain(word))
+          for (final code in _scripts.readLoosely(word))
+            if (!codes.contains(code)) ..._readingsOf(code),
+      ];
+      return [..._simplestFirst(found), ..._simplestFirst(others)];
     }
     return [];
   }

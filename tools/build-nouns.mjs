@@ -2,9 +2,9 @@
 //   node tools/build-nouns.mjs <uig.lexc> <kaikki Uyghur .jsonl> <ug_udt-ud-train.conllu> \
 //     <apertium-uig-tur.uig-tur.dix> <kaikki Turkish nouns .jsonl> <kaikki Turkish adjectives .jsonl>
 // Then run tools/sync-data.mjs.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { attach, stemState } from "../js/src/engine.js";
-import { decode, encode, grammar, lines, root, treebankWords, turkishMeanings, turkishWords } from "./sources.mjs";
+import { decode, encode, grammar, lines, repair, root, treebankWords, turkishMeanings, turkishWords } from "./sources.mjs";
 
 const [lexcPath, wiktPath, trainPath, dixPath, turkishNouns, turkishAdjectives] = process.argv.slice(2);
 const POS = { noun: "noun", name: "name", adj: "adjective" };
@@ -74,6 +74,18 @@ function count(code, harmony, fixed, short, forms) {
   return n;
 }
 
+for (const [key, entry] of [...words]) {
+  const right = repair(entry.code, (c) => words.has(`${entry.pos}|${c}`));
+  if (right === entry.code) continue;
+  words.delete(key);
+  if (right) words.set(`${entry.pos}|${right}`, { ...entry, code: right });
+}
+
+// 5. Which nouns keep a final-syllable a or e (ئىلھامى) and which weaken it,
+// settled by counting both spellings in some 480 printed books.
+const books = JSON.parse(readFileSync(new URL("book-vowels.json", import.meta.url)));
+const [keeps, weakens] = [books.keeps, books.weakens].map((list) => new Set(list.map(encode)));
+
 const known = new Set([...words.values()].map((w) => w.code));
 
 function harmonyOf({ code, harmony }) {
@@ -122,7 +134,8 @@ function guess(code, harmony, forms) {
   const fixed = count(code, harmony, true, null, forms);
   // Forms that look the same either way count on both sides and cancel out.
   if (weak !== fixed) return fixed > weak ? { fixed: true } : {};
-  return { fixedGuessed: true };
+  if (keeps.has(code)) return { fixed: true };
+  return weakens.has(code) ? {} : { fixedGuessed: true };
 }
 
 const list = [];

@@ -14,3 +14,6 @@ change, these sources:
   `approx` meanings.
 - **UD Uyghur UDT** (https://github.com/UniversalDependencies/UD_Uyghur-UDT),
   CC BY-SA 4.0: its training part settled doubtful stems. No text is included.
+
+`tools/extra-verbs.json` and `tools/book-vowels.json` list single words settled by
+counting spellings in printed Uyghur books. No text from those books is included.

@@ -8,6 +8,8 @@ final _cyrillic = RegExp('[\u0400-\u052f]');
 final _word =
     RegExp(r"[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*", unicode: true);
 
+final _plain = RegExp(r"^[a-z'’ʼ‘`]+$");
+
 bool _isVowel(String ch) => ch.isNotEmpty && 'aeouöüéi'.contains(ch);
 
 /// Reads and writes Uyghur in its different scripts. The letter tables are in
@@ -97,9 +99,9 @@ class Scripts {
   }
 
   /// The same with o, u and e also standing for ö, ü and é, as typed without accents.
-  List<String> _readLoosely(String word) {
+  List<String> readLoosely(String word) {
     final out = <String>[];
-    for (final code in _readAs(word, 'latin')) {
+    for (final code in _readAs(_lower(word), 'latin')) {
       var all = [''];
       for (final ch in code.split('')) {
         all = [
@@ -117,6 +119,9 @@ class Scripts {
   }
 
   bool _isYengi(String text) => text.split('').any(_yengiLetters.contains);
+
+  /// Whether a word is Latin without any accent, so o, u and e may be ö, ü and é.
+  bool isPlain(String word) => _plain.hasMatch(_lower(word));
 
   /// Groups of possible codes for a word in any script; try each group in turn.
   Iterable<List<String>> candidates(String word) sync* {
@@ -136,7 +141,7 @@ class Scripts {
     yield _readAs(text, 'turkish');
     yield _readAs(text, 'common');
     if (!yengi) yield _readAs(text, 'yengi');
-    yield _readLoosely(text);
+    yield readLoosely(text);
   }
 
   /// Code to a script: arabic, latin, yengi, turkish or cyrillic.
