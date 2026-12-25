@@ -504,14 +504,15 @@ class UyghurDictionary {
   /// Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ.
   List<Reading> _readOldSpelling(String word) {
     for (final codes in _scripts.candidates(word)) {
-      final found = <Reading>[];
+      final changed = <String>[];
       for (final code in codes) {
         var modern = code;
         for (final (find, put) in _oldSpellings) {
           modern = modern.replaceAll(find, put);
         }
-        if (modern != code) found.addAll(_readingsOf(modern));
+        if (modern != code) changed.add(modern);
       }
+      final found = _readingsOf(changed);
       if (found.isNotEmpty) {
         return [
           for (final r in _simplestFirst(found))
@@ -524,31 +525,38 @@ class UyghurDictionary {
 
   List<Reading> _readWord(String word) {
     for (final codes in _scripts.candidates(word)) {
-      final found = [for (final code in codes) ..._readingsOf(code)];
+      final found = _readingsOf(codes);
       if (found.isEmpty) continue;
       // Typed without accents, "kordum" may also be kördüm: list those after.
-      final others = [
+      final others = _readingsOf([
         if (_scripts.isPlain(word))
           for (final code in _scripts.readLoosely(word))
-            if (!codes.contains(code)) ..._readingsOf(code),
-      ];
+            if (!codes.contains(code)) code,
+      ]);
       return [..._simplestFirst(found), ..._simplestFirst(others)];
     }
     return _readOldSpelling(word);
   }
 
-  Iterable<Reading> _readingsOf(String target) {
-    final found = <String, Reading>{};
-    bool keep(_State state, List<String> _) =>
-        target.startsWith(state.stableStart);
-    for (var end = 1; end <= target.length; end++) {
-      for (final verb in _byStart[target.substring(0, end)] ?? const <_Word>[]) {
+  /// The readings of each spelling in turn. A word typed without accents has up to
+  /// 256 of them, sharing most stems and endings, so all are followed in one walk.
+  List<Reading> _readingsOf(List<String> targets) {
+    final found = {for (final target in targets) target: <String, Reading>{}};
+    final starts = {''};
+    final longest = targets.fold(0, (n, target) => target.length > n ? target.length : n);
+    for (var end = 1; end <= longest; end++) {
+      for (final target in targets) {
+        if (end <= target.length) starts.add(target.substring(0, end));
+      }
+    }
+    bool keep(_State state, List<String> _) => starts.contains(state.stableStart);
+    for (final start in starts) {
+      for (final verb in _byStart[start] ?? const <_Word>[]) {
         for (final option in _options(verb)) {
           final hits = _walk(_State.stem(option), _stateOf(option), option.strings('tags'),
               [option.code], keep);
           for (final hit in hits) {
-            if (hit.text != target) continue;
-            found.putIfAbsent(
+            found[hit.text]?.putIfAbsent(
               '${option.pos}|${option.stem}|${option.json['short'] ?? ''}|'
               '${hit.tags.join(' ')}',
               () => Reading(_describe(option), hit.tags,
@@ -558,7 +566,7 @@ class UyghurDictionary {
         }
       }
     }
-    return found.values;
+    return [for (final target in targets) ...found[target]!.values];
   }
 
   // A word with no meaning counts as one step further: such entries are often

@@ -191,11 +191,11 @@ public sealed partial class UyghurDictionary
     {
         foreach (var codes in _scripts.Candidates(word))
         {
-            var found = codes.SelectMany(ReadingsOf).ToList();
+            var found = ReadingsOf(codes);
             if (found.Count == 0) continue;
             // Typed without accents, "kordum" may also be kördüm: list those after.
             var others = _scripts.IsPlain(word)
-                ? _scripts.ReadLoosely(word).Where(code => !codes.Contains(code)).SelectMany(ReadingsOf)
+                ? ReadingsOf(_scripts.ReadLoosely(word).Where(code => !codes.Contains(code)))
                 : [];
             return [.. SimplestFirst(found), .. SimplestFirst(others)];
         }
@@ -207,11 +207,10 @@ public sealed partial class UyghurDictionary
     {
         foreach (var codes in _scripts.Candidates(word))
         {
-            var found = codes
+            var found = ReadingsOf(codes
                 .Select(code => (code, modern: _oldSpellings.Aggregate(code, (text, rule) => rule.Find.Replace(text, rule.Put))))
                 .Where(pair => pair.modern != pair.code)
-                .SelectMany(pair => ReadingsOf(pair.modern))
-                .ToList();
+                .Select(pair => pair.modern));
             if (found.Count > 0)
                 return SimplestFirst(found).Select(r => r with { Tags = ["old-spelling", .. r.Tags] }).ToList();
         }
@@ -235,24 +234,32 @@ public sealed partial class UyghurDictionary
     /// </summary>
     public string Convert(string text, string to, string? from = null) => _scripts.Convert(text, to, from);
 
-    private List<Reading> ReadingsOf(string target)
+    // The readings of each spelling in turn. A word typed without accents has up to
+    // 256 of them, sharing most stems and endings, so all are followed in one walk.
+    private List<Reading> ReadingsOf(IEnumerable<string> spellings)
     {
+        var targets = spellings.ToList();
+        var found = targets.Distinct().ToDictionary(target => target, _ => new List<Reading>(), StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var found = new List<Reading>();
-        bool Keep(State state, List<string> tags) =>
-            target.StartsWith(state.StableStart(), StringComparison.Ordinal);
+        var starts = new HashSet<string>(StringComparer.Ordinal) { "" };
+        var inOrder = new List<string>();
+        for (var end = 1; end <= targets.Select(target => target.Length).DefaultIfEmpty().Max(); end++)
+        foreach (var target in targets)
+            if (end <= target.Length && starts.Add(target[..end])) inOrder.Add(target[..end]);
+        bool Keep(State state, List<string> tags) => starts.Contains(state.StableStart());
 
-        for (var end = 1; end <= target.Length; end++)
+        foreach (var start in inOrder)
         {
-            if (!_byStart.TryGetValue(target[..end], out var words)) continue;
+            if (!_byStart.TryGetValue(start, out var words)) continue;
             foreach (var option in words.SelectMany(Options))
             foreach (var hit in Walk(State.ForStem(option), option.Start, [.. option.Tags], [option.Code], Keep))
             {
-                if (hit.Text != target || !seen.Add($"{option.Pos}|{option.Stem}|{option.Variant}|{string.Join(' ', hit.Tags)}")) continue;
-                found.Add(new Reading(Describe(option), hit.Tags, hit.Steps.ConvertAll(Decode)));
+                if (!found.TryGetValue(hit.Text, out var readings)
+                    || !seen.Add($"{hit.Text}|{option.Pos}|{option.Stem}|{option.Variant}|{string.Join(' ', hit.Tags)}")) continue;
+                readings.Add(new Reading(Describe(option), hit.Tags, hit.Steps.ConvertAll(Decode)));
             }
         }
-        return found;
+        return targets.SelectMany(target => found[target]).ToList();
     }
 
     /// <summary>Dictionary entries for a word, verb stem or infinitive.</summary>

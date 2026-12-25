@@ -199,17 +199,27 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return dropped ? options.flatMap((o) => [o, { ...o, short: undefined, shortCode: null }]) : options;
   };
 
-  function readingsOf(target) {
-    const found = new Map();
-    const keep = (state) => target.startsWith(stableStart(state));
-    for (let end = 1; end <= target.length; end++) {
-      for (const verb of byStart.get(target.slice(0, end)) ?? []) {
+  /**
+   * The readings of each spelling in turn. A word typed without accents has up to
+   * 256 of them, sharing most stems and endings, so all are followed in one walk.
+   */
+  function readingsOf(targets) {
+    const found = new Map(targets.map((target) => [target, new Map()]));
+    const starts = new Set([""]);
+    const longest = Math.max(0, ...targets.map((target) => target.length));
+    for (let end = 1; end <= longest; end++) {
+      for (const target of targets) if (end <= target.length) starts.add(target.slice(0, end));
+    }
+    const keep = (state) => starts.has(stableStart(state));
+    for (const start of starts) {
+      for (const verb of byStart.get(start) ?? []) {
         for (const option of optionsFor(verb)) {
           for (const hit of walk(startOf(option), stateOf(option), option.tags ?? [], [option.code], keep)) {
-            if (hit.text !== target) continue;
+            const readings = found.get(hit.text);
+            if (!readings) continue;
             const key = `${option.pos}|${option.stem}|${verb.short ?? ""}|${hit.tags.join(" ")}`;
-            if (found.has(key)) continue;
-            found.set(key, {
+            if (readings.has(key)) continue;
+            readings.set(key, {
               ...describe(option),
               tags: hit.tags,
               steps: hit.steps.map(decode),
@@ -218,7 +228,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         }
       }
     }
-    return [...found.values()];
+    return targets.flatMap((target) => [...found.get(target).values()]);
   }
 
   // A word with no meaning counts as one step further: such entries are often
@@ -279,7 +289,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function readOldSpelling(word) {
     for (const codes of candidates(word)) {
       const modern = codes.map((code) => oldSpellings.reduce((text, [find, put]) => text.replace(find, put), code));
-      const found = modern.filter((code, i) => code !== codes[i]).flatMap(readingsOf);
+      const found = readingsOf(modern.filter((code, i) => code !== codes[i]));
       if (found.length) return simplestFirst(found).map((r) => ({ ...r, tags: ["old-spelling", ...r.tags] }));
     }
     return [];
@@ -287,11 +297,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   function readWord(word) {
     for (const codes of candidates(word)) {
-      const found = codes.flatMap(readingsOf);
+      const found = readingsOf(codes);
       if (!found.length) continue;
       // Typed without accents, "kordum" may also be kördüm: list those after.
       const others = isPlain(word) ? readLoosely(word).filter((code) => !codes.includes(code)) : [];
-      return [...simplestFirst(found), ...simplestFirst(others.flatMap(readingsOf))];
+      return [...simplestFirst(found), ...simplestFirst(readingsOf(others))];
     }
     return readOldSpelling(word);
   }
