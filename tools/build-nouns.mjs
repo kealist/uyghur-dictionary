@@ -154,7 +154,8 @@ function changesOf(entry, harmony) {
   // Text has ناھىيىسى and پائالىيىتى.
   if (/iyet?$/.test(code)) return {};
   const last = code.at(-1);
-  if (doubles.has(code)) return { fixed: true, short: code + last };
+  // قەددى from قەد, رەڭگى from رەڭ.
+  if (doubles.has(code)) return { fixed: true, short: code + (last === "ñ" ? "g" : last) };
   if (isVowel(last)) {
     const short = code + "y";
     if (tables.has("süyi")) return { short: "süy" };

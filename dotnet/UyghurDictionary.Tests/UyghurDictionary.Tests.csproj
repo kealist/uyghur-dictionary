@@ -11,5 +11,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
     <ProjectReference Include="../UyghurDictionary/UyghurDictionary.csproj" />
     <None Include="../../tests/cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../tests/common-words.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

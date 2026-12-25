@@ -46,6 +46,16 @@ add("pronoun", "موشۇ", ["this"], { lemma: "مۇشۇ", tags: ["spoken"], star
 add("pronoun", "مونۇ", ["this one"], { lemma: "مۇنۇ", tags: ["spoken"], start: "demonstrative" });
 add("pronoun", "ھىچكىم", ["nobody"], { lemma: "ھېچكىم", tags: ["old-spelling"] });
 add("determiner", "ھىچ", ["no", "any"], { lemma: "ھېچ", tags: ["old-spelling"] });
+add("pronoun", "ھېچنىمە", ["nothing"], { lemma: "ھېچنېمە", tags: ["old-spelling"] });
+add("pronoun", "ھىچنېمە", ["nothing"], { lemma: "ھېچنېمە", tags: ["old-spelling"] });
+add("pronoun", "ھىچنىمە", ["nothing"], { lemma: "ھېچنېمە", tags: ["old-spelling"] });
+add("pronoun", "بىزلەر", ["we"], { lemma: "بىز", tags: ["plural"], start: "case" });
+add("adverb", "نېمىشكە", ["why"], { lemma: "نېمىشقا", tags: ["spoken"] });
+add("adverb", "نىمىشكە", ["why"], { lemma: "نېمىشقا", tags: ["spoken"] });
+add("adverb", "ئۇڭغىچە", ["by then, meanwhile"], { lemma: "ئۇنىڭغىچە", tags: ["spoken"] });
+add("adverb", "بۇڭغىچە", ["until now"], { lemma: "بۇنىڭغىچە", tags: ["spoken"] });
+add("adverb", "دايىم", ["always"], { lemma: "دائىم", tags: ["old-spelling"] });
+add("determiner", "موشۇنداق", ["like this"], { lemma: "مۇشۇنداق", tags: ["spoken"] });
 for (const [stem, lemma, meaning] of [["مېنىڭ", "مەن", "I"], ["سېنىڭ", "سەن", "you (singular, informal)"]]) {
   add("pronoun", `${stem}دىن`, [meaning], { lemma, tags: ["spoken", "ablative"], start: "clitic" });
   add("pronoun", `${stem}دە`, [meaning], { lemma, tags: ["spoken", "locative"], start: "clitic" });

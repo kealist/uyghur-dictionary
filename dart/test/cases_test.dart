@@ -23,7 +23,8 @@ void main() {
   }
 
   for (final word in [...shared['notVerbs'], ...shared['notWords']]) {
-    test('"$word" is not accepted', () => expect(uyghur.analyze(word), isEmpty));
+    test(
+        '"$word" is not accepted', () => expect(uyghur.analyze(word), isEmpty));
   }
 
   final String arabic = shared['scripts'][0][1];
@@ -62,7 +63,8 @@ void main() {
     test('says $text', () => expect(uyghur.convert(text, 'ipa'), ipa));
   }
   test('IPA is only written', () {
-    expect(() => uyghur.convert('kitɑp', 'arabic', from: 'ipa'), throwsArgumentError);
+    expect(() => uyghur.convert('kitɑp', 'arabic', from: 'ipa'),
+        throwsArgumentError);
   });
 
   for (final [String text, List words] in shared['texts']) {
@@ -84,7 +86,8 @@ void main() {
     expect(uyghur.analyze('كۆڭۈلنى'), hasLength(1));
   });
 
-  test('convert keeps capitals and other text, and rejects unknown scripts', () {
+  test('convert keeps capitals and other text, and rejects unknown scripts',
+      () {
     expect(uyghur.convert('Қәшқәр 1,5 km', 'latin'), 'Qeshqer 1,5 km');
     expect(() => uyghur.convert('a', 'greek'), throwsArgumentError);
   });
@@ -94,8 +97,10 @@ void main() {
       'ئۆگەيسىن': ['to feel like an outsider'],
       'كەل': ['wrong'],
     });
-    expect(dict.analyze('ئۆگەيسىندى').first.entry.meanings, ['to feel like an outsider']);
-    expect(dict.lookup('كەل').first.meanings, uyghur.lookup('كەل').first.meanings);
+    expect(dict.analyze('ئۆگەيسىندى').first.entry.meanings,
+        ['to feel like an outsider']);
+    expect(
+        dict.lookup('كەل').first.meanings, uyghur.lookup('كەل').first.meanings);
     expect(uyghur.lookup('ئۆگەيسىن').first.meanings, isEmpty);
   });
 
@@ -108,6 +113,15 @@ void main() {
     expect(uyghur.lookup('ماڭا').map((e) => e.lemma), ['مەن']);
     expect(uyghur.lookup('مەن').length, 1);
     expect(uyghur.lookup('ئىدى').first.meanings, contains('was'));
+  });
+
+  test('the commonest words of books are all read', () {
+    final common =
+        jsonDecode(File('../tests/common-words.json').readAsStringSync());
+    expect([
+      for (final [word, lemma] in common)
+        if (!uyghur.analyze(word).any((r) => r.entry.lemma == lemma)) word
+    ], isEmpty);
   });
 
   test('built-in data matches data/', () {

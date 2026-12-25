@@ -157,6 +157,14 @@ public class CasesTests
     }
 
     [Fact]
+    public void TheCommonestWordsOfBooksAreAllRead()
+    {
+        var common = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "common-words.json"))).RootElement;
+        Assert.Empty(common.EnumerateArray().Select(pair => (Word: pair[0].GetString()!, Lemma: pair[1].GetString()))
+            .Where(pair => Dictionary.Analyze(pair.Word).All(r => r.Entry.Lemma != pair.Lemma)).Select(pair => pair.Word));
+    }
+
+    [Fact]
     public void LookupTakesAnInfinitiveOrAStem()
     {
         Assert.Equal("كەلمەك", Dictionary.Lookup("كەل")[0].Lemma);

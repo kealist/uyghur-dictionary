@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import shared from "../../tests/cases.json" with { type: "json" };
+import common from "../../tests/common-words.json" with { type: "json" };
 import { analyze, analyzeText, conjugate, convert, decline, lookup, search, withMeanings } from "../src/index.js";
 
 const all = [...shared.cases.map((c) => [conjugate, ...c]), ...[...shared.nouns, ...shared.others].map((c) => [decline, ...c])];
@@ -18,6 +19,11 @@ for (const [inflect, verb, form, tags] of all) {
 for (const word of [...shared.notVerbs, ...shared.notWords]) {
   test(`"${word}" is not accepted`, () => assert.deepEqual(analyze(word), []));
 }
+
+test("the commonest words of books are all read", () => {
+  const lost = common.filter(([word, lemma]) => !analyze(word).some((r) => r.lemma === lemma));
+  assert.deepEqual(lost, []);
+});
 
 test("extra meanings fill gaps and never replace built-in ones", () => {
   const dict = withMeanings({ ئۆگەيسىن: ["to feel like an outsider"], كەل: ["wrong"] });

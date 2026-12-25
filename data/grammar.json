@@ -388,6 +388,8 @@
  {"form": "GAnséri", "tags": ["converb", "the-more"], "to": "clitic"},
  {"form": "GAc", "tags": ["converb", "while"], "to": "clitic"},
  {"form": "GAcGA", "tags": ["converb", "because"], "to": "clitic"},
+ {"form": "GAšQA", "tags": ["converb", "because"], "to": "clitic"},
+ {"form": "p", "tags": ["converb", "and-then"], "drop": true, "to": "clitic"},
  {"form": "GUdek", "tags": ["converb", "enough-to"], "harmony": "front", "to": "clitic"},
  {"form": "Gidek", "tags": ["converb", "enough-to"], "harmony": "front", "to": "clitic"}
 ],
