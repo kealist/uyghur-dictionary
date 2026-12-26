@@ -152,6 +152,7 @@ export function allowed(state, arc) {
   const last = lastOf(state.text), afterVowel = isVowel(last);
   if (arc.after === "C" && afterVowel) return false;
   if (arc.after === "V" && !afterVowel) return false;
+  if (arc.after?.length > 1 && !state.text.endsWith(arc.after)) return false;
   if (!arc.voice) return true;
 
   const short = isShort(state);

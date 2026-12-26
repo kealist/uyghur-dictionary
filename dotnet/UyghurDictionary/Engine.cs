@@ -139,6 +139,7 @@ internal readonly record struct State(string Text, bool Front, bool Fixed, strin
         var afterVowel = IsVowel(last);
         if (arc.After == "C" && afterVowel) return false;
         if (arc.After == "V" && !afterVowel) return false;
+        if (arc.After is { Length: > 1 } after && !Text.EndsWith(after, StringComparison.Ordinal)) return false;
         if (arc.Voice is null) return true;
 
         // -n- after l (él-in, bašla-n), -l- after the rest (yéz-il, oqu-l).

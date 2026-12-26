@@ -1,5 +1,6 @@
 {
   "verbs": {
+    "تويلا": ["to celebrate"],
     "ھاڭۋاق": ["to gape, to be dumbfounded"],
     "ئەپقاچ": ["to run off with, to carry off"],
     "تىنچلان": ["to calm down"],
@@ -1322,6 +1323,10 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "ئىنگلىزچە": ["English (language)"],
+    "باسما": ["print","printed edition"],
+    "ئۈزرە": ["upon","in accordance with"],
+    "باشلانما": ["beginning"],
     "ئانداق": ["such","like that"],
     "بۇيانقى": ["since then","up to now"],
     "مەرتەم": ["time","occasion"],

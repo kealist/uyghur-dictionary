@@ -145,6 +145,8 @@
     [
       ["(?<=[ae])yt(?=[iu])", "ytt"],
       ["(?<=.{3}[^aeouöüéi])izim", "izm"],
+      ["(?<=.{3}r)a(?=qi)", "i"],
+      ["(?<=.{3}r)e(?=ki)", "i"],
       ["[uü]d[uüi](?=ğan|ken)", "idi"],
       ["(?<=[^aeouöüéi])di(?=ğan)", "idi"],
       ["[uü]du$", "idu"],
@@ -673,6 +675,7 @@
  {"form": "ñ", "tags": ["your"], "after": "V", "to": "case"},
  {"form": "miz", "tags": ["our"], "after": "V", "to": "case"},
  {"form": "ñiz", "tags": ["your-polite"], "after": "V", "to": "case"},
+ {"form": "si", "tags": ["his-her-its-their"], "after": "iy", "to": "case"},
  {"form": "(s)i", "tags": ["his-her-its-their"], "poss": true, "to": "case"},
  {"form": "(I)m", "tags": ["my"], "poss": true, "to": "case"},
  {"form": "(I)ñ", "tags": ["your"], "poss": true, "to": "case"},

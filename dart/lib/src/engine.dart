@@ -181,6 +181,8 @@ class _State {
     final last = _last(text), afterVowel = _isVowel(last);
     if (arc.after == 'C' && afterVowel) return false;
     if (arc.after == 'V' && !afterVowel) return false;
+    final after = arc.after;
+    if (after != null && after.length > 1 && !text.endsWith(after)) return false;
     // -n- after l (él-in, bašla-n), -l- after the rest (yéz-il, oqu-l).
     bool nearL() => last == 'l' || (afterVowel && _beforeLast(text) == 'l');
     bool takesT() =>

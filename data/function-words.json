@@ -93,6 +93,7 @@
 {"stem":"ئۇيان","pos":"pronoun","harmony":"back","meanings":["that side","that way"],"common":4},
 {"stem":"ئۇڭغىچە","pos":"adverb","harmony":"front","lemma":"ئۇنىڭغىچە","tags":["spoken"],"meanings":["by then, meanwhile"]},
 {"stem":"ئۇھ","pos":"interjection","harmony":"back","meanings":["oh (a sigh)"],"common":4},
+{"stem":"ئۈزرە","pos":"adverb","harmony":"front","meanings":["upon","in accordance with"]},
 {"stem":"ئۈزۈلمەي","pos":"adverb","harmony":"front","meanings":["without a break","constantly"],"common":2},
 {"stem":"ئۈستىدە","pos":"adverb","harmony":"front","meanings":["on, top","about, concerning"],"common":7},
 {"stem":"ئۈستىلەپ","pos":"adverb","harmony":"front","meanings":["in addition, on top of that"]},
