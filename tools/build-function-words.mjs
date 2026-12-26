@@ -59,6 +59,10 @@ for (const [stem, lemma, meaning, tag] of [["مىنىڭ", "مەن", "I", "geniti
 add("pronoun", "سىلى", ["you (respectful, spoken)"], { start: "case" });
 add("adverb", "ئاڭغىچە", ["meanwhile, until then"], { lemma: "ئۇنىڭغىچە", tags: ["spoken"] });
 add("postposition", "كۆرە", ["rather than, than"]);
+add("postposition", "قېشىغا", ["to, over to (someone)"]);
+add("postposition", "قېشىدا", ["beside, with (someone)"]);
+add("postposition", "قېشىدىن", ["from beside, from (someone)"]);
+add("postposition", "توغرىلىق", ["about, concerning"]);
 add("adjective", "باردۇ", ["there probably is"], { lemma: "بار", tags: ["is", "supposed"] });
 add("adverb", "دايىم", ["always"], { lemma: "دائىم", tags: ["old-spelling"] });
 add("determiner", "موشۇنداق", ["like this"], { lemma: "مۇشۇنداق", tags: ["spoken"] });
@@ -67,7 +71,9 @@ for (const [stem, lemma, meaning] of [["مېنىڭ", "مەن", "I"], ["سېنى�
   add("pronoun", `${stem}دە`, [meaning], { lemma, tags: ["spoken", "locative"], start: "clitic" });
 }
 table("pronoun", "بىرنېمە=something, بىرنەرسە=something, بىرەرسى=any one (of them), كىمدۇ=someone, قانداقتۇ=some kind of/somehow, ئاللىقانداق=some unknown kind of, ئۇيان=that side/that way, ئۇياق=that side/that way");
-table("determiner", "بارلىق=all, ھېچبىر=not any, قايسىبىر=a certain/some");
+// With endings بارلىق is the noun "existence".
+add("determiner", "بارلىق", ["all", "every"], { start: "clitic" });
+table("determiner", "ھېچبىر=not any, قايسىبىر=a certain/some");
 for (const [stem, meaning] of [["بالدۇر", "early"], ["كېيىن", "later"], ["بۇرۇن", "earlier"]])
   add("adverb", `${stem}راق`.replace("كېيىنراق", "كېيىنرەك"), [meaning], { lemma: stem, tags: ["comparative"] });
 table("adverb", "باياتىن=a while ago/just now, ئەگىپ=around (going around something), كاشكى=if only, ھەرھالدا=in any case, نېمانداق=how/what a, قاياققا=where to, يېنىشلاپ=again and again, دەماللىققا=for the moment/right away, دائىما=always/constantly, ھېچبولمىغاندا=at least, دەسلىپىدە=at first, نەزەرىدە=in the opinion of, شارتتىدە=abruptly/with a snap, لىققىدە=full to the brim, چىپپىدە=tightly/firmly, ۋىللىدە=with a whoosh/in a flash, شاققىدە=with a crack/abruptly, پىسىڭڭىدە=with a faint smile, ھۈپپىدە=in a burst, كۈنلەپ=for days on end, ئالايىتەن=specially/on purpose, ئاتايىن=specially/on purpose, بىئىختىيار=involuntarily, بەجانىدىل=wholeheartedly, باتۇرانە=heroically, مەغرۇرانە=proudly, روبىرو=face to face, بەھۇزۇر=at ease, تۈركۈملەپ=in batches/in groups, لىككىدە=suddenly/with a start, شۈككىدە=suddenly silent, بۈككىدە=densely/thickly, بەزەنلىرى=some of them, ئەپسۇسكى=unfortunately, ھېچيەردە=nowhere, شۇغىنىسى=only/the trouble is, چورت=flatly/abruptly, ئوڭدىسىغا=on one's back, نېمىدەپ=why, شۇنچىۋالا=so much, بۇنچىۋالا=this much, ئۇنچىۋالا=that much, لەپپىدە=in a flash/suddenly");
@@ -101,7 +107,7 @@ add("copula", "ئەمەسلىك", ["not being"], { lemma: "ئەمەس", tags: ["
 add("copula", "ئىمىش", ["is said to be"], { start: "copula" });
 
 // Forms with endings that have become adverbs.
-for (const [stem, meanings] of Object.entries({ "ئۈستىگە": ["onto", "on top of", "in addition to"], "راستىنلا": ["really", "truly"], "راستتىنلا": ["really", "indeed"], "يەنىلا": ["still", "all the same"], "ھەرگىزمۇ": ["never", "by no means"], "يېقىندا": ["recently", "soon"], "ھەقتە": ["about"], "ئارقىدىنلا": ["right after", "immediately afterwards"], "شۇنىڭدىن": ["from that", "after that"], "بىراقلا": ["all at once", "in one go"], "توغرىسى": ["to tell the truth", "to be precise"], "قىسقىسى": ["in short"], "قارىسىغا": ["blindly", "at random"] })) add("adverb", stem, meanings);
+for (const [stem, meanings] of Object.entries({ "ئۈستىگە": ["onto", "on top of", "in addition to"], "راستىنلا": ["really", "truly"], "راستتىنلا": ["really", "indeed"], "يەنىلا": ["still", "all the same"], "ھەرگىزمۇ": ["never", "by no means"], "يېقىندا": ["recently", "soon"], "ھەقتە": ["about"], "ئارقىدىنلا": ["right after", "immediately afterwards"], "شۇنىڭدىن": ["from that", "after that"], "بىراقلا": ["all at once", "in one go"], "توغرىسى": ["to tell the truth", "to be precise"], "قىسقىسى": ["in short"], "قارىسىغا": ["blindly", "at random"], "تەسلىكتە": ["with difficulty"], "ئەتىمال": ["possibly, perhaps"], "جۇمۇڭلا": ["mind you (to several people)"], "ئەتىمالىم": ["probably, perhaps"], "ياققا": ["to the side, towards"], "جۇمۇ": ["mind you", "you know (for emphasis)"] })) add("adverb", stem, meanings);
 table("determiner", "ھېلىقى=that (which we know of)/the one in question");
 
 // Endings written apart, as after a quotation mark: «...» نىڭ.

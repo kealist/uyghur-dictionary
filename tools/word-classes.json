@@ -486,7 +486,7 @@
 "سۈرەتلىك": ["adjective"],
 "سۈنئىي": ["adjective"],
 "سېلىق": ["adjective"],
-"سېپىل": ["adjective"],
+"سېپىل": ["noun"],
 "سەتەڭ": ["adjective"],
 "سەرخىل": ["adjective"],
 "سەمىمىي": ["adjective"],
@@ -852,5 +852,17 @@
   "ئەمىسە": ["adverb"],
   "نېچۈن": ["adverb"],
   "ئاۋال": ["adverb", "adjective"],
-  "رەھىم": ["noun"]
+  "رەھىم": ["noun"],
+  "سۈزۈك": ["adjective"],
+  "بوزەك": ["adjective"],
+  "ھايال": ["noun"],
+  "ھاراق": ["noun"],
+  "ئامان": ["adjective"],
+  "ئارىلاپ": ["adverb"],
+  "بەس": ["adjective"],
+  "ئەمدىلا": ["adverb"],
+  "تېخىچە": ["adverb"],
+  "ئاللا": ["name"],
+  "مۇھەممەد": ["name"],
+  "ئاقسۇ": ["name"]
 }
