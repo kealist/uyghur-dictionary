@@ -455,7 +455,10 @@ public sealed partial class UyghurDictionary
             (r.Entry.Pos == "adjective" && nouns.Contains(r.Entry.Stem) && r.Tags.Any(_nounEndings.Contains))
             || (r.Entry.Pos == "name" && others.Contains(r.Entry.Stem)) ? 1 : 0;
         var weDo = readings.Any(r => r.Tags.Count == 2 && r.Tags[0] == "present-future" && r.Tags[1] == "1pl");
-        int Far(Reading r) => Distance(r) + (weDo && r.Tags.Contains("our") ? 2 : 0);
+        // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
+        var its = readings.Any(r => r.Entry.Pos == "noun" && r.Tags.FirstOrDefault() == "his-her-its-their");
+        int Far(Reading r) => Distance(r) + ((weDo && r.Tags.Contains("our")) || (its && (r.Tags.Contains("agent-noun")
+            || r.Tags.Contains("2sg-honorific") || (r.Tags.Contains("imperative") && r.Tags.Contains("2sg-polite")))) ? 2 : 0);
         return readings.OrderBy(Far).ThenBy(Oddly).ThenByDescending(r => r.Entry.Meanings.Count);
     }
 

@@ -192,7 +192,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       (r.pos === "adjective" && nouns.has(r.stem) && r.tags.some((tag) => nounEndings.has(tag))) ||
       (r.pos === "name" && others.has(r.stem)));
     const weDo = readings.some((r) => r.tags.length === 2 && r.tags[0] === "present-future" && r.tags[1] === "1pl");
-    const far = (r) => distance(r) + (weDo && r.tags.includes("our") ? 2 : 0);
+    // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
+    const its = readings.some((r) => r.pos === "noun" && r.tags[0] === "his-her-its-their");
+    const far = (r) => distance(r) + ((weDo && r.tags.includes("our")) || (its && (r.tags.includes("agent-noun")
+      || r.tags.includes("2sg-honorific") || (r.tags.includes("imperative") && r.tags.includes("2sg-polite")))) ? 2 : 0);
     return readings.sort((a, b) =>
       far(a) - far(b) || oddly(a) - oddly(b) || b.meanings.length - a.meanings.length);
   }

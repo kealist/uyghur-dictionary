@@ -1328,6 +1328,10 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "كەپكە": ["flat cap"],
+    "كۈزگى": ["autumn","autumnal"],
+    "ۋاقچە": ["belated","late"],
+    "سودىگەرچىلىك": ["trade","business"],
     "تايچاق": ["foal","colt"],
     "خېنە": ["henna"],
     "تىلاۋەتخانا": ["room for reciting the Quran"],
@@ -7900,6 +7904,13 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|كوي": ["yuan (colloquial)"],
+    "noun|گازىر": ["sunflower or melon seeds"],
+    "noun|خەۋەرچى": ["reporter"],
+    "noun|مەۋسۇم": ["semester, term"],
+    "noun|پىيادە": ["on foot"],
+    "adjective|ئازادە": ["free, at ease"],
+    "noun|تۆمۈرچى": ["smith"],
     "noun|ئۇسۇل": ["dance"],
     "noun|تال": ["spleen"],
     "noun|قۇرۇقلۇق": ["dry land, mainland"],

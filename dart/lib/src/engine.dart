@@ -1094,8 +1094,19 @@ class UyghurDictionary {
         r.tags.length == 2 &&
         r.tags[0] == 'present-future' &&
         r.tags[1] == '1pl');
+    // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
+    final its = found.any((r) =>
+        r.entry.pos == 'noun' && r.tags.firstOrNull == 'his-her-its-their');
     int far(Reading r) =>
-        _distance(r) + (weDo && r.tags.contains('our') ? 2 : 0);
+        _distance(r) +
+        ((weDo && r.tags.contains('our')) ||
+                (its &&
+                    (r.tags.contains('agent-noun') ||
+                        r.tags.contains('2sg-honorific') ||
+                        (r.tags.contains('imperative') &&
+                            r.tags.contains('2sg-polite'))))
+            ? 2
+            : 0);
     // List.sort is not stable, so the original position breaks ties.
     final indexed = found.indexed.toList()
       ..sort((a, b) {
