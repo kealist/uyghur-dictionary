@@ -1222,6 +1222,8 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "پوچتىخانا": ["post office"],
+    "قېيىنئانا": ["mother-in-law"],
     "تىلىم": ["slice"],
     "زىيارەتچى": ["visitor"],
     "ئىسكىرىپكا": ["violin"],
@@ -5123,7 +5125,7 @@
     "verb|ئال": ["to take, to get, to obtain", "to buy", "to bring", "to consult, seek, to solicit", "to grab, to seize"],
     "verb|كەل": ["to come, to arrive", "to visit", "expresses the continuation of an activity", "to come off, to seem", "to come to, to amount to", "to come, to manifest, to appear"],
     "verb|پۈت": ["to be finished, to be completed", "to heal", "to write down", "to be stuffed", "to be hoarse", "to be deaf or hard of hearing, to struggle to hear", "to believe, to trust", "to lend"],
-    "verb|چەك": ["to smoke", "to undergo, to suffer", "to strike", "to tap, knock"],
+    "verb|چەك": ["to smoke", "to undergo, to suffer", "to strike", "to tap, knock", "to click"],
     "verb|تەلمۈر": ["to gaze longingly", "to hope, expect"],
     "verb|بايقا": ["to notice, to discover", "to look, to watch"],
     "verb|ئەكەل": ["to bring", "to take in, to bring along"],
@@ -5248,6 +5250,9 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "verb|ياندۇر": ["to turn on (a light)"],
+    "verb|يۈكلە": ["to upload"],
+    "noun|پاناھلىق": ["asylum"],
     "noun|نومۇر": ["score, mark"],
     "noun|مەلىكە": ["princess"],
     "noun|چەك": ["cheque, check"],
