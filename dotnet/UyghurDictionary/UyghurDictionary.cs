@@ -159,7 +159,10 @@ public sealed partial class UyghurDictionary
             Flag(json, "fixed"), Flag(json, "fixedGuessed"), shortStem is null ? null : Encode(Open(shortStem)),
             shortStem is not null, Strings(json, "meanings"),
             Text(json, "lemma"), Text(json, "start") ?? _startStates[pos], Strings(json, "tags"),
-            json.TryGetProperty("common", out var common) ? common.GetInt32() : 0);
+            json.TryGetProperty("common", out var common) ? common.GetInt32() : 0)
+        {
+            Root = json.TryGetProperty("root", out var root) ? root.GetInt32() : 0,
+        };
     }
 
     private void Add(Word word)
@@ -659,8 +662,8 @@ public sealed partial class UyghurDictionary
     private IEnumerable<Word> Options(Word word)
     {
         Word[] options = [word];
-        // ئەكەل "bring" is also written as if it were كەل alone: ئەكېلىپ beside ئەكىلىپ.
-        if (word.Pos == "verb" && word.Code is "'ekel" or "'eket") return [word, word with { Root = 2 }];
+        // ئەكەل "bring" changes like كەل alone (ئەكېلىپ), but is also written as one long word: ئەكىلىپ.
+        if (word.Root > 0) return [word, word with { Root = 0 }];
         if (word.HarmonyGuessed) options = [WithHarmony(word, "front"), WithHarmony(word, "back")];
         if (word.FixedGuessed) return options.SelectMany(o => new[] { o, o with { Fixed = !o.Fixed } });
         // Some writers keep the vowel that others drop: تەرىپى beside تەرپى.

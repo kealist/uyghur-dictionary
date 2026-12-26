@@ -348,7 +348,8 @@ class _Word {
   bool get fixedGuessed => json['fixedGuessed'] == true;
 
   _Word copy({String? short, required bool fixed}) =>
-      _Word(pos, code, stem, harmony, json, short: short, fixed: fixed);
+      _Word(pos, code, stem, harmony, json,
+          short: short, fixed: fixed, root: root);
 
   List<String> strings(String key) =>
       ((json[key] as List?) ?? const []).cast<String>();
@@ -519,7 +520,8 @@ class UyghurDictionary {
     final word = _Word(
         pos, _encode(_open(stem))!, stem, json['harmony'] as String, json,
         short: short == null ? null : _encode(_open(short)),
-        fixed: json['fixed'] == true);
+        fixed: json['fixed'] == true,
+        root: json['root'] as int? ?? 0);
     _words.add(word);
     // Where the lexicon only guesses, the vowel may weaken: list the word under
     // the shorter start.
@@ -610,12 +612,13 @@ class UyghurDictionary {
   /// Where the lexicon only guesses, try both; a final a/e follows harmony.
   List<_Word> _options(_Word word) {
     var options = [word];
-    // ئەكەل "bring" is also written as if it were كەل alone: ئەكېلىپ beside ئەكىلىپ.
-    if (word.pos == 'verb' && const ["'ekel", "'eket"].contains(word.code)) {
+    // ئەكەل "bring" changes like كەل alone (ئەكېلىپ), but is also written as one
+    // long word: ئەكىلىپ.
+    if (word.root > 0) {
       return [
         word,
         _Word(word.pos, word.code, word.stem, word.harmony, word.json,
-            short: word.short, fixed: word.fixed, root: 2)
+            short: word.short, fixed: word.fixed)
       ];
     }
     if (word.harmonyGuessed) {

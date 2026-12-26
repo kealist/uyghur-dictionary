@@ -112,8 +112,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** Where the lexicon only guesses, try both; a final a/e follows harmony. */
   const optionsFor = (word) => {
     let options = [word];
-    // ئەكەل "bring" is also written as if it were كەل alone: ئەكېلىپ beside ئەكىلىپ.
-    if (word.pos === "verb" && /^'eke[lt]$/.test(word.code)) return [word, { ...word, root: 2 }];
+    // ئەكەل "bring" changes like كەل alone (ئەكېلىپ), but is also written as one long word: ئەكىلىپ.
+    if (word.root) return [word, { ...word, root: 0 }];
     if (word.harmonyGuessed) {
       options = ["front", "back"].map((harmony) => {
         const code = word.code.replace(/[ae]$/, harmony === "back" ? "a" : "e");

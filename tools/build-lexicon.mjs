@@ -153,7 +153,10 @@ const list = [...verbs]
   .sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
 // After t and r the causative is usually -guz (تۇتقۇز); a few short verbs in ch and sh take -ur (ئۇچۇر).
 const firstForms = JSON.parse(readFileSync(new URL("first-forms.json", import.meta.url), "utf8"));
+// ئەكەل "bring" changes like كەل alone: ئەكېلىپ. root is where that last part starts.
+const compounds = { ئەكەل: 2, ئەكەت: 2, ئەپكەل: 3, ئەپكەت: 3, ئەپقاچ: 3, ئەسقات: 3, ھاڭۋاق: 3, داڭقات: 3 };
 for (const entry of list) {
+  if (compounds[entry.stem]) entry.root = compounds[entry.stem];
   const last = entry.stem.split(" ").at(-1);
   if (firstForms.causativeUr.includes(last)) entry.start = "verb-ur";
   else if (firstForms.causativeGuz.includes(last) || (/[تر]$/.test(last) && !firstForms.causativeDur.includes(last))) entry.start = "verb-guz";

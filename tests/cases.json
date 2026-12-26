@@ -1,6 +1,9 @@
 {
   "note": "Shared by every port. conjugate (cases) or decline (nouns): word + tags must give form. analyze: form must have a reading with that lemma and those tags.",
   "cases": [
+    ["ئەسقاتماق","ئەسقېتىپ",["converb","and-then"]],
+    ["ئەپكەلمەك","ئەپكېلىپ",["converb","and-then"]],
+    ["ھاڭۋاقماق","ھاڭۋېقىپ",["converb","and-then"]],
     ["بولماق","بولىدىكىن",["present-future","wondering","3"]],
     ["بولماق","بولدىكىن",["past","wondering","3"]],
     ["كەلمەك","كېلەمتى",["past-habitual","question","3"]],
@@ -171,6 +174,10 @@
     ["بۇ", ["his-her-its-their"], "بۇنىسى"]
   ],
   "first": [
+    ["ئاقساپ","ئاقسىماق"],
+    ["دۈككىدە","دۈككىدە"],
+    ["سوتسىيالىزىم","سوتسىيالىزم"],
+    ["قىزىم","قىز"],
     ["لىكىن", "لېكىن"],
     ["قېشىغا", "قېشىغا"],
     ["ياققا", "ياققا"],
