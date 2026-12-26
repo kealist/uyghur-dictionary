@@ -49,6 +49,7 @@
   "english": {
     "firstAbout": "The best answers to common English words, chosen by hand, shown before the rest.",
     "first": {"task": ["noun|ۋەزىپە"],
+    "compass": ["noun|كومپاس"], "loneliness": ["noun|يالغۇزلۇق"], "cooperation": ["noun|ھەمكارلىق"],
     "careless": ["adjective|بىپەرۋا"], "harmful": ["adjective|زىيانلىق"], "democracy": ["noun|دېموكراتىيە"], "pharmacy": ["noun|دورىخانا"],
     "tractor": ["noun|تراكتور"], "selfish": ["adjective|شەخسىيەتچى"], "useless": ["adjective|يارامسىز"],
     "pregnant": ["adjective|ھامىلىدار"], "alphabet": ["noun|ئېلىپبە"], "scheme": ["noun|پىلان"], "program": ["noun|پروگرامما"], "astronomy": ["noun|ئاسترونومىيە"],
