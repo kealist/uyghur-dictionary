@@ -80,7 +80,7 @@
   ],
 "slips": [
     [["al(?=.)","la"]],
-    [["(?<=[^aeouöüéi' ])ii(?![aeouöüéi])","iy"]],
+    [["(?<=[^aeouöüéi' ]|[^ ]')ii(?![aeouöüéi])","iy"]],
     [["(?<=[ou]h)i(?=[mñ])","u"]],
     [["o","ö"], ["u","ü"]],
     [["(?<=[öü][^aeouöüéiw]+)w(?=[aeé][tlr])","üw"], ["(?<=[ou][^aeouöüéiw]+)w(?=[aeé][tlr])","uw"], ["(?<=[aeéi][^aeouöüéiw]+)w(?=[aeé][tlr])","iw"]],
@@ -96,7 +96,10 @@
     [["(?<=[ouöü][^aeouöüéi]*)mu(?=ğan)","mi"], ["(?<=[ouöü][^aeouöüéi]*)mü(?=gen)","mi"]],
     [["(?<=[aeouöüéi][^aeouöüéi]*)ma(?=tti)","may"], ["(?<=[aeouöüéi][^aeouöüéi]*)me(?=tti)","mey"]],
     [["(?<=[aeouöüéi][^aeouöüéi]+)(?=diken)","i"]],
-    [["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)[ae](?=(?:d[ae]|d[ae]ğ?i|din|diki(?:ler|lerni|lerniñ)?|ğa|ge|ni|niñ|l[ae]r.*)$)","i"],["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)(?<=l)[ae](?=ri)","i"]]
+    [["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)[ae](?=(?:d[ae]|d[ae]ğ?i|din|diki(?:ler|lerni|lerniñ)?|ğa|ge|ni|niñ|l[ae]r.*)$)","i"],["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)(?<=l)[ae](?=ri)","i"]],
+    [["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi])w(?=i)","b"]],
+    [["(?<=[aeouöüéi].+)([aeouöüéi])(?=\\1)|([aeouöüéi])(?=\\2.{3})",""]],
+    [["i(?=y)",""]]
   ],
 "citation": "mAQ",
 "start": {
