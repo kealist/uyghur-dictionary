@@ -49,6 +49,7 @@
   "english": {
     "firstAbout": "The best answers to common English words, chosen by hand, shown before the rest.",
     "first": {"task": ["noun|ۋەزىپە"],
+    "pregnant": ["adjective|ھامىلىدار"], "alphabet": ["noun|ئېلىپبە"], "scheme": ["noun|پىلان"], "program": ["noun|پروگرامما"], "astronomy": ["noun|ئاسترونومىيە"],
     "lie down": ["verb|يات"], "hurry up": ["verb|ئالدىرا"], "pick up": ["verb|كۆتۈر"], "point out": ["verb|كۆرسەت"], "put off": ["verb|كېچىكتۈر"], "turn into": ["verb|ئايلان"], "turn around": ["verb|بۇرۇل"], "take place": ["verb|يۈز بەر"], "shut down": ["verb|تاقا"], "pay back": ["verb|قايتۇر"], "hang up": ["verb|ئاس"], "hold on": ["verb|كۈت"], "instead of": ["adverb|ئورنىغا"], "turkey": ["name|تۈركىيە", "noun|كۈركە توخۇ"],
     "how are you": ["interjection|ياخشىمۇسىز"], "look for": ["verb|ئىزدە"], "listen to": ["verb|ئاڭلا", "verb|تىڭشا"], "sit down": ["verb|ئولتۇر"], "okay": ["adjective|ماقۇل"], "password": ["noun|پارول"], "human rights": ["noun|كىشىلىك ھوقۇق", "noun|ئىنسان ھەقلىرى"],
     "relation": ["noun|مۇناسىۋەت"], "rule": ["noun|قائىدە"], "share": ["noun|ھەسسە", "noun|پاي"], "state": ["noun|دۆلەت", "noun|ھالەت"], "sun": ["noun|قۇياش", "noun|كۈن"], "resource": ["noun|بايلىق"], "resources": ["noun|بايلىق"], "voice": ["noun|ئاۋاز"], "wealth": ["noun|بايلىق"], "treasure": ["noun|خەزىنە"], "seldom": ["adverb|ئاندا-ساندا"],
