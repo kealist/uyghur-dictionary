@@ -1222,6 +1222,10 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "دارچىن": ["cinnamon"],
+    "كۈركە": ["turkey (the bird)"],
+    "كىرئالغۇ": ["washing machine"],
+    "كارتا": ["card","map"],
     "پوچتىخانا": ["post office"],
     "قېيىنئانا": ["mother-in-law"],
     "تىلىم": ["slice"],
@@ -5250,6 +5254,7 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|مېھمانخانا": ["living room"],
     "verb|ياندۇر": ["to turn on (a light)"],
     "verb|يۈكلە": ["to upload"],
     "noun|پاناھلىق": ["asylum"],
