@@ -38,7 +38,7 @@
   "guess": ["plural", "genitive", "accusative", "dative", "locative", "ablative", "attributive", "also-or-question", "only"],
   "ranking": {
     "nounEndings": ["plural", "my", "your", "your-polite", "our", "your-plural", "his-her-its-their", "genitive", "accusative", "dative", "locative", "ablative"],
-    "rare": ["noun|چاڭغا", "name|لېۋىن", "noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "name|ئەزىزە", "noun|كۈيە", "noun|قاتلىما", "noun|باران", "noun|ئېرا", "noun|كۆكسە", "noun|ئىزا", "noun|ھۆكۈما", "noun|مۇنارە", "noun|مۇئەللىمە", "noun|خادىمە", "noun|قاشا", "noun|تەنە", "noun|چاقا", "noun|ئارى", "adjective|ئەلا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "adjective|ساپ", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
+    "rare": ["verb|ئېرىن", "noun|چاڭغا", "name|لېۋىن", "noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "name|ئەزىزە", "noun|كۈيە", "noun|قاتلىما", "noun|باران", "noun|ئېرا", "noun|كۆكسە", "noun|ئىزا", "noun|ھۆكۈما", "noun|مۇنارە", "noun|مۇئەللىمە", "noun|خادىمە", "noun|قاشا", "noun|تەنە", "noun|چاقا", "noun|ئارى", "adjective|ئەلا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "adjective|ساپ", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
   },
   "numbers": {
     "about": "The last spoken word of a number in digits, which its endings follow: by last digit, by last digit before one zero, then by how many zeros end it.",
@@ -302,6 +302,7 @@
 "past": [
  {"form": "Di", "tags": ["past", "3"], "to": "finite"},
  {"form": "DIm", "tags": ["past", "1sg"], "to": "finite"},
+ {"form": "Dikin", "tags": ["past", "wondering", "3"], "to": "after"},
  {"form": "DIñ", "tags": ["past", "2sg"], "to": "finite"},
  {"form": "Diñiz", "tags": ["past", "2sg-polite"], "to": "finite"},
  {"form": "Dila", "tags": ["past", "2sg-honorific"], "harmony": "back", "to": "finite"},
@@ -320,6 +321,8 @@
  {"form": "(A)mdikin", "tags": ["present-future", "question", "wondering", "3"], "to": "after"},
  {"form": "(A)mdimen", "tags": ["present-future", "question", "1sg"], "to": "after"},
  {"form": "Ydu", "tags": ["present-future", "3"], "to": "finite"},
+ {"form": "Ydikin", "tags": ["present-future", "wondering", "3"], "to": "after"},
+ {"form": "YdiHu", "tags": ["present-future", "3", "surely"], "final": true},
  {"form": "Ymen", "tags": ["present-future", "1sg"], "to": "finite"},
  {"form": "Ysen", "tags": ["present-future", "2sg"], "to": "finite"},
  {"form": "Ysiz", "tags": ["present-future", "2sg-polite"], "to": "finite"},
@@ -338,6 +341,7 @@
 "positive": [
  {"form": "(A)r", "tags": ["future-possible", "3"], "to": "finite"},
  {"form": "(A)rmen", "tags": ["future-possible", "1sg"], "to": "finite"},
+ {"form": "(A)rkin", "tags": ["future-possible", "wondering", "3"], "to": "after"},
  {"form": "(A)rsen", "tags": ["future-possible", "2sg"], "to": "finite"},
  {"form": "(A)rsiz", "tags": ["future-possible", "2sg-polite"], "to": "finite"},
  {"form": "(A)rmiz", "tags": ["future-possible", "1pl"], "to": "finite"},
@@ -464,6 +468,12 @@
 "habitual": [
  {"form": "Ztti", "tags": ["past-habitual", "3"], "to": "finite"},
  {"form": "Zttim", "tags": ["past-habitual", "1sg"], "to": "finite"},
+ {"form": "(A)mti", "tags": ["past-habitual", "question", "3"], "to": "after"},
+ {"form": "(A)mtim", "tags": ["past-habitual", "question", "1sg"], "to": "after"},
+ {"form": "(A)mtiñ", "tags": ["past-habitual", "question", "2sg"], "to": "after"},
+ {"form": "(A)mtiñiz", "tags": ["past-habitual", "question", "2sg-polite"], "to": "after"},
+ {"form": "(A)mtuq", "tags": ["past-habitual", "question", "1pl"], "harmony": "back", "to": "after"},
+ {"form": "(A)mtiñlar", "tags": ["past-habitual", "question", "2pl"], "harmony": "back", "to": "after"},
  {"form": "Zttiñ", "tags": ["past-habitual", "2sg"], "to": "finite"},
  {"form": "Zttiñiz", "tags": ["past-habitual", "2sg-polite"], "to": "finite"},
  {"form": "Zttila", "tags": ["past-habitual", "2sg-honorific"], "harmony": "back", "to": "finite"},
@@ -673,6 +683,7 @@
  {"use": "clitic"},
  {"form": "ni", "tags": ["accusative"], "to": "clitic"},
  {"form": "niñ", "tags": ["genitive"], "to": "genitive"},
+ {"form": "niñdek", "tags": ["genitive", "like"], "harmony": "front", "to": "clitic"},
  {"form": "GA", "tags": ["dative"], "to": "clitic"},
  {"form": "GArAQ", "tags": ["dative", "comparative"], "final": true},
  {"form": "DArAQ", "tags": ["locative", "comparative"], "final": true},

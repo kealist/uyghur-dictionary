@@ -1,6 +1,11 @@
 {
   "note": "Shared by every port. conjugate (cases) or decline (nouns): word + tags must give form. analyze: form must have a reading with that lemma and those tags.",
   "cases": [
+    ["بولماق","بولىدىكىن",["present-future","wondering","3"]],
+    ["بولماق","بولدىكىن",["past","wondering","3"]],
+    ["كەلمەك","كېلەمتى",["past-habitual","question","3"]],
+    ["بولماق","بولاركىن",["future-possible","wondering","3"]],
+    ["كەلمەك","كېلىدىغۇ",["present-future","3","surely"]],
     ["دېمەك", "دېدىدە", ["past", "3", "emphasis"]],
     ["دېمەك", "دېدىغۇ", ["past", "3", "surely"]],
     ["كەلمەك", "كەلچۇ", ["imperative", "2sg", "what-about-or-please"]],
@@ -106,6 +111,9 @@
     ["ياخشى", "ياخشىراق", ["comparative"]]
   ],
   "others": [
+    ["سەن","سېنىڭدەك",["genitive","like"]],
+    ["بىز","بىزنىڭدەك",["genitive","like"]],
+    ["نېمە","نېمىكىن",["wondering"]],
     ["مەن", "ماڭا", ["dative"]],
     ["مەن", "مېنىڭ", ["genitive"]],
     ["مەن", "مەندىن", ["ablative"]],

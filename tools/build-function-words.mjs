@@ -69,9 +69,13 @@ add("determiner", "موشۇنداق", ["like this"], { lemma: "مۇشۇنداق"
 for (const [stem, lemma, meaning] of [["مېنىڭ", "مەن", "I"], ["سېنىڭ", "سەن", "you (singular, informal)"]]) {
   add("pronoun", `${stem}دىن`, [meaning], { lemma, tags: ["spoken", "ablative"], start: "clitic" });
   add("pronoun", `${stem}دە`, [meaning], { lemma, tags: ["spoken", "locative"], start: "clitic" });
+  add("pronoun", `${stem}دەك`, [meaning], { lemma, tags: ["genitive", "like"], start: "clitic" });
 }
 table("pronoun", "بىرنېمە=something, بىرنەرسە=something, بىرەرسى=any one (of them), كىمدۇ=someone, قانداقتۇ=some kind of/somehow, ئاللىقانداق=some unknown kind of, ئۇيان=that side/that way, ئۇياق=that side/that way");
 // With endings بارلىق is the noun "existence".
+table("adverb", "سېنىڭچە=in your opinion, سىزنىڭچە=in your opinion (polite), سىلەرنىڭچە=in your opinion (plural), ئۇنىڭچە=in his or her opinion, بىزنىڭچە=in our opinion, ئۇلارنىڭچە=in their opinion, ھېچبولمىسا=at least, قانداقسىگە=how come/how on earth");
+add("pronoun", "نېمىكىن", ["I wonder what"], { lemma: "نېمە", tags: ["wondering"], start: "clitic" });
+add("pronoun", "كىمكىن", ["I wonder who"], { lemma: "كىم", tags: ["wondering"], start: "clitic" });
 add("determiner", "بارلىق", ["all", "every"], { start: "clitic" });
 table("determiner", "ھېچبىر=not any, قايسىبىر=a certain/some");
 for (const [stem, meaning] of [["بالدۇر", "early"], ["كېيىن", "later"], ["بۇرۇن", "earlier"]])
