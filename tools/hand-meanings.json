@@ -1,5 +1,9 @@
 {
   "verbs": {
+    "ئىسسىن": ["to warm oneself, to warm up"],
+    "ئېرىغدا": ["to clean, to rinse"],
+    "ھېيتلا": ["to celebrate a festival, to pay holiday visits"],
+    "يۈرۈشلەش": ["to form a complete set"],
     "چەشلە": ["to heap up threshed grain"],
     "تويلا": ["to celebrate"],
     "ھاڭۋاق": ["to gape, to be dumbfounded"],
@@ -1324,6 +1328,19 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "تايچاق": ["foal","colt"],
+    "خېنە": ["henna"],
+    "تىلاۋەتخانا": ["room for reciting the Quran"],
+    "ئېتىكاپخانا": ["room for religious retreat"],
+    "جەگە": ["rafter"],
+    "ئويۇق": ["wall niche","recess"],
+    "مەنبەداشلىق": ["common origin"],
+    "چەمبىرەك": ["ring","hoop"],
+    "ئىدىش": ["vessel","container"],
+    "ئوتتۇرىچە": ["average"],
+    "بىرىكمە": ["compound","combination"],
+    "قاڭشارلىق": ["having a high-bridged nose"],
+    "سىنچاي": ["plain tea without milk"],
     "ئىنگلىزچە": ["English (language)"],
     "باسما": ["print","printed edition"],
     "ئۈزرە": ["upon","in accordance with"],
@@ -7883,6 +7900,18 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|ئۇسۇل": ["dance"],
+    "noun|تال": ["spleen"],
+    "noun|قۇرۇقلۇق": ["dry land, mainland"],
+    "noun|مۇڭ": ["plaintive melody"],
+    "noun|ۋاسىتە": ["means, medium"],
+    "noun|ئوردا": ["khanate, court"],
+    "noun|بوي": ["edge, bank"],
+    "adjective|ئاساسلىق": ["mainly"],
+    "verb|سىز": ["to paint, to sketch"],
+    "verb|يېتىشتۈر": ["to grow, to produce"],
+    "noun|دۆلەت": ["state"],
+    "noun|مەلۇمات": ["report"],
     "adjective|ماقۇل": ["all right, OK"],
     "noun|تەكرار": ["revision, review"],
     "noun|لامپۇچكا": ["lightbulb"],
