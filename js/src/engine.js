@@ -179,7 +179,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
   // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
   // قوللارغا is "to the hands", seldom "to one who will support".
-  const isUnlikely = (r) => r.tags.includes("that") || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.pos === "adverb" && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
+  // بېرىمىز is "we give", seldom "our existing"; پەسلىدە is "in the season", not "do go down!".
+  const isUnlikely = (r) => r.tags.includes("that") || (r.tags[0] === "imperative" && r.tags.includes("emphasis")) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.pos === "adverb" && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
   const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 1)
     + (r.tags[0] === "imperative" && r.tags.length === r.steps.length + 1 ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
@@ -190,8 +191,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const oddly = (r) => Number(
       (r.pos === "adjective" && nouns.has(r.stem) && r.tags.some((tag) => nounEndings.has(tag))) ||
       (r.pos === "name" && others.has(r.stem)));
+    const weDo = readings.some((r) => r.tags.length === 2 && r.tags[0] === "present-future" && r.tags[1] === "1pl");
+    const far = (r) => distance(r) + (weDo && r.tags.includes("our") ? 2 : 0);
     return readings.sort((a, b) =>
-      distance(a) - distance(b) || oddly(a) - oddly(b) || b.meanings.length - a.meanings.length);
+      far(a) - far(b) || oddly(a) - oddly(b) || b.meanings.length - a.meanings.length);
   }
 
   /**

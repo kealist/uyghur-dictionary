@@ -65,7 +65,7 @@ internal readonly record struct State(string Text, bool Front, bool Fixed, strin
     private const string Rounded = "ouöü";
     // b and d are said p and t at the end of a syllable, so they count: كىتابقا.
     private const string Voiceless = "ptkqcšsxfhbd";
-    private static readonly HashSet<string> LosesL = ["kel", "qal", "'al", "bol", "qil", "wal"];
+    private static readonly HashSet<string> LosesL = ["kel", "qal", "'al", "bol", "qil", "wal", "sal"];
 
     public static bool IsVowel(char ch) => Vowels.Contains(ch);
 

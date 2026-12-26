@@ -439,8 +439,10 @@ public sealed partial class UyghurDictionary
     // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
     // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
     // قوللارغا is "to the hands", seldom "to one who will support".
+    // بېرىمىز is "we give", seldom "our existing"; پەسلىدە is "in the season", not "do go down!".
     private bool IsUnlikely(Reading r) =>
-        r.Tags.Contains("that") || (r.Tags.Contains("future-possible") && r.Tags.Contains("dative"))
+        r.Tags.Contains("that") || (r.Tags.FirstOrDefault() == "imperative" && r.Tags.Contains("emphasis"))
+        || (r.Tags.Contains("future-possible") && r.Tags.Contains("dative"))
         || (r.Entry.Pos == "adverb" && r.Tags.Any(tag => tag == "is" || _nounEndings.Contains(tag)));
 
     // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
@@ -452,7 +454,9 @@ public sealed partial class UyghurDictionary
         int Oddly(Reading r) =>
             (r.Entry.Pos == "adjective" && nouns.Contains(r.Entry.Stem) && r.Tags.Any(_nounEndings.Contains))
             || (r.Entry.Pos == "name" && others.Contains(r.Entry.Stem)) ? 1 : 0;
-        return readings.OrderBy(Distance).ThenBy(Oddly).ThenByDescending(r => r.Entry.Meanings.Count);
+        var weDo = readings.Any(r => r.Tags.Count == 2 && r.Tags[0] == "present-future" && r.Tags[1] == "1pl");
+        int Far(Reading r) => Distance(r) + (weDo && r.Tags.Contains("our") ? 2 : 0);
+        return readings.OrderBy(Far).ThenBy(Oddly).ThenByDescending(r => r.Entry.Meanings.Count);
     }
 
     /// <summary>

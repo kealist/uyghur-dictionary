@@ -10,7 +10,7 @@ const _vowels = 'aeouöüéi';
 const _rounded = 'ouöü';
 // b and d are said p and t at the end of a syllable, so they count: كىتابقا.
 const _voiceless = 'ptkqcšsxfhbd';
-const _losesL = {'kel', 'qal', "'al", 'bol', 'qil', 'wal'};
+const _losesL = {'kel', 'qal', "'al", 'bol', 'qil', 'wal', 'sal'};
 
 bool _isVowel(String ch) => ch.isNotEmpty && _vowels.contains(ch);
 
@@ -1065,8 +1065,10 @@ class UyghurDictionary {
   // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
   // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
   // قوللارغا is "to the hands", seldom "to one who will support".
+  // بېرىمىز is "we give", seldom "our existing"; پەسلىدە is "in the season", not "do go down!".
   bool _isUnlikely(Reading r) =>
       r.tags.contains('that') ||
+      (r.tags.firstOrNull == 'imperative' && r.tags.contains('emphasis')) ||
       (r.tags.contains('future-possible') && r.tags.contains('dative')) ||
       (r.entry.pos == 'adverb' &&
           r.tags.any((tag) => tag == 'is' || _nounEndings.contains(tag)));
@@ -1088,10 +1090,16 @@ class UyghurDictionary {
             (r.entry.pos == 'name' && others.contains(r.entry.stem))
         ? 1
         : 0;
+    final weDo = found.any((r) =>
+        r.tags.length == 2 &&
+        r.tags[0] == 'present-future' &&
+        r.tags[1] == '1pl');
+    int far(Reading r) =>
+        _distance(r) + (weDo && r.tags.contains('our') ? 2 : 0);
     // List.sort is not stable, so the original position breaks ties.
     final indexed = found.indexed.toList()
       ..sort((a, b) {
-        final bySteps = _distance(a.$2) - _distance(b.$2);
+        final bySteps = far(a.$2) - far(b.$2);
         if (bySteps != 0) return bySteps;
         final byUse = oddly(a.$2) - oddly(b.$2);
         if (byUse != 0) return byUse;

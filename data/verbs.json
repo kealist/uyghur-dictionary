@@ -4243,7 +4243,7 @@
 {"stem":"چەركەش","harmony":"front"},
 {"stem":"چەرگۈلە","harmony":"front"},
 {"stem":"چەرگەلە","harmony":"front"},
-{"stem":"چەشلە","harmony":"front"},
+{"stem":"چەشلە","harmony":"front","meanings":["to heap up threshed grain"]},
 {"stem":"چەك","harmony":"front","meanings":["to smoke","to undergo, to suffer","to strike","to tap, knock","to click"],"common":6},
 {"stem":"چەككىلە","harmony":"front"},
 {"stem":"چەكلە","harmony":"front","meanings":["to limit","to forbid","to forbid, to prohibit","to restrict"],"common":4},

@@ -26,7 +26,7 @@
 const VOWELS = new Set("aeouöüéi");
 const ROUNDED = "ouöü";
 const VOICELESS = "ptkqcšsxfhbd"; // b and d are said p and t at the end of a syllable
-const LOSES_L = ["kel", "qal", "'al", "bol", "qil", "wal"];
+const LOSES_L = ["kel", "qal", "'al", "bol", "qil", "wal", "sal"];
 
 const isVowel = (ch) => VOWELS.has(ch);
 const lastOf = (text) => text.charAt(text.length - 1);

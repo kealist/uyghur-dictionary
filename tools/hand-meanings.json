@@ -1,5 +1,6 @@
 {
   "verbs": {
+    "چەشلە": ["to heap up threshed grain"],
     "تويلا": ["to celebrate"],
     "ھاڭۋاق": ["to gape, to be dumbfounded"],
     "ئەپقاچ": ["to run off with, to carry off"],
@@ -7882,6 +7883,8 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "adjective|ماقۇل": ["all right, OK"],
+    "noun|تەكرار": ["revision, review"],
     "noun|لامپۇچكا": ["lightbulb"],
     "noun|ئالد": ["in front of"],
     "noun|يان": ["next to"],
