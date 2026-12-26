@@ -100,6 +100,12 @@ add("copula", "ئەمەس", ["is not"], { start: "copula" });
 add("copula", "ئەمەسلىك", ["not being"], { lemma: "ئەمەس", tags: ["verbal-noun"], start: "nominal" });
 add("copula", "ئىمىش", ["is said to be"], { start: "copula" });
 
+// Endings written apart, as after a quotation mark: «...» نىڭ.
+const apart = "(ending written apart)";
+table("particle", `نىڭ=of/'s ${apart}, نى=marks the object ${apart}, دا=in/at/on ${apart}, تا=in/at/on ${apart}, تە=in/at/on ${apart}`, { start: "clitic" });
+for (const stem of ["غا", "قا", "گە", "كە"]) add("particle", stem, [`to ${apart}`], { start: "clitic" });
+for (const stem of ["لار", "لەر"]) add("particle", stem, [`plural ${apart}`], { start: "nominal" });
+
 // Open classes; anything above keeps its own entry.
 const have = new Set(words.map((w) => w.stem));
 const found = new Map();

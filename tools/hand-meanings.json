@@ -1215,7 +1215,10 @@
     "لايىھەلە": ["to design"],
     "تاكاللاش": ["to be perfected"],
     "تەقىبلە": ["to pursue, to persecute"],
-    "بەھرىلەن": ["to enjoy, to benefit from"]
+    "بەھرىلەن": ["to enjoy, to benefit from"],
+    "سىياسىيلاش": ["to become political"],
+    "بۆلەن": ["to be wrapped in"],
+    "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
     "تىلىم": ["slice"],
@@ -4796,7 +4799,24 @@
     "جەسۇرانە": ["brave"],
     "سولچىل": ["left-wing"],
     "پەخرىي": ["honorary"],
-    "كېكەچ": ["stuttering"]
+    "كېكەچ": ["stuttering"],
+    "كىرېست": ["cross"],
+    "ئوبيېكت": ["object"],
+    "ئويما": ["engraving, carving"],
+    "خانىدانلىق": ["dynasty"],
+    "خانىدان": ["dynasty, noble family"],
+    "سەۋرچانلىق": ["patience"],
+    "جاھانگىرلىك": ["imperialism"],
+    "كوممۇنىزمچى": ["communist"],
+    "تەلقىن": ["interpretation, instruction"],
+    "نۇقتىئىنەزەر": ["point of view"],
+    "ئېنىقلىما": ["definition"],
+    "چەكلىمە": ["restriction, limit"],
+    "ھاكىمبەگ": ["governor (historical)"],
+    "ھەشەم": ["splendour"],
+    "تىنتىش": ["search (of a house)"],
+    "تىمەن": ["copper coin"],
+    "مىكرو": ["micro"]
   },
   "names": {
     "ئوپال": ["Opal (place near Kashgar)"],
