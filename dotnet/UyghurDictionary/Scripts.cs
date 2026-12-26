@@ -51,7 +51,7 @@ internal sealed partial class Scripts
     /// <summary>Arabic script to code, or null if a letter is not Uyghur.</summary>
     public string? Encode(string word)
     {
-        var clean = Invisible().Replace(word, "").Replace("\u064a\u0654", "\u0626", StringComparison.Ordinal);
+        var clean = QuoteBeforeHamza().Replace(Invisible().Replace(word, "").Replace("\u064a\u0654", "\u0626", StringComparison.Ordinal), "");
         clean = PersianYeh().Replace(clean, "ي").Replace('\u06cc', 'ى');
         var text = string.Concat(clean.Select(ch => _normalize.TryGetValue(ch, out var s) ? s : ch.ToString()));
         text = Space().Replace(text, " ").Trim();
@@ -201,6 +201,10 @@ internal sealed partial class Scripts
             ? LatinMarks().Replace(result, m => m.Value switch { "," => "،", ";" => "؛", _ => "؟" })
             : ArabicMarks().Replace(result, m => m.Value switch { "،" => ",", "؛" => ";", _ => "?" });
     }
+
+    /// <summary>As in رە‘ئىسى.</summary>
+    [GeneratedRegex("['’ʼ‘`](?=\\u0626)")]
+    private static partial Regex QuoteBeforeHamza();
 
     [GeneratedRegex(@"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]")]
     private static partial Regex Invisible();

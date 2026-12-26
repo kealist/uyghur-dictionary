@@ -20,6 +20,7 @@ export function createScripts(grammar) {
     const clean = word
       .replace(INVISIBLE, "")
       .replace(/\u064a\u0654/g, "\u0626")
+      .replace(/['’ʼ‘`](?=\u0626)/g, "") // رە‘ئىسى
       .replace(PERSIAN_YEH, "ي")
       .replaceAll("\u06cc", "ى")
       .replace(/[\u06a9\ufb50-\ufefe]/g, (ch) => grammar.normalize[ch] ?? ch)

@@ -95,7 +95,8 @@
     [["(?<=[aeouöüéi][^aeouöüéi]*)ğ(?=liq)","q"]],
     [["(?<=[ouöü][^aeouöüéi]*)mu(?=ğan)","mi"], ["(?<=[ouöü][^aeouöüéi]*)mü(?=gen)","mi"]],
     [["(?<=[aeouöüéi][^aeouöüéi]*)ma(?=tti)","may"], ["(?<=[aeouöüéi][^aeouöüéi]*)me(?=tti)","mey"]],
-    [["(?<=[aeouöüéi][^aeouöüéi]+)(?=diken)","i"]]
+    [["(?<=[aeouöüéi][^aeouöüéi]+)(?=diken)","i"]],
+    [["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)[ae](?=(?:d[ae]|d[ae]ğ?i|din|diki(?:ler|lerni|lerniñ)?|ğa|ge|ni|niñ|l[ae]r.*)$)","i"],["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)(?<=l)[ae](?=ri)","i"]]
   ],
 "citation": "mAQ",
 "start": {

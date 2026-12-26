@@ -1,6 +1,8 @@
 // Port of js/src/scripts.js. Keep the two in step; tests/cases.json and
 // tools/parity.sh check that they agree.
 
+/// As in رە‘ئىسى.
+final _quoteBeforeHamza = RegExp('[\'’ʼ‘`](?=\u0626)');
 final _invisible =
     RegExp('[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]');
 final _arabic = RegExp('[\u0600-\u06ff\ufb50-\ufefe]');
@@ -49,6 +51,7 @@ class Scripts {
     final clean = word
         .replaceAll(_invisible, '')
         .replaceAll('\u064a\u0654', '\u0626')
+        .replaceAll(_quoteBeforeHamza, '')
         .replaceAll(_persianYeh, 'ي')
         .replaceAll('\u06cc', 'ى')
         .split('')
