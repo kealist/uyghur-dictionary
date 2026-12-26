@@ -49,6 +49,7 @@
   "english": {
     "firstAbout": "The best answers to common English words, chosen by hand, shown before the rest.",
     "first": {"task": ["noun|ۋەزىپە"],
+    "draft": ["noun|چورنىك"],
     "put": ["verb|قوي"], "humble": ["adjective|كەمتەر"], "shield": ["noun|قالقان"],
     "compass": ["noun|كومپاس"], "loneliness": ["noun|يالغۇزلۇق"], "cooperation": ["noun|ھەمكارلىق"],
     "careless": ["adjective|بىپەرۋا"], "harmful": ["adjective|زىيانلىق"], "democracy": ["noun|دېموكراتىيە"], "pharmacy": ["noun|دورىخانا"],

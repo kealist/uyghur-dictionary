@@ -1222,6 +1222,9 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "پېرېۋوت": ["money transfer, remittance"],
+    "ئاشتاختا": ["board for rolling and cutting food, cutting board"],
+    "پىلۇس": ["plus, plus sign"],
     "پالنامە": ["book of divination"],
     "پامپا": ["pampas"],
     "پانئىسلامىزم": ["pan-Islamism"],
@@ -7732,6 +7735,14 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|لامپۇچكا": ["lightbulb"],
+    "noun|ئالد": ["in front of"],
+    "noun|يان": ["next to"],
+    "adjective|بويتاق": ["single, unmarried"],
+    "noun|تەرجىمىھال": ["CV, resume"],
+    "noun|زاكاز": ["reservation, booking"],
+    "verb|چېنىق": ["to exercise, to work out"],
+    "verb|تولدۇر": ["to fill in (a form)"],
     "noun|مېھمانخانا": ["living room"],
     "verb|ياندۇر": ["to turn on (a light)"],
     "verb|يۈكلە": ["to upload"],
