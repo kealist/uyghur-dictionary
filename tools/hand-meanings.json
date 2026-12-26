@@ -1,5 +1,6 @@
 {
   "verbs": {
+    "ئىتتەر": ["to push"],
     "چۈشكۈر": ["to sneeze"],
     "ياللا": ["to hire"],
     "ئۈمىدسىزلەن": ["to lose hope, to be disappointed"],
@@ -5247,6 +5248,7 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|مەلىكە": ["princess"],
     "noun|چەك": ["cheque, check"],
     "verb|ئورۇندا": ["to perform"],
     "adjective|ئاجايىپ": ["wonderful", "amazing"],
@@ -5417,7 +5419,7 @@
     "noun|قاتار": ["series"],
     "adjective|يېنىك": ["slight"],
     "verb|دومىلا": ["to tumble"],
-    "noun|بۇرۇت": ["whisker"],
+    "noun|بۇرۇت": ["whisker", "mustache"],
     "adjective|ئۆزئارا": ["mutual"],
     "adjective|ئوشۇق": ["ankle (as a noun)"],
     "noun|ئامبار": ["storage"],
