@@ -118,6 +118,17 @@ public class CasesTests
     }
 
     [Fact]
+    public void BrowsesInAlphabeticalOrder()
+    {
+        foreach (var c in Shared.GetProperty("browse").EnumerateArray())
+        {
+            var pos = c[0].GetString()!;
+            var page = Dictionary.Browse(pos == "" ? null : pos, c[1].GetString()!, count: 3);
+            Assert.Equal(c[2].EnumerateArray().Select(t => t.GetString()!), page.Entries.Select(e => e.Lemma));
+        }
+    }
+
+    [Fact]
     public void SuggestsWordsOneLetterAway()
     {
         foreach (var c in Shared.GetProperty("suggest").EnumerateArray())

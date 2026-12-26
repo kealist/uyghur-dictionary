@@ -414,6 +414,30 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return (main.length ? main : all).map(describe);
   };
 
+  let inOrder; // every word with its place in the alphabet, made by the first browse
+  const sortKey = (code) => code.replace(/'/g, "").replace(/./gu, (ch) => String.fromCharCode(33 + alphabet.indexOf(ch)));
+
+  /**
+   * The words in the order of the Uyghur alphabet, a page at a time: `count` of
+   * them, after the first `from`. Only one word class with `pos`, only words that
+   * begin with `start`, and only words with a meaning with `explained`.
+   */
+  function browse({ pos, start = "", explained = false, from = 0, count = 100 } = {}) {
+    inOrder ??= words.filter((w) => !w.lemma)
+      .map((word, at) => ({ word, at, code: citation(word), key: sortKey(citation(word)) }))
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.at - b.at));
+    const fits = inOrder.filter(({ word }) => (!pos || word.pos === pos) && (!explained || word.meanings?.length));
+    let found = fits;
+    if (trim(start)) {
+      found = [];
+      for (const codes of candidates(open(start))) {
+        found = fits.filter(({ code }) => codes.some((begin) => code.startsWith(begin)));
+        if (found.length) break;
+      }
+    }
+    return { total: found.length, entries: found.slice(from, from + count).map(({ word }) => describe(word)) };
+  }
+
   /** What to build forms of: for ماڭا or the spelling شۇئار, the words مەن and شوئار. */
   function mainOf(word) {
     const found = find(word);
@@ -492,5 +516,5 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       .map(({ word }) => describe(word));
   }
 
-  return { analyze, analyzeText, guess, suggest, lookup, search, conjugate, decline, convert, size: words.length };
+  return { analyze, analyzeText, guess, suggest, lookup, search, browse, conjugate, decline, convert, size: words.length };
 }

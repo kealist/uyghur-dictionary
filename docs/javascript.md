@@ -18,7 +18,7 @@ list is 1.7 MB, about 250 KB compressed.
 ## Quick start
 
 ```js
-import { analyze, analyzeText, conjugate, convert, decline, guess, lookup, search, suggest, withMeanings } from "uyghur-dictionary";
+import { analyze, analyzeText, browse, conjugate, convert, decline, guess, lookup, search, suggest, withMeanings } from "uyghur-dictionary";
 
 const reading = analyze("كەلدۇق")[0];
 reading.lemma; // → "كەلمەك"
@@ -114,6 +114,17 @@ too, and so do both "color" and "colour".
 
 ```js
 search("to see")[0].lemma; // → "كۆرمەك"
+```
+
+## Browse the words: `browse`
+
+Lists the words in the order of the Uyghur alphabet, a page at a time, with how many
+there are in all. You can ask for one word class, for words that begin with certain
+letters, and for only the words that have a meaning. The options are `pos`,
+`start`, `explained`, `from` and `count` (100 unless you say otherwise).
+
+```js
+browse({ pos: "verb", start: "ياز", count: 2 }).entries.map((e) => e.lemma); // → ["يازغۇرماق","يازلىماق"]
 ```
 
 ## Build a form: `conjugate` and `decline`

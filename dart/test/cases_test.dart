@@ -94,6 +94,14 @@ void main() {
     });
   }
 
+  for (final [String pos, String start, List lemmas] in shared['browse']) {
+    test('browses ${pos.isEmpty ? 'all' : pos} words from "$start"', () {
+      final page =
+          uyghur.browse(pos: pos.isEmpty ? null : pos, start: start, count: 3);
+      expect(page.entries.map((entry) => entry.lemma), lemmas);
+    });
+  }
+
   for (final [String word, String best] in shared['suggest']) {
     test('suggests "$best" for "$word"', () {
       expect(uyghur.suggest(word), best.isEmpty ? isEmpty : contains(best));

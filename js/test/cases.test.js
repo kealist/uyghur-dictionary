@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import shared from "../../tests/cases.json" with { type: "json" };
 import grammar from "../../data/grammar.json" with { type: "json" };
 import common from "../../tests/common-words.json" with { type: "json" };
-import { analyze, analyzeText, conjugate, convert, decline, guess, lookup, search, suggest, withMeanings } from "../src/index.js";
+import { browse, analyze, analyzeText, conjugate, convert, decline, guess, lookup, search, suggest, withMeanings } from "../src/index.js";
 
 const all = [...shared.cases.map((c) => [conjugate, ...c]), ...[...shared.nouns, ...shared.others].map((c) => [decline, ...c])];
 for (const [inflect, verb, form, tags] of all) {
@@ -93,6 +93,17 @@ for (const [word, lemma, tags] of shared.guess)
 
 for (const [word, best] of shared.suggest)
   test(`suggests "${best}" for "${word}"`, () => assert.ok(best ? suggest(word).includes(best) : !suggest(word).length));
+
+for (const [pos, start, lemmas] of shared.browse)
+  test(`browses ${pos || "all"} words from "${start}"`, () =>
+    assert.deepEqual(browse({ pos: pos || undefined, start, count: 3 }).entries.map((e) => e.lemma), lemmas));
+
+test("browsing in pages gives every word once, in order", () => {
+  const { total } = browse({ count: 0 }), all = browse({ count: total }).entries;
+  assert.equal(all.length, total);
+  assert.deepEqual([...browse({ count: 50 }).entries, ...browse({ from: 50, count: 50 }).entries], all.slice(0, 100));
+  assert.ok(browse({ explained: true, count: total }).entries.every((e) => e.meanings.length));
+});
 
 for (const [english, lemmas] of shared.search) {
   test(`finds "${english}" by meaning`, () => assert.deepEqual(search(english).slice(0, 1).map((e) => e.lemma), lemmas));

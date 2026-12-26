@@ -11,4 +11,4 @@ const lexicon = { ...verbs, ...nouns, ...functionWords };
 /** The same dictionary with your own meanings added: { stem: ["to ..."] }. */
 export const withMeanings = (extra) => createDictionary(grammar, lexicon, extra);
 
-export const { analyze, analyzeText, guess, suggest, lookup, search, conjugate, decline, convert, size } = createDictionary(grammar, lexicon);
+export const { analyze, analyzeText, guess, suggest, lookup, search, browse, conjugate, decline, convert, size } = createDictionary(grammar, lexicon);

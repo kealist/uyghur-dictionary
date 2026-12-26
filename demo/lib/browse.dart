@@ -1,0 +1,205 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:uyghur_dictionary/uyghur_dictionary.dart';
+
+import 'labels.dart';
+import 'main.dart';
+
+/// All the words in alphabetical order, by kind of word and first letter.
+///
+/// Only the rows on screen are built, from pages of the dictionary fetched as
+/// they are reached, so the length of the list does not matter.
+class BrowsePage extends StatefulWidget {
+  const BrowsePage({super.key, required this.script});
+
+  final String script;
+
+  @override
+  State<BrowsePage> createState() => _BrowsePageState();
+}
+
+class _BrowsePageState extends State<BrowsePage> {
+  static const _pageSize = 60;
+
+  final _scroll = ScrollController();
+  final _pages = <int, List<Entry>>{};
+  var _kind = '', _letter = '', _explained = true;
+  late int _total = _fetch(0, 0).total;
+
+  WordPage _fetch(int from, int count, {String? letter}) => uyghur.browse(
+      pos: _kind.isEmpty ? null : _kind,
+      start: letter ?? _letter,
+      explained: _explained,
+      from: from,
+      count: count);
+
+  Entry _entry(int at) => (_pages[at ~/ _pageSize] ??=
+      _fetch(at - at % _pageSize, _pageSize).entries)[at % _pageSize];
+
+  void _choose(VoidCallback change) {
+    setState(() {
+      change();
+      _pages.clear();
+      _total = _fetch(0, 0).total;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _anyWord() => showWord(
+      context, _fetch(Random().nextInt(_total), 1).entries.single.lemma, widget.script,
+      forms: true);
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scrollbar(
+        controller: _scroll,
+        child: CustomScrollView(controller: _scroll, slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+            sliver: SliverToBoxAdapter(child: _choices(context)),
+          ),
+          SliverFixedExtentList.builder(
+            // A new list for each choice, or it would keep the length of the last.
+            key: ValueKey((_kind, _letter, _explained)),
+            itemExtent: MediaQuery.textScalerOf(context).scale(76),
+            itemCount: _total,
+            itemBuilder: (_, at) => _Row(_entry(at), widget.script),
+          ),
+        ]),
+      );
+
+  Widget _choices(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                  maxWidth: MediaQuery.textScalerOf(context).scale(150)),
+              child: DropdownButton<String>(
+                isExpanded: true,
+                value: _kind,
+                onChanged: (kind) => _choose(() => _kind = kind!),
+                items: [
+                  for (final MapEntry(:key, :value) in wordKinds.entries)
+                    DropdownMenuItem(
+                        value: key,
+                        child: Text(value, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
+            ),
+            FilterChip(
+              label: const Text('With a meaning'),
+              selected: _explained,
+              onSelected: (value) => _choose(() => _explained = value),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.casino_outlined, size: 18),
+              label: const Text('Any word'),
+              onPressed: _total == 0 ? null : _anyWord,
+            ),
+          ]),
+      const SizedBox(height: 12),
+      Directionality(
+        textDirection:
+            widget.script == 'arabic' ? TextDirection.rtl : TextDirection.ltr,
+        child: Wrap(spacing: 4, runSpacing: 4, children: [
+          _letterButton(theme, '', const Text('All')),
+          for (final letter in firstLetters)
+            _letterButton(theme, letter, Uyghur(letter, widget.script, size: 17)),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      Text(_total == 1 ? '1 word' : '${_grouped(_total)} words',
+          style: theme.textTheme.titleSmall),
+    ]);
+  }
+
+  Widget _letterButton(ThemeData theme, String letter, Widget label) {
+    final chosen = letter == _letter;
+    return Semantics(
+      button: true,
+      selected: chosen,
+      child: Material(
+        color: chosen
+            ? theme.colorScheme.secondaryContainer
+            : theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => _choose(() => _letter = letter),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            child: Center(widthFactor: 1, heightFactor: 1, child: label),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _grouped(int number) =>
+      number >= 1000 ? '${number ~/ 1000},${'${number % 1000}'.padLeft(3, '0')}' : '$number';
+}
+
+/// A word on one line and its main meanings on the next. A tap explains it.
+class _Row extends StatelessWidget {
+  const _Row(this.entry, this.script);
+
+  final Entry entry;
+  final String script;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: () => showWord(context, entry.lemma, script, forms: true),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant))),
+        child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(children: [
+                  Uyghur(entry.lemma, script, size: 20, weight: FontWeight.w600),
+                  if (script == 'arabic') ...[
+                    const SizedBox(width: 12),
+                    Text(entry.latin,
+                        style: theme.textTheme.titleSmall
+                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  ],
+                ]),
+              ),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                      text: '${entry.pos}  ',
+                      style: TextStyle(
+                          color: theme.colorScheme.tertiary,
+                          fontStyle: FontStyle.italic)),
+                  TextSpan(
+                      text: entry.meanings.isEmpty
+                          ? 'No English meaning yet.'
+                          : entry.meanings.take(3).join('; ')),
+                ]),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ]),
+      ),
+    );
+  }
+}

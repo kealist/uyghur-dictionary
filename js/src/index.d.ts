@@ -65,6 +65,12 @@ export interface Dictionary {
   lookup(word: string): Entry[];
   /** Entries with an English word or phrase among their meanings, closest first. */
   search(english: string): Entry[];
+  /**
+   * The words in the order of the Uyghur alphabet, a page at a time: `count` of them
+   * (100 unless you say otherwise), after the first `from`. With `pos`, one word class;
+   * with `start`, words that begin with it; with `explained`, words that have a meaning.
+   */
+  browse(options?: { pos?: string; start?: string; explained?: boolean; from?: number; count?: number }): { total: number; entries: Entry[] };
   /** The forms of a verb with exactly these labels, e.g. `["past", "1sg"]`. */
   conjugate(word: string, tags: readonly string[]): string[];
   /** The same for everything that is not a verb, e.g. `["plural", "dative"]`. */
@@ -81,6 +87,7 @@ export const guess: Dictionary["guess"];
 export const suggest: Dictionary["suggest"];
 export const lookup: Dictionary["lookup"];
 export const search: Dictionary["search"];
+export const browse: Dictionary["browse"];
 export const conjugate: Dictionary["conjugate"];
 export const decline: Dictionary["decline"];
 export const convert: Dictionary["convert"];

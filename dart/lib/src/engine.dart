@@ -384,6 +384,14 @@ class Entry {
   final bool uncertain;
 }
 
+/// Some words of the dictionary, and how many there are in all.
+class WordPage {
+  const WordPage(this.total, this.entries);
+
+  final int total;
+  final List<Entry> entries;
+}
+
 /// One way to read a conjugated or declined word.
 class Reading {
   const Reading(this.entry, this.tags, this.steps, this.stepTags,
@@ -1122,6 +1130,52 @@ class UyghurDictionary {
     final all = _find(word);
     final main = all.where((w) => w.lemma == null);
     return (main.isEmpty ? all : main).map(_describe).toList();
+  }
+
+  /// Every word with its letters, in the order of the alphabet. Made by the first browse.
+  late final List<(_Word, String)> _inOrder = () {
+    String keyOf(String code) => String.fromCharCodes([
+          for (final ch in code.split(''))
+            if (ch != "'") 33 + _alphabet.indexOf(ch),
+        ]);
+    final all = <(_Word, String code, String key, int at)>[
+      for (final word in _words)
+        if (word.lemma == null)
+          if (_lemma(word) case final code) (word, code, keyOf(code), 0),
+    ];
+    final sorted = [for (final (at, (word, code, key, _)) in all.indexed) (word, code, key, at)]
+      ..sort((a, b) {
+        final byKey = a.$3.compareTo(b.$3);
+        return byKey != 0 ? byKey : a.$4 - b.$4;
+      });
+    return [for (final (word, code, _, _) in sorted) (word, code)];
+  }();
+
+  /// The words in the order of the Uyghur alphabet, a page at a time: [count] of
+  /// them, after the first [from]. Only one word class with [pos], only words that
+  /// begin with [start], and only words with a meaning with [explained].
+  WordPage browse(
+      {String? pos,
+      String start = '',
+      bool explained = false,
+      int from = 0,
+      int count = 100}) {
+    final fits = [
+      for (final (word, code) in _inOrder)
+        if ((pos == null || word.pos == pos) &&
+            (!explained || word.strings('meanings').isNotEmpty))
+          (word, code),
+    ];
+    var found = fits;
+    if (trimWord(start).isNotEmpty) {
+      found = [];
+      for (final codes in _scripts.candidates(_open(start))) {
+        found = fits.where((word) => codes.any(word.$2.startsWith)).toList();
+        if (found.isNotEmpty) break;
+      }
+    }
+    return WordPage(found.length,
+        [for (final (word, _) in found.skip(from).take(count)) _describe(word)]);
   }
 
   /// Entries with an English word or phrase among their meanings. First those that

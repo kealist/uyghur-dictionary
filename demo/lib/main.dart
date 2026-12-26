@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 
+import 'browse.dart';
 import 'endings.g.dart';
 import 'labels.dart';
 import 'selectable.dart';
@@ -165,6 +166,9 @@ class _HomeState extends State<Home> {
   String get _script => chosenScript.value;
   var _tab = 0;
 
+  /// The word list is made when it is first opened, not when the app starts.
+  var _browsed = false;
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
@@ -209,6 +213,7 @@ class _HomeState extends State<Home> {
                   ReadPage(script: _script),
                   LookupPage(script: _script),
                   FormsPage(script: _script),
+                  _browsed ? BrowsePage(script: _script) : const SizedBox(),
                 ]),
               ),
             ),
@@ -216,11 +221,15 @@ class _HomeState extends State<Home> {
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
-          onDestinationSelected: (value) => setState(() => _tab = value),
+          onDestinationSelected: (value) => setState(() {
+            _tab = value;
+            _browsed = _browsed || value == 3;
+          }),
           destinations: const [
             NavigationDestination(icon: Icon(Icons.menu_book), label: 'Read'),
             NavigationDestination(icon: Icon(Icons.search), label: 'Look up'),
             NavigationDestination(icon: Icon(Icons.table_rows), label: 'Forms'),
+            NavigationDestination(icon: Icon(Icons.sort_by_alpha), label: 'Browse'),
           ],
         ),
       );
@@ -307,29 +316,8 @@ class _ProverbState extends State<_Proverb> {
     super.dispose();
   }
 
-  void _explain(String word) => showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        constraints: BoxConstraints(
-            maxWidth: 760, maxHeight: MediaQuery.sizeOf(context).height * .75),
-        builder: (_) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-          child: SelectionArea(
-              child: SelectableTextArea(
-                  child: SizedText(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                    _TappedWord(word, widget.script),
-                    const SizedBox(height: 12),
-                    Readings(
-                        word: word,
-                        script: widget.script,
-                        meant: widget.words[word]),
-                  ])))),
-        ),
-      );
+  void _explain(String word) =>
+      showWord(context, word, widget.script, meant: widget.words[word]);
 
   @override
   Widget build(BuildContext context) {
@@ -363,6 +351,34 @@ class _ProverbState extends State<_Proverb> {
     ]);
   }
 }
+
+/// Opens a pop-up that explains a word, with its forms if [forms] is set.
+void showWord(BuildContext context, String word, String script,
+        {String? meant, bool forms = false}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+          maxWidth: 760, maxHeight: MediaQuery.sizeOf(context).height * .75),
+      builder: (_) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+        child: SelectionArea(
+            child: SelectableTextArea(
+                child: SizedText(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                  _TappedWord(word, script),
+                  const SizedBox(height: 12),
+                  Readings(word: word, script: script, meant: meant),
+                  if (forms) ...[
+                    const SizedBox(height: 28),
+                    ...formTables(context, word, script),
+                  ],
+                ])))),
+      ),
+    );
 
 /// The word as it stands in the text, with how it sounds.
 class _TappedWord extends StatelessWidget {
@@ -1030,6 +1046,40 @@ class _LookupPageState extends State<LookupPage> {
       );
 }
 
+/// The forms of a dictionary word, one table for each way it changes.
+List<Widget> formTables(BuildContext context, String word, String script) {
+  final tables = [
+    ('Verb forms, using “come” as the model', verbTable, uyghur.conjugate),
+    ('Noun forms', nounTable, uyghur.decline),
+  ];
+  final children = <Widget>[];
+  for (final (title, table, make) in tables) {
+    final rows = [
+      for (final MapEntry(:key, :value) in table.entries)
+        (key, word.isEmpty ? const <String>[] : make(word, value)),
+    ].where((row) => row.$2.isNotEmpty);
+    if (rows.isEmpty) continue;
+    children.addAll([
+      Text(title, style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      for (final (label, forms) in rows)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: [
+            Expanded(child: Text(label)),
+            Expanded(
+              child: Wrap(spacing: 16, children: [
+                for (final form in forms.toSet().take(3)) Uyghur(form, script),
+              ]),
+            ),
+          ]),
+        ),
+      const SizedBox(height: 28),
+    ]);
+  }
+  return children;
+}
+
 class FormsPage extends StatefulWidget {
   const FormsPage({super.key, required this.script});
 
@@ -1052,12 +1102,7 @@ class _FormsPageState extends State<FormsPage> {
   Widget build(BuildContext context) {
     final word = _word.text.trim();
     final theme = Theme.of(context);
-    final tables = [
-      ('Verb forms, using “come” as the model', verbTable, uyghur.conjugate),
-      ('Noun forms', nounTable, uyghur.decline),
-    ];
     final entries = word.isEmpty ? const <Entry>[] : uyghur.lookup(word);
-    var shown = false;
     final children = <Widget>[
       _WordField(
         controller: _word,
@@ -1067,33 +1112,9 @@ class _FormsPageState extends State<FormsPage> {
       ),
       const SizedBox(height: 24),
     ];
-    for (final (title, table, make) in tables) {
-      final rows = [
-        for (final MapEntry(:key, :value) in table.entries)
-          (key, word.isEmpty ? const <String>[] : make(word, value)),
-      ].where((row) => row.$2.isNotEmpty);
-      if (rows.isEmpty) continue;
-      shown = true;
-      children.addAll([
-        Text(title, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        for (final (label, forms) in rows)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(children: [
-              Expanded(child: Text(label)),
-              Expanded(
-                child: Wrap(spacing: 16, children: [
-                  for (final form in forms.toSet().take(3))
-                    Uyghur(form, widget.script),
-                ]),
-              ),
-            ]),
-          ),
-        const SizedBox(height: 28),
-      ]);
-    }
-    if (word.isNotEmpty && !shown) {
+    final forms = formTables(context, word, widget.script);
+    children.addAll(forms);
+    if (word.isNotEmpty && forms.isEmpty) {
       children.add(Text('“$word” is not a dictionary word here. '
           'Try the form without endings, or a verb ending in ‑maq or ‑mek.'));
     } else if (entries.isNotEmpty && entries.first.meanings.isNotEmpty) {

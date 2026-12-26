@@ -103,3 +103,26 @@ const nounTable = {
   'from their … (plural)': ['plural', 'his-her-its-their', 'ablative'],
   'without …': ['without'],
 };
+
+/// The kinds of word that can be listed, by the name the dictionary has for them.
+const wordKinds = {
+  '': 'All words',
+  'verb': 'Verbs',
+  'noun': 'Nouns',
+  'adjective': 'Adjectives',
+  'adverb': 'Adverbs',
+  'name': 'Names',
+  'pronoun': 'Pronouns',
+  'numeral': 'Numbers',
+  'determiner': 'Determiners',
+  'postposition': 'Postpositions',
+  'conjunction': 'Conjunctions',
+  'interjection': 'Interjections',
+  'particle': 'Particles',
+};
+
+/// The letters a word can begin with, in the order of the Uyghur alphabet.
+const firstLetters = [
+  'ئا', 'ئە', 'ب', 'پ', 'ت', 'ج', 'چ', 'خ', 'د', 'ر', 'ز', 'ژ', 'س', 'ش', 'غ', 'ف', //
+  'ق', 'ك', 'گ', 'ل', 'م', 'ن', 'ھ', 'ئو', 'ئۇ', 'ئۆ', 'ئۈ', 'ۋ', 'ئې', 'ئى', 'ي',
+];

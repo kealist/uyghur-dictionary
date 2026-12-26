@@ -30,6 +30,13 @@ foreach (var line in File.ReadAllText(args[0]).Split('\n')[..^1])
         output.Append(r is null ? $"{line} = \n" : $"{line} = {r.Entry.Lemma}|{(r.Entry.Uncertain ? "true" : "false")}|{string.Join('+', r.Tags)}|{string.Join('>', r.Steps)}|{string.Join('>', r.StepTags.Select(t => string.Join('+', t)))}\n");
         continue;
     }
+    if (line.StartsWith('%'))
+    {
+        var pos = parts[0][1..].Replace("+", "");
+        var page = dictionary.Browse(pos.Length > 0 ? pos : null, parts[1], parts[0].Contains('+'), int.Parse(parts[2]), 200);
+        output.Append($"{line} = {page.Total} {string.Join(" # ", page.Entries.Select(e => $"{e.Pos}|{e.Lemma}"))}\n");
+        continue;
+    }
     if (line.StartsWith('?'))
     {
         output.Append($"{line} = {string.Join(" # ", dictionary.Search(line[1..]).Select(e => $"{e.Pos}|{e.Lemma}|{string.Join(';', e.Meanings)}"))}\n");

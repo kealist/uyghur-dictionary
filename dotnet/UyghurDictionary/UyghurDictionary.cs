@@ -33,6 +33,9 @@ public sealed record Reading(
 /// <param name="Readings">Likeliest first; empty if the word is not known.</param>
 public sealed record TextWord(string Text, int Start, IReadOnlyList<Reading> Readings);
 
+/// <summary>Some words of the dictionary, and how many there are in all.</summary>
+public sealed record WordPage(int Total, IReadOnlyList<Entry> Entries);
+
 /// <summary>Uyghur dictionary that understands conjugated and declined forms. Safe to share between threads.</summary>
 public sealed partial class UyghurDictionary
 {
@@ -48,6 +51,9 @@ public sealed partial class UyghurDictionary
     private readonly string[] _confused;
     private readonly char[] _alphabet;
     private readonly Lazy<Dictionary<string, int>> _commonness;
+
+    /// <summary>Every word with its letters, in the order of the alphabet. Made by the first browse.</summary>
+    private readonly Lazy<List<(Word Word, string Code)>> _inOrder;
     private readonly HashSet<string> _rare, _nounEndings, _firstOfTwo;
     private readonly HashSet<string> _guess; // the endings that a word not in the dictionary may carry
     private readonly Dictionary<string, string> _zeros;
@@ -94,6 +100,8 @@ public sealed partial class UyghurDictionary
             .Select(p => p.Value.GetString()![0]).Where(ch => ch is not (' ' or '\'')).Distinct()];
         _places = new(() => _words.SelectMany((w, at) => new[] { w.Code, LemmaCode(w) }.Distinct().Select(code => (code, at)))
             .ToLookup(pair => pair.code, pair => pair.at));
+        _inOrder = new(() => [.. _words.Where(w => w.Lemma is null).Select(w => (Word: w, Code: LemmaCode(w)))
+            .OrderBy(w => string.Concat(w.Code.Where(ch => ch != '\'').Select(ch => (char)(33 + Array.IndexOf(_alphabet, ch)))), StringComparer.Ordinal)]);
         _commonness = new(() => _words.GroupBy(w => $"{w.Pos}|{w.Stem}").ToDictionary(g => g.Key, g => g.Max(w => w.Common)));
 
         var ranking = grammar.GetProperty("ranking");
@@ -497,6 +505,27 @@ public sealed partial class UyghurDictionary
         var all = Find(word).ToList();
         var main = all.FindAll(w => w.Lemma is null);
         return (main.Count > 0 ? main : all).Select(Describe).ToList();
+    }
+
+    /// <summary>
+    /// The words in the order of the Uyghur alphabet, a page at a time: count of them,
+    /// after the first from. Only one word class with pos, only words that begin with
+    /// start, and only words with a meaning with explained.
+    /// </summary>
+    public WordPage Browse(string? pos = null, string start = "", bool explained = false, int from = 0, int count = 100)
+    {
+        var fits = _inOrder.Value.FindAll(w => (pos is null || w.Word.Pos == pos) && (!explained || w.Word.Meanings.Length > 0));
+        var found = fits;
+        if (Scripts.TrimWord(start).Length > 0)
+        {
+            found = [];
+            foreach (var codes in _scripts.Candidates(Open(start)))
+            {
+                found = fits.FindAll(w => codes.Any(begin => w.Code.StartsWith(begin, StringComparison.Ordinal)));
+                if (found.Count > 0) break;
+            }
+        }
+        return new WordPage(found.Count, found.Skip(from).Take(count).Select(w => Describe(w.Word)).ToList());
     }
 
     /// <summary>

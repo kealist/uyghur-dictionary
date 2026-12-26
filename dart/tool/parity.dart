@@ -29,6 +29,12 @@ void main(List<String> args) {
       out.write('$line = ${r == null ? '' : '${r.entry.lemma}|${r.entry.uncertain}|${r.tags.join('+')}|${r.steps.join('>')}|${r.stepTags.map((t) => t.join('+')).join('>')}'}\n');
       continue;
     }
+    if (word.startsWith('%')) {
+      final pos = word.substring(1).replaceAll('+', '');
+      final page = uyghur.browse(pos: pos.isEmpty ? null : pos, start: tags[0], explained: word.contains('+'), from: int.parse(tags[1]), count: 200);
+      out.write('$line = ${page.total} ${page.entries.map((e) => '${e.pos}|${e.lemma}').join(' # ')}\n');
+      continue;
+    }
     if (word.startsWith('?')) {
       out.write('$line = ${uyghur.search(word.substring(1)).map((e) => '${e.pos}|${e.lemma}|${e.meanings.join(';')}').join(' # ')}\n');
       continue;

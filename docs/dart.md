@@ -122,6 +122,17 @@ too, and so do both "color" and "colour".
 uyghur.search('to see').first.lemma; // → "كۆرمەك"
 ```
 
+## Browse the words: `browse`
+
+Lists the words in the order of the Uyghur alphabet, a page at a time, with how many
+there are in all. You can ask for one word class, for words that begin with certain
+letters, and for only the words that have a meaning. The options are `pos`,
+`start`, `explained`, `from` and `count` (100 unless you say otherwise).
+
+```dart
+uyghur.browse(pos: 'verb', start: 'ياز', count: 2).entries.map((e) => e.lemma).toList(); // → ["يازغۇرماق","يازلىماق"]
+```
+
 ## Build a form: `conjugate` and `decline`
 
 `conjugate` is for verbs, `decline` for everything else. Give the

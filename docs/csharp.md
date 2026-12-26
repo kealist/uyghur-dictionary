@@ -120,6 +120,17 @@ too, and so do both "color" and "colour".
 uyghur.Search("to see")[0].Lemma; // → "كۆرمەك"
 ```
 
+## Browse the words: `Browse`
+
+Lists the words in the order of the Uyghur alphabet, a page at a time, with how many
+there are in all. You can ask for one word class, for words that begin with certain
+letters, and for only the words that have a meaning. The options are `pos`,
+`start`, `explained`, `from` and `count` (100 unless you say otherwise).
+
+```csharp
+uyghur.Browse(pos: "verb", start: "ياز", count: 2).Entries.Select(e => e.Lemma); // → ["يازغۇرماق","يازلىماق"]
+```
+
 ## Build a form: `Conjugate` and `Decline`
 
 `Conjugate` is for verbs, `Decline` for everything else. Give the

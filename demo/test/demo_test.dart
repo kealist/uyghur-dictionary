@@ -63,6 +63,56 @@ void main() {
     expect(matchesFor('kordum').map((m) => m.lemma), ['كورد', 'كۆرمەك']);
   });
 
+  testWidgets('browses by kind of word and letter, drawing only what is seen', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+    final total = uyghur.browse(explained: true, count: 0).total;
+    expect(total, greaterThan(10000));
+    expect(find.text('ئابابەكرى'), findsOneWidget);
+    expect(find.byType(FittedBox).evaluate().length, lessThan(40));
+
+    await tester.tap(find.text('All words'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verbs').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ي'));
+    await tester.pumpAndSettle();
+    final verbs = uyghur.browse(pos: 'verb', start: 'ي', explained: true);
+    expect(find.text('${verbs.total} words'), findsOneWidget);
+    expect(find.text(verbs.entries.first.lemma), findsOneWidget);
+
+    await tester.tap(find.text(verbs.entries.first.lemma));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Verb forms'), findsOneWidget);
+  });
+
+  testWidgets('jumps to the end of the whole list', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('With a meaning'));
+    await tester.pumpAndSettle();
+    final list = tester.widget<CustomScrollView>(find.byType(CustomScrollView));
+    list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final total = uyghur.browse(count: 0).total;
+    final last = uyghur.browse(from: total - 1).entries.single;
+    expect(find.text(last.lemma), findsWidgets);
+  });
+
+  test('every kind of word and first letter has words, and none is left out', () {
+    final total = uyghur.browse(count: 0).total;
+    int count({String? pos, String start = ''}) =>
+        uyghur.browse(pos: pos, start: start, count: 0).total;
+    for (final kind in wordKinds.keys.skip(1)) {
+      expect(count(pos: kind), isPositive, reason: kind);
+    }
+    final byLetter = [for (final letter in firstLetters) count(start: letter)];
+    expect(byLetter, everyElement(isPositive));
+    expect(byLetter.reduce((a, b) => a + b), total);
+  });
+
   testWidgets('lists every word that fits, and opens details', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
@@ -230,7 +280,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     textSize.value = 2;
     await tester.pumpWidget(const DemoApp());
-    for (final page in ['Look up', 'Forms']) {
+    for (final page in ['Look up', 'Forms', 'Browse']) {
       await tester.tap(find.text(page));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: page);
