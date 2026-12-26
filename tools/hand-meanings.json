@@ -5110,6 +5110,14 @@
     "لوپ": ["Lop (lake and county)"]
   },
   "instead": {
+    "noun|لەنەت": ["curse"],
+    "noun|تەۋەككۈل": ["risk, taking a chance", "trust (in God)"],
+    "noun|ئايرىلىش": ["parting, separation", "segregation"],
+    "noun|مۇسىبەت": ["calamity, misfortune", "mourning"],
+    "noun|مۇساپىر": ["traveller far from home", "refugee, exile", "vagabond, rover", "outsider, stranger, alien"],
+    "noun|ھەسسە": ["share", "times"],
+    "noun|ئۇنسۇر": ["element", "social element"],
+    "noun|تاپشۇرۇق": ["task, assignment", "homework"],
     "verb|ئال": ["to take, to get, to obtain", "to buy", "to bring", "to consult, seek, to solicit", "to grab, to seize"],
     "verb|كەل": ["to come, to arrive", "to visit", "expresses the continuation of an activity", "to come off, to seem", "to come to, to amount to", "to come, to manifest, to appear"],
     "verb|پۈت": ["to be finished, to be completed", "to heal", "to write down", "to be stuffed", "to be hoarse", "to be deaf or hard of hearing, to struggle to hear", "to believe, to trust", "to lend"],
