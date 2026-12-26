@@ -280,7 +280,7 @@
 "ئۈنلۈك": ["adjective"],
 "ئۈنۈملۈك": ["adjective"],
 "ئېڭىز": ["adjective"],
-"ئېگەر": ["adjective"],
+"ئېگەر": ["noun"],
 "ئېھتىياتچان": ["adjective"],
 "ئەتىكى": ["adjective"],
 "ئەتىۋارلىق": ["adjective"],
@@ -888,5 +888,8 @@
   "قەتئىينەزەر": ["postposition"],
   "يارىشا": ["postposition"],
   "قولياغلىق": ["noun"],
-  "مەيىن": ["adjective"]
+  "مەيىن": ["adjective"],
+  "قاسراق": ["noun"],
+  "پاخال": ["noun"],
+  "ياراق": ["noun"]
 }

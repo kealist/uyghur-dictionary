@@ -4,6 +4,7 @@
     ["كۆڭۈل","ئاچ",["to amuse oneself, to have fun"]],
     ["يولغا","چىق",["to depart, to set out"]],
     ["دو","تىك",["to bet"]],
+    ["ھايات","قال",["to survive, to stay alive"]],
     ["تىلغا","ئال",["to mention"]],
     ["تەسىر","كۆرسەت",["to affect, to influence"]],
     ["ۋەيران","قىل",["to destroy, to ruin"]],
@@ -183,6 +184,8 @@
   "noun": [
     ["ئالەم","ئۇچقۇچىسى",["astronaut"]],
     ["يەر","تەۋرەش",["earthquake"]],
+    ["كەچلىك","تاماق",["supper, dinner"]],
+    ["پۇت","بارمىقى",["toe"]],
     ["كىرىش","ئېغىزى",["entrance"]],
     ["دېڭىز","يۇلتۇزى",["starfish"]],
     ["خەت","ساندۇقى",["mailbox"]],
@@ -387,6 +390,7 @@
     ["پات","پات",["often, frequently"],"adverb"],
     ["ئاستا","ئاستا",["slowly, gradually"],"adverb"],
     ["كېچە","كۈندۈز",["day and night"],"adverb"],
+    ["ئاندا","ساندا",["now and then", "seldom"],"adverb","back"],
     ["كۈندىن","كۈنگە",["day by day"],"adverb","front"],
     ["بارا","بارا",["gradually, little by little"],"adverb"],
     ["قايتا","قايتا",["again and again"],"adverb"]
