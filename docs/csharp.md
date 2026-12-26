@@ -45,6 +45,8 @@ uyghur.Analyze("zzz").Count; // → 0
 ```
 
 `AnalyzeText` does the same for every word of a text, with its place in the text.
+The pieces of a word split by a stray space, as often happens in text copied from a
+PDF, are joined.
 Two words that are one entry, such as ياردەم بەرمەك "to help", come as one:
 
 ```csharp

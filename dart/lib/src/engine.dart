@@ -414,6 +414,8 @@ class TextWord {
   final List<Reading> readings;
 }
 
+final _arabic = RegExp(r'^[\u0620-\u06ff]+$');
+
 /// A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
 final _inText = RegExp(
     r"[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*",
@@ -639,18 +641,22 @@ class UyghurDictionary {
   };
 
   /// The words of a text in order, each with its place and its readings. Two words
-  /// that are one entry, such as ياردەم بەردى, come as one.
+  /// that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
+  /// split by a stray space, such as قالغا ن, if one of them means nothing alone.
   List<TextWord> analyzeText(String text) {
     final found = _inText.allMatches(text).toList();
     final latin = _scripts.latinOf(text);
     // In the alphabet of the whole text first, then in any other.
-    List<Reading> read(String words) {
+    List<Reading> readAnew(String words) {
       if (latin != 'latin' && words.contains(RegExp('[a-zA-Z]'))) {
         final readings = analyze(convert(words, 'arabic', from: latin));
         if (readings.isNotEmpty) return readings;
       }
       return analyze(words);
     }
+
+    final known = <String, List<Reading>>{};
+    List<Reading> read(String words) => known[words] ??= readAnew(words);
 
     final out = <TextWord>[];
     for (var i = 0; i < found.length; i++) {
@@ -666,6 +672,25 @@ class UyghurDictionary {
           out.add(TextWord(both, start, readings));
           i++;
           continue;
+        }
+      }
+      if (i + 1 < found.length &&
+          found[i + 1].start == found[i].end + 1 &&
+          text[found[i].end].trim().isEmpty &&
+          found[i + 1].end - start > 4) {
+        final rest = found[i + 1][0]!;
+        if (_arabic.hasMatch(word) &&
+            _arabic.hasMatch(rest) &&
+            (read(word).isEmpty || read(rest).isEmpty)) {
+          final readings = read(word + rest);
+          if (readings.isNotEmpty &&
+              readings.first.entry.meanings.isNotEmpty &&
+              !readings.first.tags.contains('old-spelling')) {
+            out.add(TextWord(
+                text.substring(start, found[i + 1].end), start, readings));
+            i++;
+            continue;
+          }
         }
       }
       out.add(TextWord(word, start, read(word)));

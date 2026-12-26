@@ -183,16 +183,20 @@ public sealed partial class UyghurDictionary
 
     /// <summary>
     /// The words of a text in order, each with its place and its readings. Two words
-    /// that are one entry, such as ياردەم بەردى, come as one.
+    /// that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
+    /// split by a stray space, such as قالغا ن, if one of them means nothing alone.
     /// </summary>
     public IReadOnlyList<TextWord> AnalyzeText(string text)
     {
         var found = InText().Matches(text);
         var latin = _scripts.LatinOf(text);
         // In the alphabet of the whole text first, then in any other.
-        IReadOnlyList<Reading> Read(string words) =>
+        IReadOnlyList<Reading> ReadAnew(string words) =>
             latin != "latin" && words.Any(char.IsAsciiLetter) && Analyze(Convert(words, "arabic", latin)) is { Count: > 0 } readings
                 ? readings : Analyze(words);
+        var known = new Dictionary<string, IReadOnlyList<Reading>>();
+        IReadOnlyList<Reading> Read(string words) =>
+            known.TryGetValue(words, out var before) ? before : known[words] = ReadAnew(words);
         var result = new List<TextWord>();
         for (var i = 0; i < found.Count; i++)
         {
@@ -208,10 +212,24 @@ public sealed partial class UyghurDictionary
                     continue;
                 }
             }
+            if (i + 1 < found.Count && found[i + 1] is var next && next.Index == word.Index + word.Length + 1
+                && char.IsWhiteSpace(text[next.Index - 1]) && next.Index + next.Length - word.Index > 4
+                && Arabic().IsMatch(word.Value) && Arabic().IsMatch(next.Value)
+                && (Read(word.Value).Count == 0 || Read(next.Value).Count == 0)
+                && Read(word.Value + next.Value) is { Count: > 0 } joined
+                && joined[0].Entry.Meanings.Count > 0 && !joined[0].Tags.Contains("old-spelling"))
+            {
+                result.Add(new TextWord(text[word.Index..(next.Index + next.Length)], word.Index, joined));
+                i++;
+                continue;
+            }
             result.Add(new TextWord(word.Value, word.Index, Read(word.Value)));
         }
         return result;
     }
+
+    [GeneratedRegex(@"^[\u0620-\u06ff]+\z")]
+    private static partial Regex Arabic();
 
     // A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
     [GeneratedRegex(@"[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*")]

@@ -7,6 +7,7 @@ import { allowed, attach, firstLetters, mayFollow, stableStart, stemState } from
 const VOWELS = new Set("aeouöüéi");
 const isVowel = (ch) => VOWELS.has(ch);
 /** A word in running text: with hyphens, apostrophes, and numbers such as 1,5. */
+const ARABIC = /^[\u0620-\u06ff]+$/;
 const IN_TEXT = /[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*/gu;
 
 function vowelCount(s) {
@@ -249,13 +250,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /**
    * The words of a text in order, each with its place and its readings. Two words
-   * that are one entry, such as ياردەم بەردى, come as one.
+   * that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
+   * split by a stray space, such as قالغا ن, if one of them means nothing alone.
    */
   function analyzeText(text) {
     const found = [...text.matchAll(IN_TEXT)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
     const latin = latinOf(text);
     // In the alphabet of the whole text first, then in any other.
-    const read = (words) => {
+    const known = new Map();
+    const read = (words) => known.get(words) ?? (known.set(words, readAnew(words)), known.get(words));
+    const readAnew = (words) => {
       const readings = latin !== "latin" && /[a-z]/i.test(words) ? analyze(convert(words, "arabic", latin)) : [];
       return readings.length ? readings : analyze(words);
     };
@@ -269,6 +273,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           out.push({ text: both, start, readings });
           i++;
           continue;
+        }
+      }
+      if (next && next.start === end + 1 && /\s/.test(text[end]) && next.end - start > 4) {
+        const rest = text.slice(next.start, next.end);
+        if (ARABIC.test(word) && ARABIC.test(rest) && !(read(word).length && read(rest).length)) {
+          const readings = read(word + rest);
+          if (readings[0]?.meanings.length && !readings[0].tags.includes("old-spelling")) {
+            out.push({ text: text.slice(start, next.end), start, readings });
+            i++;
+            continue;
+          }
         }
       }
       out.push({ text: word, start, readings: read(word) });

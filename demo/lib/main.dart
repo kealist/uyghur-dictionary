@@ -409,7 +409,15 @@ final _read = <String, List<Reading>>{};
 /// The readings of a word, remembered: a page asks for the same word many times.
 List<Reading> read(String word) {
   if (_read.length > 500) _read.clear();
-  return _read[word] ??= uyghur.analyze(word);
+  return _read[word] ??= _readAnew(word);
+}
+
+/// A word split by a stray space, such as قالغا ن, is only read as a text.
+List<Reading> _readAnew(String word) {
+  final readings = uyghur.analyze(word);
+  if (readings.isNotEmpty || !word.trim().contains(' ')) return readings;
+  final words = uyghur.analyzeText(word);
+  return words.length == 1 ? words.first.readings : readings;
 }
 
 /// One match per dictionary word, likeliest first. A word's noun and adjective
