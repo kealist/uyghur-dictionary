@@ -451,6 +451,7 @@ class UyghurDictionary {
         }.toList(),
         _rare = _ranking(grammar, 'rare'),
         _nounEndings = _ranking(grammar, 'nounEndings'),
+        _guess = (grammar['guess'] as List).cast<String>().toSet(),
         _english = grammar['english'] as Map<String, dynamic>,
         _spellingStages = _stages(grammar['oldSpellings'] as List),
         _slipStages = [
@@ -485,6 +486,9 @@ class UyghurDictionary {
 
   final Scripts _scripts;
   final List<String> _confused, _alphabet;
+
+  /// The endings that a word not in the dictionary may carry.
+  final Set<String> _guess;
   final Map<String, String> _startStates;
   final _Arc _citation;
   final Map<String, List<_Arc>> _arcs = {};
@@ -876,6 +880,46 @@ class UyghurDictionary {
 
   /// The readings of each spelling in turn. A word typed without accents has up to
   /// 256 of them, sharing most stems and endings, so all are followed in one walk.
+  /// What a word that cannot be read would be if it were a name with endings:
+  /// گالىلېينىڭ is "of گالىلېي". The most endings win. Null for a word that can be
+  /// read, and when no ending is found.
+  Reading? guess(String word) {
+    if (analyze(word).isNotEmpty) return null;
+    final codes = [for (final c in _scripts.candidates(trimWord(word))) ...c];
+    for (final code in codes) {
+      if (code.contains(' ')) continue;
+      for (var cut = 3; cut < code.length; cut++) {
+        final start = code.substring(0, cut);
+        if (!start.contains(RegExp('[aeouöüéi]'))) continue;
+        // Foreign names take either kind of ending: جېفنى, نيۇيوركتا.
+        for (final harmony in ['back', 'front']) {
+          final name = _Word('name', start, _decode(start), harmony,
+              const {'harmonyGuessed': true}, short: null, fixed: true);
+          Reading? best;
+          _walk(
+              _State.stem(name),
+              _stateOf(name),
+              const [],
+              [(start, 0)],
+              (state, tags) =>
+                  code.startsWith(state.stableStart) &&
+                  tags.every(_guess.contains), (hit) {
+            if (best != null ||
+                hit.text != code ||
+                hit.tags.every(
+                    (tag) => tag == 'also-or-question' || tag == 'only')) {
+              return;
+            }
+            best = Reading(_describe(name), hit.tags,
+                [for (final (text, _) in hit.parts) _decode(text)], hit.stepTags);
+          });
+          if (best != null) return best;
+        }
+      }
+    }
+    return null;
+  }
+
   List<Reading> _readingsOf(List<String> targets) {
     final found = {for (final target in targets) target: <String, Reading>{}};
     final starts = {''};

@@ -18,7 +18,7 @@ list is 1.7 MB, about 250 KB compressed.
 ## Quick start
 
 ```js
-import { analyze, analyzeText, conjugate, convert, decline, lookup, search, suggest, withMeanings } from "uyghur-dictionary";
+import { analyze, analyzeText, conjugate, convert, decline, guess, lookup, search, suggest, withMeanings } from "uyghur-dictionary";
 
 const reading = analyze("كەلدۇق")[0];
 reading.lemma; // → "كەلمەك"
@@ -85,6 +85,17 @@ Each entry holds:
 | `uncertain` | True when the sources disagree on how the word changes, so its forms may be wrong |
 
 `lookup` returns these fields on their own; `analyze` puts them beside `tags`, `steps` and `before`.
+
+## Names it does not know: `guess`
+
+No dictionary lists every name. For a word that cannot be read, `guess` gives the
+reading it would have as a name with endings, or null if it has none.
+It is only a guess: a misspelt word gets one too.
+
+```js
+guess("گالىلېينىڭ").lemma; // → "گالىلېي"
+guess("گالىلېينىڭ").tags; // → ["genitive"]
+```
 
 ## Suggest a spelling: `suggest`
 

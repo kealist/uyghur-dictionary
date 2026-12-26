@@ -98,6 +98,17 @@ void main() {
     expect(find.textContaining('بولۇش'), findsWidgets);
   });
 
+  testWidgets('guesses the endings of an unknown name', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'گالىلېينىڭ');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.text('It may be a name with endings'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^galilëy  /')), findsOneWidget);
+  });
+
   testWidgets('finds a word split by a stray space', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));

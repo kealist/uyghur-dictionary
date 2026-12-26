@@ -49,6 +49,7 @@ public sealed partial class UyghurDictionary
     private readonly char[] _alphabet;
     private readonly Lazy<Dictionary<string, int>> _commonness;
     private readonly HashSet<string> _rare, _nounEndings, _firstOfTwo;
+    private readonly HashSet<string> _guess; // the endings that a word not in the dictionary may carry
     private readonly Dictionary<string, string> _zeros;
     private readonly Dictionary<string, string> _irregular;
     private readonly Dictionary<string, List<string>> _bestAnswers;
@@ -98,6 +99,7 @@ public sealed partial class UyghurDictionary
         var ranking = grammar.GetProperty("ranking");
         _rare = [.. Strings(ranking, "rare")];
         _nounEndings = [.. Strings(ranking, "nounEndings")];
+        _guess = [.. Strings(grammar, "guess")];
         var numbers = grammar.GetProperty("numbers");
         _ones = Strings(numbers, "ones");
         _tens = Strings(numbers, "tens");
@@ -365,6 +367,35 @@ public sealed partial class UyghurDictionary
             if (rest.Length > 0) Add($"{start}{rest[0]}{ch}{rest[1..]}", false);
         }
         return slips;
+    }
+
+    /// <summary>
+    /// What a word that cannot be read would be if it were a name with endings:
+    /// گالىلېينىڭ is "of گالىلېي". The most endings win. Null for a word that can be
+    /// read, and when no ending is found.
+    /// </summary>
+    public Reading? Guess(string word)
+    {
+        if (Analyze(word).Count > 0) return null;
+        foreach (var code in _scripts.Candidates(Scripts.TrimWord(word)).SelectMany(codes => codes).Where(code => !code.Contains(' ')))
+        for (var cut = 3; cut < code.Length; cut++)
+        {
+            var start = code[..cut];
+            if (start.IndexOfAny(['a', 'e', 'o', 'u', 'ö', 'ü', 'é', 'i']) < 0) continue;
+            // Foreign names take either kind of ending: جېفنى, نيۇيوركتا.
+            foreach (var harmony in new[] { "back", "front" })
+            {
+                var name = new Word("name", start, Decode(start), harmony, true, true, false, null, false, [], null, _startStates["name"], [], 0);
+                bool Keep(State state, List<string> tags) =>
+                    code.StartsWith(state.StableStart(), StringComparison.Ordinal) && tags.TrueForAll(_guess.Contains);
+                var hit = Walk(State.ForStem(name), name.Start, [], [(start, 0)], Keep)
+                    .FirstOrDefault(hit => hit.Text == code && hit.Tags.Exists(tag => tag is not ("also-or-question" or "only")));
+                if (hit is not null)
+                    return new Reading(Describe(name), hit.Tags, hit.Parts.ConvertAll(part => Decode(part.Text)),
+                        hit.Parts.Select((part, i) => hit.Tags[(i == 0 ? 0 : hit.Parts[i - 1].Tags)..part.Tags]).ToList());
+            }
+        }
+        return null;
     }
 
     /// <summary>

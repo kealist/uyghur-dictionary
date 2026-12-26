@@ -90,6 +90,17 @@ Each entry holds:
 
 `Lookup` returns entries directly, so there it is `Lemma`, not `Entry.Lemma`.
 
+## Names it does not know: `Guess`
+
+No dictionary lists every name. For a word that cannot be read, `Guess` gives the
+reading it would have as a name with endings, or null if it has none.
+It is only a guess: a misspelt word gets one too.
+
+```csharp
+uyghur.Guess("گالىلېينىڭ")!.Entry.Lemma; // → "گالىلېي"
+uyghur.Guess("گالىلېينىڭ")!.Tags; // → ["genitive"]
+```
+
 ## Suggest a spelling: `Suggest`
 
 For a word that cannot be read, returns known words one letter away, likeliest

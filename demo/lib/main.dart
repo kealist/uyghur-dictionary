@@ -510,6 +510,16 @@ class _WordByWord extends StatelessWidget {
                 _MatchTile(matchesFor(close).first, script,
                     key: ValueKey((i, close)), open: false, showWritten: true),
               ])
+            else if (uyghur.guess(word.text) case final guess?)
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: Text('“${word.text}” is not in the dictionary. '
+                      'It may be a name with endings:'),
+                ),
+                _MatchTile(matchesFor(word.text, [guess]).first, script,
+                    key: ValueKey((i, word.text)), open: false),
+              ])
             else
               Padding(
                 padding: const EdgeInsets.all(16),
@@ -526,8 +536,8 @@ class _NotFound extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final close = uyghur.suggest(word);
-    final message = close.isEmpty
+    final close = uyghur.suggest(word), guess = uyghur.guess(word);
+    final message = close.isEmpty && guess == null
         ? '“$word” is not in the dictionary. Check the spelling, '
             'or try the word without its endings.'
         : '“$word” is not in the dictionary.';
@@ -536,6 +546,14 @@ class _NotFound extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(message, style: Theme.of(context).textTheme.bodyLarge),
       ),
+      if (guess != null)
+        ResultList(
+          title: 'It may be a name with endings',
+          children: [
+            _MatchTile(matchesFor(word, [guess]).first, script,
+                key: ValueKey((word, 'guess')), open: false),
+          ],
+        ),
       if (close.isNotEmpty)
         ResultList(
           title: 'Did you mean one of these?',

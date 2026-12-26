@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { withMeanings } from "../js/src/index.js";
 
 const [input, output, extra] = process.argv.slice(2);
-const { analyze, analyzeText, suggest, conjugate, convert, decline, search } = withMeanings(extra ? JSON.parse(readFileSync(extra, "utf8")) : {});
+const { analyze, analyzeText, guess, suggest, conjugate, convert, decline, search } = withMeanings(extra ? JSON.parse(readFileSync(extra, "utf8")) : {});
 let out = "";
 for (const line of readFileSync(input, "utf8").split("\n").slice(0, -1)) {
   const [word, ...tags] = line.split("\t");
@@ -17,6 +17,11 @@ for (const line of readFileSync(input, "utf8").split("\n").slice(0, -1)) {
   }
   if (word.startsWith("~")) {
     out += `${line} = ${suggest(word.slice(1)).join(" ")}\n`;
+    continue;
+  }
+  if (word.startsWith("^")) {
+    const r = guess(word.slice(1));
+    out += `${line} = ${r ? `${r.lemma}|${r.uncertain}|${r.tags.join("+")}|${r.steps.join(">")}|${r.stepTags.map((t) => t.join("+")).join(">")}` : ""}\n`;
     continue;
   }
   if (word.startsWith("?")) {

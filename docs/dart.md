@@ -92,6 +92,17 @@ Each entry holds:
 
 `lookup` returns entries directly, so there it is `lemma`, not `entry.lemma`.
 
+## Names it does not know: `guess`
+
+No dictionary lists every name. For a word that cannot be read, `guess` gives the
+reading it would have as a name with endings, or null if it has none.
+It is only a guess: a misspelt word gets one too.
+
+```dart
+uyghur.guess('گالىلېينىڭ')!.entry.lemma; // → "گالىلېي"
+uyghur.guess('گالىلېينىڭ')!.tags; // → ["genitive"]
+```
+
 ## Suggest a spelling: `suggest`
 
 For a word that cannot be read, returns known words one letter away, likeliest

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import shared from "../../tests/cases.json" with { type: "json" };
 import grammar from "../../data/grammar.json" with { type: "json" };
 import common from "../../tests/common-words.json" with { type: "json" };
-import { analyze, analyzeText, conjugate, convert, decline, lookup, search, suggest, withMeanings } from "../src/index.js";
+import { analyze, analyzeText, conjugate, convert, decline, guess, lookup, search, suggest, withMeanings } from "../src/index.js";
 
 const all = [...shared.cases.map((c) => [conjugate, ...c]), ...[...shared.nouns, ...shared.others].map((c) => [decline, ...c])];
 for (const [inflect, verb, form, tags] of all) {
@@ -84,6 +84,12 @@ for (const [text, words] of shared.texts) {
   test(`reads the text "${text}"`, () =>
     assert.deepEqual(analyzeText(text).map((w) => [w.text, w.start, w.readings[0]?.lemma ?? null]), words));
 }
+
+for (const [word, lemma, tags] of shared.guess)
+  test(`guesses "${lemma}" in "${word}"`, () => {
+    const found = guess(word);
+    assert.deepEqual([found?.lemma ?? "", found?.tags ?? []], [lemma, tags]);
+  });
 
 for (const [word, best] of shared.suggest)
   test(`suggests "${best}" for "${word}"`, () => assert.ok(best ? suggest(word).includes(best) : !suggest(word).length));

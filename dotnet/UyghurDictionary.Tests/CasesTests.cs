@@ -107,6 +107,17 @@ public class CasesTests
     }
 
     [Fact]
+    public void GuessesTheEndingsOfUnknownNames()
+    {
+        foreach (var c in Shared.GetProperty("guess").EnumerateArray())
+        {
+            var found = Dictionary.Guess(c[0].GetString()!);
+            Assert.Equal(c[1].GetString(), found?.Entry.Lemma ?? "");
+            Assert.Equal(c[2].EnumerateArray().Select(t => t.GetString()!), found?.Tags ?? []);
+        }
+    }
+
+    [Fact]
     public void SuggestsWordsOneLetterAway()
     {
         foreach (var c in Shared.GetProperty("suggest").EnumerateArray())

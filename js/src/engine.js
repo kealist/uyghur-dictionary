@@ -355,6 +355,36 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return readOldSpelling(word);
   }
 
+  /**
+   * What a word that cannot be read would be if it were a name with endings:
+   * گالىلېينىڭ is "of گالىلېي". The most endings win. Null for a word that can be
+   * read, and when no ending is found.
+   */
+  function guess(word) {
+    if (analyze(word).length) return null;
+    const plain = new Set(grammar.guess);
+    for (const code of [...candidates(trim(word))].flat()) {
+      if (code.includes(" ")) continue;
+      for (let cut = 3; cut < code.length; cut++) {
+        const start = code.slice(0, cut);
+        if (lastVowelIndex(start) < 0) continue;
+        // Foreign names take either kind of ending: جېفنى, نيۇيوركتا.
+        for (const harmony of ["back", "front"]) {
+          const name = { pos: "name", stem: decode(start), code: start, harmony, fixed: true, shortCode: null, harmonyGuessed: true };
+          const keep = (state, tags) => code.startsWith(stableStart(state)) && tags.every((tag) => plain.has(tag));
+          for (const hit of walk(startOf(name), stateOf(name), [], [[start, 0]], keep)) {
+            if (hit.text !== code || !hit.tags.some((tag) => tag !== "also-or-question" && tag !== "only")) continue;
+            return {
+              ...describe(name), tags: hit.tags, steps: hit.parts.map(([text]) => decode(text)),
+              stepTags: hit.parts.map(([, end], i) => hit.tags.slice(hit.parts[i - 1]?.[1] ?? 0, end)), before: "",
+            };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   /** The places in words of each word, by its letters and those it is listed under. Made by the first look-up. */
   let places;
   function placesOf(code) {
@@ -458,5 +488,5 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       .map(({ word }) => describe(word));
   }
 
-  return { analyze, analyzeText, suggest, lookup, search, conjugate, decline, convert, size: words.length };
+  return { analyze, analyzeText, guess, suggest, lookup, search, conjugate, decline, convert, size: words.length };
 }

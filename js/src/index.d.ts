@@ -52,6 +52,11 @@ export interface Dictionary {
   /** The words of a text in order, each with its place and its readings. */
   analyzeText(text: string): TextWord[];
   /**
+   * What a word that cannot be read would be if it were a name with endings:
+   * گالىلېينىڭ is "of گالىلېي". Null for a word that can be read, and when no ending is found.
+   */
+  guess(word: string): Reading | null;
+  /**
    * Known words one letter away from a word that cannot be read, likeliest first,
    * in Arabic script; at most five unless you say otherwise. Empty for a word that can be read.
    */
@@ -72,6 +77,7 @@ export interface Dictionary {
 
 export const analyze: Dictionary["analyze"];
 export const analyzeText: Dictionary["analyzeText"];
+export const guess: Dictionary["guess"];
 export const suggest: Dictionary["suggest"];
 export const lookup: Dictionary["lookup"];
 export const search: Dictionary["search"];

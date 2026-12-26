@@ -24,6 +24,11 @@ void main(List<String> args) {
       out.write('$line = ${uyghur.suggest(word.substring(1)).join(' ')}\n');
       continue;
     }
+    if (word.startsWith('^')) {
+      final r = uyghur.guess(word.substring(1));
+      out.write('$line = ${r == null ? '' : '${r.entry.lemma}|${r.entry.uncertain}|${r.tags.join('+')}|${r.steps.join('>')}|${r.stepTags.map((t) => t.join('+')).join('>')}'}\n');
+      continue;
+    }
     if (word.startsWith('?')) {
       out.write('$line = ${uyghur.search(word.substring(1)).map((e) => '${e.pos}|${e.lemma}|${e.meanings.join(';')}').join(' # ')}\n');
       continue;

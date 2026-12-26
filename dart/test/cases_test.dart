@@ -86,6 +86,14 @@ void main() {
     });
   }
 
+  for (final [String word, String lemma, List tags] in shared['guess']) {
+    test('guesses "$lemma" in "$word"', () {
+      final found = uyghur.guess(word);
+      expect(found?.entry.lemma ?? '', lemma);
+      expect(found?.tags ?? [], tags);
+    });
+  }
+
   for (final [String word, String best] in shared['suggest']) {
     test('suggests "$best" for "$word"', () {
       expect(uyghur.suggest(word), best.isEmpty ? isEmpty : contains(best));
