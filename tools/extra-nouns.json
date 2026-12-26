@@ -1,7 +1,19 @@
 {
   "classes": {
     "سەۋەب": "noun",
-    "خۇرسەن": "adjective"
+    "خۇرسەن": "adjective",
+    "ئۇنۋېرسال": "adjective",
+    "ئېستېتىك": "adjective",
+    "تۆۋەن": "adjective",
+    "جىنايى": "adjective",
+    "جىنسىي": "adjective",
+    "مۇتەئەسسىپ": "adjective",
+    "مۇمكىن": "adjective",
+    "نائۈمىد": "adjective",
+    "پاراكەندە": "adjective",
+    "چىشى": "adjective",
+    "ئۆيمۇئۆي": "adverb",
+    "مىسكىن": "adjective"
   },
   "standard": {
     "توغرى": "توغرا",
@@ -859,7 +871,7 @@
     ["يامبۇ","noun",["silver ingot"]],
     ["ۋەلىيۇللا","noun",["friend of God, saint"]],
     ["بارون","noun",["baron"]],
-    ["ئەۋۋەل","noun",["first, beginning"]],
+    ["ئەۋۋەل","adverb",["first, at the beginning"]],
     ["قاناقا","noun",["lodge of the Sufis"]],
     ["كۆپىنچىسى","noun",["most of them"]],
     ["نېرىسى","noun",["the far side"]],
