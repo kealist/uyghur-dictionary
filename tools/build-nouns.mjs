@@ -3,7 +3,7 @@
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createDictionary } from "../js/src/engine.js";
-import { decode, encode, extended, grammar, handMeanings, headwords, isMisspelt, lines, pairs, phrases, repair, root, treebankClasses, treebankWords, verbForms, withCommon } from "./sources.mjs";
+import { decode, encode, extended, grammar, handMeanings, headwords, hidesAWord, lines, pairs, phrases, repair, root, treebankClasses, treebankWords, verbForms, withCommon } from "./sources.mjs";
 
 const [listFolder, wiktPath, trainPath] = process.argv.slice(2);
 const POS = { noun: "noun", name: "name", adj: "adjective" };
@@ -250,7 +250,7 @@ const { analyze } = createDictionary(grammar, {
 });
 let byRule = 0;
 for (let i = list.length - 1; i >= 0; i--) {
-  if (isMisspelt(list[i].pos, list[i])) {
+  if (hidesAWord(list[i].pos, list[i])) {
     list.splice(i, 1);
     continue;
   }

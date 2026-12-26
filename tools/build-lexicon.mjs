@@ -3,7 +3,7 @@
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createDictionary } from "../js/src/engine.js";
-import { decode, encode, extended, grammar, handMeanings, headwords, lines, phrases, repair, root, treebankWords, withCommon, isMisspelt } from "./sources.mjs";
+import { decode, encode, extended, grammar, handMeanings, headwords, lines, phrases, repair, root, treebankWords, withCommon, hidesAWord } from "./sources.mjs";
 
 const [listFolder, wiktPath, trainPath] = process.argv.slice(2);
 
@@ -149,7 +149,7 @@ const list = [...verbs]
   }))
   // Some books write يېتىشقان for يېتىشكەن.
   .concat({ stem: "يېتىش", harmony: "back", lemma: "يېتىشمەك", tags: ["old-spelling"], meanings: verbs.get(encode("يېتىش")).meanings })
-  .filter((entry) => !isMisspelt("verb", entry))
+  .filter((entry) => !hidesAWord("verb", entry))
   .sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
 // After t and r the causative is usually -guz (تۇتقۇز); a few short verbs in ch and sh take -ur (ئۇچۇر).
 const firstForms = JSON.parse(readFileSync(new URL("first-forms.json", import.meta.url), "utf8"));

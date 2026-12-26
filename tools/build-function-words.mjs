@@ -100,6 +100,10 @@ add("copula", "ئەمەس", ["is not"], { start: "copula" });
 add("copula", "ئەمەسلىك", ["not being"], { lemma: "ئەمەس", tags: ["verbal-noun"], start: "nominal" });
 add("copula", "ئىمىش", ["is said to be"], { start: "copula" });
 
+// Forms with endings that have become adverbs.
+for (const [stem, meanings] of Object.entries({ "ئۈستىگە": ["onto", "on top of", "in addition to"], "راستىنلا": ["really", "truly"], "راستتىنلا": ["really", "indeed"], "يەنىلا": ["still", "all the same"], "ھەرگىزمۇ": ["never", "by no means"], "يېقىندا": ["recently", "soon"], "ھەقتە": ["about"], "ئارقىدىنلا": ["right after", "immediately afterwards"], "شۇنىڭدىن": ["from that", "after that"], "بىراقلا": ["all at once", "in one go"], "توغرىسى": ["to tell the truth", "to be precise"], "قىسقىسى": ["in short"], "قارىسىغا": ["blindly", "at random"] })) add("adverb", stem, meanings);
+table("determiner", "ھېلىقى=that (which we know of)/the one in question");
+
 // Endings written apart, as after a quotation mark: «...» نىڭ.
 const apart = "(ending written apart)";
 table("particle", `نىڭ=of/'s ${apart}, نى=marks the object ${apart}, دا=in/at/on ${apart}, تا=in/at/on ${apart}, تە=in/at/on ${apart}`, { start: "clitic" });
