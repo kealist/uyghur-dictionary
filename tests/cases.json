@@ -479,6 +479,10 @@
     ["zzzz", ""]
   ],
   "search": [
+    ["neutral", ["بىتەرەپ"]],
+    ["impartiality", ["بىتەرەپلىك"]],
+    ["spectator", ["تاماشاچى"]],
+    ["theorem", ["تېئورېما"]],
     ["electron", ["ئېلېكتىرون"]],
     ["immunity", ["ئىممۇنىتېت"]],
     ["on purpose", ["ئەتەي"]],
