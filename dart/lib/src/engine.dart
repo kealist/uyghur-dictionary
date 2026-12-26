@@ -1134,9 +1134,9 @@ class UyghurDictionary {
     final irregular = (_english['irregular'] as Map)[wanted] as String?;
     final terms = [
       wanted,
-      if (irregular != null) irregular,
+      if (irregular != null) _spelt(irregular),
       for (final [find as String, put as String] in _english['endings'] as List)
-        if (wanted.replaceFirst(RegExp(find, unicode: true), put)
+        if (_spelt(wanted.replaceFirst(RegExp(find, unicode: true), put))
             case final term when term.length > 1)
           term,
     ];
@@ -1184,7 +1184,7 @@ class UyghurDictionary {
     for (final (_, parts) in _meaningParts) ...parts,
   };
 
-  static List<String> _partsOf(_Word word) => [
+  List<String> _partsOf(_Word word) => [
         for (final meaning in word.strings('meanings'))
           ...meaning.replaceAll(_brackets, ' ').split(_separators).map(_bare),
       ];
@@ -1194,13 +1194,21 @@ class UyghurDictionary {
   static final _notLetters = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
   static final _leading = RegExp('^(to|a|an|the) ');
 
+  /// "Colour" is looked up as "color", in searches and in meanings alike.
+  String _spelt(String english) => english
+      .split(' ')
+      .map((word) => _spellings[word] as String? ?? word)
+      .join(' ');
+
+  late final _spellings = _english['spellings'] as Map;
+
   /// "To go" and "a house" are found as "go" and "house".
-  static String _bare(String english) => english
+  String _bare(String english) => _spelt(english
       .replaceAll('İ', 'i')
       .toLowerCase()
       .replaceAll(_notLetters, ' ')
       .trim()
-      .replaceFirst(_leading, '');
+      .replaceFirst(_leading, ''));
 
   /// The forms of a verb carrying exactly these tags,
   /// e.g. `conjugate('كەلمەك', ['past', '1sg'])`.

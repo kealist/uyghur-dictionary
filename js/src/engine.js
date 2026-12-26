@@ -447,9 +447,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** The same for everything that is not a verb, e.g. decline("بالا", ["plural", "dative"]). */
   const decline = (word, tags) => inflect(mainOf(word).filter((w) => w.pos !== "verb"), tags);
 
+  /** "Colour" is looked up as "color", in searches and in meanings alike. */
+  const { spellings } = grammar.english;
+  const spelt = (english) => english.replace(/[^ ]+/g, (word) => (Object.hasOwn(spellings, word) ? spellings[word] : word));
+
   /** "To go" and "a house" are found as "go" and "house". */
-  const bare = (english) =>
-    english.replaceAll("İ", "i").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^(to|a|an|the) /, "");
+  const bare = (english) => spelt(
+    english.replaceAll("İ", "i").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^(to|a|an|the) /, ""));
 
   const englishEndings = grammar.english.endings.map(([find, put]) => [new RegExp(find, "u"), put]);
   const partsOf = (meanings) =>
@@ -468,8 +472,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     meaningParts ??= words.filter((w) => !w.lemma && w.meanings)
       .map((word) => ({ word, parts: partsOf(word.meanings) }));
     const { irregular } = grammar.english;
-    const terms = [wanted, ...(Object.hasOwn(irregular, wanted) ? [irregular[wanted]] : []),
-      ...englishEndings.map(([find, put]) => wanted.replace(find, put)).filter((term) => term.length > 1)];
+    const terms = [wanted, ...(Object.hasOwn(irregular, wanted) ? [spelt(irregular[wanted])] : []),
+      ...englishEndings.map(([find, put]) => spelt(wanted.replace(find, put))).filter((term) => term.length > 1)];
     const { first } = grammar.english;
     const term = terms.find((t) => Object.hasOwn(first, t) || meaningParts.some(({ parts }) => parts.includes(t))) ?? wanted;
     // Words that mean it, then words that mention it. Within each, common words

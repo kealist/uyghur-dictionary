@@ -51,7 +51,7 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _rare, _nounEndings, _firstOfTwo;
     private readonly HashSet<string> _guess; // the endings that a word not in the dictionary may carry
     private readonly Dictionary<string, string> _zeros;
-    private readonly Dictionary<string, string> _irregular;
+    private readonly Dictionary<string, string> _irregular, _spellings;
     private readonly Dictionary<string, List<string>> _bestAnswers;
     private readonly (Regex Find, string Put)[] _englishEndings;
 
@@ -107,6 +107,7 @@ public sealed partial class UyghurDictionary
 
         var english = grammar.GetProperty("english");
         _irregular = english.GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _spellings = english.GetProperty("spellings").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _bestAnswers = english.GetProperty("first").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(word => word.GetString()!).ToList());
         _englishEndings = [.. english.GetProperty("endings").EnumerateArray()
@@ -509,8 +510,8 @@ public sealed partial class UyghurDictionary
         var wanted = Bare(english);
         if (wanted.Length == 0) return [];
         var terms = new List<string> { wanted };
-        if (_irregular.TryGetValue(wanted, out var irregular)) terms.Add(irregular);
-        terms.AddRange(_englishEndings.Select(e => e.Find.Replace(wanted, e.Put, 1)).Where(t => t.Length > 1));
+        if (_irregular.TryGetValue(wanted, out var irregular)) terms.Add(Spelt(irregular));
+        terms.AddRange(_englishEndings.Select(e => Spelt(e.Find.Replace(wanted, e.Put, 1))).Where(t => t.Length > 1));
         var term = terms.Find(t => _bestAnswers.ContainsKey(t) || _meaningParts.Value.Any(m => m.Parts.Contains(t))) ?? wanted;
         // Words that mean it, then words that mention it. Within each, common words
         // first; a word's later meanings count less.
@@ -529,12 +530,16 @@ public sealed partial class UyghurDictionary
             .Select(f => Describe(f.Word)).ToList();
     }
 
-    private static List<string> PartsOf(string[] meanings) =>
+    private List<string> PartsOf(string[] meanings) =>
         meanings.SelectMany(m => Brackets().Replace(m, " ").Split(',', ';', '/')).Select(Bare).ToList();
 
+    /// <summary>"Colour" is looked up as "color", in searches and in meanings alike.</summary>
+    private string Spelt(string english) =>
+        string.Join(' ', english.Split(' ').Select(word => _spellings.GetValueOrDefault(word, word)));
+
     /// <summary>"To go" and "a house" are found as "go" and "house".</summary>
-    private static string Bare(string english) =>
-        LeadingWord().Replace(NotLetters().Replace(english.Replace('İ', 'i').ToLowerInvariant(), " ").Trim(), "");
+    private string Bare(string english) =>
+        Spelt(LeadingWord().Replace(NotLetters().Replace(english.Replace('İ', 'i').ToLowerInvariant(), " ").Trim(), ""));
 
     [GeneratedRegex(@"\([^)]*\)")]
     private static partial Regex Brackets();
