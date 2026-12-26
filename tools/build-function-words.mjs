@@ -104,9 +104,12 @@ table("interjection", "ھەئە=yes, ياق=no, ھە=yes/well, ھەي=hey, ۋا�
 const was = { start: "idi", harmony: "back" };
 add("copula", "ئىد", ["was", "were"], { ...was, lemma: "ئىدى", tags: ["past"] });
 add("copula", "ئېد", ["was", "were"], { ...was, lemma: "ئىدى", tags: ["old-spelling", "past"] });
+add("copula", "ئېرد", ["was", "were"], { ...was, lemma: "ئىدى", tags: ["old-spelling", "past"] });
 add("copula", "ئىكەن", ["is apparently", "turns out to be"], { start: "copula" });
 add("copula", "ئىكەنلىك", ["being", "the fact of being"], { lemma: "ئىكەن", tags: ["verbal-noun"], start: "nominal" });
 add("copula", "ئەمەس", ["is not"], { start: "copula" });
+add("copula", "ئىمەس", ["is not"], { lemma: "ئەمەس", tags: ["old-spelling"], start: "copula" });
+add("copula", "ئېمەس", ["is not"], { lemma: "ئەمەس", tags: ["old-spelling"], start: "copula" });
 add("copula", "ئەمەسلىك", ["not being"], { lemma: "ئەمەس", tags: ["verbal-noun"], start: "nominal" });
 add("copula", "ئىمىش", ["is said to be"], { start: "copula" });
 

@@ -48,7 +48,7 @@
   },
   "english": {
     "firstAbout": "The best answers to common English words, chosen by hand, shown before the rest.",
-    "first": {"task": ["noun|ۋەزىپە"],
+    "first": {"task": ["noun|ۋەزىپە"], "unless": ["adverb|مەگەر"],
     "draft": ["noun|چورنىك"],
     "put": ["verb|قوي"], "humble": ["adjective|كەمتەر"], "shield": ["noun|قالقان"],
     "compass": ["noun|كومپاس"], "loneliness": ["noun|يالغۇزلۇق"], "cooperation": ["noun|ھەمكارلىق"],
