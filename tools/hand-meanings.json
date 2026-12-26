@@ -5110,6 +5110,7 @@
     "لوپ": ["Lop (lake and county)"]
   },
   "instead": {
+    "adjective|ئوشۇق": ["extra", "more"],
     "noun|لەنەت": ["curse"],
     "noun|تەۋەككۈل": ["risk, taking a chance", "trust (in God)"],
     "noun|ئايرىلىش": ["parting, separation", "segregation"],
@@ -5246,6 +5247,7 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|چەك": ["cheque, check"],
     "verb|ئورۇندا": ["to perform"],
     "adjective|ئاجايىپ": ["wonderful", "amazing"],
     "noun|تەتىل": ["vacation"],

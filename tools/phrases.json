@@ -4,6 +4,9 @@
     ["كۆڭۈل","ئاچ",["to amuse oneself, to have fun"]],
     ["يولغا","چىق",["to depart, to set out"]],
     ["دو","تىك",["to bet"]],
+    ["تەسىر","كۆرسەت",["to affect, to influence"]],
+    ["ۋەيران","قىل",["to destroy, to ruin"]],
+    ["ئىجاد","قىل",["to create, to invent"]],
     ["سادىر","قىل",["to commit (a crime, a mistake)"]],
     ["مۇئامىلە","قىل",["to treat, to behave towards"]],
     ["ئەكس","ئەت",["to be reflected, to reflect"]],
@@ -178,6 +181,8 @@
   ],
   "noun": [
     ["ئالەم","ئۇچقۇچىسى",["astronaut"]],
+    ["يەر","تەۋرەش",["earthquake"]],
+    ["كىرىش","ئېغىزى",["entrance"]],
     ["دېڭىز","يۇلتۇزى",["starfish"]],
     ["خەت","ساندۇقى",["mailbox"]],
     ["بارماق","بوغۇمى",["knuckle"]],

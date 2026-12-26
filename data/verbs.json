@@ -17,6 +17,7 @@
 {"stem":"ئاتىل","harmony":"back","meanings":["to be fired","to be called"],"common":4},
 {"stem":"ئاجرا","harmony":"back","meanings":["to separate"],"common":3},
 {"stem":"ئاجرات","harmony":"back","meanings":["to separate","to set aside"],"start":"verb-guz","common":3},
+{"stem":"ئاجراش","harmony":"back","meanings":["to divorce","to part, to separate"]},
 {"stem":"ئاجىزلا","harmony":"back","meanings":["to weaken"],"common":2},
 {"stem":"ئاختۇر","harmony":"back","meanings":["to search"],"start":"verb-guz","common":5},
 {"stem":"ئاخسۇملا","harmony":"back"},
@@ -329,6 +330,7 @@
 {"stem":"ئىتتىكلە","harmony":"front","meanings":["to speed up, to hurry"]},
 {"stem":"ئىتتىپاقلاش","harmony":"back","meanings":["to unite, to be in agreement"]},
 {"stem":"ئىتتەر","harmony":"front","start":"verb-guz","common":1},
+{"stem":"ئىجاد قىل","harmony":"back","meanings":["to create, to invent"],"common":4},
 {"stem":"ئىجتىمائىيلاش","harmony":"back"},
 {"stem":"ئىجرا قىل","harmony":"back","meanings":["to carry out"],"common":4},
 {"stem":"ئىختىساسلاش","harmony":"back"},
@@ -1528,6 +1530,7 @@
 {"stem":"تەستىقلا","harmony":"back","meanings":["to approve","to confirm"],"common":3},
 {"stem":"تەستەكلە","harmony":"front"},
 {"stem":"تەسلەش","harmony":"front","meanings":["to become difficult"]},
+{"stem":"تەسىر كۆرسەت","harmony":"front","meanings":["to affect, to influence"],"start":"verb-guz","common":4},
 {"stem":"تەسىرلەن","harmony":"front","meanings":["to be moved","to be affected"],"common":4},
 {"stem":"تەسىرلەندۈر","harmony":"front","meanings":["to move, to impress"],"start":"verb-guz"},
 {"stem":"تەسۋىرلە","harmony":"front","meanings":["to describe","to depict"],"common":4},
@@ -4006,6 +4009,7 @@
 {"stem":"چارلا","harmony":"back","meanings":["to patrol","to scout"],"common":3},
 {"stem":"چارپۇتلا","harmony":"back"},
 {"stem":"چارچا","harmony":"back","meanings":["to get tired"],"common":3},
+{"stem":"چارچات","harmony":"back","meanings":["to tire out, to exhaust"],"start":"verb-guz"},
 {"stem":"چازا قۇر","harmony":"back","meanings":["to sit cross-legged"],"start":"verb-guz","common":4},
 {"stem":"چاسىلا","harmony":"back"},
 {"stem":"چاشۇر","harmony":"back","start":"verb-guz"},
@@ -4450,5 +4454,6 @@
 {"stem":"ۋەدە قىل","harmony":"back","meanings":["to promise"],"common":4},
 {"stem":"ۋەزمىنلەش","harmony":"front"},
 {"stem":"ۋەكىللىك قىل","harmony":"back","meanings":["to represent"],"common":4},
+{"stem":"ۋەيران قىل","harmony":"back","meanings":["to destroy, to ruin"],"common":4},
 {"stem":"ۋەھشىيلەش","harmony":"front","meanings":["to become savage"],"common":1}
 ]}
