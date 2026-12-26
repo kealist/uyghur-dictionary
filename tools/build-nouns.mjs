@@ -264,6 +264,12 @@ list.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : a.pos < b.pos 
 // "My sleep" is ئۇيقۇم, but "my wish" is ئارزۇيۇم, and so are loans in -o (كىنويۇم).
 const { longPossessive } = JSON.parse(readFileSync(new URL("first-forms.json", import.meta.url), "utf8"));
 for (const entry of list) if (entry.pos === "noun" && (longPossessive.includes(entry.stem) || /[وۆ]$/.test(entry.stem))) entry.start = "noun-long";
+// A variant spelling that a word list has as a word of its own still means what the usual one does.
+for (const entry of list) {
+  if (!entry.lemma || entry.meanings) continue;
+  const meanings = list.find((e) => e.stem === entry.lemma && e.pos === entry.pos)?.meanings;
+  if (meanings) entry.meanings = meanings;
+}
 writeFileSync(
   new URL("data/nouns.json", root),
   `{"nouns":[\n${list.map((v) => JSON.stringify(withCommon(v))).join(",\n")}\n]}\n`,
