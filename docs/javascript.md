@@ -109,7 +109,8 @@ suggest("كامىر"); // → ["كامىل","كامېر","كامار","كادى�
 ## Search in English: `search`
 
 Takes an English word or phrase and returns the entries with that meaning, closest
-and most common first. Forms such as "went" and "cities" work too.
+and most common first. Forms such as "went" and "cities" work
+too, and so do both "color" and "colour".
 
 ```js
 search("to see")[0].lemma; // → "كۆرمەك"

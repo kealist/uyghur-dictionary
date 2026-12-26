@@ -115,7 +115,8 @@ uyghur.suggest('كامىر'); // → ["كامىل","كامېر","كامار","ك
 ## Search in English: `search`
 
 Takes an English word or phrase and returns the entries with that meaning, closest
-and most common first. Forms such as "went" and "cities" work too.
+and most common first. Forms such as "went" and "cities" work
+too, and so do both "color" and "colour".
 
 ```dart
 uyghur.search('to see').first.lemma; // → "كۆرمەك"

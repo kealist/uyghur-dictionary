@@ -113,7 +113,8 @@ uyghur.Suggest("كامىر"); // → ["كامىل","كامېر","كامار","ك
 ## Search in English: `Search`
 
 Takes an English word or phrase and returns the entries with that meaning, closest
-and most common first. Forms such as "went" and "cities" work too.
+and most common first. Forms such as "went" and "cities" work
+too, and so do both "color" and "colour".
 
 ```csharp
 uyghur.Search("to see")[0].Lemma; // → "كۆرمەك"
