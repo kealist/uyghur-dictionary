@@ -28,6 +28,9 @@ export function repair(code, isListed) {
 }
 /** Plain verb forms that the sources also list as nouns or small words. */
 export const verbForms = new Set(JSON.parse(readFileSync(new URL("tools/extra-nouns.json", root))).verbForms);
+const { misspelt } = JSON.parse(readFileSync(new URL("tools/extra-nouns.json", root)));
+/** Entries with no meaning that are common words misspelt, and would hide them: كوپ for كۆپ. */
+export const isMisspelt = (pos, entry) => !entry.meanings && misspelt.includes(`${pos}|${entry.stem}`);
 /** Meanings written by hand for common words the sources leave out. Unchecked by a speaker. */
 export const handMeanings = JSON.parse(readFileSync(new URL("tools/hand-meanings.json", root)));
 /** The meanings of an entry, with those that the sources missed added by hand, or put right by hand ("instead"). */
