@@ -546,14 +546,6 @@ class _NotFound extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(message, style: Theme.of(context).textTheme.bodyLarge),
       ),
-      if (guess != null)
-        ResultList(
-          title: 'It may be a name with endings',
-          children: [
-            _MatchTile(matchesFor(word, [guess]).first, script,
-                key: ValueKey((word, 'guess')), open: false),
-          ],
-        ),
       if (close.isNotEmpty)
         ResultList(
           title: 'Did you mean one of these?',
@@ -561,6 +553,14 @@ class _NotFound extends StatelessWidget {
             for (final other in close)
               _MatchTile(matchesFor(other).first, script,
                   key: ValueKey((word, other)), open: false, showWritten: true),
+          ],
+        ),
+      if (guess != null)
+        ResultList(
+          title: 'It may be a name with endings',
+          children: [
+            _MatchTile(matchesFor(word, [guess]).first, script,
+                key: ValueKey((word, 'guess')), open: false),
           ],
         ),
     ]);
