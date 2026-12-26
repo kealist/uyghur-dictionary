@@ -1,6 +1,9 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["كۆڭۈل","ئاچ",["to amuse oneself, to have fun"]],
+    ["يولغا","چىق",["to depart, to set out"]],
+    ["دو","تىك",["to bet"]],
     ["سادىر","قىل",["to commit (a crime, a mistake)"]],
     ["مۇئامىلە","قىل",["to treat, to behave towards"]],
     ["ئەكس","ئەت",["to be reflected, to reflect"]],
@@ -77,7 +80,7 @@
     ["ئىسپات","قىل",["to prove"]],
     ["ئېتىراپ","قىل",["to admit","to recognize"]],
     ["ئىنكار","قىل",["to deny"]],
-    ["پەرەز","قىل",["to suppose","to guess"]],
+    ["پەرەز","قىل",["to suppose","to guess","to assume"]],
     ["گۇمان","قىل",["to doubt","to suspect"]],
     ["ئۈمىد","قىل",["to hope"]],
     ["ئارزۇ","قىل",["to wish"]],
@@ -114,7 +117,7 @@
     ["يۈز","بەر",["to happen","to occur"]],
     ["بەرداشلىق","بەر",["to withstand","to endure"]],
     ["تەسەللى","بەر",["to comfort"]],
-    ["ياردەم","بەر",["to help"]],
+    ["ياردەم","بەر",["to help","to assist"]],
     ["رۇخسەت","بەر",["to allow","to give permission"]],
     ["مەسلىھەت","بەر",["to advise"]],
     ["ئەھمىيەت","بەر",["to attach importance to"]],
@@ -174,6 +177,15 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["ئالەم","ئۇچقۇچىسى",["astronaut"]],
+    ["دېڭىز","يۇلتۇزى",["starfish"]],
+    ["خەت","ساندۇقى",["mailbox"]],
+    ["بارماق","بوغۇمى",["knuckle"]],
+    ["ئاياغ","بوغقۇچى",["shoelace"]],
+    ["تۇخۇم","قۇيماق",["omelette"]],
+    ["ئۇخلاش","كىيىمى",["pajamas"]],
+    ["بىخەتەرلىك","تاسمىسى",["seatbelt"]],
+    ["ئويۇن","مەيدانى",["playground"]],
     ["ماشىنا","مەيدانى",["parking, car park"]],
     ["كىتاب","ئىشكابى",["bookcase"]],
     ["ئىشىك","قوڭغۇرىقى",["doorbell"]],

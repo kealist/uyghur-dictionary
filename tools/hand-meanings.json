@@ -4818,7 +4818,13 @@
     "تىمەن": ["copper coin"],
     "مىكرو": ["micro"],
     "تەڭقىسلىق": ["shortage"],
-    "گۈلگۈن": ["rosy, rose-coloured"]
+    "گۈلگۈن": ["rosy, rose-coloured"],
+    "زەمبۇرۇغ": ["mushroom", "fungus"],
+    "كوپتا": ["blouse, light jacket"],
+    "تۆمۈرتۇمشۇق": ["woodpecker"],
+    "چايكا": ["seagull"],
+    "پىيانىنوچى": ["pianist"],
+    "كابىنكا": ["cabin, booth"]
   },
   "names": {
     "ئوپال": ["Opal (place near Kashgar)"],
@@ -5272,7 +5278,7 @@
     "verb|ياق": ["to bake"],
     "verb|ئەكەل": ["to bring"],
     "verb|تايان": ["to depend on, to rely on", "to depend", "to rely"],
-    "verb|لەيلە": ["to float"],
+    "verb|لەيلە": ["to float", "to drift"],
     "verb|ئۆگەن": ["to learn"],
     "verb|تەمىنلە": ["to provide, to supply"],
     "verb|مىن": ["to ride"],
@@ -5291,7 +5297,7 @@
     "noun|قولتۇق": ["gulf, bay"],
     "noun|دەۋا": ["claim"],
     "adjective|دەھشەتلىك": ["awful"],
-    "noun|يۈك": ["baggage, luggage", "freight"],
+    "noun|يۈك": ["baggage, luggage", "freight", "cargo"],
     "adjective|مۇرەككەپ": ["complex"],
     "verb|باشقۇر": ["to govern"],
     "noun|مۇستەبىت": ["dictator"],
@@ -5336,7 +5342,7 @@
     "noun|ئېغىل": ["barn"],
     "noun|ئورۇندۇق": ["bench"],
     "noun|سەلكىن": ["breeze"],
-    "verb|توختا": ["to cease"],
+    "verb|توختا": ["to cease", "to halt"],
     "noun|كاتىپ": ["clerk"],
     "noun|كەپە": ["cottage"],
     "verb|ئۆمىلە": ["to creep"],
@@ -5391,6 +5397,15 @@
     "noun|مۈشۈكئېيىق": ["panda"],
     "noun|مۇزلاتقۇ": ["fridge"],
     "noun|چىغىر": ["path"],
-    "noun|ماشىنا": ["car, vehicle"]
+    "noun|ماشىنا": ["car, vehicle"],
+    "adjective|قۇرۇق": ["blank"],
+    "noun|كوچا": ["avenue"],
+    "verb|قەدىرلە": ["to appreciate"],
+    "verb|ئۆچۈر": ["to delete"],
+    "verb|ئېرىش": ["to acquire"],
+    "verb|سەكرە": ["to hop"],
+    "noun|ماروژنا": ["ice-cream"],
+    "noun|تەپكە": ["pedal"],
+    "noun|سىناق": ["quiz"]
   }
 }
