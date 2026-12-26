@@ -267,8 +267,9 @@ for (const entry of list) if (entry.pos === "noun" && (longPossessive.includes(e
 // A variant spelling that a word list has as a word of its own still means what the usual one does.
 for (const entry of list) {
   if (!entry.lemma || entry.meanings) continue;
-  const meanings = list.find((e) => e.stem === entry.lemma && e.pos === entry.pos)?.meanings;
-  if (meanings) entry.meanings = meanings;
+  const usual = list.filter((e) => e.stem === entry.lemma && e.meanings);
+  const same = usual.find((e) => e.pos === entry.pos) ?? usual[0];
+  if (same) Object.assign(entry, { pos: same.pos, meanings: same.meanings });
 }
 writeFileSync(
   new URL("data/nouns.json", root),

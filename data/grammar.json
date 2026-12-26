@@ -79,6 +79,7 @@
     ]
   ],
 "slips": [
+    [["al(?=.)","la"]],
     [["(?<=[^aeouöüéi' ])ii(?![aeouöüéi])","iy"]],
     [["(?<=[ou]h)i(?=[mñ])","u"]],
     [["o","ö"], ["u","ü"]],
@@ -331,6 +332,7 @@
  {"form": "", "tags": ["imperative", "2sg"], "to": "finite"},
  {"form": "Gin", "tags": ["imperative", "2sg"], "to": "finite"},
  {"form": "GinA", "tags": ["imperative", "2sg", "please"], "final": true},
+ {"form": "Gil", "tags": ["imperative", "old-form", "2sg"], "to": "finite"},
  {"form": "(I)ñ", "tags": ["imperative", "2sg-polite"], "to": "finite"},
  {"form": "(I)ña", "tags": ["imperative", "2sg-polite", "please"], "final": true},
  {"form": "silA", "tags": ["imperative", "2sg-honorific"], "to": "finite"},
