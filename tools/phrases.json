@@ -705,7 +705,7 @@
     ["گەپ","قىل",["to talk"]],
     ["ھەل","قىل",["to solve","to settle"]],
     ["تەتقىق","قىل",["to research","to study"]],
-    ["تەلەپ","قىل",["to demand","to request"]],
+    ["تەلەپ","قىل",["to demand, to require","to request"]],
     ["ئىلتىماس","قىل",["to apply","to apply for","to request"]],
     ["پەرۋا","قىل",["to care about","to pay heed to"]],
     ["خەۋەر","قىل",["to inform"]],
@@ -763,6 +763,7 @@
     ["ئەپۇ","قىل",["to forgive"]],
     ["ئالاقە","قىل",["to communicate"]],
     ["بىكار","قىل",["to cancel"]],
+    ["ئىنكاس","قايتۇر",["to react, to respond"]],
     ["پەيدا","بول",["to appear"]],
     ["مەغلۇب","بول",["to be defeated","to fail"]],
     ["ۋاپات","بول",["to die","to pass away"]],
@@ -843,6 +844,8 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["ئىگىلىك","ھوقۇقى",["sovereignty"],"noun","back"],
+    ["ئارقا","كۆرۈنۈش",["background"],"noun","front"],
     ["سوئال","بەلگىسى",["question mark"],"noun","front"],
     ["قورساق","ئاغرىقى",["stomachache"],"noun","back"],
     ["ماشىنا","رولى",["steering wheel"],"noun","back"],

@@ -8098,6 +8098,13 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "verb|ساقلا": ["to preserve, to maintain"],
+    "verb|ئۆزگەرت": ["to transform"],
+    "noun|كۆچمەن": ["nomad"],
+    "noun|كەڭچىلىك": ["tolerance"],
+    "noun|سالاھىيەت": ["status"],
+    "noun|شەخس": ["individual"],
+    "noun|ئىتتىپاقلىق": ["unity"],
     "noun|رول": ["steering wheel"],
     "noun|قىزىلچا": ["beet"],
     "adjective|سۇنۇق": ["fracture"],
@@ -8297,7 +8304,7 @@
     "verb|يۇل": ["to pluck"],
     "verb|قوغلا": ["to pursue"],
     "verb|ياراش": ["to be reconciled"],
-    "verb|چەكلە": ["to restrict"],
+    "verb|چەكلە": ["to ban", "to restrict"],
     "noun|تاياق": ["rod"],
     "noun|لۈكچەك": ["rogue"],
     "verb|قورقۇت": ["to scare"],
