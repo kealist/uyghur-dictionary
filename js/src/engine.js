@@ -170,9 +170,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return targets.flatMap((target) => [...found.get(target).values()]);
   }
 
-  // A word with no meaning counts as one step further: such entries are often
+  // A word with no meaning counts as three steps further: such entries are often
   // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
-  // So does a bare command: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
+  // A bare command counts as one: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
   // A rare word that looks like a form of a common one counts as two steps further:
   // ئېلىپ is more often "taking" than "alif".
   const rare = new Set(grammar.ranking.rare), nounEndings = new Set(grammar.ranking.nounEndings);
@@ -181,7 +181,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // قوللارغا is "to the hands", seldom "to one who will support".
   // بېرىمىز is "we give", seldom "our existing"; پەسلىدە is "in the season", not "do go down!".
   const isUnlikely = (r) => r.tags.includes("that") || (r.tags[0] === "imperative" && r.tags.includes("emphasis")) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.pos === "adverb" && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
-  const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 1)
+  const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 3)
     + (r.tags[0] === "imperative" && r.tags.length === r.steps.length + 1 ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
   function simplestFirst(all) {

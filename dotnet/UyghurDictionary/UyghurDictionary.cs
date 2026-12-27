@@ -351,7 +351,7 @@ public sealed partial class UyghurDictionary
         return [];
     }
 
-    // A word with no meaning counts as one step further: such entries are often
+    // A word with no meaning counts as three steps further: such entries are often
     // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
     // A rare word that looks like a form of a common one counts as two steps further:
     // ئېلىپ is more often "taking" than "alif".
@@ -431,7 +431,7 @@ public sealed partial class UyghurDictionary
     }
 
     private int Distance(Reading r) =>
-        r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 ? 1 : 0)
+        r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 ? 3 : 0)
         // So does a bare command: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
         + (r.Tags.FirstOrDefault() == "imperative" && r.Tags.Count == r.Steps.Count + 1 ? 1 : 0)
         + (IsUnlikely(r) ? 2 : 0);

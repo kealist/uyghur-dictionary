@@ -985,9 +985,9 @@ class UyghurDictionary {
             .cast<String>()
       };
 
-  // A word with no meaning counts as one step further: such entries are often
+  // A word with no meaning counts as three steps further: such entries are often
   // plain forms of a better one, like a noun قالدى beside قالماق "to remain".
-  // So does a bare command: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
+  // A bare command counts as one: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
   // A rare word that looks like a form of a common one counts as two steps further:
   // ئېلىپ is more often "taking" than "alif".
   /// How common each word is, by "pos|stem".
@@ -1056,7 +1056,7 @@ class UyghurDictionary {
   int _distance(Reading r) =>
       r.steps.length +
       (_rare.contains('${r.entry.pos}|${r.entry.stem}') ? 2 : 0) +
-      (r.entry.meanings.isEmpty ? 1 : 0) +
+      (r.entry.meanings.isEmpty ? 3 : 0) +
       (r.tags.firstOrNull == 'imperative' && r.tags.length == r.steps.length + 1
           ? 1
           : 0) +
