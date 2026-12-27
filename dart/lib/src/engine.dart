@@ -1074,7 +1074,18 @@ class UyghurDictionary {
           r.tags.any((tag) => tag == 'is' || _nounEndings.contains(tag)));
 
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
-  List<Reading> _simplestFirst(List<Reading> found) {
+  List<Reading> _simplestFirst(List<Reading> all) {
+    // شەھىرى is simply "his city" of شەھەر, so its old spelling شەھىر need not be named.
+    final usual = {
+      for (final r in all)
+        if (!r.tags.contains('old-spelling')) (r.entry.pos, r.entry.lemma),
+    };
+    final found = [
+      for (final r in all)
+        if (!r.tags.contains('old-spelling') ||
+            !usual.contains((r.entry.pos, r.entry.lemma)))
+          r,
+    ];
     final nouns = {
       for (final r in found)
         if (r.entry.pos == 'noun' && r.entry.meanings.isNotEmpty) r.entry.stem,

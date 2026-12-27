@@ -446,8 +446,11 @@ public sealed partial class UyghurDictionary
         || (r.Entry.Pos == "adverb" && r.Tags.Any(tag => tag == "is" || _nounEndings.Contains(tag)));
 
     // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
-    private IEnumerable<Reading> SimplestFirst(List<Reading> readings)
+    private IEnumerable<Reading> SimplestFirst(List<Reading> all)
     {
+        // شەھىرى is simply "his city" of شەھەر, so its old spelling شەھىر need not be named.
+        var usual = all.Where(r => !r.Tags.Contains("old-spelling")).Select(r => (r.Entry.Pos, r.Entry.Lemma)).ToHashSet();
+        var readings = all.Where(r => !r.Tags.Contains("old-spelling") || !usual.Contains((r.Entry.Pos, r.Entry.Lemma))).ToList();
         var nouns = readings.Where(r => r.Entry.Pos == "noun" && r.Entry.Meanings.Count > 0).Select(r => r.Entry.Stem).ToHashSet();
         // A name that is also an everyday word comes after it: باھار "spring".
         var others = readings.Where(r => r.Entry.Pos != "name" && r.Entry.Meanings.Count > 0).Select(r => r.Entry.Stem).ToHashSet();

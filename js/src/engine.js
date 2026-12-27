@@ -184,7 +184,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 1)
     + (r.tags[0] === "imperative" && r.tags.length === r.steps.length + 1 ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
-  function simplestFirst(readings) {
+  function simplestFirst(all) {
+    // شەھىرى is simply "his city" of شەھەر, so its old spelling شەھىر need not be named.
+    const usual = new Set(all.filter((r) => !r.tags.includes("old-spelling")).map((r) => `${r.pos}|${r.lemma}`));
+    const readings = all.filter((r) => !r.tags.includes("old-spelling") || !usual.has(`${r.pos}|${r.lemma}`));
     const nouns = new Set(readings.filter((r) => r.pos === "noun" && r.meanings.length).map((r) => r.stem));
     // A name that is also an everyday word comes after it: باھار "spring".
     const others = new Set(readings.filter((r) => r.pos !== "name" && r.meanings.length).map((r) => r.stem));
