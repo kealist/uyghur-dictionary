@@ -119,10 +119,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('kordum'));
     await tester.pumpAndSettle();
-    expect(find.textContaining(RegExp(r'^kord  /')), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^körmek  /')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^kord  \[')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^körmek  \[')), findsOneWidget);
     expect(find.text('kördüm'), findsNothing);
-    await tester.tap(find.textContaining(RegExp(r'^körmek  /')));
+    await tester.tap(find.textContaining(RegExp(r'^körmek  \[')));
     await tester.pumpAndSettle();
     expect(find.text('kördüm'), findsWidgets);
   });
@@ -133,8 +133,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('ئۇ ماڭا ياردەم بەردى'));
     await tester.pumpAndSettle();
-    expect(find.textContaining(RegExp(r'^yardem bermek  /')), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^men  /')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^yardem bermek  \[')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^men  \[')), findsOneWidget);
   });
 
   testWidgets('offers close words for a misspelt one', (tester) async {
@@ -156,7 +156,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.text('It may be a name with endings'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^galilëy  /')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^galilëy  \[')), findsOneWidget);
   });
 
   testWidgets('finds a word split by a stray space', (tester) async {
@@ -167,7 +167,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.textContaining('not in the dictionary'), findsNothing);
-    expect(find.textContaining(RegExp(r'^qalmaq  /')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^qalmaq  \[')), findsOneWidget);
   });
 
   testWidgets('explains an ending typed on its own', (tester) async {
@@ -203,7 +203,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.textContaining('Did you mean this?'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^chiqarmaq  /')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^chiqarmaq  \[')), findsOneWidget);
   });
 
   testWidgets('reads each word in the alphabet of the whole text', (tester) async {
@@ -214,7 +214,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.textContaining(RegExp(r'^chong  /')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^chong  \[')), findsOneWidget);
   });
 
   testWidgets('finds a word by its English meaning', (tester) async {
@@ -223,7 +223,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('house'));
     await tester.pumpAndSettle();
-    expect(find.textContaining(RegExp(r'^öy  /')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^öy  \[')), findsOneWidget);
   });
 
   testWidgets('shows the look-up and forms pages', (tester) async {
@@ -313,7 +313,7 @@ void main() {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
-    expect(copied, startsWith('ئۆي  öy  /ʔøj/\nnoun  house'));
+    expect(copied, startsWith('ئۆي  öy  [ʔøj]\nnoun  house'));
   });
 
   testWidgets('a tap on a proverb still explains the word', (tester) async {
@@ -324,11 +324,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tapOnText(find.textRange.ofSubstring('بولسا').first);
     await tester.pumpAndSettle();
-    expect(find.textContaining(RegExp(r'^bolmaq  /')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^bolmaq  \[')), findsOneWidget);
     // The word as it stands in the proverb is at the top.
-    final full = find.textContaining(RegExp(r'^bolsa  /'));
+    final full = find.textContaining(RegExp(r'^bolsa  \['));
     expect(full, findsOneWidget);
     expect(tester.getTopLeft(full).dy,
-        lessThan(tester.getTopLeft(find.textContaining(RegExp(r'^bolmaq  /'))).dy));
+        lessThan(tester.getTopLeft(find.textContaining(RegExp(r'^bolmaq  \['))).dy));
   });
 }

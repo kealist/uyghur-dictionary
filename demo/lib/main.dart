@@ -395,7 +395,7 @@ class _TappedWord extends StatelessWidget {
         Text(
             [
               if (script == 'arabic') uyghur.convert(word, 'latin', from: 'arabic'),
-              '/${uyghur.convert(word, 'ipa', from: 'arabic')}/',
+              '[${uyghur.convert(word, 'ipa', from: 'arabic')}]',
             ].join('  '),
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium
@@ -688,7 +688,7 @@ class _Headword extends StatelessWidget {
               Text(
                   [
                     if (script == 'arabic') senses.first.latin,
-                    if (senses.first.ipa.isNotEmpty) '/${senses.first.ipa}/',
+                    if (senses.first.ipa.isNotEmpty) '[${senses.first.ipa}]',
                   ].join('  '),
                   style: theme.textTheme.titleSmall
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),

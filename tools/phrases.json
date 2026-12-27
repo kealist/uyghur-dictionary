@@ -843,6 +843,10 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["سوئال","بەلگىسى",["question mark"],"noun","front"],
+    ["قورساق","ئاغرىقى",["stomachache"],"noun","back"],
+    ["ماشىنا","رولى",["steering wheel"],"noun","back"],
+    ["كېيىن","كۆرۈشەيلى",["see you later, let us meet later"],"interjection","front"],
     ["شۇ","چاغدا",["at that time, then"],"adverb","back"],
     ["شۇ","چاغدىلا",["right then"],"adverb","back"],
     ["شۇ","تاپتا",["at this moment, right now"],"adverb","back"],
@@ -905,7 +909,7 @@
     ["بىردەمدىن","كېيىن",["after a moment"],"adverb","front"],
     ["قانداقلا","بولمىسۇن",["in any case, no matter what"],"adverb","back"],
     ["نېمىلا","بولمىسۇن",["in any case, whatever happens"],"adverb","back"],
-    ["نېمىلا","دېگەنبىلەن",["after all, when all is said"],"adverb","front"],
+    ["نېمىلا","دېگەنبىلەن",["after all, say what you like"],"adverb","front"],
     ["نېمە","ئۈچۈندۇر",["for some reason"],"adverb","back"],
     ["نېمە","سەۋەبتىن",["for what reason"],"adverb","front"],
     ["پات","ئارىدا",["soon, shortly"],"adverb","back"],
@@ -1388,7 +1392,7 @@
     ["پات","پات",["often, frequently"],"adverb"],
     ["ئاستا","ئاستا",["slowly, gradually"],"adverb"],
     ["كېچە","كۈندۈز",["day and night"],"adverb"],
-    ["ئاندا","ساندا",["now and then", "seldom"],"adverb","back"],
+    ["ئاندا","ساندا",["now and then", "seldom, rarely"],"adverb","back"],
     ["كۈندىن","كۈنگە",["day by day"],"adverb","front"],
     ["بارا","بارا",["gradually, little by little"],"adverb"],
     ["قايتا","قايتا",["again and again"],"adverb"]

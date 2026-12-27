@@ -1414,6 +1414,7 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "سەكتە": ["stroke (illness)"],
     "چاۋۇش": ["herald","sergeant-at-arms"],
     "قاسناق": ["rim","hoop"],
     "سانجاق": ["banner","sanjak (Ottoman district)"],
@@ -8097,6 +8098,9 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|رول": ["steering wheel"],
+    "noun|قىزىلچا": ["beet"],
+    "adjective|سۇنۇق": ["fracture"],
     "noun|كوي": ["yuan (colloquial)"],
     "noun|گازىر": ["sunflower or melon seeds"],
     "noun|خەۋەرچى": ["reporter"],
