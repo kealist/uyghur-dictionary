@@ -231,7 +231,11 @@ for (const entry of words.values()) {
   if (entry.meanings.length) item.meanings = extended(item.pos, item.stem, entry.meanings);
   else if (byHand) item.meanings = extended(item.pos, item.stem, byHand);
   // شۇئار is read as شوئار, and an English search gives only the standard spelling.
-  if (extra.standard[item.stem]) Object.assign(item, { lemma: extra.standard[item.stem], tags: ["old-spelling"] });
+  if (extra.standard[item.stem]) {
+    Object.assign(item, { lemma: extra.standard[item.stem], tags: ["old-spelling"] });
+    // خەلقى belongs to the usual خەلق, not to the old spelling خەلىق.
+    if (item.short === item.lemma) delete item.short;
+  }
   list.push(item);
   if (entry.fromPrint && !item.meanings) printOnly.add(item);
 }
