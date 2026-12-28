@@ -152,11 +152,11 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'گالىلېينىڭ');
+    await tester.enterText(find.byType(TextField).first, 'كېپلېرنىڭ');
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.text('It may be a name with endings'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^galilëy  \[')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^këplër  \[')), findsOneWidget);
   });
 
   testWidgets('finds a word split by a stray space', (tester) async {

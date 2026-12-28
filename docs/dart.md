@@ -99,8 +99,8 @@ reading it would have as a name with endings, or null if it has none.
 It is only a guess: a misspelt word gets one too.
 
 ```dart
-uyghur.guess('گالىلېينىڭ')!.entry.lemma; // → "گالىلېي"
-uyghur.guess('گالىلېينىڭ')!.tags; // → ["genitive"]
+uyghur.guess('كېپلېرنىڭ')!.entry.lemma; // → "كېپلېر"
+uyghur.guess('كېپلېرنىڭ')!.tags; // → ["genitive"]
 ```
 
 ## Suggest a spelling: `suggest`

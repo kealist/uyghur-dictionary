@@ -536,7 +536,7 @@ public sealed partial class UyghurDictionary
 
     /// <summary>
     /// What a word that cannot be read would be if it were a name with endings:
-    /// گالىلېينىڭ is "of گالىلېي". The most endings win. Null for a word that can be
+    /// كېپلېرنىڭ is "of كېپلېر". The most endings win. Null for a word that can be
     /// read, and when no ending is found.
     /// </summary>
     public Reading? Guess(string word)

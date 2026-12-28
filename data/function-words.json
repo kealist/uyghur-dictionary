@@ -511,6 +511,7 @@
 {"stem":"كىم","pos":"pronoun","harmony":"front","meanings":["who"],"common":8},
 {"stem":"كىمدۇ","pos":"pronoun","harmony":"back","meanings":["someone"],"common":2},
 {"stem":"كىمكىن","pos":"pronoun","harmony":"front","lemma":"كىم","tags":["wondering"],"start":"clitic","meanings":["I wonder who"]},
+{"stem":"كىيىن","pos":"postposition","harmony":"front","lemma":"كېيىن","tags":["old-spelling"],"meanings":["after"]},
 {"stem":"كۆرە","pos":"postposition","harmony":"front","meanings":["rather than, than"],"common":5},
 {"stem":"كۆپلەپ","pos":"adverb","harmony":"front","meanings":["in large numbers"],"common":3},
 {"stem":"كۆپىنچە","pos":"adverb","harmony":"front","meanings":["mostly"],"common":2},

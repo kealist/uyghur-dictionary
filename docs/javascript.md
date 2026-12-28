@@ -93,8 +93,8 @@ reading it would have as a name with endings, or null if it has none.
 It is only a guess: a misspelt word gets one too.
 
 ```js
-guess("گالىلېينىڭ").lemma; // → "گالىلېي"
-guess("گالىلېينىڭ").tags; // → ["genitive"]
+guess("كېپلېرنىڭ").lemma; // → "كېپلېر"
+guess("كېپلېرنىڭ").tags; // → ["genitive"]
 ```
 
 ## Suggest a spelling: `suggest`

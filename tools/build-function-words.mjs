@@ -50,6 +50,7 @@ for (const [stem, tag] of [["ئانىڭ", "genitive"], ["ئانى", "accusative"
 add("pronoun", "ئوز", ["self", "own"], { lemma: "ئۆز", tags: ["old-spelling"], start: "case" });
 add("postposition", "بىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
 add("postposition", "ئىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
+add("postposition", "كىيىن", ["after"], { lemma: "كېيىن", tags: ["old-spelling"] });
 add("postposition", "كىبى", ["like"], { lemma: "كەبى", tags: ["old-spelling"] });
 add("postposition", "ئىلەن", ["with", "and", "by"], { lemma: "بىلەن", tags: ["spoken"], fixed: true });
 add("postposition", "تۈگۈل", ["let alone", "not to mention"]);

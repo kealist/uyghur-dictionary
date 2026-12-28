@@ -1083,7 +1083,7 @@ class UyghurDictionary {
   /// The readings of each spelling in turn. A word typed without accents has up to
   /// 256 of them, sharing most stems and endings, so all are followed in one walk.
   /// What a word that cannot be read would be if it were a name with endings:
-  /// گالىلېينىڭ is "of گالىلېي". The most endings win. Null for a word that can be
+  /// كېپلېرنىڭ is "of كېپلېر". The most endings win. Null for a word that can be
   /// read, and when no ending is found.
   Reading? guess(String word) {
     if (analyze(word).isNotEmpty) return null;

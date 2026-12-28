@@ -97,8 +97,8 @@ reading it would have as a name with endings, or null if it has none.
 It is only a guess: a misspelt word gets one too.
 
 ```csharp
-uyghur.Guess("گالىلېينىڭ")!.Entry.Lemma; // → "گالىلېي"
-uyghur.Guess("گالىلېينىڭ")!.Tags; // → ["genitive"]
+uyghur.Guess("كېپلېرنىڭ")!.Entry.Lemma; // → "كېپلېر"
+uyghur.Guess("كېپلېرنىڭ")!.Tags; // → ["genitive"]
 ```
 
 ## Suggest a spelling: `Suggest`

@@ -53,7 +53,7 @@ export interface Dictionary {
   analyzeText(text: string): TextWord[];
   /**
    * What a word that cannot be read would be if it were a name with endings:
-   * گالىلېينىڭ is "of گالىلېي". Null for a word that can be read, and when no ending is found.
+   * كېپلېرنىڭ is "of كېپلېر". Null for a word that can be read, and when no ending is found.
    */
   guess(word: string): Reading | null;
   /**
