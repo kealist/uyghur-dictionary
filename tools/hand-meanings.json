@@ -1942,6 +1942,7 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "كۆنۈك": ["accustomed, used to"],
     "ئىلەڭگۈچ": ["swing (to sit on)","hammock"],
     "ئوسۇرۇق": ["fart"],
     "تىرنا": ["rake"],
@@ -9802,6 +9803,10 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "adjective|مەززىلىك": ["delicious"],
+    "adjective|چىرىك": ["corrupt"],
+    "noun|ھۆكۈم": ["judgment, ruling"],
+    "adjective|رازى": ["willing"],
     "noun|سەندەل": ["anvil"],
     "noun|ئارا": ["pitchfork"],
     "noun|قۇچاق": ["lap"],

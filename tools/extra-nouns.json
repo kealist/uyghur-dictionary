@@ -27,6 +27,7 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "مېزىلىك": "مەززىلىك",
     "مېەمان": "مېھمان",
     "ژىگىت": "يىگىت",
     "ژىراق": "يىراق",
@@ -933,6 +934,8 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["ئىناقلىق","noun",["harmony, good relations"]],
+    ["زوراۋانلىق","noun",["violence, tyranny"]],
     ["سەكپارە","noun",["freckles"]],
     ["جۇۋاۋا","noun",["boiled dumplings, jiaozi"]],
     ["لوڭشيا","noun",["lobster, crayfish"]],
