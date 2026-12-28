@@ -91,6 +91,10 @@ for (const [word, lemma, tags] of shared.guess)
     assert.deepEqual([found?.lemma ?? "", found?.tags ?? []], [lemma, tags]);
   });
 
+test("a long text is not guessed at", () => {
+  for (const text of ["كىتاب ".repeat(500), "maq".repeat(80), "o".repeat(300)]) assert.equal(guess(text), null);
+});
+
 for (const [word, best] of shared.suggest)
   test(`suggests "${best}" for "${word}"`, () => assert.ok(best ? suggest(word).includes(best) : !suggest(word).length));
 

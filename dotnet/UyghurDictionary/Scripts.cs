@@ -195,7 +195,8 @@ internal sealed partial class Scripts
             if (string.IsNullOrEmpty(code)) return word;
             var written = Write(code, to);
             if (written.Length == 0) return word;
-            return to == "ipa" || word[0] == char.ToLowerInvariant(word[0]) ? written : char.ToUpperInvariant(written[0]) + written[1..];
+            // .NET has no invariant small letter for İ, so it looks small already.
+            return to == "ipa" || (word[0] != 'İ' && word[0] == char.ToLowerInvariant(word[0])) ? written : char.ToUpperInvariant(written[0]) + written[1..];
         });
         return to == "arabic"
             ? LatinMarks().Replace(result, m => m.Value switch { "," => "،", ";" => "؛", _ => "؟" })

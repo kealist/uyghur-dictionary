@@ -900,7 +900,7 @@ class UyghurDictionary {
     if (analyze(word).isNotEmpty) return null;
     final codes = [for (final c in _scripts.candidates(trimWord(word))) ...c];
     for (final code in codes) {
-      if (code.contains(' ')) continue;
+      if (code.contains(' ') || code.length > _longest) continue;
       for (var cut = 3; cut < code.length; cut++) {
         final start = code.substring(0, cut);
         if (!start.contains(RegExp('[aeouöüéi]'))) continue;
@@ -1032,12 +1032,16 @@ class UyghurDictionary {
     return out;
   }
 
+  /// Letters: anything longer is no word, and would take too long to guess at.
+  static const _longest = 40;
+
   /// Known words one letter away from a word that cannot be read, likeliest
   /// first, in Arabic script: for كامىر, كامېر. Empty for a word that can be read.
   List<String> suggest(String word, {int most = 5}) {
     final code =
         _scripts.candidates(word).expand((codes) => codes).firstOrNull ?? '';
-    if (code.length < 3 || analyze(word).isNotEmpty) return [];
+    if (code.length < 3 || code.length > _longest) return [];
+    if (analyze(word).isNotEmpty) return [];
     final costs = _slips(code), scores = <String, int>{};
     for (final r in _readingsOf(costs.keys.toList())) {
       if (r.entry.meanings.isEmpty || r.tags.contains('old-spelling')) continue;

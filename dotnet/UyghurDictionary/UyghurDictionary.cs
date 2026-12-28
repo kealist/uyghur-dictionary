@@ -381,6 +381,9 @@ public sealed partial class UyghurDictionary
         return slips;
     }
 
+    // Letters: anything longer is no word, and would take too long to guess at.
+    private const int Longest = 40;
+
     /// <summary>
     /// What a word that cannot be read would be if it were a name with endings:
     /// گالىلېينىڭ is "of گالىلېي". The most endings win. Null for a word that can be
@@ -389,7 +392,7 @@ public sealed partial class UyghurDictionary
     public Reading? Guess(string word)
     {
         if (Analyze(word).Count > 0) return null;
-        foreach (var code in _scripts.Candidates(Scripts.TrimWord(word)).SelectMany(codes => codes).Where(code => !code.Contains(' ')))
+        foreach (var code in _scripts.Candidates(Scripts.TrimWord(word)).SelectMany(codes => codes).Where(code => !code.Contains(' ') && code.Length <= Longest))
         for (var cut = 3; cut < code.Length; cut++)
         {
             var start = code[..cut];
@@ -417,7 +420,7 @@ public sealed partial class UyghurDictionary
     public IReadOnlyList<string> Suggest(string word, int most = 5)
     {
         var code = _scripts.Candidates(word).SelectMany(codes => codes).FirstOrDefault() ?? "";
-        if (code.Length < 3 || Analyze(word).Count > 0) return [];
+        if (code.Length < 3 || code.Length > Longest || Analyze(word).Count > 0) return [];
         var costs = Slips(code);
         var scores = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var r in ReadingsOf(costs.Keys))

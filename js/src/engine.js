@@ -244,7 +244,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    */
   function suggest(word, most = 5) {
     const code = [...candidates(word)].flat()[0] ?? "";
-    if (code.length < 3 || analyze(word).length) return [];
+    if (code.length < 3 || code.length > LONGEST || analyze(word).length) return [];
     const costs = slips(code), scores = new Map();
     for (const r of readingsOf([...costs.keys()])) {
       if (!r.meanings.length || r.tags.includes("old-spelling")) continue;
@@ -364,6 +364,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return readOldSpelling(word);
   }
 
+  const LONGEST = 40; // letters: anything longer is no word, and would take too long to guess at
+
   /**
    * What a word that cannot be read would be if it were a name with endings:
    * گالىلېينىڭ is "of گالىلېي". The most endings win. Null for a word that can be
@@ -373,7 +375,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (analyze(word).length) return null;
     const plain = new Set(grammar.guess);
     for (const code of [...candidates(trim(word))].flat()) {
-      if (code.includes(" ")) continue;
+      if (code.includes(" ") || code.length > LONGEST) continue;
       for (let cut = 3; cut < code.length; cut++) {
         const start = code.slice(0, cut);
         if (lastVowelIndex(start) < 0) continue;

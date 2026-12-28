@@ -129,6 +129,16 @@ public class CasesTests
     }
 
     [Fact]
+    public void DoesNotGuessAtALongText()
+    {
+        foreach (var (text, times) in new[] { ("كىتاب ", 500), ("maq", 80), ("o", 300) })
+            Assert.Null(Dictionary.Guess(string.Concat(Enumerable.Repeat(text, times))));
+    }
+
+    [Fact]
+    public void KeepsATurkishCapital() => Assert.Equal("Istanbul", Dictionary.Convert("İstanbul", "latin"));
+
+    [Fact]
     public void SuggestsWordsOneLetterAway()
     {
         foreach (var c in Shared.GetProperty("suggest").EnumerateArray())

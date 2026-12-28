@@ -102,6 +102,12 @@ void main() {
     });
   }
 
+  test('a long text is not guessed at', () {
+    for (final text in ['كىتاب ' * 500, 'maq' * 80, 'o' * 300]) {
+      expect(uyghur.guess(text), isNull);
+    }
+  });
+
   for (final [String word, String best] in shared['suggest']) {
     test('suggests "$best" for "$word"', () {
       expect(uyghur.suggest(word), best.isEmpty ? isEmpty : contains(best));
