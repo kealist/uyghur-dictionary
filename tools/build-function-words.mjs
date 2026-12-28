@@ -43,13 +43,13 @@ add("pronoun", "ئۆزەڭ", ["yourself"], { lemma: "ئۆز", tags: ["spoken", "
 add("pronoun", "ھەممىڭلار", ["all of you"], { lemma: "ھەممە", tags: ["your-plural"], start: "case" });
 add("pronoun", "ئاڭا", ["to him/her/it"], { lemma: "ئۇ", tags: ["old-form", "dative"], start: "clitic" });
 // He, she, it and that in older texts and poems.
-add("pronoun", "ئول", ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["old-form"] });
+add("pronoun", "ئول", ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["old-form"], start: "clitic" });
 add("pronoun", "ئولار", ["they"], { lemma: "ئۇلار", tags: ["old-form"], start: "case" });
 for (const [stem, tag] of [["ئانىڭ", "genitive"], ["ئانى", "accusative"], ["ئانىڭدىن", "ablative"], ["ئانىڭدا", "locative"], ["ئانىڭغا", "dative"]])
   add("pronoun", stem, ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["old-form", tag], start: "clitic" });
 add("pronoun", "ئوز", ["self", "own"], { lemma: "ئۆز", tags: ["old-spelling"], start: "case" });
-add("postposition", "بىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"] });
-add("postposition", "ئىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"] });
+add("postposition", "بىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
+add("postposition", "ئىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
 add("postposition", "كىبى", ["like"], { lemma: "كەبى", tags: ["old-spelling"] });
 add("adverb", "لىق", ["full to the brim"]);
 add("adverb", "بارا", ["gradually (said twice: بارا-بارا)"]);
