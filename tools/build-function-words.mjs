@@ -47,10 +47,19 @@ add("pronoun", "ئول", ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["o
 add("pronoun", "ئولار", ["they"], { lemma: "ئۇلار", tags: ["old-form"], start: "case" });
 for (const [stem, tag] of [["ئانىڭ", "genitive"], ["ئانى", "accusative"], ["ئانىڭدىن", "ablative"], ["ئانىڭدا", "locative"], ["ئانىڭغا", "dative"]])
   add("pronoun", stem, ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["old-form", tag], start: "clitic" });
-add("pronoun", "ئوز", ["self", "own"], { lemma: "ئۆز", tags: ["old-spelling"], start: "case" });
+add("pronoun", "ئوز", ["self", "own"], { lemma: "ئۆز", tags: ["old-spelling"] });
 add("postposition", "بىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
 add("postposition", "ئىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
 add("postposition", "كىيىن", ["after"], { lemma: "كېيىن", tags: ["old-spelling"] });
+// Misprints that are common in scanned books.
+add("pronoun", "ئۇز", ["self", "own"], { lemma: "ئۆز", tags: ["old-spelling"] });
+add("adverb", "ھىلى", ["just now","still"], { lemma: "ھېلى", tags: ["old-spelling"] });
+add("noun", "ھىل", ["kind"], { lemma: "خىل", tags: ["old-spelling"], fixed: true });
+add("pronoun", "ئونىڭ", ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["old-spelling", "genitive"], start: "clitic" });
+add("noun", "بىشى", ["head"], { lemma: "باش", tags: ["old-spelling", "his-her-its-their"], start: "case" });
+add("postposition", "بىلان", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-spelling"], fixed: true });
+add("postposition", "بىلا", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
+add("adverb", "يانە", ["again", "still", "more"], { lemma: "يەنە", tags: ["old-form"], fixed: true });
 add("postposition", "كىبى", ["like"], { lemma: "كەبى", tags: ["old-spelling"] });
 add("postposition", "ئىلەن", ["with", "and", "by"], { lemma: "بىلەن", tags: ["spoken"], fixed: true });
 add("postposition", "تۈگۈل", ["let alone", "not to mention"]);
