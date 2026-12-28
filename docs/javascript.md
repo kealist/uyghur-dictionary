@@ -114,7 +114,10 @@ too, and so do both "color" and "colour".
 
 ```js
 search("to see")[0].lemma; // → "كۆرمەك"
+search("21st")[0].lemma; // → "يىگىرمە بىرىنچى"
 ```
+
+Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.
 
 ## Browse the words: `browse`
 

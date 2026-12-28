@@ -118,7 +118,10 @@ too, and so do both "color" and "colour".
 
 ```csharp
 uyghur.Search("to see")[0].Lemma; // → "كۆرمەك"
+uyghur.Search("21st")[0].Lemma; // → "يىگىرمە بىرىنچى"
 ```
+
+Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.
 
 ## Browse the words: `Browse`
 
