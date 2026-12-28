@@ -40,6 +40,7 @@ add("pronoun", "نە", ["where", "what"], { fixed: true });
 // Spoken and older spellings that are common in books.
 add("pronoun", "ئۆزەم", ["myself"], { lemma: "ئۆز", tags: ["spoken", "my"], start: "case" });
 add("pronoun", "ئۆزەڭ", ["yourself"], { lemma: "ئۆز", tags: ["spoken", "your"], start: "case" });
+add("pronoun", "ھەممىڭ", ["all"], { lemma: "ھەممە", tags: ["your"], start: "clitic" });
 add("pronoun", "ھەممىڭلار", ["all of you"], { lemma: "ھەممە", tags: ["your-plural"], start: "case" });
 add("pronoun", "ئاڭا", ["to him/her/it"], { lemma: "ئۇ", tags: ["old-form", "dative"], start: "clitic" });
 // He, she, it and that in older texts and poems.
@@ -105,6 +106,7 @@ for (const [pos, stem, lemma, meanings, tags = []] of [
   ["adverb", "بەنە", "يەنە", ["again", "also"]],
   ["adverb", "پەنە", "يەنە", ["again", "also"]],
   ["adverb", "كېمىن", "كېيىن", ["later", "after"]],
+  ["noun", "كىشلەر", "كىشى", ["person, human being"], ["plural"]],
   ["noun", "بەرگە", "يەر", ["land, ground", "place"], ["dative"]],
   ["numeral", "ئىكى", "ئىككى", ["two"]],
   ["conjunction", "شۈكى", "شۇ", ["that is, namely"], ["that"]],
