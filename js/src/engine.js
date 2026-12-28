@@ -266,7 +266,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /**
    * The words of a text in order, each with its place and its readings. Two words
    * that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
-   * split by a stray space, such as قالغا ن, if one of them means nothing alone.
+   * split by a stray space, such as قالغا ن, if one of them means nothing alone,
+   * and the words of a number, such as مىڭ توققۇز يۈز.
    */
   function analyzeText(text) {
     const found = [...text.matchAll(IN_TEXT)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
@@ -278,10 +279,33 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const readings = latin !== "latin" && /[a-z]/i.test(words) ? analyzeWord(rewrite(words, "arabic", latin)) : [];
       return readings.length ? readings : analyzeWord(words);
     };
+    const { ones, zeros, values } = grammar.numbers;
+    const isNumeral = (r) => r.pos === "numeral" && Object.hasOwn(values, r.stem);
+    const wordAt = (i) => text.slice(found[i].start, found[i].end);
+    // بىر يۈز is "one face" and ئىككى يۈزى "both sides of it", not 100 and 200.
+    const isFace = (r) => r.lemma === `${ones[1]} ${zeros[2]}` || (r.lemma.endsWith(zeros[2]) && r.tags.includes("his-her-its-their"));
+    /** The longest number in several words that begins with this one. */
+    const numberAt = (i) => {
+      let last = i;
+      while (last + 1 < found.length && !text.slice(found[last].end, found[last + 1].start).trim()
+        && read(wordAt(last)).some((r) => isNumeral(r) && !r.tags.length) && read(wordAt(last + 1)).some(isNumeral)) last++;
+      for (; last > i; last--) {
+        const said = text.slice(found[i].start, found[last].end);
+        const entry = read(said);
+        const readings = (entry.length ? entry : readSpokenNumber(latin !== "latin" ? rewrite(said, "arabic", latin) : said))
+          .filter((r) => r.pos === "numeral" && !isFace(r));
+        if (readings.length) return { last, text: said, start: found[i].start, readings };
+      }
+    };
     const out = [];
     for (let i = 0; i < found.length; i++) {
       const { start, end } = found[i], next = found[i + 1];
-      const word = text.slice(start, end);
+      const word = wordAt(i), number = next && numberAt(i);
+      if (number) {
+        out.push({ text: number.text, start, readings: number.readings });
+        i = number.last;
+        continue;
+      }
       if (next && !text.slice(end, next.start).trim() && [...candidates(word)].flat().some((code) => firstOfTwo.has(code))) {
         const both = text.slice(start, next.end), readings = read(both);
         if (readings.length) {

@@ -3816,6 +3816,7 @@
 {"stem":"بىر قېتىم","pos":"noun","harmony":"back","meanings":["once, one time"],"common":4},
 {"stem":"بىر قەدەر","pos":"adverb","harmony":"front","meanings":["relatively, comparatively"],"common":4},
 {"stem":"بىر يۈرۈش","pos":"adjective","harmony":"front","meanings":["a set of, a series of"],"common":4},
+{"stem":"بىر يېرىم","pos":"adjective","harmony":"back","harmonyGuessed":true,"meanings":["one and a half"],"common":4},
 {"stem":"بىر يەر","pos":"noun","harmony":"front","meanings":["somewhere, a place"],"common":4},
 {"stem":"بىر پۈتۈن","pos":"adjective","harmony":"front","meanings":["whole, entire"],"common":4},
 {"harmony":"front","stem":"بىر-بىرى","pos":"noun","meanings":["each other, one another"],"common":4},

@@ -660,7 +660,8 @@ class UyghurDictionary {
 
   /// The words of a text in order, each with its place and its readings. Two words
   /// that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
-  /// split by a stray space, such as قالغا ن, if one of them means nothing alone.
+  /// split by a stray space, such as قالغا ن, if one of them means nothing alone,
+  /// and the words of a number, such as مىڭ توققۇز يۈز.
   List<TextWord> analyzeText(String text) {
     final found = _inText.allMatches(text).toList();
     final latin = _scripts.latinOf(text);
@@ -677,9 +678,55 @@ class UyghurDictionary {
     final known = <String, List<Reading>>{};
     List<Reading> read(String words) => known[words] ??= readAnew(words);
 
+    final values = _numbers['values'] as Map;
+    final one = (_numbers['ones'] as List)[1] as String;
+    final hundred = (_numbers['zeros'] as Map)['2'] as String;
+    bool isNumeral(Reading r) =>
+        r.entry.pos == 'numeral' && values.containsKey(r.entry.stem);
+    // بىر يۈز is "one face" and ئىككى يۈزى "both sides of it", not 100 and 200.
+    bool isFace(Reading r) =>
+        r.entry.lemma == '$one $hundred' ||
+        (r.entry.lemma.endsWith(hundred) &&
+            r.tags.contains('his-her-its-their'));
+
+    /// The longest number in several words that begins with this one.
+    (int, TextWord)? numberAt(int i) {
+      var last = i;
+      while (last + 1 < found.length &&
+          text
+              .substring(found[last].end, found[last + 1].start)
+              .trim()
+              .isEmpty &&
+          read(found[last][0]!).any((r) => isNumeral(r) && r.tags.isEmpty) &&
+          read(found[last + 1][0]!).any(isNumeral)) {
+        last++;
+      }
+      for (; last > i; last--) {
+        final said = text.substring(found[i].start, found[last].end);
+        final entry = read(said);
+        final readings = [
+          for (final r in entry.isNotEmpty
+              ? entry
+              : _readSpokenNumber(latin != 'latin'
+                  ? _scripts.convert(said, 'arabic', from: latin)
+                  : said))
+            if (r.entry.pos == 'numeral' && !isFace(r)) r,
+        ];
+        if (readings.isNotEmpty) {
+          return (last, TextWord(said, found[i].start, readings));
+        }
+      }
+      return null;
+    }
+
     final out = <TextWord>[];
     for (var i = 0; i < found.length; i++) {
       final word = found[i][0]!, start = found[i].start;
+      if (numberAt(i) case (final last, final number)?) {
+        out.add(number);
+        i = last;
+        continue;
+      }
       if (i + 1 < found.length &&
           text.substring(found[i].end, found[i + 1].start).trim().isEmpty &&
           _scripts

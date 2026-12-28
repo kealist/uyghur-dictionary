@@ -207,7 +207,8 @@ public sealed partial class UyghurDictionary
     /// <summary>
     /// The words of a text in order, each with its place and its readings. Two words
     /// that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
-    /// split by a stray space, such as قالغا ن, if one of them means nothing alone.
+    /// split by a stray space, such as قالغا ن, if one of them means nothing alone,
+    /// and the words of a number, such as مىڭ توققۇز يۈز.
     /// </summary>
     public IReadOnlyList<TextWord> AnalyzeText(string text)
     {
@@ -220,10 +221,36 @@ public sealed partial class UyghurDictionary
         var known = new Dictionary<string, IReadOnlyList<Reading>>();
         IReadOnlyList<Reading> Read(string words) =>
             known.TryGetValue(words, out var before) ? before : known[words] = ReadAnew(words);
+        bool IsNumeral(Reading r) => r.Entry.Pos == "numeral" && _values.ContainsKey(r.Entry.Stem);
+        // بىر يۈز is "one face" and ئىككى يۈزى "both sides of it", not 100 and 200.
+        bool IsFace(Reading r) => r.Entry.Lemma == $"{_ones[1]} {_zeros["2"]}"
+            || (r.Entry.Lemma.EndsWith(_zeros["2"], StringComparison.Ordinal) && r.Tags.Contains("his-her-its-their"));
+        // The longest number in several words that begins with this one.
+        (int Last, TextWord Word)? NumberAt(int i)
+        {
+            var last = i;
+            while (last + 1 < found.Count && string.IsNullOrWhiteSpace(text[(found[last].Index + found[last].Length)..found[last + 1].Index])
+                && Read(found[last].Value).Any(r => IsNumeral(r) && r.Tags.Count == 0) && Read(found[last + 1].Value).Any(IsNumeral)) last++;
+            for (; last > i; last--)
+            {
+                var said = text[found[i].Index..(found[last].Index + found[last].Length)];
+                var entry = Read(said);
+                var readings = (entry.Count > 0 ? entry : ReadSpokenNumber(latin != "latin" ? _scripts.Convert(said, "arabic", latin) : said))
+                    .Where(r => r.Entry.Pos == "numeral" && !IsFace(r)).ToList();
+                if (readings.Count > 0) return (last, new TextWord(said, found[i].Index, readings));
+            }
+            return null;
+        }
         var result = new List<TextWord>();
         for (var i = 0; i < found.Count; i++)
         {
             var word = found[i];
+            if (NumberAt(i) is { } number)
+            {
+                result.Add(number.Word);
+                i = number.Last;
+                continue;
+            }
             if (i + 1 < found.Count && string.IsNullOrWhiteSpace(text[(word.Index + word.Length)..found[i + 1].Index])
                 && _scripts.Candidates(word.Value).Any(codes => codes.Any(_firstOfTwo.Contains)))
             {
