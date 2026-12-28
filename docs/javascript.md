@@ -157,8 +157,9 @@ convert("ئۇيغۇرچە كىتاب", "cyrillic"); // → "уйғурчә ки�
 convert("uyğurçe", "arabic", "turkish"); // → "ئۇيغۇرچە"
 ```
 
-The script is worked out from the letters. Name it, as in the last line, when Latin
-text could be more than one. Words that do not fit are left alone.
+The script is worked out from the letters. Where Latin letters fit more than one
+alphabet, the one that gives the most known words is taken, so `yahxi` is ياخشى. Name
+the script, as in the last line, if you know it. Words that do not fit are left alone.
 `ipa` gives a broad phonetic transcription, without stress; it can be written but not read. An unknown
 script name throws an `Error`.
 

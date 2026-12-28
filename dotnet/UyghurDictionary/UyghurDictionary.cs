@@ -186,7 +186,7 @@ public sealed partial class UyghurDictionary
         var parts = Hyphens().Split(Scripts.TrimWord(word));
         var pairs = parts.Length > 1 ? ReadSingle(string.Join(' ', parts)).Where(r => IsPair(r.Entry.Stem)) : [];
         if (!parts[..^1].All(p => Number().IsMatch(p) || ReadSingle(p).Count > 0)) return [.. pairs];
-        var before = string.Join('-', parts[..^1].Select(p => Convert(p, "arabic")));
+        var before = string.Join('-', parts[..^1].Select(p => _scripts.Convert(p, "arabic", null)));
         // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
         var last = parts[^1];
         return pairs.Concat((last.Length > 0 && char.IsAsciiDigit(last[0]) ? ReadNumber(last) : ReadSingle(last))
@@ -206,7 +206,7 @@ public sealed partial class UyghurDictionary
         var latin = _scripts.LatinOf(text);
         // In the alphabet of the whole text first, then in any other.
         IReadOnlyList<Reading> ReadAnew(string words) =>
-            latin != "latin" && words.Any(char.IsAsciiLetter) && Analyze(Convert(words, "arabic", latin)) is { Count: > 0 } readings
+            latin != "latin" && words.Any(char.IsAsciiLetter) && Analyze(_scripts.Convert(words, "arabic", latin)) is { Count: > 0 } readings
                 ? readings : Analyze(words);
         var known = new Dictionary<string, IReadOnlyList<Reading>>();
         IReadOnlyList<Reading> Read(string words) =>
@@ -275,7 +275,7 @@ public sealed partial class UyghurDictionary
     {
         var match = NumberStart().Match(word);
         string number = match.Groups[1].Value, rest = match.Groups[2].Value;
-        var ending = Convert(rest, "arabic");
+        var ending = _scripts.Convert(rest, "arabic", null);
         if (ending.StartsWith('ئ')) ending = ending[1..];
         // Not everyone matches the ending to the number (50قا), so then try the others.
         foreach (var spoken in new[] { SpokenEnd(number.Replace(".", "").Replace(",", "")) }.Concat(_ones).Concat(_tens).OfType<string>())
@@ -471,9 +471,26 @@ public sealed partial class UyghurDictionary
     /// <summary>
     /// Rewrites a text in another script: arabic, latin (ULY), yengi, turkish or cyrillic, or in IPA (ipa).
     /// The script it is in is worked out from its letters unless you name it;
-    /// words that do not fit are left alone.
+    /// words that do not fit are left alone. Where the letters fit several Latin
+    /// alphabets, the one that gives the most known words is taken: yahxi is ياخشى, not ياھخى.
     /// </summary>
-    public string Convert(string text, string to, string? from = null) => _scripts.Convert(text, to, from);
+    public string Convert(string text, string to, string? from = null)
+    {
+        if (from is not null || _scripts.LatinOf(text) != "latin") return _scripts.Convert(text, to, from);
+        var words = LatinWord().Matches(text).Take(40).Select(m => m.Value).ToList();
+        string? best = null;
+        var most = 0;
+        foreach (var script in new[] { "latin", "yengi", "turkish" })
+        {
+            var known = words.Count(word => _scripts.Convert(word, "arabic", script) is var arabic && arabic != word
+                && Analyze(arabic).Any(r => r.Entry.Meanings.Count > 0 && !r.Tags.Contains("old-spelling")));
+            if (known > most) (best, most) = (script, known);
+        }
+        return _scripts.Convert(text, to, best == "latin" ? null : best);
+    }
+
+    [GeneratedRegex(@"[a-z\u00c0-\u024f\u0259'’ʼ‘`]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex LatinWord();
 
     // The readings of each spelling in turn. A word typed without accents has up to
     // 256 of them, sharing most stems and endings, so all are followed in one walk.

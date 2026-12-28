@@ -583,12 +583,19 @@ class _NotFound extends StatelessWidget {
   }
 }
 
+/// [text] in Arabic script. Plain Latin letters are taken as ULY: as an ending maq
+/// is -ماق, though in the old New Script it is the word ماچ "kiss".
+String _asEnding(String text) => uyghur.convert(text, 'arabic',
+    from: RegExp("^[-a-z'’]+\$", caseSensitive: false).hasMatch(text)
+        ? 'latin'
+        : null);
+
 /// What [text] does as an ending, each with a word that carries it: for maq,
 /// "to do" as in يازماق. Empty if it is no ending.
 List<WordMatch> endingsFor(String text) {
   final bare = text.replaceFirst(RegExp('^[-‐‑–…]+'), '');
   if (bare.length < (bare == text ? 2 : 1)) return const [];
-  final ending = uyghur.convert(bare, 'arabic').replaceFirst(RegExp('^ئ'), '');
+  final ending = _asEnding(bare).replaceFirst(RegExp('^ئ'), '');
   final found = <String, WordMatch>{};
   for (final example in endingExamples[ending] ?? const <String>[]) {
     final stem = example.substring(0, example.length - ending.length);
@@ -1010,7 +1017,7 @@ class _LookupPageState extends State<LookupPage> {
         Readings(word: text, script: widget.script),
     ];
     // A word spelled just like this comes before the ending.
-    final typed = uyghur.convert(text, 'arabic');
+    final typed = _asEnding(text);
     final isWord = matches.any((match) => match.written == typed);
     final sections = [
       ...isWord ? [...asWord, ...explained] : [...explained, ...asWord],

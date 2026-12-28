@@ -141,6 +141,15 @@
     ["ئەمەس", "ئەمەسمىدى", ["3", "question", "past", "3"]],
     ["ئۇ", "ئۇنىڭغىچە", ["up-to"]]
   ],
+  "convert": [
+    ["yahxi","ياخشى"],
+    ["u yahxi bala, kiqik","ئۇ ياخشى بالا، كىچىك"],
+    ["Mǝn mǝktǝpkǝ barimǝn","مەن مەكتەپكە بارىمەن"],
+    ["Men mektepke barimen","مەن مەكتەپكە بارىمەن"],
+    ["ticaret","تىجارەت"],
+    ["сәнъәт","سەنئەت"],
+    ["объект","ئوبيېكت"]
+  ],
   "scripts": [
     ["arabic", "ئۇيغۇر تىلى، سائەت نەچچە؟ باشلانغۇچ مەكتەپ يېڭى ژۇرنال"],
     ["latin", "uyghur tili, sa'et nechche? bashlan'ghuch mektep yëngi zhurnal"],

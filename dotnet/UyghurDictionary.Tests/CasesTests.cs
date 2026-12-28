@@ -136,6 +136,13 @@ public class CasesTests
     }
 
     [Fact]
+    public void WorksOutTheScript()
+    {
+        foreach (var c in Shared.GetProperty("convert").EnumerateArray())
+            Assert.Equal(c[1].GetString(), Dictionary.Convert(c[0].GetString()!, "arabic"));
+    }
+
+    [Fact]
     public void KeepsATurkishCapital() => Assert.Equal("Istanbul", Dictionary.Convert("İstanbul", "latin"));
 
     [Fact]

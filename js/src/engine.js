@@ -9,6 +9,7 @@ const isVowel = (ch) => VOWELS.has(ch);
 /** A word in running text: with hyphens, apostrophes, and numbers such as 1,5. */
 const ARABIC = /^[\u0620-\u06ff]+$/;
 const IN_TEXT = /[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*/gu;
+const LATIN_WORD = /[a-z\u00c0-\u024f\u0259'’ʼ‘`]+/gi;
 
 function vowelCount(s) {
   let n = 0;
@@ -23,7 +24,7 @@ function lastVowelIndex(s) {
 
 /** extraMeanings maps a verb stem to English meanings, used where the lexicon has none. */
 export function createDictionary(grammar, lexicon, extraMeanings = {}) {
-  const { encode, decode, candidates, latinOf, isPlain, readLoosely, write, convert } = createScripts(grammar);
+  const { encode, decode, candidates, latinOf, isPlain, readLoosely, write, convert: rewrite } = createScripts(grammar);
 
   // Expand "use" links once, so walking the grammar is a plain loop.
   const arcs = {};
@@ -214,7 +215,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const pairs = parts.length > 1 ? readWord(parts.join(" ")).filter(isPair).map((r) => ({ ...r, before: "" })) : [];
     const last = parts.pop();
     if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return pairs;
-    const before = parts.map((part) => convert(part, "arabic")).join("-");
+    const before = parts.map((part) => rewrite(part, "arabic")).join("-");
     const readings = (/^[0-9]/.test(last) ? readNumber(last) : readWord(last))
       .map((r) => ({ ...r, before: [before, r.before].filter(Boolean).join("-") }));
     // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
@@ -269,7 +270,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const known = new Map();
     const read = (words) => known.get(words) ?? (known.set(words, readAnew(words)), known.get(words));
     const readAnew = (words) => {
-      const readings = latin !== "latin" && /[a-z]/i.test(words) ? analyze(convert(words, "arabic", latin)) : [];
+      const readings = latin !== "latin" && /[a-z]/i.test(words) ? analyze(rewrite(words, "arabic", latin)) : [];
       return readings.length ? readings : analyze(words);
     };
     const out = [];
@@ -312,7 +313,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function readNumber(word) {
     const [, number, rest] = word.match(/^([0-9]+(?:[.,][0-9]+)*)(.*)$/su);
     const { ones, tens } = grammar.numbers;
-    const ending = convert(rest, "arabic").replace(/^ئ/, "");
+    const ending = rewrite(rest, "arabic").replace(/^ئ/, "");
     // Endings weaken the last vowel of يەتتە and ئالتە: 7دىن is read يەتتىدىن.
     // Not everyone matches the ending to the number (50قا), so then try the others.
     for (const spoken of [spokenEnd(number.replace(/[.,]/g, "")), ...ones, ...tens]) {
@@ -525,6 +526,26 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return [chosen, mean, mention]
       .flatMap((found) => found.sort((a, b) => b.score - a.score || b.common - a.common))
       .map(({ word }) => describe(word));
+  }
+
+  /**
+   * Rewrites a text in another script. The script it is in is worked out from its
+   * letters unless you name it; words that do not fit are left alone. Where the
+   * letters fit several Latin alphabets, the one that gives the most known words
+   * is taken: yahxi is ياخشى, not ياھخى.
+   */
+  function convert(text, to, from) {
+    if (from || latinOf(text) !== "latin") return rewrite(text, to, from);
+    const words = (text.match(LATIN_WORD) ?? []).slice(0, 40);
+    let best, most = 0;
+    for (const script of ["latin", "yengi", "turkish"]) {
+      const known = words.filter((word) => {
+        const arabic = rewrite(word, "arabic", script);
+        return arabic !== word && analyze(arabic).some((r) => r.meanings.length && !r.tags.includes("old-spelling"));
+      }).length;
+      if (known > most) [best, most] = [script, known];
+    }
+    return best && best !== "latin" ? rewrite(text, to, best) : rewrite(text, to);
   }
 
   return { analyze, analyzeText, guess, suggest, lookup, search, browse, conjugate, decline, convert, size: words.length };

@@ -182,7 +182,8 @@ class _State {
     if (arc.after == 'C' && afterVowel) return false;
     if (arc.after == 'V' && !afterVowel) return false;
     final after = arc.after;
-    if (after != null && after.length > 1 && !text.endsWith(after)) return false;
+    if (after != null && after.length > 1 && !text.endsWith(after))
+      return false;
     // -n- after l (él-in, bašla-n), -l- after the rest (yéz-il, oqu-l).
     bool nearL() => last == 'l' || (afterVowel && _beforeLast(text) == 'l');
     bool takesT() =>
@@ -666,7 +667,8 @@ class UyghurDictionary {
     // In the alphabet of the whole text first, then in any other.
     List<Reading> readAnew(String words) {
       if (latin != 'latin' && words.contains(RegExp('[a-zA-Z]'))) {
-        final readings = analyze(convert(words, 'arabic', from: latin));
+        final readings =
+            analyze(_scripts.convert(words, 'arabic', from: latin));
         if (readings.isNotEmpty) return readings;
       }
       return analyze(words);
@@ -731,7 +733,7 @@ class UyghurDictionary {
     if (!parts.every((p) => number.hasMatch(p) || _readWord(p).isNotEmpty)) {
       return pairs;
     }
-    final before = parts.map((p) => convert(p, 'arabic')).join('-');
+    final before = parts.map((p) => _scripts.convert(p, 'arabic')).join('-');
     final readings = [
       for (final r in last.startsWith(RegExp('[0-9]'))
           ? _readNumber(last)
@@ -769,7 +771,8 @@ class UyghurDictionary {
     final match = RegExp(r'^([0-9]+(?:[.,][0-9]+)*)(.*)$', dotAll: true)
         .firstMatch(word)!;
     final number = match[1]!, rest = match[2]!;
-    final ending = convert(rest, 'arabic').replaceFirst(RegExp('^ئ'), '');
+    final ending =
+        _scripts.convert(rest, 'arabic').replaceFirst(RegExp('^ئ'), '');
     // Endings weaken the last vowel of يەتتە and ئالتە: 7دىن is read يەتتىدىن.
     // Not everyone matches the ending to the number (50قا), so then try the others.
     for (final spoken in [
@@ -907,7 +910,8 @@ class UyghurDictionary {
         // Foreign names take either kind of ending: جېفنى, نيۇيوركتا.
         for (final harmony in ['back', 'front']) {
           final name = _Word('name', start, _decode(start), harmony,
-              const {'harmonyGuessed': true}, short: null, fixed: true);
+              const {'harmonyGuessed': true},
+              short: null, fixed: true);
           Reading? best;
           _walk(
               _State.stem(name),
@@ -923,8 +927,11 @@ class UyghurDictionary {
                     (tag) => tag == 'also-or-question' || tag == 'only')) {
               return;
             }
-            best = Reading(_describe(name), hit.tags,
-                [for (final (text, _) in hit.parts) _decode(text)], hit.stepTags);
+            best = Reading(
+                _describe(name),
+                hit.tags,
+                [for (final (text, _) in hit.parts) _decode(text)],
+                hit.stepTags);
           });
           if (best != null) return best;
         }
@@ -1160,9 +1167,33 @@ class UyghurDictionary {
 
   /// Rewrites a text in another script: arabic, latin (ULY), yengi, turkish or
   /// cyrillic. The script it is in is worked out from its letters unless you
-  /// name it with [from]; words that do not fit are left alone.
-  String convert(String text, String to, {String? from}) =>
-      _scripts.convert(text, to, from: from);
+  /// name it with [from]; words that do not fit are left alone. Where the letters
+  /// fit several Latin alphabets, the one that gives the most known words is
+  /// taken: yahxi is ياخشى, not ياھخى.
+  String convert(String text, String to, {String? from}) {
+    if (from != null || _scripts.latinOf(text) != 'latin') {
+      return _scripts.convert(text, to, from: from);
+    }
+    final words = [
+      for (final m in _latinWord.allMatches(text).take(40)) m[0]!,
+    ];
+    String? best;
+    var most = 0;
+    for (final script in ['latin', 'yengi', 'turkish']) {
+      final known = words.where((word) {
+        final arabic = _scripts.convert(word, 'arabic', from: script);
+        return arabic != word &&
+            analyze(arabic).any((r) =>
+                r.entry.meanings.isNotEmpty &&
+                !r.tags.contains('old-spelling'));
+      }).length;
+      if (known > most) (best, most) = (script, known);
+    }
+    return _scripts.convert(text, to, from: best == 'latin' ? null : best);
+  }
+
+  static final _latinWord =
+      RegExp("[a-z\u00c0-\u024f\u0259'’ʼ‘`]+", caseSensitive: false);
 
   /// Dictionary entries for a word, verb stem or infinitive.
   List<Entry> lookup(String word) {
@@ -1182,8 +1213,10 @@ class UyghurDictionary {
         if (word.lemma == null)
           if (_lemma(word) case final code) (word, code, keyOf(code), 0),
     ];
-    final sorted = [for (final (at, (word, code, key, _)) in all.indexed) (word, code, key, at)]
-      ..sort((a, b) {
+    final sorted = [
+      for (final (at, (word, code, key, _)) in all.indexed)
+        (word, code, key, at)
+    ]..sort((a, b) {
         final byKey = a.$3.compareTo(b.$3);
         return byKey != 0 ? byKey : a.$4 - b.$4;
       });
@@ -1213,8 +1246,9 @@ class UyghurDictionary {
         if (found.isNotEmpty) break;
       }
     }
-    return WordPage(found.length,
-        [for (final (word, _) in found.skip(from).take(count)) _describe(word)]);
+    return WordPage(found.length, [
+      for (final (word, _) in found.skip(from).take(count)) _describe(word)
+    ]);
   }
 
   /// Entries with an English word or phrase among their meanings. First those that

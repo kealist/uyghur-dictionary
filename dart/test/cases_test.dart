@@ -102,6 +102,12 @@ void main() {
     });
   }
 
+  for (final [String text, String arabic] in shared['convert']) {
+    test('works out the script of $text', () {
+      expect(uyghur.convert(text, 'arabic'), arabic);
+    });
+  }
+
   test('a long text is not guessed at', () {
     for (final text in ['كىتاب ' * 500, 'maq' * 80, 'o' * 300]) {
       expect(uyghur.guess(text), isNull);

@@ -44,6 +44,9 @@ test("lookup finds the word an irregular form belongs to", () => {
   assert.ok(lookup("ئىدى")[0].meanings.includes("was"));
 });
 
+for (const [text, arabic] of shared.convert)
+  test(`works out the script of ${text}`, () => assert.equal(convert(text, "arabic"), arabic));
+
 for (const [script, text] of shared.scripts) {
   test(`converts to and from ${script}`, () => {
     const arabic = shared.scripts[0][1];
