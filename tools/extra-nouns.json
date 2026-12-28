@@ -1,5 +1,6 @@
 {
   "classes": {
+    "يۇرەك": "noun",
     "سۈزۈك": "adjective",
     "سەۋەب": "noun",
     "خۇرسەن": "adjective",
@@ -21,6 +22,8 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "ئىبىنى": "ئىبىن",
+    "يۇرەك": "يۈرەك",
     "دەرەغ": "دەرەخ",
     "ئاغىر": "ئېغىر",
     "ئۇمىت": "ئۈمىد",
@@ -891,6 +894,32 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["جۇڭ","name",["Zhong (a Chinese surname)"]],
+    ["جاڭ","name",["Zhang (a Chinese surname)"]],
+    ["ۋاڭ","name",["Wang (a Chinese surname)"]],
+    ["چېن","name",["Chen (a Chinese surname)"]],
+    ["ليۇ","name",["Liu (a Chinese surname)"]],
+    ["خۇاڭ","name",["Huang (a Chinese surname)"]],
+    ["جاۋ","name",["Zhao (a Chinese surname)"]],
+    ["جۇ","name",["Zhu (a Chinese surname)"]],
+    ["ياڭ","name",["Yang (a Chinese surname)"]],
+    ["ۋۇ","name",["Wu (a Chinese surname)"]],
+    ["سۇن","name",["Sun (a Chinese surname)"]],
+    ["لىن","name",["Lin (a Chinese surname)"]],
+    ["گاۋ","name",["Gao (a Chinese surname)"]],
+    ["خې","name",["He (a Chinese surname)"]],
+    ["سۇڭ","name",["Song (a Chinese dynasty and surname)"]],
+    ["مۇراد","noun",["wish, goal"]],
+    ["غەنىم","noun",["enemy, foe"]],
+    ["رەشىدى","name",["Rashidi (in Tarikh-i Rashidi, a 16th-century history)"]],
+    ["رەيھانىدىن","name",["a male given name"]],
+    ["ھېسامىدىن","name",["a male given name"]],
+    ["قەمەرىدىن","name",["a male given name"]],
+    ["بۇرھانىدىن","name",["a male given name"]],
+    ["سارەم","name",["a female given name"]],
+    ["زەيتۇنەم","name",["a female given name"]],
+    ["خالىدەم","name",["a female given name"]],
+    ["سەئىدى","name",["a personal name"]],
     ["بۇراق","noun",["Buraq (the winged mount of the Prophet)"]],
     ["دارا","name",["Darius (Persian king)"]],
     ["ئىگەمبەردى","name",["a male given name"]],
