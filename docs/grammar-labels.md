@@ -65,6 +65,7 @@ you can pass them in any order.
 | `while` | while, as soon as | `converb` `while` | كەلگەچ | while coming |
 | `because` | because | `converb` `because` | كەلگەچكە | because of coming |
 | `enough-to` | enough to | `converb` `enough-to` | كەلگۈدەك | enough to come |
+| `impossible-to` | impossible to, un…able | `impossible-to` | يازغۇسىز | impossible to write |
 | `desire` | wants to | `desire` `my` | كەلگۈم | my wish to come |
 
 ## Nouns: number and case

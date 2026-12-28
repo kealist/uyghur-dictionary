@@ -38,7 +38,7 @@
   "guess": ["plural", "genitive", "accusative", "dative", "locative", "ablative", "attributive", "also-or-question", "only"],
   "ranking": {
     "nounEndings": ["plural", "my", "your", "your-polite", "our", "your-plural", "his-her-its-their", "genitive", "accusative", "dative", "locative", "ablative"],
-    "rare": ["noun|تۇر", "name|ئالىمان", "name|نۇرا", "noun|قالماق", "adjective|ئۆرە", "noun|يىن", "verb|بۇلغان", "name|ئىسا", "verb|مىجى", "noun|ۋاڭ", "adjective|دىمىق", "adjective|چىشى", "verb|كۆت", "noun|ئىتالىيان", "noun|كۈنلۈك", "noun|كورد", "noun|ئوغۇز", "noun|بەرگ", "noun|تۇرا", "noun|ھىل", "name|ئاستانا", "name|خۇنەن", "adjective|ئىراق", "verb|ئاغ", "verb|ئۇچقۇنلا", "verb|ئاقلا", "noun|ئىلان", "noun|ئىلمە", "verb|تىل", "verb|تان", "noun|ئالىمە", "verb|يەش", "verb|چۈشە", "noun|پولكا", "adjective|ئايان", "adjective|تېرەن", "noun|شەك", "noun|يام", "verb|ياشار", "noun|ئاڭ", "verb|ئىن", "noun|پۇتا", "verb|تەرگە", "noun|دەرىخا", "noun|يىلان", "verb|قەدەملە", "verb|قوللا", "noun|چۈشۈم", "name|شەرىپە", "noun|شەرىپە", "verb|ئالدا", "noun|بابا", "noun|روما", "noun|داد", "verb|ياي", "interjection|ئەينا", "noun|ئاسا", "noun|قاراس", "verb|ئەر", "adjective|ئالتۇن", "verb|يار", "noun|ئېتان", "verb|ئات", "verb|توش", "verb|زەخ", "noun|بۇرۇن", "noun|يەم", "verb|ئېرىن", "noun|چاڭغا", "name|لېۋىن", "noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "name|ئەزىزە", "noun|كۈيە", "noun|قاتلىما", "noun|باران", "noun|ئېرا", "noun|كۆكسە", "noun|ئىزا", "noun|ھۆكۈما", "noun|مۇنارە", "noun|مۇئەللىمە", "noun|خادىمە", "noun|قاشا", "noun|تەنە", "noun|چاقا", "noun|ئارى", "adjective|ئەلا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
+    "rare": ["noun|تۇر", "noun|ئوق", "verb|ئوقلا", "name|ئالىمان", "name|نۇرا", "noun|قالماق", "adjective|ئۆرە", "noun|يىن", "verb|بۇلغان", "name|ئىسا", "verb|مىجى", "noun|ۋاڭ", "adjective|دىمىق", "adjective|چىشى", "verb|كۆت", "noun|ئىتالىيان", "noun|كۈنلۈك", "noun|كورد", "noun|ئوغۇز", "noun|بەرگ", "noun|تۇرا", "noun|ھىل", "name|ئاستانا", "name|خۇنەن", "adjective|ئىراق", "verb|ئاغ", "verb|ئۇچقۇنلا", "verb|ئاقلا", "noun|ئىلان", "noun|ئىلمە", "verb|تىل", "verb|تان", "noun|ئالىمە", "verb|يەش", "verb|چۈشە", "noun|پولكا", "adjective|ئايان", "adjective|تېرەن", "noun|شەك", "noun|يام", "verb|ياشار", "noun|ئاڭ", "verb|ئىن", "noun|پۇتا", "verb|تەرگە", "noun|دەرىخا", "noun|يىلان", "verb|قەدەملە", "verb|قوللا", "noun|چۈشۈم", "name|شەرىپە", "noun|شەرىپە", "verb|ئالدا", "noun|بابا", "noun|روما", "noun|داد", "verb|ياي", "interjection|ئەينا", "noun|ئاسا", "noun|قاراس", "verb|ئەر", "adjective|ئالتۇن", "verb|يار", "noun|ئېتان", "verb|ئات", "verb|توش", "verb|زەخ", "noun|بۇرۇن", "noun|يەم", "verb|ئېرىن", "noun|چاڭغا", "name|لېۋىن", "noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "name|ئەزىزە", "noun|كۈيە", "noun|قاتلىما", "noun|باران", "noun|ئېرا", "noun|كۆكسە", "noun|ئىزا", "noun|ھۆكۈما", "noun|مۇنارە", "noun|مۇئەللىمە", "noun|خادىمە", "noun|قاشا", "noun|تەنە", "noun|چاقا", "noun|ئارى", "adjective|ئەلا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
   },
   "numbers": {
     "about": "The last spoken word of a number in digits, which its endings follow: by last digit, by last digit before one zero, then by how many zeros end it.",
@@ -426,6 +426,8 @@
  {"form": "sAQ", "tags": ["conditional", "1pl"], "to": "finite"},
  {"form": "sAñlar", "tags": ["conditional", "2pl"], "harmony": "back", "to": "finite"},
  {"form": "siken", "tags": ["conditional", "reported", "3"], "harmony": "front", "to": "finite"},
+ {"form": "sAmken", "tags": ["conditional", "reported", "1sg"], "harmony": "front", "to": "finite"},
+ {"form": "sAñken", "tags": ["conditional", "reported", "2sg"], "harmony": "front", "to": "finite"},
  {"form": "siñizken", "tags": ["conditional", "reported", "2sg-polite"], "harmony": "front", "to": "finite"},
  {"form": "sidi", "tags": ["conditional", "past", "3"], "to": "finite"},
  {"form": "sidim", "tags": ["conditional", "past", "1sg"], "to": "finite"},
@@ -438,12 +440,14 @@
  {"form": "", "tags": ["imperative", "2sg"], "to": "finite"},
  {"form": "Gin", "tags": ["imperative", "2sg"], "to": "finite"},
  {"form": "GinA", "tags": ["imperative", "2sg", "please"], "final": true},
+ {"form": "Gine", "tags": ["imperative", "2sg", "please"], "harmony": "front", "final": true},
  {"form": "Gil", "tags": ["imperative", "old-form", "2sg"], "to": "finite"},
  {"form": "(I)ñ", "tags": ["imperative", "2sg-polite"], "to": "finite"},
  {"form": "(I)ña", "tags": ["imperative", "2sg-polite", "please"], "final": true},
  {"form": "silA", "tags": ["imperative", "2sg-honorific"], "to": "finite"},
  {"form": "(I)ñlar", "tags": ["imperative", "2pl"], "harmony": "back", "to": "finite"},
  {"form": "sun", "tags": ["imperative", "3"], "harmony": "back", "to": "finite"},
+ {"form": "sunlar", "tags": ["imperative", "3", "plural"], "harmony": "back", "to": "finite"},
  {"form": "(A)y", "tags": ["imperative", "1sg"], "to": "finite"},
  {"form": "(A)yli", "tags": ["imperative", "1pl"], "to": "finite"},
  {"form": "(A)yluq", "tags": ["imperative", "1pl"], "harmony": "back", "to": "finite"}
@@ -564,9 +568,17 @@
  {"form": "GAcGA", "tags": ["converb", "because"], "to": "clitic"},
  {"form": "GAšQA", "tags": ["converb", "because"], "to": "clitic"},
  {"form": "p", "tags": ["converb", "and-then"], "drop": true, "to": "clitic"},
- {"form": "GUdek", "tags": ["converb", "enough-to"], "harmony": "front", "to": "clitic"},
+ {"form": "GUdek", "tags": ["converb", "enough-to"], "harmony": "front", "to": "enough"},
+ {"form": "GUsiz", "tags": ["impossible-to"], "to": "nominal"},
  {"form": "Gidek", "tags": ["converb", "enough-to"], "harmony": "front", "to": "clitic"},
  {"form": "GAnsiri", "tags": ["converb", "the-more"], "to": "clitic"}
+],
+"enough": [
+ {"use": "clitic"},
+ {"form": "men", "tags": ["is", "1sg"], "to": "finite"},
+ {"form": "sen", "tags": ["is", "2sg"], "to": "finite"},
+ {"form": "siz", "tags": ["is", "2sg-polite"], "to": "finite"},
+ {"form": "miz", "tags": ["is", "1pl"], "to": "finite"}
 ],
 "verbalNouns": [
  {"form": "(I)š", "tags": ["verbal-noun"], "long": true, "to": "nominal"},
@@ -644,19 +656,24 @@
  {"form": "idim", "tags": ["is", "past", "1sg"], "after": "C", "keep": "closed", "to": "finite"},
  {"form": "idiñ", "tags": ["is", "past", "2sg"], "after": "C", "keep": "closed", "to": "finite"},
  {"form": "iduq", "tags": ["is", "past", "1pl"], "after": "C", "keep": "closed", "harmony": "back", "to": "finite"},
- {"form": "Gine", "tags": ["diminutive"], "harmony": "front", "to": "clitic"}
+ {"form": "Gine", "tags": ["diminutive"], "keep": "open", "harmony": "front", "to": "clitic"},
+ {"form": "GinA", "tags": ["diminutive"], "keep": "open", "to": "clitic"},
+ {"form": "Gine", "tags": ["diminutive"], "after": "V", "harmony": "front", "to": "clitic"}
 ],
 "adverb": [
  {"use": "case"},
  {"form": "rAQ", "tags": ["comparative"], "to": "nominal"},
- {"form": "ki", "tags": ["attributive"], "harmony": "front", "to": "nominal"}
+ {"form": "ki", "tags": ["attributive"], "harmony": "front", "to": "nominal"},
+ {"form": "Gine", "tags": ["diminutive"], "keep": "open", "harmony": "front", "to": "clitic"},
+ {"form": "GinA", "tags": ["diminutive"], "keep": "open", "to": "clitic"}
 ],
 "numeral": [
  {"use": "nominal"},
  {"form": "(i)nci", "tags": ["ordinal"], "raise": true, "to": "nominal"},
  {"form": "lAp", "tags": ["in-numbers-of"], "to": "clitic"},
  {"form": "liGAn", "tags": ["in-numbers-of"], "to": "nominal"},
- {"form": "(A)ylAn", "tags": ["together"], "to": "nominal"}
+ {"form": "(A)ylAn", "tags": ["together"], "to": "nominal"},
+ {"form": "Gine", "tags": ["diminutive"], "keep": "open", "harmony": "front", "to": "clitic"}
 ],
 "noun-long": [
  {"form": "(I)m", "tags": ["my"], "poss": true, "to": "case"},
