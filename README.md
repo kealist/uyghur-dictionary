@@ -126,7 +126,7 @@ Dart copy.
 ## Known limits
 
 - Latin typed without accents gives the readings as typed first, then those with
-  ö, ü or ë: `kordum` gives كوردۇم before كۆردۈم.
+  ö, ü or ë: `ot` gives ئوت before ئۆت.
 - Cyrillic drops the hamza after a consonant (хәлқаралиқ), so a few words do
   not come back exactly.
 - Spellings found in older books (باشلىغى, بولۇب) and some spellings by ear

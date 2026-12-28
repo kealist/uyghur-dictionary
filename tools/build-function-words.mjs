@@ -81,6 +81,35 @@ add("pronoun", "ئونىڭ", ["he", "she", "it", "that"], { lemma: "ئۇ", tags:
 add("noun", "بىشى", ["head"], { lemma: "باش", tags: ["old-spelling", "his-her-its-their"], start: "case" });
 add("postposition", "بىلان", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-spelling"], fixed: true });
 add("conjunction", "باكى", ["or"], { lemma: "ياكى", tags: ["old-spelling"], fixed: true });
+// Misprints and old spellings of everyday words that would otherwise read as rarer ones:
+// ئۆرىنى for ئۆزىنى would be "the upright one", قۇلىدا for قولىدا "in his slave".
+for (const [pos, stem, lemma, meanings] of [
+  ["pronoun", "ئۆرى", "ئۆز", ["self", "own"]],
+  ["pronoun", "ھاممىسى", "ھەممە", ["all"]],
+  ["noun", "يىنى", "يان", ["side, edge"]],
+  ["noun", "كۈزى", "كۆز", ["eye"]],
+  ["noun", "كۆرى", "كۆز", ["eye"]],
+  ["noun", "سۈزى", "سۆز", ["word", "speech"]],
+  ["noun", "ئاۋارى", "ئاۋاز", ["sound, noise", "voice"]],
+]) add(pos, stem, meanings, { lemma, tags: ["old-spelling", "his-her-its-their"], start: "case", ...(stem === "يىنى" && { harmony: "back" }) });
+for (const [pos, stem, lemma, meanings, tags = []] of [
+  ["noun", "قۇلىنى", "قول", ["hand", "arm"], ["his-her-its-their", "accusative"]],
+  ["noun", "قۇلىدا", "قول", ["hand", "arm"], ["his-her-its-their", "locative"]],
+  ["noun", "قۇلىدىكى", "قول", ["hand", "arm"], ["his-her-its-their", "locative", "attributive"]],
+  ["noun", "قۇلىدىن", "قول", ["hand", "arm"], ["his-her-its-their", "ablative"]],
+  ["noun", "ئۇينىڭ", "ئۆي", ["house, room", "home"], ["genitive"]],
+  ["noun", "ئىشلەر", "ئىش", ["work, business, job", "matter"], ["plural"]],
+  ["pronoun", "ئوزۇڭ", "ئۆز", ["self", "own"], ["your"]],
+  ["pronoun", "بەرىلەر", "بەزى", ["some"], ["plural"]],
+  ["conjunction", "ئەممە", "ئەمما", ["but"]],
+  ["conjunction", "شۈكى", "شۇ", ["that is, namely"], ["that"]],
+  ["postposition", "بۇيىچە", "بويىچە", ["according to", "along"]],
+  ["adverb", "ئۆستىدە", "ئۈستىدە", ["on, top", "about, concerning"]],
+  ["adverb", "ئەندىن", "ئاندىن", ["then", "afterwards"]],
+  ["adverb", "خىلىلا", "خېلىلا", ["quite, rather"]],
+  ["adverb", "تۈرۈپلا", "تۇرۇپلا", ["suddenly"]],
+  ["adverb", "بەڭمۇ", "بەك", ["very"], ["also-or-question"]],
+]) add(pos, stem, meanings, { lemma, tags: ["old-spelling", ...tags], start: "clitic" });
 add("interjection", "لەببەي", ["yes?, here I am"], { fixed: true });
 add("interjection", "ھايت", ["hey!"], { fixed: true });
 add("conjunction", "ۋەھالەنكى", ["however", "whereas"], { fixed: true });

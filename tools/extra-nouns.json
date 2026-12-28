@@ -27,6 +27,10 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "كورۇش": "كۆرۈش",
+    "ئادام": "ئادەم",
+    "يېكى": "يېڭى",
+    "ئىتتىڭ": "ئىتتىك",
     "ئىبىنى": "ئىبىن",
     "يۇرەك": "يۈرەك",
     "دەرەغ": "دەرەخ",
@@ -899,6 +903,7 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["زورىغا","adverb",["with an effort, forcedly","against one's will"]],
     ["مارى","name",["Marie, Mary"]],
     ["جۇڭ","name",["Zhong (a Chinese surname)"]],
     ["جاڭ","name",["Zhang (a Chinese surname)"]],

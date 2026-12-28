@@ -60,7 +60,8 @@ void main() {
     expect(child.lemma, 'بالا');
     expect(child.senses.map((e) => e.pos), ['noun', 'adjective']);
     expect(matchesFor('كونىسى').first.senses.first.meanings.first, startsWith('old'));
-    expect(matchesFor('kordum').map((m) => m.lemma), ['كورد', 'كۆرمەك']);
+    expect(matchesFor('kordum').map((m) => m.lemma), ['كۆرمەك', 'كورد']);
+    expect(matchesFor('kordum').first.tags, ['past', '1sg']);
   });
 
   testWidgets('browses by kind of word and letter, drawing only what is seen', (tester) async {

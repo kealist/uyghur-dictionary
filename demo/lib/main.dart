@@ -443,15 +443,19 @@ List<WordMatch> matchesFor(String word, [List<Reading>? readings]) {
   final found = <String, WordMatch>{};
   for (final Reading(:entry, :tags, :steps, :stepTags, :before) 
       in readings ?? read(word)) {
-    final match = found.putIfAbsent(
+    WordMatch asRead() => WordMatch(
         entry.lemma,
-        () => WordMatch(
-            entry.lemma,
-            entry.latin,
-            before.isEmpty ? steps.last : uyghur.convert(word, 'arabic'),
-            tags,
-            steps,
-            stepTags));
+        entry.latin,
+        before.isEmpty ? steps.last : uyghur.convert(word, 'arabic'),
+        tags,
+        steps,
+        stepTags);
+    var match = found.putIfAbsent(entry.lemma, asRead);
+    // "kordum" fits both the misprint كوردۇم and كۆردۈم: show the correct one.
+    if (match.tags.contains('old-spelling') &&
+        listEquals([...match.tags]..remove('old-spelling'), tags)) {
+      match = found[entry.lemma] = asRead();
+    }
     if (!listEquals(match.tags, tags)) continue;
     match.senses.add(entry);
   }
