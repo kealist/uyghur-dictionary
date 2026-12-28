@@ -102,6 +102,11 @@ for (const [pos, stem, lemma, meanings, tags = []] of [
   ["pronoun", "ئوزۇڭ", "ئۆز", ["self", "own"], ["your"]],
   ["pronoun", "بەرىلەر", "بەزى", ["some"], ["plural"]],
   ["conjunction", "ئەممە", "ئەمما", ["but"]],
+  ["adverb", "بەنە", "يەنە", ["again", "also"]],
+  ["adverb", "پەنە", "يەنە", ["again", "also"]],
+  ["adverb", "كېمىن", "كېيىن", ["later", "after"]],
+  ["noun", "بەرگە", "يەر", ["land, ground", "place"], ["dative"]],
+  ["numeral", "ئىكى", "ئىككى", ["two"]],
   ["conjunction", "شۈكى", "شۇ", ["that is, namely"], ["that"]],
   ["postposition", "بۇيىچە", "بويىچە", ["according to", "along"]],
   ["adverb", "ئۆستىدە", "ئۈستىدە", ["on, top", "about, concerning"]],
@@ -111,6 +116,7 @@ for (const [pos, stem, lemma, meanings, tags = []] of [
   ["adverb", "بەڭمۇ", "بەك", ["very"], ["also-or-question"]],
 ]) add(pos, stem, meanings, { lemma, tags: ["old-spelling", ...tags], start: "clitic" });
 add("interjection", "لەببەي", ["yes?, here I am"], { fixed: true });
+add("conjunction", "خاھى", ["whether … or"], { fixed: true });
 add("interjection", "ھايت", ["hey!"], { fixed: true });
 add("conjunction", "ۋەھالەنكى", ["however", "whereas"], { fixed: true });
 add("interjection", "ۋىيەي", ["oh!, oh my! (surprise, mostly by women)"], { fixed: true });
