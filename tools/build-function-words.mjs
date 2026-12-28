@@ -52,6 +52,13 @@ add("postposition", "بىلە", ["with", "and", "by"], { lemma: "بىلەن", ta
 add("postposition", "ئىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
 add("postposition", "كىيىن", ["after"], { lemma: "كېيىن", tags: ["old-spelling"] });
 // Misprints that are common in scanned books.
+add("adjective", "نۇرغان", ["numerous", "many"], { lemma: "نۇرغۇن", tags: ["old-spelling"], fixed: true });
+add("adverb", "ناھايىنى", ["very"], { lemma: "ناھايىتى", tags: ["old-spelling"], fixed: true });
+add("pronoun", "ئۇنىك", ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["old-spelling", "genitive"], start: "clitic" });
+add("copula", "ئىگەن", ["is apparently", "turns out to be"], { lemma: "ئىكەن", tags: ["old-spelling"], start: "copula" });
+add("adverb", "خويمۇ", ["really, very much"], { fixed: true });
+add("adverb", "ھالا", ["now (literary)"], { fixed: true });
+add("adverb", "ئاستىن", ["below, underneath"], { fixed: true });
 add("pronoun", "ئۇز", ["self", "own"], { lemma: "ئۆز", tags: ["old-spelling"] });
 add("adverb", "ھىلى", ["just now","still"], { lemma: "ھېلى", tags: ["old-spelling"] });
 add("noun", "ھىل", ["kind"], { lemma: "خىل", tags: ["old-spelling"], fixed: true });

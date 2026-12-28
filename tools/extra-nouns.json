@@ -21,6 +21,8 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "شەيغ": "شەيخ",
+    "جاغ": "چاغ",
     "سۇز": "سۆز",
     "ئىنىق": "ئېنىق",
     "ئىغىر": "ئېغىر",
@@ -877,6 +879,23 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["نادەم","name",["a man's name"]],
+    ["كۈيۈ","noun",["son-in-law","bridegroom"]],
+    ["بوپا","noun",["bundle, pack"]],
+    ["كۇلا","noun",["tall pointed hat"]],
+    ["تۈلەك","name",["a man's name"]],
+    ["يۇغرۇش","noun",["yughrush (a high minister's title in the Karakhanid state)"]],
+    ["سابا","noun",["morning breeze (in poems)"]],
+    ["ساقا","noun",["knucklebone used for throwing in a game"]],
+    ["ئۆگە","noun",["öge (an old Uyghur official title)"]],
+    ["تۇرا","noun",["tower"]],
+    ["ئابدۇل","name",["Abdul (first part of Arabic names)"]],
+    ["ئابدۇ","name",["Abdu (first part of Arabic names)"]],
+    ["سەييىد","noun",["sayyid (title of a descendant of the Prophet)"]],
+    ["تاراق","noun",["clatter, bang"]],
+    ["ئىلىق","adjective",["lukewarm, mild"]],
+    ["قۇتادغۇ","name",["Kutadgu (in Kutadgu Bilig, an 11th-century Uyghur poem)"]],
+    ["قەشقەرى","name",["Kashgari, of Kashgar"]],
     ["ئۇز","adjective",["beautiful"]],
     ["ئىراق","name",["Iraq"]],
     ["ئىسرائىلىيە","name",["Israel"]],
