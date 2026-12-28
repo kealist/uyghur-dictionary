@@ -21,6 +21,10 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "دەرەغ": "دەرەخ",
+    "ئاغىر": "ئېغىر",
+    "ئۇمىت": "ئۈمىد",
+    "چۈششەك": "چۈشەك",
     "كۈزەل": "گۈزەل",
     "بېشىل": "يېشىل",
     "بېقىن": "بىقىن",
@@ -887,6 +891,18 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["بۇراق","noun",["Buraq (the winged mount of the Prophet)"]],
+    ["دارا","name",["Darius (Persian king)"]],
+    ["ئىگەمبەردى","name",["a male given name"]],
+    ["بېشىر","name",["a male given name"]],
+    ["مەنسى","name",["a personal name"]],
+    ["باقەم","name",["a personal name"]],
+    ["ئىشقىيار","name",["a personal name"]],
+    ["بوغدا","name",["Bogda (a mountain near Urumqi)"]],
+    ["غەزنەۋىلەر","name",["the Ghaznavids"]],
+    ["ئىشقىيە","name",["Ishqiyya (a Khoja faction)"]],
+    ["ئىسھاقىيە","name",["Ishaqiyya (a Khoja faction)"]],
+    ["بايانداي","name",["Bayanday (a town near Ghulja)"]],
     ["توقسۇن","name",["Toksun (a county near Turpan)"]],
     ["گۇچۇڭ","name",["Guchung (a town, now Qitai)"]],
     ["داۋانچىڭ","name",["Dawanching, Dabancheng (a town near Urumqi)"]],

@@ -3668,6 +3668,7 @@
 {"stem":"كىچىكلە","harmony":"front","meanings":["to grow smaller, to shrink"],"common":1},
 {"stem":"كىژىلدا","harmony":"back"},
 {"stem":"كۆت","harmony":"front","start":"verb-guz"},
+{"stem":"كۆت","harmony":"front","lemma":"كۈتمەك","tags":["old-spelling"],"meanings":["to wait","to expect"],"start":"verb-guz"},
 {"stem":"كۆتمەكلەش","harmony":"front"},
 {"stem":"كۆتۈر","harmony":"front","meanings":["to lift","to raise","to carry"],"start":"verb-guz","common":7},
 {"stem":"كۆتۈرۈل","harmony":"front","meanings":["to rise","to be lifted"],"common":5},

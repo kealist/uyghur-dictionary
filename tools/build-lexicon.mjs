@@ -154,6 +154,8 @@ const list = [...verbs]
   .concat({ stem: "تۈش", harmony: "front", lemma: "چۈشمەك", tags: ["old-form"], meanings: verbs.get(encode("چۈش")).meanings })
   // كوردى for كۆردى would otherwise be "his Kurd".
   .concat({ stem: "كور", harmony: "front", lemma: "كۆرمەك", tags: ["old-spelling"], meanings: verbs.get(encode("كۆر")).meanings })
+  // كۆتۈپ for كۈتۈپ, which would otherwise be a verb without a meaning.
+  .concat({ stem: "كۆت", harmony: "front", lemma: "كۈتمەك", tags: ["old-spelling"], meanings: verbs.get(encode("كۈت")).meanings })
   // Some books write يېتىشقان for يېتىشكەن.
   .concat({ stem: "يېتىش", harmony: "back", lemma: "يېتىشمەك", tags: ["old-spelling"], meanings: verbs.get(encode("يېتىش")).meanings })
   .filter((entry) => !hidesAWord("verb", entry))
