@@ -8,7 +8,7 @@ The JS, Dart (Flutter) and C# versions share one grammar and one word list, and
 give identical answers.
 
 ```js
-import { analyze, conjugate, convert, decline, lookup, search, suggest } from "uyghur-dictionary";
+import { analyze, browse, conjugate, convert, decline, lookup, search, suggest } from "uyghur-dictionary";
 
 // "I can't read"
 analyze("ئوقۇيالمايمەن")[0].lemma; // → "ئوقۇماق"
@@ -25,6 +25,9 @@ decline("باش", ["his-her-its-their"]); // → ["بېشى"]
 // Search in English, and correct a misspelt word
 search("house")[0].lemma; // → "ئۆي"
 suggest("بولىشى")[0]; // → "بولۇشى"
+
+// Page through the words in alphabetical order
+browse({ pos: "verb", start: "ياز", count: 2 }).entries.map((e) => e.lemma); // → ["يازغۇرماق","يازلىماق"]
 ```
 
 ```dart
@@ -48,6 +51,9 @@ UyghurDictionary.Default.Analyze("كەلدۇق")[0].Entry.Lemma; // → "كەل�
 
 Every function takes words in any of these scripts and works out which it is.
 Answers are in Arabic script; `convert` rewrites a word or a whole text.
+
+Russian loanwords in Cyrillic are matched to their Xinjiang spelling where it differs:
+партия finds پارتىيە.
 
 | Name | Example |
 |---|---|
