@@ -1942,6 +1942,10 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "ئىلەڭگۈچ": ["swing (to sit on)","hammock"],
+    "ئوسۇرۇق": ["fart"],
+    "تىرنا": ["rake"],
+    "ئۈگدەك": ["nap, doze"],
     "چۆنتەك": ["pocket"],
     "ئوتاق": ["camp, hut in the fields"],
     "كۇپپار": ["infidels, unbelievers"],
@@ -9798,6 +9802,14 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|سەندەل": ["anvil"],
+    "noun|ئارا": ["pitchfork"],
+    "noun|قۇچاق": ["lap"],
+    "noun|بوسۇغا": ["doorstep"],
+    "noun|ھاجەتخانا": ["restroom"],
+    "noun|قەلەمتىراش": ["pocketknife"],
+    "noun|كۈيئوغۇل": ["groom (at a wedding)"],
+    "noun|موزدۇز": ["shoemaker"],
     "noun|ئاستانە": ["threshold"],
     "noun|تۇتقۇچ": ["knob"],
     "noun|نەيزە": ["javelin"],
