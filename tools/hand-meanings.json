@@ -1942,6 +1942,7 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "قىرغۇچ": ["scraper; grater"],
     "كۆنۈك": ["accustomed, used to"],
     "ئىلەڭگۈچ": ["swing (to sit on)","hammock"],
     "ئوسۇرۇق": ["fart"],
@@ -9803,6 +9804,11 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|ئوق": ["axle"],
+    "noun|بولكا": ["bun"],
+    "adjective|لايىق": ["betrothed, fiance or fiancee"],
+    "adjective|مەۋجۇت": ["available"],
+    "noun|ماندارىن": ["tangerine"],
     "adjective|مەززىلىك": ["delicious"],
     "adjective|چىرىك": ["corrupt"],
     "noun|ھۆكۈم": ["judgment, ruling"],

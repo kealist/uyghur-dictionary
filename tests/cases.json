@@ -760,6 +760,11 @@
     ["بۇلار", "بۇ"]
   ],
   "spellings": [
+    ["ئادەملىر", "ئادەم", ["old-spelling", "plural"]],
+    ["خەلقىغە","خەلق",["old-spelling","his-her-its-their","dative"]],
+    ["ئۆزىنىك","ئۆز",["old-spelling","his-her-its-their","genitive"]],
+    ["كىشىلىرنىك","كىشى",["old-spelling","plural","genitive"]],
+    ["بولمايد","بولماق",["old-spelling","negative","present-future","3"]],
     ["ئېگەن", "ئىكەن", ["old-spelling", "3"]],
     ["قوسىغىنى", "قورساق", ["old-spelling", "his-her-its-their", "accusative"]],
     ["قىلىۋېدى", "قىلماق", ["old-spelling", "past", "when", "3"]],
@@ -865,6 +870,8 @@
   "search": [
     ["is",["بولماق"]],
     ["button",["تۈگمە"]],
+    ["octopus",["ئاختاپۇت"]],
+    ["plumber",["سانتېخنىك"]],
     ["queen",["خانىش"]],
     ["editor",["مۇھەررىر"]],
     ["furniture",["جاھاز"]],

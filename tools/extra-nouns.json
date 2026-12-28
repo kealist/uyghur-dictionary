@@ -27,6 +27,7 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "شاھىد": "شاھىت",
     "تسىرك": "سېرك",
     "كونتسېرت": "كونسېرت",
     "تسېمېنت": "سېمونت",
@@ -987,6 +988,12 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["ئاختاپۇت","noun",["octopus"]],
+    ["سانتېخنىك","noun",["plumber (Russian loan)"]],
+    ["ماكارون","noun",["macaroni, pasta"]],
+    ["پېترۇشكا","noun",["parsley (Russian loan)"]],
+    ["كاسترۇل","noun",["saucepan (Russian loan)"]],
+    ["ئېسكالاتور","noun",["escalator (Russian loan)"]],
     ["ئەزىزە","name",["a female given name"]],
     ["قايغۇسىز","adjective",["carefree, without sorrow"]],
     ["سۆيگۈسىز","adjective",["loveless, without love"]],
