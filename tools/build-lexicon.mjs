@@ -110,7 +110,9 @@ for (const stem of [...Object.keys(handMeanings.verbs), ...JSON.parse(readFileSy
 const notVerbs = "چۆچ تاتىرى ئۈرك يىغىۋېل ئازىي بولۇ بولات تولات بۆلەت بۇلدۇق ئاتقان قازغان ئەمگەن كۈلەر ئاتقا سالغا كۆزگە بىرگە ئەرگە سايغا جىڭغا بالغا ئۆتكە كەمدە قۇمدا ئاردا بەلدە ئەندە قاندا".split(" ");
 // The word lists have some verbs that are only slips: بۇلۇپ is بولۇپ "being", and
 // كىلەتتى and بىرىش are كېلەتتى "used to come" and بېرىش "giving".
-const slips = new Map(Object.entries({ بۇل: "بول", كۈر: "كۆر", تۇل: "تول", تۇش: "توش", سۇق: "سوق", سۇز: "سوز", سۇلا: "سولا", چۈچۈ: "چۆچۈ", تۇنۇ: "تونۇ" }));
+const slips = new Map(Object.entries({ بۇل: "بول", كۈر: "كۆر", تۇل: "تول", تۇش: "توش", سۇق: "سوق", سۇز: "سوز", سۇلا: "سولا", چۈچۈ: "چۆچۈ", تۇنۇ: "تونۇ",
+  // Spelled by ear, and common in print.
+  ئەيىپلە: "ئەيىبلە", ئازاپلا: "ئازابلا", ئازاپلان: "ئازابلان", كۆتەر: "كۆتۈر", شاتلان: "شادلان", ھېساپلا: "ھېسابلا", ھېساپلان: "ھېسابلان", ھىساپلان: "ھېسابلان", ئۈگەن: "ئۆگەن", ئۈگەت: "ئۆگەت", قۇچاغلا: "قۇچاقلا", ۋاقىرا: "ۋارقىرا", كۈزەت: "كۆزەت", تىڭىرقا: "تېڭىرقا", تىجە: "تېجە", ئىتتىر: "ئىتتەر", جازىلا: "جازالا", تىپىرلا: "تېپىرلا" }));
 for (const stem of [...slips.keys(), "كىلە", "بىرا", "بۇق", "غۇژ", "جۇۋاينى", "جۇۋاينە", "يېز", "دەي", "ئەكىلى", "ياتات", "كۆرۈنەت", ...notVerbs]) verbs.delete(encode(stem));
 for (const [code, entry] of verbs) if (!entry.meanings.length) entry.meanings = handMeanings.verbs[entry.stem] ?? [];
 
@@ -148,7 +150,7 @@ const list = [...verbs]
   .concat({ stem: "دى", harmony: "front", lemma: "دېمەك", tags: ["old-spelling"], meanings: verbs.get("de").meanings })
   .concat([...slips].map(([slip, stem]) => {
     const { harmony, meanings } = verbs.get(encode(stem));
-    return { stem: slip, harmony, lemma: stem + (harmony === "back" ? "ماق" : "مەك"), tags: ["old-spelling"], meanings };
+    return { stem: slip, harmony, lemma: stem.replace(/[اە]$/, "ى") + (harmony === "back" ? "ماق" : "مەك"), tags: ["old-spelling"], meanings };
   }))
   // Older books and some dialects say تۈشتى for چۈشتى.
   .concat({ stem: "تۈش", harmony: "front", lemma: "چۈشمەك", tags: ["old-form"], meanings: verbs.get(encode("چۈش")).meanings })

@@ -171,6 +171,17 @@ void main() {
     expect(find.textContaining(RegExp(r'^qalmaq  \[')), findsOneWidget);
   });
 
+  testWidgets('finds a word split at the end of a line', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'قال- غان');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not in the dictionary'), findsNothing);
+    expect(find.textContaining(RegExp(r'^qalmaq  \[')), findsOneWidget);
+  });
+
   testWidgets('explains an ending typed on its own', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));

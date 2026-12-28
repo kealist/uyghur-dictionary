@@ -277,6 +277,10 @@ for (const [key, meanings] of Object.entries(handMeanings.also)) {
   for (const w of same) w.meanings = [...new Set([...(w.meanings ?? []), ...meanings])];
 }
 
+// چۇنكى is read as چۈنكى, and an English search gives only the standard spelling.
+const { standard } = JSON.parse(readFileSync(new URL("extra-nouns.json", import.meta.url)));
+for (const w of words) if (!w.lemma && words.some((s) => s.pos === w.pos && s.stem === standard[w.stem] && !s.lemma)) Object.assign(w, { lemma: standard[w.stem], tags: ["old-spelling"] });
+
 words.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
 writeFileSync(
   new URL("data/function-words.json", root),
