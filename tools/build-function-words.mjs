@@ -47,6 +47,12 @@ add("pronoun", "ئول", ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["o
 add("pronoun", "ئولار", ["they"], { lemma: "ئۇلار", tags: ["old-form"], start: "case" });
 for (const [stem, tag] of [["ئانىڭ", "genitive"], ["ئانى", "accusative"], ["ئانىڭدىن", "ablative"], ["ئانىڭدا", "locative"], ["ئانىڭغا", "dative"]])
   add("pronoun", stem, ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["old-form", tag], start: "clitic" });
+add("pronoun", "ئوز", ["self", "own"], { lemma: "ئۆز", tags: ["old-spelling"], start: "case" });
+add("postposition", "بىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"] });
+add("postposition", "ئىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"] });
+add("postposition", "كىبى", ["like"], { lemma: "كەبى", tags: ["old-spelling"] });
+add("adverb", "لىق", ["full to the brim"]);
+add("adverb", "بارا", ["gradually (said twice: بارا-بارا)"]);
 add("pronoun", "موشۇ", ["this"], { lemma: "مۇشۇ", tags: ["spoken"], start: "demonstrative" });
 add("pronoun", "مونۇ", ["this one"], { lemma: "مۇنۇ", tags: ["spoken"], start: "demonstrative" });
 add("pronoun", "ھىچكىم", ["nobody"], { lemma: "ھېچكىم", tags: ["old-spelling"] });
@@ -116,6 +122,9 @@ const was = { start: "idi", harmony: "back" };
 add("copula", "ئىد", ["was", "were"], { ...was, lemma: "ئىدى", tags: ["past"] });
 add("copula", "ئېد", ["was", "were"], { ...was, lemma: "ئىدى", tags: ["old-spelling", "past"] });
 add("copula", "ئېرد", ["was", "were"], { ...was, lemma: "ئىدى", tags: ["old-spelling", "past"] });
+// "Is" in older poems.
+add("copula", "ئېرۇر", ["is"], { start: "copula" });
+for (const stem of ["ئىرۇر", "ئەرۇر"]) add("copula", stem, ["is"], { lemma: "ئېرۇر", tags: ["old-spelling"], start: "copula" });
 add("copula", "ئىكەن", ["is apparently", "turns out to be"], { start: "copula" });
 add("copula", "ئىكەنلىك", ["being", "the fact of being"], { lemma: "ئىكەن", tags: ["verbal-noun"], start: "nominal" });
 add("copula", "ئەمەس", ["is not"], { start: "copula" });
@@ -131,6 +140,7 @@ table("determiner", "ھېلىقى=that (which we know of)/the one in question");
 // Endings written apart, as after a quotation mark: «...» نىڭ.
 const apart = "(ending written apart)";
 table("particle", `نىڭ=of/'s ${apart}, نى=marks the object ${apart}, دا=in/at/on ${apart}, تا=in/at/on ${apart}, تە=in/at/on ${apart}`, { start: "clitic" });
+table("particle", `دۇر=is ${apart}, تىن=from ${apart}, دەك=like ${apart}`, { start: "clitic" });
 for (const stem of ["غا", "قا", "گە", "كە"]) add("particle", stem, [`to ${apart}`], { start: "clitic" });
 for (const stem of ["لار", "لەر"]) add("particle", stem, [`plural ${apart}`], { start: "nominal" });
 

@@ -6234,7 +6234,6 @@
     "قۇربان": ["sacrifice","Qurban (a man's name)","victim"],
     "كۆپ": ["many", "much", "a lot"],
     "تولا": ["much", "many", "too much"],
-    "دەك": ["like"],
     "ئۇچۇن": ["for", "in order to"],
     "ئەن": ["width"],
     "لىرا": ["lira"],
@@ -8723,6 +8722,7 @@
     "لوپ": ["Lop (lake and county)"]
   },
   "instead": {
+    "noun|قەلب": ["heart, soul"],
     "verb|كەل": ["to come, to arrive","to come to, to amount to","to visit","to seem","to appear","(after another verb) to have been doing until now"],
     "verb|كەت": ["to go, to leave","(after another verb) completely, suddenly"],
     "verb|كۆرۈن": ["to be seen, to be visible","to appear, to emerge","to seem","to be examined, to be visited"],
@@ -8875,6 +8875,7 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|ئىم": ["sign, signal"],
     "noun|سېلىشتۇرما": ["comparative"],
     "adjective|ئىچكى": ["domestic"],
     "adjective|ئوچۇق": ["explicit"],
