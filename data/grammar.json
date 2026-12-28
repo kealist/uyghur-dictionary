@@ -663,7 +663,16 @@
  {"form": "bay", "tags": ["name-ending"], "keep": "closed", "harmony": "back", "to": "case"},
  {"form": "beg", "tags": ["name-ending"], "keep": "closed", "harmony": "front", "to": "case"},
  {"form": "kam", "tags": ["name-ending"], "keep": "closed", "harmony": "back", "to": "case"},
- {"form": "ka", "tags": ["name-ending"], "keep": "closed", "harmony": "back", "to": "case"}
+ {"form": "ka", "tags": ["name-ending"], "keep": "closed", "harmony": "back", "to": "case"},
+ {"form": "op", "tags": ["surname"], "after": "C", "keep": "closed", "harmony": "back", "to": "case"},
+ {"form": "of", "tags": ["surname"], "after": "C", "keep": "closed", "harmony": "back", "to": "case"},
+ {"form": "ow", "tags": ["surname"], "after": "C", "keep": "closed", "harmony": "back", "to": "case"},
+ {"form": "owa", "tags": ["surname"], "after": "C", "keep": "closed", "harmony": "back", "to": "case"},
+ {"form": "ofa", "tags": ["surname"], "after": "C", "keep": "closed", "harmony": "back", "to": "case"},
+ {"form": "yop", "tags": ["surname"], "after": "V", "keep": "closed", "harmony": "back", "to": "case"},
+ {"form": "yof", "tags": ["surname"], "after": "V", "keep": "closed", "harmony": "back", "to": "case"},
+ {"form": "yéw", "tags": ["surname"], "after": "V", "keep": "closed", "harmony": "back", "to": "case"},
+ {"form": "yéwa", "tags": ["surname"], "after": "V", "keep": "closed", "harmony": "back", "to": "case"}
 ],
 "noun": [
  {"form": "siz", "tags": ["without"], "to": "nominal"},
