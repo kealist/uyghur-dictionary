@@ -1,6 +1,7 @@
 name: uyghur_dictionary
 description: Uyghur dictionary that understands conjugated and declined forms.
 version: 0.1.0
+repository: https://github.com/kealist/uyghur-dictionary
 publish_to: none
 environment:
   sdk: ^3.4.0

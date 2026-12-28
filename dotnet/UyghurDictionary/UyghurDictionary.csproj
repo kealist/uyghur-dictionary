@@ -7,7 +7,12 @@
     <Version>0.1.0</Version>
     <Description>Uyghur dictionary that understands conjugated and declined forms</Description>
     <PackageLicenseExpression>MIT AND CC-BY-SA-4.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/kealist/uyghur-dictionary</RepositoryUrl>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md;../../LICENSE;../../LICENSE-DATA;../../NOTICE.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../data/grammar.json" LogicalName="grammar.json" />
     <EmbeddedResource Include="../../data/verbs.json" LogicalName="verbs.json" />

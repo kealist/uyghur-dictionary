@@ -127,7 +127,7 @@ node tools/check-docs.mjs   # runs every example in this file and docs/
 `tools/dictionary-notes.mjs` takes noun changes and standard spellings from the
 printed dictionaries. `tools/count-words.mjs` counts how common each word is, for the order of English
 search results. After changing anything in `data/`, run `node tools/sync-data.mjs` to update the
-Dart copy.
+Dart copy, and after changing a licence or NOTICE.md too.
 
 ## Known limits
 
@@ -141,13 +141,13 @@ Dart copy.
 - Common pairs such as ئاتا-ئانا "parents" are entries of their own. Other hyphenated
   words are described by their last part, the one with the endings (`before` has the
   rest), and so are words stuck to a number (1934يىلى).
-- About 200 common two-word entries, such as ياردەم بەرمەك "to help", are read and
+- Some 2,000 common two-word entries, such as ياردەم بەرمەك "to help", are read and
   conjugated like one word. They are listed in `tools/phrases.json`. `analyzeText`
   reads a whole text and finds them in it.
-- Most entries, some 14,000 of 22,000, have no English meaning yet. They are mostly rare
-  words: in running text, about nine words in ten get a meaning.
-- About half of the meanings were written for this project and have not been checked
-  by a Uyghur speaker.
+- Some 6,500 of the 24,000 entries have no English meaning yet. They are mostly rare
+  words: in running text, more than nine words in ten get a meaning.
+- Most of the meanings were written for this project and have not been checked by a
+  Uyghur speaker.
 - `uncertain` marks words whose vowel changes the sources do not settle.
   `analyze` tries each possibility; `decline` and `conjugate` give the likelier.
 - The test cases have not been reviewed by a Uyghur speaker.

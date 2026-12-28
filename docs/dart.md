@@ -238,3 +238,4 @@ The [demo app](../demo) is a complete example, and you can
 The code is MIT. The word data is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/):
 your app can be closed source, but it must credit the sources in [NOTICE.md](../NOTICE.md),
 and if you share a changed version of the word data, that must stay CC BY-SA 4.0.
+Flutter's licence page (`showLicensePage`) shows those credits by itself.

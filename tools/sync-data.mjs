@@ -1,4 +1,5 @@
-// Copies data/*.json into the Dart package, because Dart cannot embed files.
+// Copies data/*.json into the Dart package, because Dart cannot embed files, and the
+// licences, because a package may only hold files from its own folder.
 // Run after changing anything in data/. (C# embeds the files at build time.)
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -15,3 +16,9 @@ writeFileSync(
     `const nounsJson = ${literal("nouns.json")};\n\n` +
     `const functionWordsJson = ${literal("function-words.json")};\n`,
 );
+
+// Flutter shows each package's LICENSE on an app's licence page, with a line of 80 dashes
+// between licences, so the credits for the word data go in there too.
+const file = (name) => readFileSync(new URL(name, root), "utf8");
+writeFileSync(new URL("dart/LICENSE", root), `${file("LICENSE").trimEnd()}\n\n${"-".repeat(80)}\n\n${file("NOTICE.md")}`);
+writeFileSync(new URL("dart/LICENSE-DATA", root), file("LICENSE-DATA"));

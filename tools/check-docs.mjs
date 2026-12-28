@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { conjugate, decline } from "../js/src/index.js";
+import { browse, conjugate, decline } from "../js/src/index.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
@@ -81,5 +81,11 @@ for (const [, label, , tags, example] of labels.filter((cells) => cells.length >
   const list = tags.replaceAll("`", "").split(" ");
   if (!words.some((word) => [...conjugate(word, list), ...decline(word, list)].includes(example))) fail(`${label}: ${example} is not a form with ${list}`);
 }
+const entries = browse({ count: 1e6 }).entries;
+const [, bare, all] = read("README.md").match(/Some ([\d,]+) of the ([\d,]+) entries have no English/) ?? [];
+for (const [said, count] of [[bare, entries.filter((e) => !e.meanings.length).length], [all, entries.length]]) {
+  if (!said || Math.abs(Number(said.replace(",", "")) - count) > 500) fail(`README.md says ${said} entries, there are ${count}`);
+}
+if (!read("dart/LICENSE").endsWith(read("NOTICE.md")) || read("dart/LICENSE-DATA") !== read("LICENSE-DATA")) fail("run node tools/sync-data.mjs to update the licences in dart/");
 console.log(`labels: ${described.size}`);
 process.exitCode = failed ? 1 : 0;
