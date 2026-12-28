@@ -1051,14 +1051,17 @@ class UyghurDictionary {
       if (found.isNotEmpty) {
         return [
           for (final r in _simplestFirst(found))
-            Reading(
-                r.entry,
-                ['old-spelling', ...r.tags],
-                r.steps,
-                [
-                  ['old-spelling', ...r.stepTags.first],
-                  ...r.stepTags.skip(1),
-                ]),
+            if (r.tags.contains('old-spelling'))
+              r
+            else
+              Reading(
+                  r.entry,
+                  ['old-spelling', ...r.tags],
+                  r.steps,
+                  [
+                    ['old-spelling', ...r.stepTags.first],
+                    ...r.stepTags.skip(1),
+                  ]),
         ];
       }
     }

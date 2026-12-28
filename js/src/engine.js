@@ -458,7 +458,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const modern = codes.map((code) => spellings.reduce((text, [find, put]) => text.replace(find, put), code));
       const found = readingsOf(modern.filter((code, at) => code !== codes[at]))
         .filter((r) => i < spellingStages.length || r.meanings.length);
-      if (found.length) return simplestFirst(found).map((r) => ({
+      if (found.length) return simplestFirst(found).map((r) => r.tags.includes("old-spelling") ? r : ({
         ...r, tags: ["old-spelling", ...r.tags],
         stepTags: [["old-spelling", ...r.stepTags[0]], ...r.stepTags.slice(1)],
       }));

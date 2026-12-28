@@ -150,6 +150,8 @@ const list = [...verbs]
     const { harmony, meanings } = verbs.get(encode(stem));
     return { stem: slip, harmony, lemma: stem + (harmony === "back" ? "ماق" : "مەك"), tags: ["old-spelling"], meanings };
   }))
+  // Older books and some dialects say تۈشتى for چۈشتى.
+  .concat({ stem: "تۈش", harmony: "front", lemma: "چۈشمەك", tags: ["old-form"], meanings: verbs.get(encode("چۈش")).meanings })
   // Some books write يېتىشقان for يېتىشكەن.
   .concat({ stem: "يېتىش", harmony: "back", lemma: "يېتىشمەك", tags: ["old-spelling"], meanings: verbs.get(encode("يېتىش")).meanings })
   .filter((entry) => !hidesAWord("verb", entry))

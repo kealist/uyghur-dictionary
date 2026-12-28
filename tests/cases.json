@@ -190,6 +190,7 @@
     ["بۇ", ["his-her-its-their"], "بۇنىسى"]
   ],
   "first": [
+    ["تۈشتى","چۈشمەك"],
     ["نۇرغان","نۇرغۇن"],
     ["جاغدا","چاغ"],
     ["كۈيۈ","كۈيۈ"],
@@ -637,6 +638,8 @@
     ["بۇلار", "بۇ"]
   ],
   "spellings": [
+    ["ئېگەن", "ئىكەن", ["old-spelling", "3"]],
+    ["قوسىغىنى", "قورساق", ["old-spelling", "his-her-its-their", "accusative"]],
     ["قىلىۋېدى", "قىلماق", ["old-spelling", "past", "when", "3"]],
     ["ئېكەنلىگىنى", "ئىكەن", ["old-spelling", "verbal-noun", "his-her-its-their", "accusative"]],
     ["بولىۋاتاتتى", "بولماق", ["old-spelling", "progressive", "past-habitual", "3"]],

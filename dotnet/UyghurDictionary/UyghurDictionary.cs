@@ -492,7 +492,7 @@ public sealed partial class UyghurDictionary
                 .Select(pair => pair.modern))
                 .Where(r => i < _spellingStages.Length || r.Entry.Meanings.Count > 0).ToList();
             if (found.Count > 0)
-                return SimplestFirst(found).Select(r => r with
+                return SimplestFirst(found).Select(r => r.Tags.Contains("old-spelling") ? r : r with
                 {
                     Tags = ["old-spelling", .. r.Tags],
                     StepTags = [["old-spelling", .. r.StepTags[0]], .. r.StepTags.Skip(1)],
