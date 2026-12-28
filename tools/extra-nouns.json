@@ -21,6 +21,8 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "ئۇست": "ئۈست",
+    "ھەربى": "ھەربىي",
     "ئۆتمىش": "ئۆتمۈش",
     "ئالى": "ئالىي",
     "خاجە": "خوجا",
@@ -855,6 +857,7 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["نەسىم","name",["a man's name"]],
     ["قوچۇ","name",["Qocho (old Uyghur kingdom near Turpan)"]],
     ["ئايسۇن","name",["a given name"]],
     ["ساۋۇر","name",["a given name"]],

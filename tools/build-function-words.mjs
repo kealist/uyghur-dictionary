@@ -58,6 +58,11 @@ add("pronoun", "بەرى", ["all", "all of them"], { fixed: true });
 add("pronoun", "مۇندىن", ["from this"], { lemma: "بۇ", tags: ["old-form", "ablative"], start: "clitic" });
 add("interjection", "ئايا", ["O"]);
 add("interjection", "يائاللا", ["O God"]);
+add("adverb", "نېرىدا", ["over there", "further off"]);
+add("adverb", "خېلىدىن", ["for quite a while"]);
+add("adverb", "ئۇستىدە", ["on, top", "about, concerning"], { lemma: "ئۈستىدە", tags: ["old-spelling"] });
+add("postposition", "دەستىدىن", ["because of", "at the hands of"]);
+add("postposition", "كويىدا", ["intent on", "in pursuit of"]);
 add("adverb", "لىق", ["full to the brim"]);
 add("adverb", "بارا", ["gradually (said twice: بارا-بارا)"]);
 add("pronoun", "موشۇ", ["this"], { lemma: "مۇشۇ", tags: ["spoken"], start: "demonstrative" });
@@ -121,7 +126,7 @@ table("adjective", "ئىككىنچى=second (2nd), بەشىنچى=fifth, ئال�
 
 table("conjunction", "ۋە=and, ھەم=and/also, ھەمدە=and also, ياكى=or, يا=or/either, ئەمما=but, لېكىن=but/however, بىراق=but/however, چۈنكى=because, ئەگەر=if, گەرچە=although, يەنى=that is/namely, شۇڭا=therefore/hence/accordingly, شۇڭلاشقا=therefore, بەلكى=but rather/perhaps, ئەگەردە=if, ھالبۇكى=whereas, گويا=as if, كى=that, نە=neither/nor, خۇددى=just like, مانا=here is, مەيلى=whether/never mind");
 table("postposition", "بىلەن=with/and/by, ئۈچۈن=for/in order to, كېيىن=after, بۇرۇن=before/ago, ئىلگىرى=before/earlier/previously, توغۇرلۇق=about/concerning, قەدەر=until/as far as, بۇيان=since, باشلاپ=starting from, تارتىپ=since/from, توغرىسىدا=about, توغرۇلۇق=about, ھەققىدە=about, بويىچە=according to/along, ئارقىلىق=through/by means of, قاتارلىق=such as/and so on, سېرى=the more, تامان=towards, قاراپ=towards, كەبى=like, ئوخشاش=like/same, قارىغاندا=compared with/according to");
-table("adverb", "يەنە=again/also, تېخى=still/yet, تېخىمۇ=even more, ھەتتا=even, ھازىر=now, ئەمدى=now/from now on, ناھايىتى=very, ئىنتايىن=extremely, بەك=very, ئەڭ=most, خېلى=quite/fairly, دەرھال=immediately/instantly, دەل=exactly/precisely, نېمىشقا=why, نېمىگە=why, قاچان=when, قېنى=where is, ھەرگىز=never, زادى=after all/ever, زادىلا=not at all, قايتا=again, ئەلۋەتتە=of course, ئاۋۋال=first/earlier, ئاندىن=then/after that, بەلكىم=maybe, بايا=just now, شۇنداقلا=as well as, مەسىلەن=for example, ھەقىقەتەن=really, ئاللىقاچان=already/long ago, پەقەت=only, دائىم=always, ھېلى=just now/still, ھېلىمۇ=still/even now, ئاران=barely, ئاستا=slowly, بىردىن=suddenly, بىرگە=together, بىللە=together, بىرلا=only one, نېرى=away/further, بېرى=since/this side, قايتىدىن=anew, ئەسلىدە=originally/actually, گەپنىڭ=in short, بۈگۈن=today, تۈنۈگۈن=yesterday, ئەتە=tomorrow, كەينىدىن=after, مۇبادا=in case, پەقەتلا=only, ھامان=always/sooner or later, ئەنە=there/look");
+table("adverb", "يەنە=again/also, تېخى=still/yet, تېخىمۇ=even more, ھەتتا=even, ھازىر=now, ئەمدى=now/from now on, ناھايىتى=very, ئىنتايىن=extremely, بەك=very, ئەڭ=most, خېلى=quite/fairly, دەرھال=immediately/instantly, دەل=exactly/precisely, نېمىشقا=why, نېمىگە=why, قاچان=when, قېنى=where is, ھەرگىز=never, زادى=after all/ever, زادىلا=not at all, قايتا=again, ئەلۋەتتە=of course, ئاۋۋال=first/earlier, ئاندىن=then/after that, بەلكىم=maybe, بايا=just now, شۇنداقلا=as well as, مەسىلەن=for example, ھەقىقەتەن=really, ئاللىقاچان=already/long ago, پەقەت=only, دائىم=always, ھېلى=just now/still, ھېلىمۇ=still/even now, ئاران=barely, ئاستا=slowly, بىردىن=suddenly, بىرگە=together, بىللە=together, بىرلا=only one, نېرى=away/further, بېرى=since/this side, قايتىدىن=anew, ئەسلىدە=originally/actually, بۈگۈن=today, تۈنۈگۈن=yesterday, ئەتە=tomorrow, كەينىدىن=after, مۇبادا=in case, پەقەتلا=only, ھامان=always/sooner or later, ئەنە=there/look");
 table("interjection", "ھەئە=yes, ياق=no, ھە=yes/well, ھەي=hey, ۋاي=oh/ouch, ۋاھ=wow, ئېھ=oh, ئاھ=ah, خوش=well/goodbye, قېنى=come on, رەھمەت=thank you, مەرھەمەت=please");
 
 // The verb "to be".
@@ -152,7 +157,8 @@ for (const stem of ["غا", "قا", "گە", "كە"]) add("particle", stem, [`to 
 for (const stem of ["لار", "لەر"]) add("particle", stem, [`plural ${apart}`], { start: "nominal" });
 
 // Open classes; anything above keeps its own entry.
-const have = new Set(words.map((w) => w.stem));
+// گەپنىڭ is only "of the talk"; "in short" is the phrase گەپنىڭ قىسقىسى.
+const have = new Set([...words.map((w) => w.stem), "گەپنىڭ"]);
 const found = new Map();
 const more = (pos, word, glosses) => {
   const code = encode(word);
