@@ -105,10 +105,11 @@ for (const stem of [...Object.keys(handMeanings.verbs), ...JSON.parse(readFileSy
   const code = encode(stem);
   if (code && !verbs.has(code)) add(code, harmonyOf(code)), unlisted.push(stem);
 }
+// ياتاتتى "used to lie" is from يات, not from a verb ياتات.
 // The word lists have some verbs that are only slips: بۇلۇپ is بولۇپ "being", and
 // كىلەتتى and بىرىش are كېلەتتى "used to come" and بېرىش "giving".
 const slips = new Map(Object.entries({ بۇل: "بول", كۈر: "كۆر", تۇل: "تول", تۇش: "توش", سۇق: "سوق", سۇز: "سوز", سۇلا: "سولا", چۈچۈ: "چۆچۈ" }));
-for (const stem of [...slips.keys(), "كىلە", "بىرا", "بۇق", "غۇژ", "جۇۋاينى", "جۇۋاينە"]) verbs.delete(encode(stem));
+for (const stem of [...slips.keys(), "كىلە", "بىرا", "بۇق", "غۇژ", "جۇۋاينى", "جۇۋاينە", "يېز", "دەي", "ئەكىلى", "ياتات", "كۆرۈنەت"]) verbs.delete(encode(stem));
 for (const [code, entry] of verbs) if (!entry.meanings.length) entry.meanings = handMeanings.verbs[entry.stem] ?? [];
 
 // 6. The dictionary builds ئىشلەت from ئىشلە by rule, so such verbs are listed only
@@ -157,6 +158,9 @@ const firstForms = JSON.parse(readFileSync(new URL("first-forms.json", import.me
 const compounds = { ئەكەل: 2, ئەكەت: 2, ئەپكەل: 3, ئەپكەت: 3, ئەپقاچ: 3, ئەسقات: 3, ھاڭۋاق: 3, داڭقات: 3 };
 for (const entry of list) {
   if (compounds[entry.stem]) entry.root = compounds[entry.stem];
+  // So does سېتىۋال "buy", like ئال: سېتىۋېلىپ; and تاشلىۋەت, like ئەت: تاشلىۋېتىپ.
+  const helper = encode(entry.stem)?.match(/[iuü]w(?:al|et|er)$/);
+  if (helper) entry.root = helper.index + 1;
   const last = entry.stem.split(" ").at(-1);
   if (firstForms.causativeUr.includes(last)) entry.start = "verb-ur";
   else if (firstForms.causativeGuz.includes(last) || (/[تر]$/.test(last) && !firstForms.causativeDur.includes(last))) entry.start = "verb-guz";

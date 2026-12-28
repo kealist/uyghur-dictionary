@@ -128,6 +128,7 @@ const [keeps, weakens, mostlyKeeps, mostlyWeakens, backNouns, frontNouns] =
 
 // What the 2009 spelling dictionary and the 2011 dictionary print about them.
 const notes = JSON.parse(readFileSync(new URL("dictionary-notes.json", import.meta.url)));
+const usuallyKeeps = new Set(extra.usuallyKeeps.map(encode));
 const usuallyWeakens = new Set(extra.usuallyWeakens.map(encode));
 const printedKeeps = new Set(notes.keeps.map(encode));
 for (const stem of notes.drops) drops.add(encode(stem));
@@ -224,6 +225,8 @@ for (const entry of words.values()) {
     delete changes.fixed;
     changes.fixedGuessed = true;
   }
+  // They print بوستانى, seldom بوستىنى.
+  if (usuallyKeeps.has(code)) Object.assign(changes, { fixed: true, fixedGuessed: true });
   // They print فەۋزىيەنى, never فەۋزىيىنى.
   if (pos === "name" && /iye$/.test(code)) Object.assign(changes, { fixed: true, fixedGuessed: true });
   const item = { ...base, ...changes, ...(short ? { short: decode(short) } : {}) };
