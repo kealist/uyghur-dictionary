@@ -64,6 +64,9 @@ add("postposition", "قېشىدا", ["beside, with (someone)"]);
 add("postposition", "قېشىدىن", ["from beside, from (someone)"]);
 add("postposition", "توغرىلىق", ["about, concerning"]);
 add("adjective", "باردۇ", ["there probably is"], { lemma: "بار", tags: ["is", "supposed"] });
+add("pronoun", "بىرنىمە", ["something"], { lemma: "بىرنېمە", tags: ["old-spelling"] });
+add("determiner", "بىرنىچچە", ["several"], { lemma: "بىرنەچچە", tags: ["old-spelling"] });
+add("pronoun", "ھەرنېمە", ["whatever, anything"]);
 add("adverb", "دايىم", ["always"], { lemma: "دائىم", tags: ["old-spelling"] });
 add("determiner", "موشۇنداق", ["like this"], { lemma: "مۇشۇنداق", tags: ["spoken"] });
 for (const [stem, lemma, meaning] of [["مېنىڭ", "مەن", "I"], ["سېنىڭ", "سەن", "you (singular, informal)"]]) {

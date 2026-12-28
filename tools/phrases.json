@@ -1,6 +1,8 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["ئاپىرىدە","قىل",["to create, to bring into being"]],
+    ["ئاپىرىدە","بول",["to be created, to come into being"]],
     ["ئۇسسۇلغا","چۈش",["to get up and dance"]],
     ["بەلگە","بەر",["to give a sign, to signal"]],
     ["مۇرادىغا","يەت",["to attain one's wish"]],
@@ -1142,6 +1144,7 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["ھەل","قىلغۇچ",["decisive"],"adjective","back"],
     ["بىر","يېرىم",["one and a half"],"adjective","back"],
     ["چۈش","ۋاقتى",["noontime, midday"],"noun","back"],
     ["قۇربان","ھېيت",["Eid al-Adha, the Feast of Sacrifice"],"noun","front"],
