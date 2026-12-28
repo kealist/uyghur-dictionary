@@ -1250,7 +1250,8 @@ class UyghurDictionary {
       }
       if (ch.isNotEmpty) add(start + rest, ch == before || ch == 'i');
       if (rest.isNotEmpty) {
-        add(start + rest[0] + ch + rest.substring(1), false);
+        // Two letters swapped.
+        add(start + rest[0] + ch + rest.substring(1), true);
       }
     }
     return out;

@@ -549,7 +549,7 @@ public sealed partial class UyghurDictionary
                 Add($"{start}{letter}{code[i..]}", letter == before || letter == ch || letter == 'i');
             }
             if (ch != '\0') Add(start + rest, ch == before || ch == 'i');
-            if (rest.Length > 0) Add($"{start}{rest[0]}{ch}{rest[1..]}", false);
+            if (rest.Length > 0) Add($"{start}{rest[0]}{ch}{rest[1..]}", true); // two letters swapped
         }
         return slips;
     }

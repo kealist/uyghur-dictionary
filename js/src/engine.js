@@ -248,7 +248,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         add(start + letter + ch + rest, letter === before || letter === ch || letter === "i" ? 1 : 2);
       }
       if (ch) add(start + rest, ch === before || ch === "i" ? 1 : 2);
-      if (rest) add(start + rest[0] + ch + rest.slice(1), 2);
+      if (rest) add(start + rest[0] + ch + rest.slice(1), 1); // two letters swapped
     }
     return out;
   }
