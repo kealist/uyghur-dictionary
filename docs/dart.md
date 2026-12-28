@@ -120,7 +120,10 @@ too, and so do both "color" and "colour".
 
 ```dart
 uyghur.search('to see').first.lemma; // → "كۆرمەك"
+uyghur.search('21st').first.lemma; // → "يىگىرمە بىرىنچى"
 ```
+
+Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.
 
 ## Browse the words: `browse`
 
