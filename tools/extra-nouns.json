@@ -27,6 +27,7 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "بارغاسېرى": "بارغانسېرى",
     "ئاغامچا": "ئارغامچا",
     "ئاددى": "ئاددىي",
     "ئازات": "ئازاد",
@@ -1155,6 +1156,7 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["ئۆلمىگۈر","noun",["damned one, wretch (a mild curse)"]],
     ["ئامۇر","name",["the Amur (a river)"]],
     ["ئاخۇنوپ","name",["Akhunov (a surname)"]],
     ["خالىد","name",["Khalid (a man's name)"]],

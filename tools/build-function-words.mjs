@@ -58,6 +58,10 @@ add("adverb", "ناھايىنى", ["very"], { lemma: "ناھايىتى", tags: [
 add("pronoun", "ئۇنىك", ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["old-spelling", "genitive"], start: "clitic" });
 add("copula", "ئىگەن", ["is apparently", "turns out to be"], { lemma: "ئىكەن", tags: ["old-spelling"], start: "copula" });
 add("adverb", "ئوڭچە", ["alone, in private"], { fixed: true });
+// "The three of them" has the ending twice; بىرىسى is from بىرى "someone".
+for (const [stem, meaning] of [["ئۈچ", "three"], ["تۆت", "four"], ["بەش", "five"]]) add("numeral", `${stem}ىسى`, [meaning], { lemma: stem, tags: ["his-her-its-their"], start: "case" });
+for (const spoken of ["ئىككىلەن", "ئىككەيلەن"]) add("adverb", spoken, ["both of them"], { lemma: "ئىككىيلەن", tags: ["old-spelling"] });
+for (const [word, ...meanings] of [["ھەدېسىلا", "at every turn, always"], ["ھەدېمەيلا", "in no time, before you know it"], ["بېشىچىلاپ", "headfirst; headlong"], ["باشچىلاپ", "headfirst; headlong"], ["تۇلۇمچىلاپ", "whole, like a bag (of skinning an animal)"]]) add("adverb", word, meanings, { fixed: true });
 add("adverb", "يېنىچە", ["on one's side, sideways"], { fixed: true });
 add("adverb", "ئۆلگۈدەك", ["terribly, to death"], { fixed: true });
 add("adverb", "قانداقچە", ["how on earth, how come"], { fixed: true });
