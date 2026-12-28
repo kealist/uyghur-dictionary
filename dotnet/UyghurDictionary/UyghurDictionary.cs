@@ -586,7 +586,7 @@ public sealed partial class UyghurDictionary
     private int Distance(Reading r) =>
         r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 ? 3 : 0)
         // So does a bare command: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
-        + (r.Tags.Contains("imperative") && !r.Tags.Contains("negative") && r.Tags.Count == r.Steps.Count + 1 ? 1 : 0)
+        + (r.Tags.Contains("imperative") && !r.Tags.Contains("negative") && r.Tags.Count == r.Steps.Count + (r.Tags[0] == "old-spelling" ? 2 : 1) ? 1 : 0)
         + (IsUnlikely(r) ? 2 : 0);
 
     // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and

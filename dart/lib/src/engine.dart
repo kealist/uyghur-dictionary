@@ -1259,7 +1259,8 @@ class UyghurDictionary {
       (r.entry.meanings.isEmpty ? 3 : 0) +
       (r.tags.contains('imperative') &&
               !r.tags.contains('negative') &&
-              r.tags.length == r.steps.length + 1
+              r.tags.length ==
+                  r.steps.length + (r.tags.first == 'old-spelling' ? 2 : 1)
           ? 1
           : 0) +
       (_isUnlikely(r) ? 2 : 0);

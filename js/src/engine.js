@@ -185,7 +185,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
   const isUnlikely = (r) => r.tags.includes("that") || (r.tags.includes("imperative") && ["emphasis", "wondering", "certainly-or-some"].some((tag) => r.tags.includes(tag))) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.tags.includes("participle") && r.tags.includes("old-form")) || (r.tags.includes("is") && ["question", "past", "1sg", "1pl"].includes(r.tags[r.tags.indexOf("is") + 1])) || (r.pos === "adverb" && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
   const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 3)
-    + (r.tags.includes("imperative") && !r.tags.includes("negative") && r.tags.length === r.steps.length + 1 ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
+    + (r.tags.includes("imperative") && !r.tags.includes("negative") && r.tags.length === r.steps.length + (r.tags[0] === "old-spelling" ? 2 : 1) ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
   function simplestFirst(all) {
     // شەھىرى is simply "his city" of شەھەر, so its old spelling شەھىر need not be named.

@@ -81,6 +81,10 @@ add("pronoun", "ئونىڭ", ["he", "she", "it", "that"], { lemma: "ئۇ", tags:
 add("noun", "بىشى", ["head"], { lemma: "باش", tags: ["old-spelling", "his-her-its-their"], start: "case" });
 add("postposition", "بىلان", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-spelling"], fixed: true });
 add("conjunction", "باكى", ["or"], { lemma: "ياكى", tags: ["old-spelling"], fixed: true });
+add("adverb", "نېخى", ["still, yet"], { lemma: "تېخى", tags: ["old-spelling"], fixed: true });
+add("adverb", "تەدرىجى", ["gradually, step by step"], { lemma: "تەدرىجىي", tags: ["old-spelling"], fixed: true });
+add("determiner", "نەچىچە", ["how many", "several"], { lemma: "نەچچە", tags: ["old-spelling"] });
+add("pronoun", "تۆز", ["self", "own"], { lemma: "ئۆز", tags: ["old-spelling"] });
 add("postposition", "يۈزىسىدىن", ["out of", "on account of", "from the point of view of"], { fixed: true });
 add("postposition", "ۋەجىدىن", ["because of", "for the reason that"], { fixed: true });
 add("adverb", "خېلىغىچە", ["for quite a while"], { fixed: true });

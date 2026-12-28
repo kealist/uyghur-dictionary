@@ -152,6 +152,8 @@ const list = [...verbs]
   }))
   // Older books and some dialects say تۈشتى for چۈشتى.
   .concat({ stem: "تۈش", harmony: "front", lemma: "چۈشمەك", tags: ["old-form"], meanings: verbs.get(encode("چۈش")).meanings })
+  // كوردى for كۆردى would otherwise be "his Kurd".
+  .concat({ stem: "كور", harmony: "front", lemma: "كۆرمەك", tags: ["old-spelling"], meanings: verbs.get(encode("كۆر")).meanings })
   // Some books write يېتىشقان for يېتىشكەن.
   .concat({ stem: "يېتىش", harmony: "back", lemma: "يېتىشمەك", tags: ["old-spelling"], meanings: verbs.get(encode("يېتىش")).meanings })
   .filter((entry) => !hidesAWord("verb", entry))
