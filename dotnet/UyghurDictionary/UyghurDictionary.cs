@@ -209,7 +209,8 @@ public sealed partial class UyghurDictionary
     /// <summary>
     /// The words of a text in order, each with its place and its readings. Two words
     /// that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
-    /// split by a stray space, such as قالغا ن, if one of them means nothing alone,
+    /// split at the end of a line, كىتاب-⏎لار, or by a stray space, such as قالغا ن, if one
+    /// of them means nothing alone,
     /// and the words of a number, such as مىڭ توققۇز يۈز.
     /// </summary>
     public IReadOnlyList<TextWord> AnalyzeText(string text)
@@ -264,6 +265,19 @@ public sealed partial class UyghurDictionary
                     continue;
                 }
             }
+            if (i + 1 < found.Count && found[i + 1] is var second && text[(word.Index + word.Length)..second.Index] is var gap
+                && (LineEnd().IsMatch(gap) || Halved().IsMatch(gap)))
+            {
+                var pair = Read($"{word.Value}-{second.Value}"); // چوڭ-⏎كىچىك keeps its hyphen
+                var whole = pair.Count > 0 && pair[0].Entry.Lemma.Contains('-') ? pair
+                    : LineEnd().IsMatch(gap) || Read(word.Value).Count == 0 || Read(second.Value).Count == 0 ? Read(word.Value + second.Value) : [];
+                if (whole.Count > 0 && whole[0].Entry.Meanings.Count > 0 && !whole[0].Tags.Contains("old-spelling"))
+                {
+                    result.Add(new TextWord(text[word.Index..(second.Index + second.Length)], word.Index, whole));
+                    i++;
+                    continue;
+                }
+            }
             if (i + 1 < found.Count && found[i + 1] is var next && next.Index == word.Index + word.Length + 1
                 && char.IsWhiteSpace(text[next.Index - 1]) && next.Index + next.Length - word.Index > 4
                 && Arabic().IsMatch(word.Value) && Arabic().IsMatch(next.Value)
@@ -282,6 +296,13 @@ public sealed partial class UyghurDictionary
 
     [GeneratedRegex(@"^[\u0620-\u06ff]+\z")]
     private static partial Regex Arabic();
+
+    // Between the halves of a word: a hyphen at the end of a line, or one with a space after it.
+    [GeneratedRegex(@"^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)\z")]
+    private static partial Regex LineEnd();
+
+    [GeneratedRegex(@"^[-‐‑]\s+\z")]
+    private static partial Regex Halved();
 
     // A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
     [GeneratedRegex(@"[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*")]

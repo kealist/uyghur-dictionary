@@ -428,12 +428,16 @@ List<Reading> read(String word) {
   return _read[word] ??= _readAnew(word);
 }
 
-/// A word split by a stray space, such as قالغا ن, is only read as a text.
+/// A word split by a stray space, such as قالغا ن, or at the end of a line is
+/// only read as a text.
 List<Reading> _readAnew(String word) {
-  final readings = uyghur.analyze(word);
-  if (readings.isNotEmpty || !word.trim().contains(' ')) return readings;
-  final words = uyghur.analyzeText(word);
-  return words.length == 1 ? words.first.readings : readings;
+  if (word.trim().contains(RegExp(r'\s'))) {
+    final words = uyghur.analyzeText(word);
+    if (words.length == 1 && words.first.readings.isNotEmpty) {
+      return words.first.readings;
+    }
+  }
+  return uyghur.analyze(word);
 }
 
 /// One match per dictionary word, likeliest first. A word's noun and adjective

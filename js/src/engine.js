@@ -8,6 +8,8 @@ const VOWELS = new Set("aeouöüéi");
 const isVowel = (ch) => VOWELS.has(ch);
 /** A word in running text: with hyphens, apostrophes, and numbers such as 1,5. */
 const ARABIC = /^[\u0620-\u06ff]+$/;
+// Between the halves of a word: a hyphen at the end of a line, or one with a space after it.
+const LINE_END = /^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$/, HALVED = /^[-‐‑]\s+$/;
 const IN_TEXT = /[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*/gu;
 const LATIN_WORD = /[a-z\u00c0-\u024f\u0259'’ʼ‘`]+/gi;
 
@@ -273,7 +275,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /**
    * The words of a text in order, each with its place and its readings. Two words
    * that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
-   * split by a stray space, such as قالغا ن, if one of them means nothing alone,
+   * split at the end of a line, كىتاب-⏎لار, or by a stray space, such as قالغا ن, if one
+   * of them means nothing alone,
    * and the words of a number, such as مىڭ توققۇز يۈز.
    */
   function analyzeText(text) {
@@ -321,8 +324,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           continue;
         }
       }
-      if (next && next.start === end + 1 && /\s/.test(text[end]) && next.end - start > 4) {
-        const rest = text.slice(next.start, next.end);
+      const gap = next ? text.slice(end, next.start) : "", rest = next && wordAt(i + 1);
+      if (LINE_END.test(gap) || HALVED.test(gap)) {
+        const pair = read(`${word}-${rest}`); // چوڭ-⏎كىچىك keeps its hyphen
+        const readings = pair[0]?.lemma.includes("-") ? pair
+          : LINE_END.test(gap) || !(read(word).length && read(rest).length) ? read(word + rest) : [];
+        if (readings[0]?.meanings.length && !readings[0].tags.includes("old-spelling")) {
+          out.push({ text: text.slice(start, next.end), start, readings });
+          i++;
+          continue;
+        }
+      }
+      if (next && next.start === end + 1 && /\s/.test(gap) && next.end - start > 4) {
         if (ARABIC.test(word) && ARABIC.test(rest) && !(read(word).length && read(rest).length)) {
           const readings = read(word + rest);
           if (readings[0]?.meanings.length && !readings[0].tags.includes("old-spelling")) {

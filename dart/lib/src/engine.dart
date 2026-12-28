@@ -428,6 +428,10 @@ class TextWord {
 
 final _arabic = RegExp(r'^[\u0620-\u06ff]+$');
 
+// Between the halves of a word: a hyphen at the end of a line, or one with a space after it.
+final _lineEnd = RegExp(r'^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$');
+final _halved = RegExp(r'^[-‐‑]\s+$');
+
 /// A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
 final _inText = RegExp(
     r"[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*",
@@ -660,7 +664,8 @@ class UyghurDictionary {
 
   /// The words of a text in order, each with its place and its readings. Two words
   /// that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
-  /// split by a stray space, such as قالغا ن, if one of them means nothing alone,
+  /// split at the end of a line, كىتاب-⏎لار, or by a stray space, such as قالغا ن, if one
+  /// of them means nothing alone,
   /// and the words of a number, such as مىڭ توققۇز يۈز.
   List<TextWord> analyzeText(String text) {
     final found = _inText.allMatches(text).toList();
@@ -738,6 +743,29 @@ class UyghurDictionary {
           out.add(TextWord(both, start, readings));
           i++;
           continue;
+        }
+      }
+      if (i + 1 < found.length) {
+        final gap = text.substring(found[i].end, found[i + 1].start);
+        final rest = found[i + 1][0]!;
+        if (_lineEnd.hasMatch(gap) || _halved.hasMatch(gap)) {
+          final pair = read('$word-$rest'); // چوڭ-⏎كىچىك keeps its hyphen
+          final readings =
+              pair.isNotEmpty && pair.first.entry.lemma.contains('-')
+                  ? pair
+                  : _lineEnd.hasMatch(gap) ||
+                          read(word).isEmpty ||
+                          read(rest).isEmpty
+                      ? read(word + rest)
+                      : const <Reading>[];
+          if (readings.isNotEmpty &&
+              readings.first.entry.meanings.isNotEmpty &&
+              !readings.first.tags.contains('old-spelling')) {
+            out.add(TextWord(
+                text.substring(start, found[i + 1].end), start, readings));
+            i++;
+            continue;
+          }
         }
       }
       if (i + 1 < found.length &&
