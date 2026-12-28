@@ -8369,7 +8369,7 @@
     "noun|پەلەمپەي": ["stairs, stair"],
     "verb|ئۈمىدسىزلەن": ["to lose hope", "to be disappointed"],
     "noun|ئەسىر": ["century, age", "captive, prisoner of war", "late afternoon"],
-    "noun|قۇرت": ["worm, insect", "wolf"],
+    "noun|قۇرت": ["worm, insect", "caterpillar", "wolf"],
     "noun|كېلىش": ["coming", "case (in grammar)"],
     "verb|تارقات": ["to spread, to distribute"],
     "noun|بالا": ["child", "baby, infant", "young animal"],
@@ -8455,6 +8455,9 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|ئاچچىقسۇ": ["vinegar"],
+    "adjective|ئامراق": ["favorite"],
+    "adverb|ئالغا": ["ahead"],
     "verb|ساقلا": ["to preserve, to maintain"],
     "verb|ئۆزگەرت": ["to transform"],
     "noun|كۆچمەن": ["nomad"],
@@ -8530,7 +8533,6 @@
     "verb|قورق": ["to fear"],
     "verb|يان": ["to shine"],
     "noun|ئەر": ["husband"],
-    "noun|قۇرت": ["worm", "insect"],
     "verb|ئۈز": ["to swim"],
     "noun|ئاشخانا": ["kitchen", "restaurant"],
     "noun|سىياسەت": ["policy"],
