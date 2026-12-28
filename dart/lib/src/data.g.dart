@@ -40,7 +40,7 @@ const grammarJson = r'''
   "guess": ["plural", "genitive", "accusative", "dative", "locative", "ablative", "attributive", "also-or-question", "only"],
   "ranking": {
     "nounEndings": ["plural", "my", "your", "your-polite", "our", "your-plural", "his-her-its-their", "genitive", "accusative", "dative", "locative", "ablative"],
-    "rare": ["noun|تۇر", "noun|ئوق", "verb|ئوقلا", "name|ئالىمان", "name|نۇرا", "noun|قالماق", "adjective|ئۆرە", "noun|يىن", "verb|بۇلغان", "name|ئىسا", "verb|مىجى", "noun|ۋاڭ", "adjective|دىمىق", "adjective|چىشى", "verb|كۆت", "noun|ئىتالىيان", "noun|كۈنلۈك", "noun|كورد", "noun|ئوغۇز", "noun|بەرگ", "noun|تۇرا", "noun|ھىل", "name|ئاستانا", "name|خۇنەن", "adjective|ئىراق", "verb|ئاغ", "verb|ئۇچقۇنلا", "verb|ئاقلا", "noun|ئىلان", "noun|ئىلمە", "verb|تىل", "verb|تان", "noun|ئالىمە", "verb|يەش", "verb|چۈشە", "noun|پولكا", "adjective|ئايان", "adjective|تېرەن", "noun|شەك", "noun|يام", "verb|ياشار", "noun|ئاڭ", "verb|ئىن", "noun|پۇتا", "verb|تەرگە", "noun|دەرىخا", "noun|يىلان", "verb|قەدەملە", "verb|قوللا", "noun|چۈشۈم", "name|شەرىپە", "noun|شەرىپە", "verb|ئالدا", "noun|بابا", "noun|روما", "noun|داد", "verb|ياي", "interjection|ئەينا", "noun|ئاسا", "noun|قاراس", "verb|ئەر", "adjective|ئالتۇن", "verb|يار", "noun|ئېتان", "verb|ئات", "verb|توش", "verb|زەخ", "noun|بۇرۇن", "noun|يەم", "verb|ئېرىن", "noun|چاڭغا", "name|لېۋىن", "noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "name|ئەزىزە", "noun|كۈيە", "noun|قاتلىما", "noun|باران", "noun|ئېرا", "noun|كۆكسە", "noun|ئىزا", "noun|ھۆكۈما", "noun|مۇنارە", "noun|مۇئەللىمە", "noun|خادىمە", "noun|قاشا", "noun|تەنە", "noun|چاقا", "noun|ئارى", "adjective|ئەلا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
+    "rare": ["noun|تۇر", "verb|ئۇس", "verb|سوغ", "noun|ئوق", "verb|ئوقلا", "name|ئالىمان", "name|نۇرا", "noun|قالماق", "adjective|ئۆرە", "noun|يىن", "verb|بۇلغان", "name|ئىسا", "verb|مىجى", "noun|ۋاڭ", "adjective|دىمىق", "adjective|چىشى", "verb|كۆت", "noun|ئىتالىيان", "noun|كۈنلۈك", "noun|كورد", "noun|ئوغۇز", "noun|بەرگ", "noun|تۇرا", "noun|ھىل", "name|ئاستانا", "name|خۇنەن", "adjective|ئىراق", "verb|ئاغ", "verb|ئۇچقۇنلا", "verb|ئاقلا", "noun|ئىلان", "noun|ئىلمە", "verb|تىل", "verb|تان", "noun|ئالىمە", "verb|يەش", "verb|چۈشە", "noun|پولكا", "adjective|ئايان", "adjective|تېرەن", "noun|شەك", "noun|يام", "verb|ياشار", "noun|ئاڭ", "verb|ئىن", "noun|پۇتا", "verb|تەرگە", "noun|دەرىخا", "noun|يىلان", "verb|قەدەملە", "verb|قوللا", "noun|چۈشۈم", "name|شەرىپە", "noun|شەرىپە", "verb|ئالدا", "noun|بابا", "noun|روما", "noun|داد", "verb|ياي", "interjection|ئەينا", "noun|ئاسا", "noun|قاراس", "verb|ئەر", "adjective|ئالتۇن", "verb|يار", "noun|ئېتان", "verb|ئات", "verb|توش", "verb|زەخ", "noun|بۇرۇن", "noun|يەم", "verb|ئېرىن", "noun|چاڭغا", "name|لېۋىن", "noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "name|ئەزىزە", "noun|كۈيە", "noun|قاتلىما", "noun|باران", "noun|ئېرا", "noun|كۆكسە", "noun|ئىزا", "noun|ھۆكۈما", "noun|مۇنارە", "noun|مۇئەللىمە", "noun|خادىمە", "noun|قاشا", "noun|تەنە", "noun|چاقا", "noun|ئارى", "adjective|ئەلا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
   },
   "numbers": {
     "about": "The last spoken word of a number in digits, which its endings follow: by last digit, by last digit before one zero, then by how many zeros end it.",
@@ -151,6 +151,9 @@ const grammarJson = r'''
     ],
     [
       ["(?<=[ae])yt(?=[iu])", "ytt"],
+      ["(?<=[eöü][^aeouöüéi]*)ğe$", "ge"],
+      ["ğe$", "ğa"],
+      ["(?<=[aeouöüéi][nr])dik$", "dek"],
       ["(?<=.{3}[^aeouöüéi])izim", "izm"],
       ["(?<=.{3}r)a(?=qi)", "i"],
       ["(?<=^['qsk])ép$", "élip"],
@@ -296,7 +299,9 @@ const grammarJson = r'''
  {"form": "sti", "tags": ["future-possible", "past", "3"], "to": "finite"},
  {"form": "stim", "tags": ["future-possible", "past", "1sg"], "to": "finite"},
  {"form": "stiñ", "tags": ["future-possible", "past", "2sg"], "to": "finite"},
- {"form": "stuq", "tags": ["future-possible", "past", "1pl"], "harmony": "back", "to": "finite"}
+ {"form": "stuq", "tags": ["future-possible", "past", "1pl"], "harmony": "back", "to": "finite"},
+ {"form": "smiš", "tags": ["future-possible", "said-to-be", "3"], "to": "finite"},
+ {"form": "ymiš", "tags": ["present-future", "said-to-be", "3"], "to": "finite"}
 ],
 
 "tense": [
@@ -323,7 +328,11 @@ const grammarJson = r'''
  {"form": "Diñiz", "tags": ["past", "2sg-polite"], "to": "finite"},
  {"form": "Dila", "tags": ["past", "2sg-honorific"], "harmony": "back", "to": "finite"},
  {"form": "Duq", "tags": ["past", "1pl"], "harmony": "back", "to": "finite"},
- {"form": "DIñlar", "tags": ["past", "2pl"], "harmony": "back", "to": "finite"}
+ {"form": "DIñlar", "tags": ["past", "2pl"], "harmony": "back", "to": "finite"},
+ {"form": "DilAr", "tags": ["past", "3", "plural"], "to": "finite"},
+ {"form": "Diler", "tags": ["past", "3", "plural"], "harmony": "front", "to": "finite"},
+ {"form": "Dile", "tags": ["past", "2sg-honorific"], "harmony": "front", "to": "finite"},
+ {"form": "Dikim", "tags": ["past", "3", "that", "old-form"], "final": true}
 ],
 "present": [
  {"form": "(A)mdu", "tags": ["present-future", "question", "3"], "to": "after"},
@@ -352,7 +361,8 @@ const grammarJson = r'''
  {"form": "Ydikenmiz", "tags": ["present-future", "reported", "1pl"], "harmony": "front", "to": "finite"},
  {"form": "Ydikensiler", "tags": ["present-future", "reported", "2pl"], "harmony": "front", "to": "finite"},
  {"form": "Ydimiš", "tags": ["present-future", "said-to-be", "3"], "to": "finite"},
- {"form": "(A)mdiğan", "tags": ["present-future", "question", "participle"], "harmony": "back", "to": "after"}
+ {"form": "(A)mdiğan", "tags": ["present-future", "question", "participle"], "harmony": "back", "to": "after"},
+ {"form": "(A)mla", "tags": ["present-future", "question", "2sg-honorific"], "harmony": "back", "to": "after"}
 ],
 "positive": [
  {"form": "(A)r", "tags": ["future-possible", "3"], "to": "finite"},
@@ -418,7 +428,12 @@ const grammarJson = r'''
  {"form": "GAnmidiñiz", "tags": ["pluperfect", "question", "2sg-polite"], "to": "after"},
  {"form": "GAnmiduq", "tags": ["pluperfect", "question", "1pl"], "to": "after"},
  {"form": "GAnmidiñlar", "tags": ["pluperfect", "question", "2pl"], "to": "after"},
- {"form": "GAnmidu", "tags": ["past-perfect", "question", "3"], "to": "after"}
+ {"form": "GAnmidu", "tags": ["past-perfect", "question", "3"], "to": "after"},
+ {"form": "GAnikenmen", "tags": ["past-perfect", "reported", "1sg"], "harmony": "front", "to": "finite"},
+ {"form": "GAnikensen", "tags": ["past-perfect", "reported", "2sg"], "harmony": "front", "to": "finite"},
+ {"form": "GAnikensiz", "tags": ["past-perfect", "reported", "2sg-polite"], "harmony": "front", "to": "finite"},
+ {"form": "GAnikenmiz", "tags": ["past-perfect", "reported", "1pl"], "harmony": "front", "to": "finite"},
+ {"form": "GAnikensiler", "tags": ["past-perfect", "reported", "2pl"], "harmony": "front", "to": "finite"}
 ],
 "conditional": [
  {"form": "sA", "tags": ["conditional", "3"], "to": "finite"},
@@ -436,7 +451,8 @@ const grammarJson = r'''
  {"form": "sidiñ", "tags": ["conditional", "past", "2sg"], "to": "finite"},
  {"form": "sidiñiz", "tags": ["conditional", "past", "2sg-polite"], "to": "finite"},
  {"form": "siduq", "tags": ["conditional", "past", "1pl"], "harmony": "back", "to": "finite"},
- {"form": "sidiñlar", "tags": ["conditional", "past", "2pl"], "harmony": "back", "to": "finite"}
+ {"form": "sidiñlar", "tags": ["conditional", "past", "2pl"], "harmony": "back", "to": "finite"},
+ {"form": "size", "tags": ["conditional", "3", "emphasis"], "final": true}
 ],
 "imperative": [
  {"form": "", "tags": ["imperative", "2sg"], "to": "finite"},
@@ -452,7 +468,8 @@ const grammarJson = r'''
  {"form": "sunlar", "tags": ["imperative", "3", "plural"], "harmony": "back", "to": "finite"},
  {"form": "(A)y", "tags": ["imperative", "1sg"], "to": "finite"},
  {"form": "(A)yli", "tags": ["imperative", "1pl"], "to": "finite"},
- {"form": "(A)yluq", "tags": ["imperative", "1pl"], "harmony": "back", "to": "finite"}
+ {"form": "(A)yluq", "tags": ["imperative", "1pl"], "harmony": "back", "to": "finite"},
+ {"form": "(I)ñe", "tags": ["imperative", "2sg-polite", "please"], "harmony": "front", "final": true}
 ],
 "reported": [
  {"form": "ptu", "tags": ["past", "reported", "3"], "drop": true, "to": "finite"},
@@ -484,7 +501,11 @@ const grammarJson = r'''
  {"form": "ptikensiler", "tags": ["reported-pluperfect", "2pl"], "drop": true, "harmony": "front", "to": "finite"},
  {"form": "ptumiš", "tags": ["past", "reported", "said-to-be", "3"], "drop": true, "to": "finite"},
  {"form": "(I)ptimiš", "tags": ["past", "reported", "said-to-be", "3"], "to": "finite"},
- {"form": "ptimiš", "tags": ["past", "reported", "said-to-be", "3"], "drop": true, "to": "finite"}
+ {"form": "ptimiš", "tags": ["past", "reported", "said-to-be", "3"], "drop": true, "to": "finite"},
+ {"form": "ptuq", "tags": ["past", "reported", "1pl"], "drop": true, "harmony": "back", "to": "finite"},
+ {"form": "(I)ptuq", "tags": ["past", "reported", "1pl"], "harmony": "back", "to": "finite"},
+ {"form": "(I)pmen", "tags": ["past", "reported", "old-form", "1sg"], "to": "finite"},
+ {"form": "(I)pdur", "tags": ["past", "reported", "old-form", "3"], "to": "finite"}
 ],
 "habitual": [
  {"form": "Ztti", "tags": ["past-habitual", "3"], "to": "finite"},
@@ -557,7 +578,8 @@ const grammarJson = r'''
  {"form": "Giyttim", "tags": ["optative", "past", "1sg"], "to": "finite"},
  {"form": "Giyttiñ", "tags": ["optative", "past", "2sg"], "to": "finite"},
  {"form": "Giyttiñiz", "tags": ["optative", "past", "2sg-polite"], "to": "finite"},
- {"form": "Giyttuq", "tags": ["optative", "past", "1pl"], "harmony": "back", "to": "finite"}
+ {"form": "Giyttuq", "tags": ["optative", "past", "1pl"], "harmony": "back", "to": "finite"},
+ {"form": "GAykim", "tags": ["optative", "3", "that", "old-form"], "final": true}
 ],
 "converbs": [
  {"form": "(I)p", "tags": ["converb", "and-then"], "to": "clitic"},
@@ -573,7 +595,10 @@ const grammarJson = r'''
  {"form": "GUdek", "tags": ["converb", "enough-to"], "harmony": "front", "to": "enough"},
  {"form": "GUsiz", "tags": ["impossible-to"], "to": "nominal"},
  {"form": "Gidek", "tags": ["converb", "enough-to"], "harmony": "front", "to": "clitic"},
- {"form": "GAnsiri", "tags": ["converb", "the-more"], "to": "clitic"}
+ {"form": "GAnsiri", "tags": ["converb", "the-more"], "to": "clitic"},
+ {"form": "GUnce", "tags": ["converb", "until"], "harmony": "front", "to": "clitic"},
+ {"form": "(I)prAQ", "tags": ["converb", "and-then", "comparative"], "final": true},
+ {"form": "(I)ban", "tags": ["converb", "and-then", "old-form"], "harmony": "back", "to": "clitic"}
 ],
 "enough": [
  {"use": "clitic"},
@@ -725,7 +750,8 @@ const grammarJson = r'''
  {"form": "DinrAQ", "tags": ["ablative", "comparative"], "final": true},
  {"use": "place"},
  {"form": "Gice", "tags": ["up-to"], "harmony": "front", "to": "clitic"},
- {"use": "predicate"}
+ {"use": "predicate"},
+ {"form": "DirAQ", "tags": ["locative", "comparative"], "final": true}
 ],
 "place": [
  {"form": "DA", "tags": ["locative"], "to": "locative"},
@@ -767,7 +793,11 @@ const grammarJson = r'''
  {"form": "Dursen", "tags": ["is", "certainly-or-some", "2sg"], "to": "finite"},
  {"form": "Dursiz", "tags": ["is", "certainly-or-some", "2sg-polite"], "to": "finite"},
  {"form": "Durmiz", "tags": ["is", "certainly-or-some", "1pl"], "to": "finite"},
- {"form": "Dursiler", "tags": ["is", "certainly-or-some", "2pl"], "to": "finite"}
+ {"form": "Dursiler", "tags": ["is", "certainly-or-some", "2pl"], "to": "finite"},
+ {"form": "mumen", "tags": ["is", "question", "1sg"], "to": "after"},
+ {"form": "musen", "tags": ["is", "question", "2sg"], "to": "after"},
+ {"form": "musiz", "tags": ["is", "question", "2sg-polite"], "to": "after"},
+ {"form": "musiler", "tags": ["is", "question", "2pl"], "to": "after"}
 ],
 
 "interjection": [
@@ -794,7 +824,10 @@ const grammarJson = r'''
  {"form": "Duq", "tags": ["past", "1pl"], "harmony": "back", "to": "finite"},
  {"form": "Dek", "tags": ["like"], "harmony": "front", "to": "clitic"},
  {"form": "Du", "tags": ["supposed"], "final": true},
- {"form": "te", "tags": ["emphasis"], "final": true}
+ {"form": "te", "tags": ["emphasis"], "final": true},
+ {"form": "DilAr", "tags": ["past", "3", "plural"], "to": "finite"},
+ {"form": "Diler", "tags": ["past", "3", "plural"], "harmony": "front", "to": "finite"},
+ {"form": "Dikim", "tags": ["past", "3", "that", "old-form"], "final": true}
 ],
 "copulaThird": [
  {"use": "finite"},
@@ -25456,6 +25489,7 @@ const functionWordsJson = r'''
 {"stem":"ئەبەدىلئەبەد","pos":"adverb","harmony":"front","meanings":["for ever and ever"]},
 {"stem":"ئەتىمال","pos":"adverb","harmony":"back","meanings":["possibly, perhaps"],"common":4},
 {"stem":"ئەتىمالىم","pos":"adverb","harmony":"back","meanings":["probably, perhaps"]},
+{"stem":"ئەتىگەنرەك","pos":"adverb","harmony":"front","fixed":true,"meanings":["rather early"]},
 {"stem":"ئەتە","pos":"adverb","harmony":"front","meanings":["tomorrow"]},
 {"stem":"ئەتەيلەپ","pos":"adverb","harmony":"front","meanings":["on purpose","deliberately"]},
 {"stem":"ئەجەبا","pos":"adverb","harmony":"back","meanings":["I wonder","could it be"],"common":3},
@@ -25478,10 +25512,12 @@ const functionWordsJson = r'''
 {"stem":"ئەلەيھىسالام","pos":"interjection","harmony":"back","fixed":true,"meanings":["peace be upon him"]},
 {"stem":"ئەلەيھىسسالام","pos":"interjection","harmony":"back","meanings":["peace be upon him"],"common":1},
 {"stem":"ئەمدى","pos":"adverb","harmony":"front","meanings":["now","from now on"],"common":8},
+{"stem":"ئەمدىزە","pos":"adverb","harmony":"front","fixed":true,"meanings":["well now"]},
 {"stem":"ئەمدىلا","pos":"adverb","harmony":"back","meanings":["only just now"],"common":4},
 {"stem":"ئەمدىلىكتە","pos":"adverb","harmony":"front","meanings":["now"],"common":4},
 {"stem":"ئەمدىلەتىن","pos":"adverb","harmony":"front","meanings":["only just now"],"common":1},
 {"stem":"ئەمما","pos":"conjunction","harmony":"back","meanings":["but"],"common":8},
+{"stem":"ئەممازە","pos":"conjunction","harmony":"front","fixed":true,"meanings":["but then"]},
 {"stem":"ئەممە","pos":"conjunction","harmony":"front","lemma":"ئەمما","tags":["old-spelling"],"start":"clitic","meanings":["but"]},
 {"stem":"ئەمىسە","pos":"adverb","harmony":"front","meanings":["then","in that case"]},
 {"stem":"ئەمىلىيەتتە","pos":"adverb","harmony":"front","meanings":["in fact","in practice"],"common":3},
@@ -25537,6 +25573,7 @@ const functionWordsJson = r'''
 {"stem":"بىرئاز","pos":"adverb","harmony":"back","meanings":["a little"],"common":4},
 {"stem":"بىراز","pos":"adverb","harmony":"back","meanings":["a little","for a while"]},
 {"stem":"بىراق","pos":"conjunction","harmony":"back","meanings":["but","however"],"common":7},
+{"stem":"بىراقزە","pos":"conjunction","harmony":"front","fixed":true,"meanings":["but then"]},
 {"stem":"بىراقلا","pos":"adverb","harmony":"back","meanings":["all at once","in one go"]},
 {"stem":"بىراۋ","pos":"pronoun","harmony":"back","meanings":["someone"],"common":1},
 {"stem":"بىردىن","pos":"adverb","harmony":"front","meanings":["suddenly"],"common":5},
@@ -25697,6 +25734,7 @@ const functionWordsJson = r'''
 {"stem":"دىكى","pos":"particle","harmony":"front","start":"clitic","meanings":["in","at","on (ending written apart)"]},
 {"stem":"دۇر","pos":"particle","harmony":"back","start":"clitic","meanings":["is (ending written apart)"]},
 {"stem":"دېمەككى","pos":"adverb","harmony":"front","meanings":["that is to say","so then"]},
+{"stem":"دېمەككىم","pos":"conjunction","harmony":"front","fixed":true,"meanings":["that is to say (old)"]},
 {"stem":"دېيەرلىك","pos":"adverb","harmony":"front","meanings":["almost, nearly"]},
 {"stem":"دېگۈدەك","pos":"adverb","harmony":"front","meanings":["almost","practically"]},
 {"stem":"دېگەنبىلەن","pos":"adverb","harmony":"front","meanings":["even so","although"]},
@@ -25884,6 +25922,7 @@ const functionWordsJson = r'''
 {"stem":"لىك","pos":"conjunction","harmony":"front","meanings":["but (literary)"],"common":2},
 {"stem":"لىككىدە","pos":"adverb","harmony":"front","meanings":["suddenly","with a start"]},
 {"stem":"لېكىن","pos":"conjunction","harmony":"front","meanings":["but","however"],"common":8},
+{"stem":"لېكىنزە","pos":"conjunction","harmony":"front","fixed":true,"meanings":["but then"]},
 {"stem":"لەببەي","pos":"interjection","harmony":"front","fixed":true,"meanings":["yes?, here I am"]},
 {"stem":"لەر","pos":"particle","harmony":"front","start":"nominal","meanings":["plural (ending written apart)"]},
 {"stem":"لەپپىدە","pos":"adverb","harmony":"front","meanings":["in a flash","suddenly"]},

@@ -118,6 +118,8 @@ for (const [pos, stem, lemma, meanings, tags = []] of [
   ["adverb", "بەڭمۇ", "بەك", ["very"], ["also-or-question"]],
 ]) add(pos, stem, meanings, { lemma, tags: ["old-spelling", ...tags], start: "clitic" });
 add("interjection", "لەببەي", ["yes?, here I am"], { fixed: true });
+// -زە makes a word insist: ئەمدىزە "well now". Only these are common, and the ending would fit too many scraps.
+for (const [pos, word, meaning] of [["conjunction", "لېكىنزە", "but then"], ["conjunction", "ئەممازە", "but then"], ["conjunction", "بىراقزە", "but then"], ["adverb", "ئەمدىزە", "well now"], ["conjunction", "دېمەككىم", "that is to say (old)"], ["adverb", "ئەتىگەنرەك", "rather early"]]) add(pos, word, [meaning], { fixed: true });
 add("interjection", "ئەلەيھىسالام", ["peace be upon him"], { fixed: true });
 add("conjunction", "خاھى", ["whether … or"], { fixed: true });
 add("interjection", "ھايت", ["hey!"], { fixed: true });
