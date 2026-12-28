@@ -54,7 +54,17 @@ export function tidy(pos, meaning) {
   const short = text.replace(/ ?\([^()]*(?:\([^()]*\)[^()]*)*\)/g, "").trim();
   return short.length > 2 ? short : text;
 }
-export const extended = (pos, stem, meanings) => [...new Set([...(handMeanings.instead[`${pos}|${stem}`] ?? meanings.map((m) => tidy(pos, m))), ...(handMeanings.also[`${pos}|${stem}`] ?? [])])];
+export const extended = (pos, stem, meanings) => saidOnce([...(handMeanings.instead[`${pos}|${stem}`] ?? meanings.map((m) => tidy(pos, m))), ...(handMeanings.also[`${pos}|${stem}`] ?? [])]);
+/** Leaves out what an earlier meaning says already: "car, automobile" and "car, vehicle" give "car, automobile" and "vehicle". */
+export function saidOnce(meanings) {
+  const said = new Set();
+  return meanings.flatMap((meaning) => {
+    const left = (meaning.includes("(") ? [meaning] : meaning.split(", ")).filter((part) => !said.has(part.toLowerCase()));
+    for (const part of left) said.add(part.toLowerCase());
+    if (meaning.startsWith("to ") && left.length && !left[0].startsWith("to ")) left[0] = `to ${left[0]}`;
+    return left.length ? [left.join(", ")] : [];
+  });
+}
 /** Pairs with a hyphen: ئاتا-ئانا. The last word decides the endings, unless it is no entry of that class. */
 export const pairs = (list) =>
   JSON.parse(readFileSync(new URL("phrases.json", import.meta.url))).pair.map(([first, last, meanings, pos = "noun", harmony]) => {
