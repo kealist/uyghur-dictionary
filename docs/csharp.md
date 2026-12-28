@@ -123,6 +123,13 @@ uyghur.Search("21st")[0].Lemma; // → "يىگىرمە بىرىنچى"
 
 Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.
 
+A phrase that no entry has is answered word by word, if there is an answer to each
+word. Small words such as "I" and "the" are left out. It is not a translation.
+
+```csharp
+uyghur.Search("I am very tired")[1].Lemma; // → "ھارغىن"
+```
+
 ## Browse the words: `Browse`
 
 Lists the words in the order of the Uyghur alphabet, a page at a time, with how many

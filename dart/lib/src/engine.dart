@@ -1441,9 +1441,29 @@ class UyghurDictionary {
   /// mean just that, main meanings before later ones; then those that mention it.
   /// A form such as
   /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
+  /// A phrase that no entry has is answered word by word, without small words such
+  /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
   List<Entry> search(String english) {
     final wanted = _bare(english);
-    if (wanted.isEmpty) return [];
+    final found =
+        wanted.isEmpty ? <Entry>[] : _searchPhrase(english, wanted);
+    final skip = _english['skip'] as List;
+    final each = {...wanted.split(' ')}.where((word) => !skip.contains(word));
+    if (found.isNotEmpty || !wanted.contains(' ') || each.length > 12) {
+      return found;
+    }
+    final answers = <Entry>[];
+    for (final word in each) {
+      final answer = _searchPhrase(word, _bare(word)).firstOrNull;
+      if (answer == null) return [];
+      if (!answers.any((a) => a.pos == answer.pos && a.stem == answer.stem)) {
+        answers.add(answer);
+      }
+    }
+    return answers;
+  }
+
+  List<Entry> _searchPhrase(String english, String wanted) {
     final irregular = (_english['irregular'] as Map)[wanted] as String?;
     final terms = [
       wanted,

@@ -607,10 +607,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * mean just that, main meanings before later ones; then those that mention it.
    * A form such as
    * "went" or "cities" is looked up as "go" or "city" if nothing means just that.
+   * A phrase that no entry has is answered word by word, without small words such
+   * as "the", if there is an answer to each: "I am very tired" gives very and tired.
    */
   function search(english) {
     const wanted = bare(english);
-    if (!wanted) return [];
+    const found = wanted ? searchPhrase(english, wanted) : [];
+    const each = [...new Set(wanted.split(" "))].filter((word) => !grammar.english.skip.includes(word));
+    if (found.length || !wanted.includes(" ") || each.length > 12) return found;
+    const answers = each.map((word) => searchPhrase(word, bare(word))[0]);
+    if (!answers.every(Boolean)) return [];
+    return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.stem === a.stem) === i);
+  }
+
+  function searchPhrase(english, wanted) {
     meaningParts ??= words.filter((w) => !w.lemma && w.meanings)
       .map((word) => ({ word, parts: partsOf(word.meanings) }));
     const { irregular } = grammar.english;

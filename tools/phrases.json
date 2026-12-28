@@ -1154,6 +1154,12 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["ئۆتكەن","ھەپتە",["last week"],"noun","front"],
+    ["كېلەر","ھەپتە",["next week"],"noun","front"],
+    ["بۇ","يىل",["this year"],"noun","back"],
+    ["ئىچىملىك","سۇ",["drinking water"],"noun","back"],
+    ["قاتناش","قىستاڭچىلىقى",["traffic jam"],"noun","back"],
+    ["يېڭى يىلىڭىزغا","مۇبارەك",["happy new year"],"interjection","front"],
     ["قانۇن","تۈزۈش",["legislation, law-making"],"noun","front"],
     ["قايتا","قۇرۇش",["reconstruction, rebuilding"],"noun","back"],
     ["ئەسلىگە","كېلىش",["recovery, restoration"],"noun","front"],

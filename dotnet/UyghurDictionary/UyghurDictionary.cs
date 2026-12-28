@@ -61,6 +61,7 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _guess; // the endings that a word not in the dictionary may carry
     private readonly Dictionary<string, string> _zeros;
     private readonly Dictionary<string, string> _irregular, _spellings;
+    private readonly HashSet<string> _smallWords;
     private readonly Dictionary<string, List<string>> _bestAnswers;
     private readonly (Regex Find, string Put)[] _englishEndings;
 
@@ -122,6 +123,7 @@ public sealed partial class UyghurDictionary
         var english = grammar.GetProperty("english");
         _irregular = english.GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _spellings = english.GetProperty("spellings").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _smallWords = english.GetProperty("skip").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _bestAnswers = english.GetProperty("first").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(word => word.GetString()!).ToList());
         _englishEndings = [.. english.GetProperty("endings").EnumerateArray()
@@ -714,11 +716,26 @@ public sealed partial class UyghurDictionary
     /// mean just that, main meanings before later ones; then those that mention it.
     /// A form such as
     /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
+    /// A phrase that no entry has is answered word by word, without small words such
+    /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
     /// </summary>
     public IReadOnlyList<Entry> Search(string english)
     {
         var wanted = Bare(english);
-        if (wanted.Length == 0) return [];
+        List<Entry> found = wanted.Length == 0 ? [] : SearchPhrase(english, wanted);
+        var each = wanted.Split(' ').Distinct().Where(word => !_smallWords.Contains(word)).ToList();
+        if (found.Count > 0 || !wanted.Contains(' ') || each.Count > 12) return found;
+        var answers = new List<Entry>();
+        foreach (var word in each)
+        {
+            if (SearchPhrase(word, Bare(word)).FirstOrDefault() is not { } answer) return [];
+            if (!answers.Exists(a => a.Pos == answer.Pos && a.Stem == answer.Stem)) answers.Add(answer);
+        }
+        return answers;
+    }
+
+    private List<Entry> SearchPhrase(string english, string wanted)
+    {
         var terms = new List<string> { wanted };
         if (_irregular.TryGetValue(wanted, out var irregular)) terms.Add(Spelt(irregular));
         terms.AddRange(_englishEndings.Select(e => Spelt(e.Find.Replace(wanted, e.Put, 1))).Where(t => t.Length > 1));
