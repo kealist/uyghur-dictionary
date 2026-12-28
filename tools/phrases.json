@@ -1165,6 +1165,11 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["قېيىن","ئانا",["mother-in-law"]],
+    ["قېيىن","ئاتا",["father-in-law"]],
+    ["قېيىن","ئىنى",["younger brother-in-law"]],
+    ["قېيىن","ئاكا",["elder brother-in-law"]],
+    ["قېيىن","سىڭىل",["younger sister-in-law"]],
     ["ئۆتكەن","ھەپتە",["last week"],"noun","front"],
     ["كېلەر","ھەپتە",["next week"],"noun","front"],
     ["بۇ","يىل",["this year"],"noun","back"],
@@ -2025,6 +2030,7 @@
     ["تۆت","كوچا",["crossroads"]]
   ],
   "pair": [
+    ["ۋال","ۋۇل",["flashing, glittering"],"adverb"],
     ["ئۈزۈل","كېسىل",["completely, thoroughly","thorough"],"adverb"],
     ["ئىمىر","چىمىر",["blurred, swimming before the eyes"],"adverb"],
     ["غۇر","غۇر",["gently (of a breeze)"],"adverb"],
