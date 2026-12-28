@@ -997,7 +997,7 @@ class _LookupPageState extends State<LookupPage> {
       SelectablePage(children: [
         _WordField(
           controller: _word,
-          label: 'Uyghur word or sentence, or English word',
+          label: 'Uyghur or English word or sentence',
           examples: const ['بالىلىرىمىز', 'ئۇ ماڭا ياردەم بەردى', 'kelduq', 'кәлдим', 'uyƣurqə', 'kordum', 'باشلىغى', 'house'],
           onChanged: _changed,
         ),
@@ -1031,9 +1031,23 @@ class _LookupPageState extends State<LookupPage> {
     ];
   }
 
+  /// Whether a phrase was answered word by word: no answer means two of its words.
+  bool _isWordByWord(String text, List<Entry> english) {
+    List<String> starts(String text) => [
+          for (final word in text.toLowerCase().split(RegExp('[^a-z]+')))
+            if (word.length > 2) word.substring(0, 3),
+        ];
+    final typed = starts(text).toSet();
+    return english.length > 1 &&
+        !english.any((entry) => entry.meanings.any(
+            (meaning) => starts(meaning).toSet().intersection(typed).length > 1));
+  }
+
   Widget _english(String text, List<Entry> english) =>
       ResultList(
-        title: 'Uyghur for “$text”',
+        title: text.contains(' ') && _isWordByWord(text, english)
+            ? 'Not a translation: Uyghur for each word'
+            : 'Uyghur for “$text”',
         children: [
           for (final entry in english.take(20))
             Builder(

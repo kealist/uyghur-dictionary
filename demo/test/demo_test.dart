@@ -316,6 +316,18 @@ void main() {
     expect(copied, startsWith('ئۆي  öy  [ʔøj]\nnoun  house'));
   });
 
+  testWidgets('An English sentence is answered word by word', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'where is the hospital');
+    await tester.pumpAndSettle();
+    expect(find.text('Not a translation: Uyghur for each word'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'post office');
+    await tester.pumpAndSettle();
+    expect(find.text('Uyghur for “post office”'), findsOneWidget);
+  });
+
   testWidgets('a tap on a proverb still explains the word', (tester) async {
     await tester.runAsync(() async {
       await tester.pumpWidget(const DemoApp());
