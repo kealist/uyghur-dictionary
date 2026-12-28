@@ -1254,7 +1254,9 @@ class UyghurDictionary {
       r.steps.length +
       (_rare.contains('${r.entry.pos}|${r.entry.stem}') ? 2 : 0) +
       (r.entry.meanings.isEmpty ? 3 : 0) +
-      (r.tags.firstOrNull == 'imperative' && r.tags.length == r.steps.length + 1
+      (r.tags.contains('imperative') &&
+              !r.tags.contains('negative') &&
+              r.tags.length == r.steps.length + 1
           ? 1
           : 0) +
       (_isUnlikely(r) ? 2 : 0);
@@ -1263,10 +1265,15 @@ class UyghurDictionary {
   // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
   // قوللارغا is "to the hands", seldom "to one who will support".
   // بېرىمىز is "we give", seldom "our existing"; پەسلىدە is "in the season", not "do go down!".
+  // بارمىكىن is "I wonder if there is", not "go!, I wonder";
+  // بارمىش is "there is, they say", seldom the old "who went".
   bool _isUnlikely(Reading r) =>
       r.tags.contains('that') ||
-      (r.tags.firstOrNull == 'imperative' && r.tags.contains('emphasis')) ||
+      (r.tags.contains('imperative') &&
+          const ['emphasis', 'wondering', 'certainly-or-some']
+              .any(r.tags.contains)) ||
       (r.tags.contains('future-possible') && r.tags.contains('dative')) ||
+      (r.tags.contains('participle') && r.tags.contains('old-form')) ||
       (r.entry.pos == 'adverb' &&
           r.tags.any((tag) => tag == 'is' || _nounEndings.contains(tag)));
 

@@ -160,6 +160,8 @@
       ["(?<=[^aeouöüéi])di(?=ğan)", "idi"],
       ["[uü]du$", "idu"],
       ["(?<=[wm])éd(?=i|uq)", "id"],
+      ["(?<=[aeouöüéi][^aeouöüéi]?[lmntšs])e(?=di[mñ]?$)", "i"],
+      ["(?<=[aeouöüéi][^aeouöüéi]?m)a(?=di[mñ]?$)", "i"],
       ["(?<=^'?)éken", "iken"],
       ["(?<=[ou][^aeouöüéi]+)i(?=w(?:[aeé][ltr]|id))", "u"],
       ["(?<=[öü][^aeouöüéi]+)i(?=w(?:[aeé][ltr]|id))", "ü"],
@@ -382,6 +384,7 @@
 ],
 "perfect": [
  {"form": "GAn", "tags": ["participle", "past"], "to": "nominal"},
+ {"form": "miš", "tags": ["participle", "past", "old-form"], "to": "clitic"},
  {"form": "GAn", "tags": ["past-perfect", "3"], "to": "finite"},
  {"form": "GAnmen", "tags": ["past-perfect", "1sg"], "to": "finite"},
  {"form": "GAnsen", "tags": ["past-perfect", "2sg"], "to": "finite"},

@@ -586,16 +586,18 @@ public sealed partial class UyghurDictionary
     private int Distance(Reading r) =>
         r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 ? 3 : 0)
         // So does a bare command: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
-        + (r.Tags.FirstOrDefault() == "imperative" && r.Tags.Count == r.Steps.Count + 1 ? 1 : 0)
+        + (r.Tags.Contains("imperative") && !r.Tags.Contains("negative") && r.Tags.Count == r.Steps.Count + 1 ? 1 : 0)
         + (IsUnlikely(r) ? 2 : 0);
 
     // Adverbs seldom take case endings (ئاستىدا is "under", not from "slowly"), and
     // -ki is seldom "that": بويىدىكى is "by the side of", not "painted, that".
     // قوللارغا is "to the hands", seldom "to one who will support".
     // بېرىمىز is "we give", seldom "our existing"; پەسلىدە is "in the season", not "do go down!".
+    // بارمىكىن is "I wonder if there is", not "go!, I wonder"; بارمىش is "there is, they say", seldom the old "who went".
     private bool IsUnlikely(Reading r) =>
-        r.Tags.Contains("that") || (r.Tags.FirstOrDefault() == "imperative" && r.Tags.Contains("emphasis"))
+        r.Tags.Contains("that") || (r.Tags.Contains("imperative") && r.Tags.Any(tag => tag is "emphasis" or "wondering" or "certainly-or-some"))
         || (r.Tags.Contains("future-possible") && r.Tags.Contains("dative"))
+        || (r.Tags.Contains("participle") && r.Tags.Contains("old-form"))
         || (r.Entry.Pos == "adverb" && r.Tags.Any(tag => tag == "is" || _nounEndings.Contains(tag)));
 
     // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".

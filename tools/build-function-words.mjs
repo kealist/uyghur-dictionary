@@ -51,6 +51,13 @@ add("pronoun", "ئوز", ["self", "own"], { lemma: "ئۆز", tags: ["old-spellin
 add("postposition", "بىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
 add("postposition", "ئىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
 add("postposition", "كىبى", ["like"], { lemma: "كەبى", tags: ["old-spelling"] });
+add("postposition", "ئىلەن", ["with", "and", "by"], { lemma: "بىلەن", tags: ["spoken"], fixed: true });
+add("postposition", "تۈگۈل", ["let alone", "not to mention"]);
+add("postposition", "سارى", ["towards"]);
+add("pronoun", "بەرى", ["all", "all of them"], { fixed: true });
+add("pronoun", "مۇندىن", ["from this"], { lemma: "بۇ", tags: ["old-form", "ablative"], start: "clitic" });
+add("interjection", "ئايا", ["O"]);
+add("interjection", "يائاللا", ["O God"]);
 add("adverb", "لىق", ["full to the brim"]);
 add("adverb", "بارا", ["gradually (said twice: بارا-بارا)"]);
 add("pronoun", "موشۇ", ["this"], { lemma: "مۇشۇ", tags: ["spoken"], start: "demonstrative" });
@@ -140,7 +147,7 @@ table("determiner", "ھېلىقى=that (which we know of)/the one in question");
 // Endings written apart, as after a quotation mark: «...» نىڭ.
 const apart = "(ending written apart)";
 table("particle", `نىڭ=of/'s ${apart}, نى=marks the object ${apart}, دا=in/at/on ${apart}, تا=in/at/on ${apart}, تە=in/at/on ${apart}`, { start: "clitic" });
-table("particle", `دۇر=is ${apart}, تىن=from ${apart}, دەك=like ${apart}`, { start: "clitic" });
+table("particle", `دۇر=is ${apart}, تىن=from ${apart}, دەك=like ${apart}, دىكى=in/at/on ${apart}`, { start: "clitic" });
 for (const stem of ["غا", "قا", "گە", "كە"]) add("particle", stem, [`to ${apart}`], { start: "clitic" });
 for (const stem of ["لار", "لەر"]) add("particle", stem, [`plural ${apart}`], { start: "nominal" });
 
