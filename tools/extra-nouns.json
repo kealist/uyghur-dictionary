@@ -1,5 +1,10 @@
 {
   "classes": {
+    "ئاگاھ": "adjective",
+    "زۆرۇر": "adjective",
+    "ئىزاھلىق": "adjective",
+    "ناتامام": "adjective",
+    "دانالىق": "noun",
     "يۇرەك": "noun",
     "سۈزۈك": "adjective",
     "سەۋەب": "noun",
@@ -894,6 +899,7 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["مارى","name",["Marie, Mary"]],
     ["جۇڭ","name",["Zhong (a Chinese surname)"]],
     ["جاڭ","name",["Zhang (a Chinese surname)"]],
     ["ۋاڭ","name",["Wang (a Chinese surname)"]],
@@ -1898,7 +1904,7 @@
     ["سترلىڭ","noun",["sterling"]],
     ["شىتات","noun",["state (of the USA)"]],
     ["شتات","noun",["state (of the USA)"]],
-    ["ئۇنۋېرسال","noun",["universal"]],
+    ["ئۇنۋېرسال","adjective",["universal"]],
     ["فارفور","noun",["porcelain"]],
     ["جاندارما","noun",["gendarme"]],
     ["ئەيىبلىمە","noun",["accusation"]],
@@ -2115,7 +2121,7 @@
     ["نەۋرۇز","noun",["Nowruz, the spring new year"]],
     ["قاشتېشى","noun",["jade"]],
     ["تاراج","noun",["plunder, looting"]],
-    ["ئېستېتىك","noun",["aesthetic"]],
+    ["ئېستېتىك","adjective",["aesthetic"]],
     ["يامبۇ","noun",["silver ingot"]],
     ["ۋەلىيۇللا","noun",["friend of God, saint"]],
     ["بارون","noun",["baron"]],

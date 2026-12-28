@@ -1929,6 +1929,12 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "شاپ": ["thick, drooping (of a moustache, in شاپ بۇرۇت)"],
+    "پان": ["pan- (in names of movements)"],
+    "داش": ["big cast-iron (cauldron, in داش قازان)"],
+    "چۇر": ["shouting, clamour"],
+    "چىپ": ["soaked (in چىپ-چىپ تەرلىمەك, to be dripping with sweat)"],
+    "مار": ["rout (in تار-مار قىلماق, to crush, to rout)"],
     "چاتراق": ["crotch, space between the legs"],
     "ھەرەم": ["harem"],
     "ئېرەم": ["Eram (a legendary garden)"],
@@ -5709,7 +5715,6 @@
     "يوتا": ["thigh"],
     "بىس": ["blade, edge"],
     "دەۋىر": ["period, era"],
-    "ھايت": ["hey!"],
     "دات": ["complaint, cry for help","rust"],
     "ئازگال": ["pit, hollow"],
     "باك": ["tank (for liquid)"],
@@ -7898,7 +7903,6 @@
     "ئىشچان": ["hard-working"],
     "دۇبۇلغا": ["helmet"],
     "پوتا": ["sash", "belt"],
-    "ۋەھالەنكى": ["however", "whereas"],
     "يەكسان": ["levelled", "equal"],
     "پەشتاق": ["porch"],
     "قاتمۇقات": ["in many layers"],

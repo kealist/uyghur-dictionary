@@ -82,6 +82,9 @@ add("noun", "بىشى", ["head"], { lemma: "باش", tags: ["old-spelling", "his
 add("postposition", "بىلان", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-spelling"], fixed: true });
 add("conjunction", "باكى", ["or"], { lemma: "ياكى", tags: ["old-spelling"], fixed: true });
 add("interjection", "لەببەي", ["yes?, here I am"], { fixed: true });
+add("interjection", "ھايت", ["hey!"], { fixed: true });
+add("conjunction", "ۋەھالەنكى", ["however", "whereas"], { fixed: true });
+add("interjection", "ۋىيەي", ["oh!, oh my! (surprise, mostly by women)"], { fixed: true });
 add("interjection", "خۇدايىمەي", ["oh my God"], { fixed: true });
 add("adverb", "نېخى", ["still, yet"], { lemma: "تېخى", tags: ["old-spelling"], fixed: true });
 add("adverb", "تەدرىجى", ["gradually, step by step"], { lemma: "تەدرىجىي", tags: ["old-spelling"], fixed: true });
