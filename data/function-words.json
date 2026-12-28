@@ -455,7 +455,7 @@
 {"stem":"سائەتلەپ","pos":"adverb","harmony":"front","meanings":["for hours"]},
 {"stem":"سارى","pos":"postposition","harmony":"back","meanings":["towards"]},
 {"stem":"ساڭا","pos":"pronoun","harmony":"back","lemma":"سەن","tags":["dative"],"start":"clitic","meanings":["you (singular, informal)"]},
-{"stem":"سىز","pos":"pronoun","harmony":"front","start":"case","meanings":["you (singular, polite)"],"common":8},
+{"stem":"سىز","pos":"pronoun","harmony":"front","start":"case","meanings":["you (singular, polite)","without, -less (as an ending: پۇلسىز, without money)"],"common":8},
 {"stem":"سىزلەر","pos":"pronoun","harmony":"front","start":"case","meanings":["you (plural, polite)"],"common":1},
 {"stem":"سىزنىڭچە","pos":"adverb","harmony":"front","meanings":["in your opinion (polite)"]},
 {"stem":"سىلى","pos":"pronoun","harmony":"front","start":"case","meanings":["you (respectful, spoken)"],"common":6},

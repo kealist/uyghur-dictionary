@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { readdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import shared from "../../tests/cases.json" with { type: "json" };
 import grammar from "../../data/grammar.json" with { type: "json" };
@@ -131,4 +132,23 @@ test("lists a noun that can lose a vowel only once", () => {
 test("convert keeps capitals and other text, and rejects unknown scripts", () => {
   assert.equal(convert("Қәшқәр 1,5 km", "latin"), "Qeshqer 1,5 km");
   assert.throws(() => convert("a", "greek"));
+});
+
+// JSON keeps only the last of two equal keys, so the first would be lost unseen.
+test("no key is written twice in the hand-written lists", () => {
+  const twice = [];
+  for (const folder of ["../../tools/", "../../data/"]) {
+    for (const file of readdirSync(new URL(folder, import.meta.url)).filter((name) => name.endsWith(".json"))) {
+      const text = readFileSync(new URL(folder + file, import.meta.url), "utf8"), open = [];
+      for (const [mark, key, colon] of text.matchAll(/"((?:[^"\\]|\\.)*)"(\s*:)?|[{}[\]]/g)) {
+        if (mark === "{" || mark === "[") open.push(new Set());
+        else if (mark === "}" || mark === "]") open.pop();
+        else if (colon) {
+          if (open.at(-1).has(key)) twice.push(`${file}: ${key}`);
+          open.at(-1).add(key);
+        }
+      }
+    }
+  }
+  assert.deepEqual(twice, []);
 });
