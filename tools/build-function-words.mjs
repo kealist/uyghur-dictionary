@@ -15,7 +15,7 @@ const harmonyOf = (code) => {
   return /[qğ]/.test(code) ? "back" : "front";
 };
 const add = (pos, stem, meanings, more = {}) =>
-  words.push({ stem, pos, harmony: harmonyOf(encode(stem)), ...more, ...(meanings.length ? { meanings } : {}) });
+  words.push({ stem, pos, harmony: harmonyOf(encode(stem.split(" ").at(-1))), ...more, ...(meanings.length ? { meanings } : {}) });
 
 /** "word=meaning/meaning, word=..." */
 const table = (pos, text, more) => {
@@ -89,11 +89,14 @@ table("determiner", "ھەر=every, ھېچ=no/any, بەزى=some, بىرنەچچ�
 // Numbers. A few ordinals weaken the final vowel, which the rules do not cover.
 table("numeral", "نۆل=zero, بىر=one/a, ئىككى=two, ئۈچ=three, تۆت=four, تۆرت=four, سەككىز=eight, توققۇز=nine, ئون=ten, ئوتتۇز=thirty, قىرىق=forty, ئەللىك=fifty, ئاتمىش=sixty, ئالتمىش=sixty, يەتمىش=seventy, سەكسەن=eighty, توقسان=ninety, يۈز=hundred, مىليون=million, مىليارد=billion, يېرىم=half");
 table("numeral", "مىڭ=thousand", { harmony: "back" });
-table("numeral", "بەش=five", { fixed: true });
-for (const [stem, meaning] of [["ئالتە", "six"], ["يەتتە", "seven"], ["يىگىرمە", "twenty"]]) {
+table("numeral", "بەش=five, ئون بەش=fifteen", { fixed: true });
+table("numeral", "ئون بىر=eleven, ئون ئىككى=twelve, ئون ئۈچ=thirteen, ئون تۆت=fourteen, ئون سەككىز=eighteen, ئون توققۇز=nineteen");
+for (const [stem, meaning] of [["ئالتە", "six"], ["يەتتە", "seven"], ["يىگىرمە", "twenty"], ["ئون ئالتە", "sixteen"], ["ئون يەتتە", "seventeen"]]) {
   add("numeral", stem, [meaning]);
   add("numeral", `${stem.slice(0, -1)}ىنچى`, [meaning], { lemma: stem, tags: ["ordinal"], start: "nominal" });
 }
+// The commonest ordinals are words of their own, like ئۈچىنچى "third"; the rules build the rest.
+table("adjective", "ئىككىنچى=second (2nd), بەشىنچى=fifth, ئالتىنچى=sixth, يەتتىنچى=seventh, سەككىزىنچى=eighth, توققۇزىنچى=ninth, ئونىنچى=tenth");
 
 table("conjunction", "ۋە=and, ھەم=and/also, ھەمدە=and also, ياكى=or, يا=or/either, ئەمما=but, لېكىن=but/however, بىراق=but/however, چۈنكى=because, ئەگەر=if, گەرچە=although, يەنى=that is/namely, شۇڭا=therefore, شۇڭلاشقا=therefore, بەلكى=but rather/perhaps, ئەگەردە=if, ھالبۇكى=whereas, گويا=as if, كى=that, نە=neither/nor, خۇددى=just like, مانا=here is, مەيلى=whether/never mind");
 table("postposition", "بىلەن=with/and/by, ئۈچۈن=for/in order to, كېيىن=after, بۇرۇن=before/ago, ئىلگىرى=before/earlier, توغۇرلۇق=about/concerning, قەدەر=until/as far as, بۇيان=since, باشلاپ=starting from, تارتىپ=since/from, توغرىسىدا=about, توغرۇلۇق=about, ھەققىدە=about, بويىچە=according to/along, ئارقىلىق=through/by means of, قاتارلىق=such as/and so on, سېرى=the more, تامان=towards, قاراپ=towards, كەبى=like, ئوخشاش=like/same, قارىغاندا=compared with/according to");

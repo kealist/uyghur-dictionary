@@ -23,6 +23,11 @@ The word data combines and changes these sources:
   10.5281/zenodo.22747775), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
   words, verb stems, how nouns change, and standard spellings. The licence covers their
   lists, not the printed dictionaries behind them. No definitions were used.
+- **uyghur-normalizer**, by UyghurReferenceTexts
+  (https://github.com/UyghurReferenceTexts/uyghur-normalizer, DOI
+  10.5281/zenodo.22000836). Its data is under CC BY 4.0. Some 500 older and
+  variant spellings in `tools/extra-nouns.json` were selected from its spelling
+  maps.
 - **English Wiktionary**, by its contributors, CC BY-SA 4.0, as extracted by
   https://kaikki.org/dictionary/Uyghur/: meanings, word classes and some words.
 - **UD Uyghur UDT** (https://github.com/UniversalDependencies/UD_Uyghur-UDT),
