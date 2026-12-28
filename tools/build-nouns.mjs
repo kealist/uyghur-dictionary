@@ -257,8 +257,10 @@ const { analyze } = createDictionary(grammar, {
   functionWords: data("function-words").functionWords,
 });
 let byRule = 0;
+// ئالتاي is the name Altai, so a noun of the same spelling that nothing explains is not listed.
+const named = new Set(list.filter((item) => item.pos === "name" && item.meanings).map((item) => item.stem));
 for (let i = list.length - 1; i >= 0; i--) {
-  if (hidesAWord(list[i].pos, list[i])) {
+  if (hidesAWord(list[i].pos, list[i]) || (list[i].pos === "noun" && !list[i].meanings && named.has(list[i].stem))) {
     list.splice(i, 1);
     continue;
   }

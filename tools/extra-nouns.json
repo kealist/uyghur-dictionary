@@ -21,6 +21,8 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "دەرىخ": "دەرەخ",
+    "كېرىك": "كېرەك",
     "شەيغ": "شەيخ",
     "جاغ": "چاغ",
     "سۇز": "سۆز",
@@ -879,6 +881,17 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["بولغۇسى","adjective",["future, to come"]],
+    ["ئازنا","noun",["Friday"]],
+    ["ساتما","noun",["hut, shack"]],
+    ["رايىش","adjective",["gentle, obliging"]],
+    ["چاچما","adjective",["scattered","free (of verse)"]],
+    ["تاللانما","noun",["selection, selected works"]],
+    ["ئەلياتقۇ","noun",["bedtime"]],
+    ["قايتۇرما","noun",["refrain, chorus","counter- (of an attack)"]],
+    ["ئۇچۇرما","noun",["fledgling"]],
+    ["ئۆكتە","adjective",["rebellious, defiant"]],
+    ["پالما","noun",["palm tree"]],
     ["ئىلاجسىز","adjective",["having no choice, reluctant"]],
     ["ساختىلىق","noun",["falseness, dishonesty"]],
     ["ئەۋزەللىك","noun",["advantage","superiority, excellence"]],

@@ -1,6 +1,8 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["ئۆكتە","قوپ",["to rebel, to rise up"]],
+    ["بەرھەم","بەر",["to put an end to"]],
     ["پۇر","كەت",["to spread (of news or a smell)"]],
     ["يالماپ","يۇت",["to gobble, to devour"]],
     ["ئېكسپىلاتاتسىيە","قىل",["to exploit (people)"]],
@@ -2023,6 +2025,7 @@
     ["تۆت","كوچا",["crossroads"]]
   ],
   "pair": [
+    ["ئىمىر","چىمىر",["blurred, swimming before the eyes"],"adverb"],
     ["غۇر","غۇر",["gently (of a breeze)"],"adverb"],
     ["تىم","تاس",["in complete silence"],"adverb"],
     ["مېۋە","چېۋە",["fruit of all kinds"]],
