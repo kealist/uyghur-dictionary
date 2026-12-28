@@ -211,6 +211,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * of its own, such as ئاتا-ئانا "parents", comes first, as one word.
    */
   function analyze(word) {
+    const readings = analyzeWord(word);
+    return readings.length ? readings : readSpokenNumber(word);
+  }
+
+  function analyzeWord(word) {
     const parts = trim(word).split(HYPHENS);
     const pairs = parts.length > 1 ? readWord(parts.join(" ")).filter(isPair).map((r) => ({ ...r, before: "" })) : [];
     const last = parts.pop();
@@ -270,8 +275,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const known = new Map();
     const read = (words) => known.get(words) ?? (known.set(words, readAnew(words)), known.get(words));
     const readAnew = (words) => {
-      const readings = latin !== "latin" && /[a-z]/i.test(words) ? analyze(rewrite(words, "arabic", latin)) : [];
-      return readings.length ? readings : analyze(words);
+      const readings = latin !== "latin" && /[a-z]/i.test(words) ? analyzeWord(rewrite(words, "arabic", latin)) : [];
+      return readings.length ? readings : analyzeWord(words);
     };
     const out = [];
     for (let i = 0; i < found.length; i++) {
@@ -307,6 +312,83 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const [, last, end] = digits.match(/([1-9]?)(0*)$/);
     if (!last || !end) return ones[last || 0];
     return end.length === 1 ? tens[last] : zeros[end.length];
+  }
+
+  /** What a number in words is worth (two hundred and one: 201), or 0 if the words are not one number. */
+  function worth(names, values) {
+    let total = 0, part = 0, scale = Infinity;
+    for (const [i, name] of names.entries()) {
+      const value = Object.hasOwn(values, name) ? values[name] : 0;
+      if (!value || (value >= 100 && !part && i > 0)) return 0;
+      if (value >= 1000) {
+        if (value >= scale) return 0;
+        total += (part || 1) * value;
+        [part, scale] = [0, value];
+      } else if (value === 100) {
+        if (part > 9) return 0;
+        part = (part || 1) * 100;
+      } else {
+        const last = part % 100;
+        if (last && (value > 9 || last % 10)) return 0;
+        part += value;
+      }
+    }
+    return total + part;
+  }
+
+  /** A number as it is said: 1984 is مىڭ توققۇز يۈز سەكسەن تۆت. */
+  function spell(number) {
+    const { ones, tens, zeros } = grammar.numbers;
+    const below1000 = (n) => [n >= 200 && ones[Math.floor(n / 100)], n >= 100 && zeros[2],
+      n % 100 >= 10 && tens[Math.floor(n / 10) % 10], n % 10 && ones[n % 10]];
+    const millions = Math.floor(number / 1000000), thousands = Math.floor(number / 1000) % 1000;
+    return [...below1000(millions), millions && zeros[6], ...(thousands > 1 ? below1000(thousands) : []),
+      thousands && zeros[3], ...below1000(number % 1000)].filter(Boolean).join(" ");
+  }
+
+  /** A number in several words, with endings on the last: يىگىرمە بىرىنچى. */
+  function readSpokenNumber(word) {
+    const names = trim(word).split(/ +/);
+    if (names.length < 2) return [];
+    const { values } = grammar.numbers;
+    const numerals = (name) => readWord(name).filter((r) => r.pos === "numeral" && Object.hasOwn(values, r.stem) && !r.tags.includes("old-spelling"));
+    const last = numerals(names.pop());
+    const before = names.map((name) => numerals(name).find((r) => !r.tags.length)?.stem);
+    if (before.includes(undefined)) return [];
+    const start = before.join(" ") + " ";
+    return last.flatMap((r) => {
+      const value = worth([...before, r.stem], values), lemma = start + r.stem;
+      return value ? [{ ...r, ...inWords(lemma, String(value)), steps: r.steps.map((step) => start + step) }] : [];
+    });
+  }
+
+  const inWords = (lemma, meaning) => {
+    const code = encode(lemma);
+    return { pos: "numeral", lemma, latin: write(code, "latin"), ipa: write(code, "ipa"), stem: lemma, meanings: [meaning], uncertain: false };
+  };
+
+  /** The entry for an English number, in digits (21, 21st) or in several words. */
+  function searchNumber(english) {
+    const { english: values, ordinals } = grammar.numbers;
+    const digits = english.trim().match(/^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(st|nd|rd|th)?$/i);
+    let number, ordinal;
+    if (digits) {
+      const plain = digits[1].replaceAll(",", "").replace(/^0+/, "");
+      [number, ordinal] = [plain.length > 9 ? 0 : Number(plain), Boolean(digits[2])];
+    } else {
+      const names = bare(english).split(" ").filter((name, i, all) => name !== "and" || i === 0 || i === all.length - 1);
+      const last = names.pop();
+      const cardinal = Object.hasOwn(ordinals, last) ? ordinals[last] : last.replace(/ieth$/, "y").replace(/th$/, "");
+      ordinal = cardinal !== last;
+      number = names.length || last.endsWith("ieth") ? worth([...names, cardinal], values) : 0;
+    }
+    if (!number) return [];
+    const names = spell(number).split(" ");
+    if (ordinal) names.push(decline(names.pop(), ["ordinal"])[0]);
+    const said = names.join(" "), known = words.filter((w) => !w.lemma && w.stem === said && ["numeral", "adjective"].includes(w.pos));
+    if (known.length) return known.map(describe);
+    const end = number % 100 > 10 && number % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][number % 10] ?? "th";
+    return [inWords(said, number + (ordinal ? end : ""))];
   }
 
   /** A number in digits with an ending (40تىن) or stuck to a word (1934يىلى). */
@@ -523,9 +605,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       else if (at >= 0) mean.push({ word, common, score: common - 2 * at });
       else if (parts.some((part) => ` ${part} `.includes(` ${term} `))) mention.push({ word, common, score: common });
     }
-    return [chosen, mean, mention]
+    const numbers = searchNumber(english);
+    return [...numbers, ...[chosen, mean, mention]
       .flatMap((found) => found.sort((a, b) => b.score - a.score || b.common - a.common))
-      .map(({ word }) => describe(word));
+      .map(({ word }) => describe(word))
+      .filter((entry) => !numbers.some((n) => n.pos === entry.pos && n.stem === entry.stem))];
   }
 
   /**

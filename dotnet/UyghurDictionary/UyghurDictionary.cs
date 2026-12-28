@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -48,6 +49,8 @@ public sealed partial class UyghurDictionary
     private readonly Arc _citation;
     private readonly (Regex Find, string Put)[][] _spellingStages, _slipStages;
     private readonly string[] _ones, _tens;
+    private readonly Dictionary<string, int> _values, _englishValues;
+    private readonly Dictionary<string, string> _ordinals;
     private readonly string[] _confused;
     private readonly char[] _alphabet;
     private readonly Lazy<Dictionary<string, int>> _commonness;
@@ -111,6 +114,9 @@ public sealed partial class UyghurDictionary
         var numbers = grammar.GetProperty("numbers");
         _ones = Strings(numbers, "ones");
         _tens = Strings(numbers, "tens");
+        _values = numbers.GetProperty("values").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
+        _englishValues = numbers.GetProperty("english").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
+        _ordinals = numbers.GetProperty("ordinals").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _zeros = numbers.GetProperty("zeros").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
 
         var english = grammar.GetProperty("english");
@@ -181,7 +187,10 @@ public sealed partial class UyghurDictionary
     /// the part described; <see cref="Reading.Before"/> holds the rest (قاش).
     /// A pair that is an entry of its own, such as ئاتا-ئانا "parents", comes first, as one word.
     /// </summary>
-    public IReadOnlyList<Reading> Analyze(string word)
+    public IReadOnlyList<Reading> Analyze(string word) =>
+        AnalyzeWord(word) is { Count: > 0 } readings ? readings : ReadSpokenNumber(word);
+
+    private IReadOnlyList<Reading> AnalyzeWord(string word)
     {
         var parts = Hyphens().Split(Scripts.TrimWord(word));
         var pairs = parts.Length > 1 ? ReadSingle(string.Join(' ', parts)).Where(r => IsPair(r.Entry.Stem)) : [];
@@ -206,8 +215,8 @@ public sealed partial class UyghurDictionary
         var latin = _scripts.LatinOf(text);
         // In the alphabet of the whole text first, then in any other.
         IReadOnlyList<Reading> ReadAnew(string words) =>
-            latin != "latin" && words.Any(char.IsAsciiLetter) && Analyze(_scripts.Convert(words, "arabic", latin)) is { Count: > 0 } readings
-                ? readings : Analyze(words);
+            latin != "latin" && words.Any(char.IsAsciiLetter) && AnalyzeWord(_scripts.Convert(words, "arabic", latin)) is { Count: > 0 } readings
+                ? readings : AnalyzeWord(words);
         var known = new Dictionary<string, IReadOnlyList<Reading>>();
         IReadOnlyList<Reading> Read(string words) =>
             known.TryGetValue(words, out var before) ? before : known[words] = ReadAnew(words);
@@ -268,6 +277,118 @@ public sealed partial class UyghurDictionary
         int last = match.Groups[1].Length == 0 ? 0 : digits[match.Index] - '0', zeros = match.Groups[2].Length;
         if (last == 0 || zeros == 0) return _ones[last];
         return zeros == 1 ? _tens[last] : _zeros.GetValueOrDefault(zeros.ToString());
+    }
+
+    /// <summary>What a number in words is worth (two hundred and one: 201), or 0 if the words are not one number.</summary>
+    private static int Worth(IReadOnlyList<string> names, Dictionary<string, int> values)
+    {
+        int total = 0, part = 0, scale = int.MaxValue;
+        for (var i = 0; i < names.Count; i++)
+        {
+            var value = values.GetValueOrDefault(names[i]);
+            if (value == 0 || (value >= 100 && part == 0 && i > 0)) return 0;
+            if (value >= 1000)
+            {
+                if (value >= scale) return 0;
+                total += Math.Max(part, 1) * value;
+                (part, scale) = (0, value);
+            }
+            else if (value == 100)
+            {
+                if (part > 9) return 0;
+                part = Math.Max(part, 1) * 100;
+            }
+            else
+            {
+                var last = part % 100;
+                if (last > 0 && (value > 9 || last % 10 > 0)) return 0;
+                part += value;
+            }
+        }
+        return total + part;
+    }
+
+    /// <summary>A number as it is said: 1984 is مىڭ توققۇز يۈز سەكسەن تۆت.</summary>
+    private string Spell(int number)
+    {
+        var said = new List<string>();
+        void Below1000(int n)
+        {
+            if (n >= 200) said.Add(_ones[n / 100]);
+            if (n >= 100) said.Add(_zeros["2"]);
+            if (n % 100 >= 10) said.Add(_tens[n / 10 % 10]);
+            if (n % 10 > 0) said.Add(_ones[n % 10]);
+        }
+        int millions = number / 1000000, thousands = number / 1000 % 1000;
+        Below1000(millions);
+        if (millions > 0) said.Add(_zeros["6"]);
+        if (thousands > 1) Below1000(thousands);
+        if (thousands > 0) said.Add(_zeros["3"]);
+        Below1000(number % 1000);
+        return string.Join(' ', said);
+    }
+
+    /// <summary>A number in several words, with endings on the last: يىگىرمە بىرىنچى.</summary>
+    private List<Reading> ReadSpokenNumber(string word)
+    {
+        var names = Scripts.TrimWord(word).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (names.Length < 2) return [];
+        List<Reading> Numerals(string name) => ReadSingle(name).FindAll(r =>
+            r.Entry.Pos == "numeral" && _values.ContainsKey(r.Entry.Stem) && !r.Tags.Contains("old-spelling"));
+        var before = names[..^1].Select(name => Numerals(name).Find(r => r.Tags.Count == 0)?.Entry.Stem).OfType<string>().ToList();
+        if (before.Count < names.Length - 1) return [];
+        var start = string.Join(' ', before) + " ";
+        return Numerals(names[^1])
+            .Select(r => (Reading: r, Value: Worth([.. before, r.Entry.Stem], _values)))
+            .Where(r => r.Value > 0)
+            .Select(r => r.Reading with
+            {
+                Entry = InWords(start + r.Reading.Entry.Stem, r.Value.ToString(CultureInfo.InvariantCulture)),
+                Steps = [.. r.Reading.Steps.Select(step => start + step)],
+            })
+            .ToList();
+    }
+
+    private Entry InWords(string lemma, string meaning)
+    {
+        var code = Encode(lemma)!;
+        return new Entry("numeral", lemma, _scripts.Write(code, "latin"), _scripts.Write(code, "ipa"), lemma, [meaning], false);
+    }
+
+    [GeneratedRegex(@"^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(st|nd|rd|th)?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Digits();
+
+    /// <summary>The entry for an English number, in digits (21, 21st) or in several words.</summary>
+    private List<Entry> SearchNumber(string english)
+    {
+        int number;
+        bool ordinal;
+        if (Digits().Match(english.Trim()) is { Success: true } match)
+        {
+            var plain = match.Groups[1].Value.Replace(",", "").TrimStart('0');
+            number = plain.Length is 0 or > 9 ? 0 : int.Parse(plain, CultureInfo.InvariantCulture);
+            ordinal = match.Groups[2].Success;
+        }
+        else
+        {
+            var all = Bare(english).Split(' ');
+            var parts = all.Where((name, i) => name != "and" || i == 0 || i == all.Length - 1).ToList();
+            var last = parts[^1];
+            var cardinal = _ordinals.TryGetValue(last, out var irregular) ? irregular
+                : last.EndsWith("ieth", StringComparison.Ordinal) ? last[..^4] + "y"
+                : last.EndsWith("th", StringComparison.Ordinal) ? last[..^2] : last;
+            ordinal = cardinal != last;
+            parts[^1] = cardinal;
+            number = parts.Count > 1 || last.EndsWith("ieth", StringComparison.Ordinal) ? Worth(parts, _englishValues) : 0;
+        }
+        if (number == 0) return [];
+        var names = Spell(number).Split(' ');
+        if (ordinal) names[^1] = Decline(names[^1], "ordinal")[0];
+        var said = string.Join(' ', names);
+        var known = _words.FindAll(w => w.Lemma is null && w.Stem == said && w.Pos is ("numeral" or "adjective"));
+        if (known.Count > 0) return known.ConvertAll(Describe);
+        var end = (number % 100 is > 10 and < 14 ? 0 : number % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
+        return [InWords(said, number.ToString(CultureInfo.InvariantCulture) + (ordinal ? end : ""))];
     }
 
     /// <summary>A number in digits with an ending (40تىن) or stuck to a word (1934يىلى).</summary>
@@ -588,8 +709,10 @@ public sealed partial class UyghurDictionary
             else if (at >= 0) found.Add((0, word.Common - 2 * at, word));
             else if (parts.Exists(part => $" {part} ".Contains($" {term} ", StringComparison.Ordinal))) found.Add((1, word.Common, word));
         }
-        return found.OrderBy(f => f.Group).ThenByDescending(f => f.Score).ThenByDescending(f => f.Word.Common)
-            .Select(f => Describe(f.Word)).ToList();
+        var numbers = SearchNumber(english);
+        return numbers.Concat(found.OrderBy(f => f.Group).ThenByDescending(f => f.Score).ThenByDescending(f => f.Word.Common)
+            .Where(f => !numbers.Exists(n => n.Pos == f.Word.Pos && n.Stem == f.Word.Stem))
+            .Select(f => Describe(f.Word))).ToList();
     }
 
     private List<string> PartsOf(string[] meanings) =>

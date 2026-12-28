@@ -668,10 +668,10 @@ class UyghurDictionary {
     List<Reading> readAnew(String words) {
       if (latin != 'latin' && words.contains(RegExp('[a-zA-Z]'))) {
         final readings =
-            analyze(_scripts.convert(words, 'arabic', from: latin));
+            _analyzeWord(_scripts.convert(words, 'arabic', from: latin));
         if (readings.isNotEmpty) return readings;
       }
-      return analyze(words);
+      return _analyzeWord(words);
     }
 
     final known = <String, List<Reading>>{};
@@ -722,6 +722,11 @@ class UyghurDictionary {
   /// the part described; [Reading.before] holds the rest (قاش). A pair that is an entry
   /// of its own, such as ئاتا-ئانا "parents", comes first, as one word.
   List<Reading> analyze(String word) {
+    final readings = _analyzeWord(word);
+    return readings.isNotEmpty ? readings : _readSpokenNumber(word);
+  }
+
+  List<Reading> _analyzeWord(String word) {
     final parts = trimWord(word).split(_hyphens);
     final pairs = [
       if (parts.length > 1)
@@ -764,6 +769,140 @@ class UyghurDictionary {
     return zeros == 1
         ? (_numbers['tens'] as List)[int.parse(last)] as String
         : (_numbers['zeros'] as Map)['$zeros'] as String?;
+  }
+
+  /// What a number in words is worth (two hundred and one: 201), or 0 if the
+  /// words are not one number.
+  int _worth(List<String> names, Map values) {
+    var total = 0, part = 0, scale = 1000000000;
+    for (final (i, name) in names.indexed) {
+      final value = values[name] as int? ?? 0;
+      if (value == 0 || (value >= 100 && part == 0 && i > 0)) return 0;
+      if (value >= 1000) {
+        if (value >= scale) return 0;
+        total += (part == 0 ? 1 : part) * value;
+        part = 0;
+        scale = value;
+      } else if (value == 100) {
+        if (part > 9) return 0;
+        part = (part == 0 ? 1 : part) * 100;
+      } else {
+        final last = part % 100;
+        if (last > 0 && (value > 9 || last % 10 > 0)) return 0;
+        part += value;
+      }
+    }
+    return total + part;
+  }
+
+  /// A number as it is said: 1984 is مىڭ توققۇز يۈز سەكسەن تۆت.
+  String _spell(int number) {
+    final ones = _numbers['ones'] as List, tens = _numbers['tens'] as List;
+    final zeros = _numbers['zeros'] as Map;
+    List<Object?> below1000(int n) => [
+          if (n >= 200) ones[n ~/ 100],
+          if (n >= 100) zeros['2'],
+          if (n % 100 >= 10) tens[n ~/ 10 % 10],
+          if (n % 10 > 0) ones[n % 10],
+        ];
+    final millions = number ~/ 1000000, thousands = number ~/ 1000 % 1000;
+    return [
+      ...below1000(millions),
+      if (millions > 0) zeros['6'],
+      if (thousands > 1) ...below1000(thousands),
+      if (thousands > 0) zeros['3'],
+      ...below1000(number % 1000),
+    ].join(' ');
+  }
+
+  /// A number in several words, with endings on the last: يىگىرمە بىرىنچى.
+  List<Reading> _readSpokenNumber(String word) {
+    final names = trimWord(word).split(RegExp(' +'));
+    if (names.length < 2) return [];
+    final values = _numbers['values'] as Map;
+    Iterable<Reading> numerals(String name) => _readWord(name).where((r) =>
+        r.entry.pos == 'numeral' &&
+        values.containsKey(r.entry.stem) &&
+        !r.tags.contains('old-spelling'));
+    final last = numerals(names.removeLast()).toList();
+    final before = <String>[];
+    for (final name in names) {
+      final plain = numerals(name).where((r) => r.tags.isEmpty);
+      if (plain.isEmpty) return [];
+      before.add(plain.first.entry.stem);
+    }
+    final start = '${before.join(' ')} ';
+    return [
+      for (final r in last)
+        if (_worth([...before, r.entry.stem], values) case final value
+            when value > 0)
+          Reading(_inWords(start + r.entry.stem, '$value'), r.tags,
+              [for (final step in r.steps) start + step], r.stepTags),
+    ];
+  }
+
+  Entry _inWords(String lemma, String meaning) {
+    final code = _encode(lemma)!;
+    return Entry(
+      pos: 'numeral',
+      lemma: lemma,
+      latin: _scripts.write(code, 'latin'),
+      ipa: _scripts.write(code, 'ipa'),
+      stem: lemma,
+      meanings: [meaning],
+      uncertain: false,
+    );
+  }
+
+  static final _digits = RegExp(
+      r'^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(st|nd|rd|th)?$',
+      caseSensitive: false);
+
+  /// The entry for an English number, in digits (21, 21st) or in several words.
+  List<Entry> _searchNumber(String english) {
+    final int number;
+    final bool ordinal;
+    if (_digits.firstMatch(english.trim()) case final match?) {
+      final plain =
+          match[1]!.replaceAll(',', '').replaceFirst(RegExp('^0+'), '');
+      number = plain.length > 9 ? 0 : int.tryParse(plain) ?? 0;
+      ordinal = match[2] != null;
+    } else {
+      final all = _bare(english).split(' ');
+      final names = [
+        for (final (i, name) in all.indexed)
+          if (name != 'and' || i == 0 || i == all.length - 1) name,
+      ];
+      final last = names.removeLast();
+      final cardinal = (_numbers['ordinals'] as Map)[last] as String? ??
+          last
+              .replaceFirst(RegExp(r'ieth$'), 'y')
+              .replaceFirst(RegExp(r'th$'), '');
+      ordinal = cardinal != last;
+      number = names.isNotEmpty || last.endsWith('ieth')
+          ? _worth([...names, cardinal], _numbers['english'] as Map)
+          : 0;
+    }
+    if (number == 0) return [];
+    final names = _spell(number).split(' ');
+    if (ordinal) names.add(decline(names.removeLast(), ['ordinal']).first);
+    final said = names.join(' ');
+    final known = [
+      for (final w in _words)
+        if (w.lemma == null &&
+            w.stem == said &&
+            (w.pos == 'numeral' || w.pos == 'adjective'))
+          _describe(w),
+    ];
+    if (known.isNotEmpty) return known;
+    final teen = number % 100 > 10 && number % 100 < 14;
+    final end = switch (teen ? 0 : number % 10) {
+      1 => 'st',
+      2 => 'nd',
+      3 => 'rd',
+      _ => 'th',
+    };
+    return [_inWords(said, '$number${ordinal ? end : ''}')];
   }
 
   /// A number in digits with an ending (40تىن) or stuck to a word (1934يىلى).
@@ -1294,7 +1433,13 @@ class UyghurDictionary {
           b.$4.common - a.$4.common,
           a.$3 - b.$3,
         ].firstWhere((difference) => difference != 0, orElse: () => 0));
-    return [for (final (_, _, _, word) in found) _describe(word)];
+    final numbers = _searchNumber(english);
+    return [
+      ...numbers,
+      for (final (_, _, _, word) in found)
+        if (!numbers.any((n) => n.pos == word.pos && n.stem == word.stem))
+          _describe(word),
+    ];
   }
 
   final Map<String, dynamic> _english;
