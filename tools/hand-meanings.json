@@ -853,7 +853,7 @@
     "يىغىشتۇر": ["to tidy up, to put away"],
     "ھەرىكەتلەن": ["to move, to act"],
     "يىرگەن": ["to loathe, to be disgusted"],
-    "شىۋىرلا": ["variant of شىۋىرلە: to whisper"],
+    "شىۋىرلا": ["to whisper"],
     "توزۇ": ["to wear out"],
     "كەت": ["to go, to leave"],
     "ئۇلا": ["to join, to connect"],
@@ -862,7 +862,7 @@
     "ئۇنۇت": ["to forget"],
     "شىرىلدە": ["to trickle, to gurgle"],
     "ۋازكەچ": ["to give up, to renounce"],
-    "يۈگرە": ["variant of يۈگۈر: to run"],
+    "يۈگرە": ["to run"],
     "گەپلەش": ["to chat", "to talk"],
     "ئىنجىقلا": ["to moan", "to groan"],
     "پەپىلە": ["to soothe", "to pet"],
@@ -9626,6 +9626,8 @@
     "لوپ": ["Lop (lake and county)"]
   },
   "instead": {
+    "verb|توڭ": ["to freeze, to be cold"],
+    "verb|قۇرۇ": ["to dry, to dry up, to dry out", "to run out, to become extinct", "to wither, to wilt"],
     "noun|قېيىن": ["birch (tree)","in-law, related by marriage (in قېيىن ئانا, mother-in-law)"],
     "noun|غۇلاچ": ["armspan, fathom","outstretched arms"],
     "noun|بىلەي": ["whetstone, sharpening stone"],
