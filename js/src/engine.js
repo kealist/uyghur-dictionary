@@ -667,9 +667,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   /**
-   * What it costs to turn one English word into another: 2 for a letter too many
-   * or too few and 3 for a wrong one, but 1 for the usual slips: a doubled letter, a
-   * vowel for another, two letters in the wrong order.
+   * What it costs to turn one English word into another: 2 for a letter too many,
+   * too few or wrong, but 1 for the usual slips: a doubled letter, a vowel for
+   * another, two letters in the wrong order.
    */
   function misspelling(typed, known) {
     const isVowel = (ch) => "aeiouy".includes(ch);
@@ -679,7 +679,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       for (let j = 1; j <= known.length; j++) {
         const b = known[j - 1], last = known[j - 2];
         row[j] = Math.min(rows[i - 1][j] + (a === before ? 1 : 2), row[j - 1] + (b === last ? 1 : 2),
-          rows[i - 1][j - 1] + (a === b ? 0 : isVowel(a) && isVowel(b) ? 1 : 3),
+          rows[i - 1][j - 1] + (a === b ? 0 : isVowel(a) && isVowel(b) ? 1 : 2),
           i > 1 && j > 1 && a === last && before === b ? rows[i - 2][j - 2] + 1 : Infinity);
       }
       rows.push(row);
@@ -706,7 +706,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       for (const word of [...Object.keys(grammar.english.first), ...grammar.english.skip])
         if (vocabulary.has(word)) vocabulary.set(word, vocabulary.get(word) + 20);
     }
-    const limit = typed.length < 4 ? 1 : typed.length < 7 ? 3 : 4, found = [];
+    const limit = typed.length < 4 ? 1 : typed.length < 7 ? 2 : 4, found = [];
     for (const [word, count] of vocabulary) {
       if (Math.abs(word.length - typed.length) > limit) continue;
       const cost = misspelling(typed, word);

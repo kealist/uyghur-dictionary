@@ -792,9 +792,9 @@ public sealed partial class UyghurDictionary
             .Select(f => Describe(f.Word))).ToList();
     }
 
-    // What it costs to turn one English word into another: 2 for a letter too many
-    // or too few and 3 for a wrong one, but 1 for the usual slips: a doubled letter, a
-    // vowel for another, two letters in the wrong order.
+    // What it costs to turn one English word into another: 2 for a letter too many,
+    // too few or wrong, but 1 for the usual slips: a doubled letter, a vowel for
+    // another, two letters in the wrong order.
     private static int Misspelling(string typed, string known)
     {
         static bool IsVowel(char ch) => "aeiouy".Contains(ch);
@@ -806,7 +806,7 @@ public sealed partial class UyghurDictionary
         {
             char a = typed[i - 1], b = known[j - 1];
             var least = Math.Min(cost[i - 1, j] + (i > 1 && a == typed[i - 2] ? 1 : 2), cost[i, j - 1] + (j > 1 && b == known[j - 2] ? 1 : 2));
-            least = Math.Min(least, cost[i - 1, j - 1] + (a == b ? 0 : IsVowel(a) && IsVowel(b) ? 1 : 3));
+            least = Math.Min(least, cost[i - 1, j - 1] + (a == b ? 0 : IsVowel(a) && IsVowel(b) ? 1 : 2));
             if (i > 1 && j > 1 && a == known[j - 2] && typed[i - 2] == b) least = Math.Min(least, cost[i - 2, j - 2] + 1);
             cost[i, j] = least;
         }
@@ -838,7 +838,7 @@ public sealed partial class UyghurDictionary
     {
         var typed = Bare(english);
         if (!EnglishWord().IsMatch(typed) || typed.Length > Longest || Search(english).Count > 0) return [];
-        var limit = typed.Length < 4 ? 1 : typed.Length < 7 ? 3 : 4;
+        var limit = typed.Length < 4 ? 1 : typed.Length < 7 ? 2 : 4;
         return _englishWords.Value.Where(w => Math.Abs(w.Key.Length - typed.Length) <= limit)
             .Select(w => (Word: w.Key, Count: w.Value, Cost: Misspelling(typed, w.Key))).Where(w => w.Cost <= limit)
             .OrderBy(w => 2 * w.Cost + (w.Word[0] == typed[0] ? 0 : 1)).ThenByDescending(w => w.Count).ThenBy(w => w.Word, StringComparer.Ordinal)

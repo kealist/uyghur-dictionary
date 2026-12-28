@@ -1569,9 +1569,9 @@ class UyghurDictionary {
     ];
   }
 
-  /// What it costs to turn one English word into another: 2 for a letter too many
-  /// or too few and 3 for a wrong one, but 1 for the usual slips: a doubled letter, a
-  /// vowel for another, two letters in the wrong order.
+  /// What it costs to turn one English word into another: 2 for a letter too many,
+  /// too few or wrong, but 1 for the usual slips: a doubled letter, a vowel for
+  /// another, two letters in the wrong order.
   static int _misspelling(String typed, String known) {
     bool isVowel(String ch) => 'aeiouy'.contains(ch);
     final rows = [
@@ -1590,7 +1590,7 @@ class UyghurDictionary {
                   ? 0
                   : isVowel(a) && isVowel(b)
                       ? 1
-                      : 3),
+                      : 2),
           if (a == last && before == b) rows[i - 2][j - 2] + 1,
         ].reduce((x, y) => x < y ? x : y));
       }
@@ -1632,7 +1632,7 @@ class UyghurDictionary {
     final limit = typed.length < 4
         ? 1
         : typed.length < 7
-            ? 3
+            ? 2
             : 4;
     final found = <(String word, int count, int cost)>[
       for (final MapEntry(key: word, value: count) in _vocabulary.entries)
