@@ -182,7 +182,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // قوللارغا is "to the hands", seldom "to one who will support".
   // بېرىمىز is "we give", seldom "our existing"; پەسلىدە is "in the season", not "do go down!".
   // بارمىكىن is "I wonder if there is", not "go!, I wonder"; بارمىش is "there is, they say", seldom the old "who went".
-  const isUnlikely = (r) => r.tags.includes("that") || (r.tags.includes("imperative") && ["emphasis", "wondering", "certainly-or-some"].some((tag) => r.tags.includes(tag))) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.tags.includes("participle") && r.tags.includes("old-form")) || (r.pos === "adverb" && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
+  // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
+  const isUnlikely = (r) => r.tags.includes("that") || (r.tags.includes("imperative") && ["emphasis", "wondering", "certainly-or-some"].some((tag) => r.tags.includes(tag))) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.tags.includes("participle") && r.tags.includes("old-form")) || (r.tags.includes("is") && ["question", "past", "1sg", "1pl"].includes(r.tags[r.tags.indexOf("is") + 1])) || (r.pos === "adverb" && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
   const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 3)
     + (r.tags.includes("imperative") && !r.tags.includes("negative") && r.tags.length === r.steps.length + 1 ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".

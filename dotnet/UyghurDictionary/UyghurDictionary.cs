@@ -594,10 +594,12 @@ public sealed partial class UyghurDictionary
     // قوللارغا is "to the hands", seldom "to one who will support".
     // بېرىمىز is "we give", seldom "our existing"; پەسلىدە is "in the season", not "do go down!".
     // بارمىكىن is "I wonder if there is", not "go!, I wonder"; بارمىش is "there is, they say", seldom the old "who went".
+    // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
     private bool IsUnlikely(Reading r) =>
         r.Tags.Contains("that") || (r.Tags.Contains("imperative") && r.Tags.Any(tag => tag is "emphasis" or "wondering" or "certainly-or-some"))
         || (r.Tags.Contains("future-possible") && r.Tags.Contains("dative"))
         || (r.Tags.Contains("participle") && r.Tags.Contains("old-form"))
+        || (r.Tags.Contains("is") && r.Tags.SkipWhile(tag => tag != "is").Skip(1).FirstOrDefault() is "question" or "past" or "1sg" or "1pl")
         || (r.Entry.Pos == "adverb" && r.Tags.Any(tag => tag == "is" || _nounEndings.Contains(tag)));
 
     // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".

@@ -49,7 +49,7 @@
 {"stem":"ئانىڭدىن","pos":"pronoun","harmony":"back","lemma":"ئۇ","tags":["old-form","ablative"],"start":"clitic","meanings":["he","she","it","that"]},
 {"stem":"ئانىڭغا","pos":"pronoun","harmony":"back","lemma":"ئۇ","tags":["old-form","dative"],"start":"clitic","meanings":["he","she","it","that"]},
 {"stem":"ئانچە","pos":"adverb","harmony":"front","meanings":["not so"],"common":6},
-{"stem":"ئايا","pos":"interjection","harmony":"back","meanings":["O"]},
+{"stem":"ئايا","pos":"interjection","harmony":"back","fixed":true,"meanings":["O"]},
 {"stem":"ئايرىمچە","pos":"adverb","harmony":"front","meanings":["separately"]},
 {"stem":"ئايلاپ","pos":"adverb","harmony":"back","meanings":["for months"]},
 {"stem":"ئايمۇئاي","pos":"adverb","harmony":"back","meanings":["month by month"]},

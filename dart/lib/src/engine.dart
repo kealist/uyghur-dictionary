@@ -1267,6 +1267,7 @@ class UyghurDictionary {
   // بېرىمىز is "we give", seldom "our existing"; پەسلىدە is "in the season", not "do go down!".
   // بارمىكىن is "I wonder if there is", not "go!, I wonder";
   // بارمىش is "there is, they say", seldom the old "who went".
+  // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
   bool _isUnlikely(Reading r) =>
       r.tags.contains('that') ||
       (r.tags.contains('imperative') &&
@@ -1274,6 +1275,9 @@ class UyghurDictionary {
               .any(r.tags.contains)) ||
       (r.tags.contains('future-possible') && r.tags.contains('dative')) ||
       (r.tags.contains('participle') && r.tags.contains('old-form')) ||
+      (r.tags.contains('is') &&
+          const ['question', 'past', '1sg', '1pl']
+              .contains(r.tags.skip(r.tags.indexOf('is') + 1).firstOrNull)) ||
       (r.entry.pos == 'adverb' &&
           r.tags.any((tag) => tag == 'is' || _nounEndings.contains(tag)));
 
@@ -1452,8 +1456,7 @@ class UyghurDictionary {
   /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
   List<Entry> search(String english) {
     final wanted = _bare(english);
-    final found =
-        wanted.isEmpty ? <Entry>[] : _searchPhrase(english, wanted);
+    final found = wanted.isEmpty ? <Entry>[] : _searchPhrase(english, wanted);
     final skip = _english['skip'] as List;
     final each = {...wanted.split(' ')}.where((word) => !skip.contains(word));
     if (found.isNotEmpty || !wanted.contains(' ') || each.length > 12) {

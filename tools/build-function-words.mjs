@@ -56,7 +56,7 @@ add("postposition", "تۈگۈل", ["let alone", "not to mention"]);
 add("postposition", "سارى", ["towards"]);
 add("pronoun", "بەرى", ["all", "all of them"], { fixed: true });
 add("pronoun", "مۇندىن", ["from this"], { lemma: "بۇ", tags: ["old-form", "ablative"], start: "clitic" });
-add("interjection", "ئايا", ["O"]);
+add("interjection", "ئايا", ["O"], { fixed: true });
 add("interjection", "يائاللا", ["O God"]);
 add("adverb", "نېرىدا", ["over there", "further off"]);
 add("adverb", "خېلىدىن", ["for quite a while"]);
