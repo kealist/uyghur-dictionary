@@ -101,9 +101,9 @@ for (const [stem, meaning] of [["ئالتە", "six"], ["يەتتە", "seven"], [
 // The commonest ordinals are words of their own, like ئۈچىنچى "third"; the rules build the rest.
 table("adjective", "ئىككىنچى=second (2nd), بەشىنچى=fifth, ئالتىنچى=sixth, يەتتىنچى=seventh, سەككىزىنچى=eighth, توققۇزىنچى=ninth, ئونىنچى=tenth");
 
-table("conjunction", "ۋە=and, ھەم=and/also, ھەمدە=and also, ياكى=or, يا=or/either, ئەمما=but, لېكىن=but/however, بىراق=but/however, چۈنكى=because, ئەگەر=if, گەرچە=although, يەنى=that is/namely, شۇڭا=therefore, شۇڭلاشقا=therefore, بەلكى=but rather/perhaps, ئەگەردە=if, ھالبۇكى=whereas, گويا=as if, كى=that, نە=neither/nor, خۇددى=just like, مانا=here is, مەيلى=whether/never mind");
-table("postposition", "بىلەن=with/and/by, ئۈچۈن=for/in order to, كېيىن=after, بۇرۇن=before/ago, ئىلگىرى=before/earlier, توغۇرلۇق=about/concerning, قەدەر=until/as far as, بۇيان=since, باشلاپ=starting from, تارتىپ=since/from, توغرىسىدا=about, توغرۇلۇق=about, ھەققىدە=about, بويىچە=according to/along, ئارقىلىق=through/by means of, قاتارلىق=such as/and so on, سېرى=the more, تامان=towards, قاراپ=towards, كەبى=like, ئوخشاش=like/same, قارىغاندا=compared with/according to");
-table("adverb", "يەنە=again/also, تېخى=still/yet, تېخىمۇ=even more, ھەتتا=even, ھازىر=now, ئەمدى=now/from now on, ناھايىتى=very, ئىنتايىن=extremely, بەك=very, ئەڭ=most, خېلى=quite/fairly, دەرھال=immediately, دەل=exactly, نېمىشقا=why, نېمىگە=why, قاچان=when, قېنى=where is, ھەرگىز=never, زادى=after all/ever, زادىلا=not at all, قايتا=again, ئەلۋەتتە=of course, ئاۋۋال=first/earlier, ئاندىن=then/after that, بەلكىم=maybe, بايا=just now, شۇنداقلا=as well as, مەسىلەن=for example, ھەقىقەتەن=really, ئاللىقاچان=already/long ago, پەقەت=only, دائىم=always, ھېلى=just now/still, ھېلىمۇ=still/even now, ئاران=barely, ئاستا=slowly, بىردىن=suddenly, بىرگە=together, بىللە=together, بىرلا=only one, نېرى=away/further, بېرى=since/this side, قايتىدىن=anew, ئەسلىدە=originally/actually, گەپنىڭ=in short, بۈگۈن=today, تۈنۈگۈن=yesterday, ئەتە=tomorrow, كەينىدىن=after, مۇبادا=in case, پەقەتلا=only, ھامان=always/sooner or later, ئەنە=there/look");
+table("conjunction", "ۋە=and, ھەم=and/also, ھەمدە=and also, ياكى=or, يا=or/either, ئەمما=but, لېكىن=but/however, بىراق=but/however, چۈنكى=because, ئەگەر=if, گەرچە=although, يەنى=that is/namely, شۇڭا=therefore/hence/accordingly, شۇڭلاشقا=therefore, بەلكى=but rather/perhaps, ئەگەردە=if, ھالبۇكى=whereas, گويا=as if, كى=that, نە=neither/nor, خۇددى=just like, مانا=here is, مەيلى=whether/never mind");
+table("postposition", "بىلەن=with/and/by, ئۈچۈن=for/in order to, كېيىن=after, بۇرۇن=before/ago, ئىلگىرى=before/earlier/previously, توغۇرلۇق=about/concerning, قەدەر=until/as far as, بۇيان=since, باشلاپ=starting from, تارتىپ=since/from, توغرىسىدا=about, توغرۇلۇق=about, ھەققىدە=about, بويىچە=according to/along, ئارقىلىق=through/by means of, قاتارلىق=such as/and so on, سېرى=the more, تامان=towards, قاراپ=towards, كەبى=like, ئوخشاش=like/same, قارىغاندا=compared with/according to");
+table("adverb", "يەنە=again/also, تېخى=still/yet, تېخىمۇ=even more, ھەتتا=even, ھازىر=now, ئەمدى=now/from now on, ناھايىتى=very, ئىنتايىن=extremely, بەك=very, ئەڭ=most, خېلى=quite/fairly, دەرھال=immediately/instantly, دەل=exactly/precisely, نېمىشقا=why, نېمىگە=why, قاچان=when, قېنى=where is, ھەرگىز=never, زادى=after all/ever, زادىلا=not at all, قايتا=again, ئەلۋەتتە=of course, ئاۋۋال=first/earlier, ئاندىن=then/after that, بەلكىم=maybe, بايا=just now, شۇنداقلا=as well as, مەسىلەن=for example, ھەقىقەتەن=really, ئاللىقاچان=already/long ago, پەقەت=only, دائىم=always, ھېلى=just now/still, ھېلىمۇ=still/even now, ئاران=barely, ئاستا=slowly, بىردىن=suddenly, بىرگە=together, بىللە=together, بىرلا=only one, نېرى=away/further, بېرى=since/this side, قايتىدىن=anew, ئەسلىدە=originally/actually, گەپنىڭ=in short, بۈگۈن=today, تۈنۈگۈن=yesterday, ئەتە=tomorrow, كەينىدىن=after, مۇبادا=in case, پەقەتلا=only, ھامان=always/sooner or later, ئەنە=there/look");
 table("interjection", "ھەئە=yes, ياق=no, ھە=yes/well, ھەي=hey, ۋاي=oh/ouch, ۋاھ=wow, ئېھ=oh, ئاھ=ah, خوش=well/goodbye, قېنى=come on, رەھمەت=thank you, مەرھەمەت=please");
 
 // The verb "to be".
@@ -151,6 +151,17 @@ for (const line of lines(wiktPath)) {
 for (const [stem, classes] of Object.entries(JSON.parse(readFileSync(new URL("word-classes.json", import.meta.url)))))
   for (const pos of classes) if (Object.values(WIKT).includes(pos)) more(pos, stem, handMeanings.others[stem]);
 for (const [code, { pos, glosses }] of found) if (glosses.length || !verbForms.has(decode(code))) add(pos, decode(code), glosses.length ? glosses : handMeanings.others[decode(code)] ?? []);
+
+// Further meanings written by hand. A key that matches no word is a mistake.
+// Nouns, adjectives, names and verbs get theirs in the other builders.
+const elsewhere = ["noun", "adjective", "name", "verb"];
+for (const [key, meanings] of Object.entries(handMeanings.also)) {
+  const [pos, stem] = key.split("|");
+  if (elsewhere.includes(pos)) continue;
+  const same = words.filter((w) => w.pos === pos && w.stem === stem && !w.lemma);
+  if (!same.length) throw new Error(`No ${key} to give more meanings to`);
+  for (const w of same) w.meanings = [...new Set([...(w.meanings ?? []), ...meanings])];
+}
 
 words.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
 writeFileSync(
