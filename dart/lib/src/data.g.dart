@@ -40,7 +40,7 @@ const grammarJson = r'''
   "guess": ["plural", "genitive", "accusative", "dative", "locative", "ablative", "attributive", "also-or-question", "only"],
   "ranking": {
     "nounEndings": ["plural", "my", "your", "your-polite", "our", "your-plural", "his-her-its-their", "genitive", "accusative", "dative", "locative", "ablative"],
-    "rare": ["noun|تۇر", "noun|تۇرا", "noun|ھىل", "name|ئاستانا", "name|خۇنەن", "adjective|ئىراق", "verb|ئاغ", "verb|ئۇچقۇنلا", "verb|ئاقلا", "noun|ئىلان", "noun|ئىلمە", "verb|تىل", "verb|تان", "noun|ئالىمە", "verb|يەش", "verb|چۈشە", "noun|پولكا", "adjective|ئايان", "adjective|تېرەن", "noun|شەك", "noun|يام", "verb|ياشار", "noun|ئاڭ", "verb|ئىن", "noun|پۇتا", "verb|تەرگە", "noun|دەرىخا", "noun|يىلان", "verb|قەدەملە", "verb|قوللا", "noun|چۈشۈم", "name|شەرىپە", "noun|شەرىپە", "verb|ئالدا", "noun|بابا", "noun|روما", "noun|داد", "verb|ياي", "interjection|ئەينا", "noun|ئاسا", "noun|قاراس", "verb|ئەر", "adjective|ئالتۇن", "verb|يار", "noun|ئېتان", "verb|ئات", "verb|توش", "verb|زەخ", "noun|بۇرۇن", "noun|يەم", "verb|ئېرىن", "noun|چاڭغا", "name|لېۋىن", "noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "name|ئەزىزە", "noun|كۈيە", "noun|قاتلىما", "noun|باران", "noun|ئېرا", "noun|كۆكسە", "noun|ئىزا", "noun|ھۆكۈما", "noun|مۇنارە", "noun|مۇئەللىمە", "noun|خادىمە", "noun|قاشا", "noun|تەنە", "noun|چاقا", "noun|ئارى", "adjective|ئەلا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
+    "rare": ["noun|تۇر", "noun|بەرگ", "noun|تۇرا", "noun|ھىل", "name|ئاستانا", "name|خۇنەن", "adjective|ئىراق", "verb|ئاغ", "verb|ئۇچقۇنلا", "verb|ئاقلا", "noun|ئىلان", "noun|ئىلمە", "verb|تىل", "verb|تان", "noun|ئالىمە", "verb|يەش", "verb|چۈشە", "noun|پولكا", "adjective|ئايان", "adjective|تېرەن", "noun|شەك", "noun|يام", "verb|ياشار", "noun|ئاڭ", "verb|ئىن", "noun|پۇتا", "verb|تەرگە", "noun|دەرىخا", "noun|يىلان", "verb|قەدەملە", "verb|قوللا", "noun|چۈشۈم", "name|شەرىپە", "noun|شەرىپە", "verb|ئالدا", "noun|بابا", "noun|روما", "noun|داد", "verb|ياي", "interjection|ئەينا", "noun|ئاسا", "noun|قاراس", "verb|ئەر", "adjective|ئالتۇن", "verb|يار", "noun|ئېتان", "verb|ئات", "verb|توش", "verb|زەخ", "noun|بۇرۇن", "noun|يەم", "verb|ئېرىن", "noun|چاڭغا", "name|لېۋىن", "noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "name|ئەزىزە", "noun|كۈيە", "noun|قاتلىما", "noun|باران", "noun|ئېرا", "noun|كۆكسە", "noun|ئىزا", "noun|ھۆكۈما", "noun|مۇنارە", "noun|مۇئەللىمە", "noun|خادىمە", "noun|قاشا", "noun|تەنە", "noun|چاقا", "noun|ئارى", "adjective|ئەلا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
   },
   "numbers": {
     "about": "The last spoken word of a number in digits, which its endings follow: by last digit, by last digit before one zero, then by how many zeros end it.",
@@ -5623,6 +5623,7 @@ const verbsJson = r'''
 {"stem":"پۇتلاش","harmony":"back","meanings":["to stumble","to trip"],"common":2},
 {"stem":"پۇختىلا","harmony":"back","meanings":["to consolidate, to make solid"],"common":1},
 {"stem":"پۇخسارا","harmony":"back"},
+{"stem":"پۇر كەت","harmony":"front","meanings":["to spread (of news or a smell)"],"start":"verb-guz","common":4},
 {"stem":"پۇرا","harmony":"back","meanings":["to smell"],"common":4},
 {"stem":"پۇرسەت بەر","harmony":"front","meanings":["to give a chance"],"start":"verb-guz","common":4},
 {"stem":"پۇرسەت تاپ","harmony":"back","meanings":["to find an opportunity"],"common":4},
@@ -6653,7 +6654,7 @@ const nounsJson = r'''
 {"harmony":"back","stem":"ئاستا-ئاستا","pos":"adverb","meanings":["slowly, gradually"],"common":4},
 {"stem":"ئاستاتىن","pos":"noun","harmony":"back","meanings":["astatine"]},
 {"stem":"ئاستانا","pos":"name","harmony":"back","meanings":["Astana (capital of Kazakhstan)"]},
-{"stem":"ئاستانە","pos":"noun","harmony":"front","meanings":["capital city"],"common":4},
+{"stem":"ئاستانە","pos":"noun","harmony":"front","meanings":["capital city","threshold"],"common":4},
 {"stem":"ئاستروبىئولوگىيە","pos":"noun","harmony":"front","meanings":["astrobiology"],"lemma":"ئاستروبىيولوگىيە","tags":["old-spelling"]},
 {"stem":"ئاستروبىيولوگىيە","pos":"noun","harmony":"front","meanings":["astrobiology"]},
 {"stem":"ئاستروخىمىيە","pos":"noun","harmony":"front","meanings":["astrochemistry"]},
@@ -11484,6 +11485,7 @@ const nounsJson = r'''
 {"stem":"تىلەم","pos":"noun","harmony":"front"},
 {"stem":"تىلەمچى","pos":"noun","harmony":"front","meanings":["beggar"],"common":2},
 {"stem":"تىم","pos":"noun","harmony":"back","harmonyGuessed":true},
+{"harmony":"back","stem":"تىم-تاس","pos":"adverb","meanings":["in complete silence"],"common":4},
 {"stem":"تىمتاس","pos":"adjective","harmony":"back","fixedGuessed":true,"meanings":["silent"],"common":3},
 {"stem":"تىمتاسلىق","pos":"noun","harmony":"back","meanings":["silence"],"common":2},
 {"stem":"تىمساخ","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["alligator, crocodile"],"lemma":"تىمساھ","tags":["old-spelling"]},
@@ -16463,6 +16465,7 @@ const nounsJson = r'''
 {"stem":"غىۋە","pos":"noun","harmony":"front","fixedGuessed":true},
 {"stem":"غۇبارسىز","pos":"adjective","harmony":"back","meanings":["unsullied","spotless"],"common":2},
 {"stem":"غۇر","pos":"noun","harmony":"back","common":2},
+{"harmony":"back","stem":"غۇر-غۇر","pos":"adverb","meanings":["gently (of a breeze)"],"common":4},
 {"stem":"غۇربەت","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["poverty, hardship"]},
 {"stem":"غۇربەتچىلىك","pos":"noun","harmony":"front","meanings":["hardship far from home, poverty"]},
 {"stem":"غۇرت","pos":"noun","harmony":"back"},
@@ -24934,6 +24937,7 @@ const functionWordsJson = r'''
 {"stem":"ئون يەتتە","pos":"numeral","harmony":"front","meanings":["seventeen"],"common":4},
 {"stem":"ئونىنچى","pos":"adjective","harmony":"back","meanings":["tenth"]},
 {"stem":"ئونىڭ","pos":"pronoun","harmony":"back","lemma":"ئۇ","tags":["old-spelling","genitive"],"start":"clitic","meanings":["he","she","it","that"]},
+{"stem":"ئويدە","pos":"noun","harmony":"front","lemma":"ئۆي","tags":["old-spelling","locative"],"start":"clitic","meanings":["house, room","home"]},
 {"stem":"ئوڭايلىقچە","pos":"adverb","harmony":"front","meanings":["easily"]},
 {"stem":"ئوڭدىسىغا","pos":"adverb","harmony":"back","meanings":["on one's back"],"common":3},
 {"stem":"ئىبارەت","pos":"postposition","harmony":"front","meanings":["consisting of"],"common":4},

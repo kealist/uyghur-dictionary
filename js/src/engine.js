@@ -200,7 +200,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const weDo = readings.some((r) => r.tags.length === 2 && r.tags[0] === "present-future" && r.tags[1] === "1pl" && !rare.has(`${r.pos}|${r.stem}`));
     // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
     const its = readings.some((r) => r.pos === "noun" && r.tags[0] === "his-her-its-their");
-    const far = (r) => distance(r) + ((weDo && r.tags.includes("our")) || (its && (r.tags.includes("agent-noun")
+    const far = (r) => distance(r) + ((weDo && r.tags.includes("our")) || (its && (r.tags.slice(0, 3).join() === "participle,past,his-her-its-their" || r.tags.slice(0, 3).join() === "participle,past,your"
+      || r.tags.includes("agent-noun")
       || r.tags.includes("2sg-honorific") || (r.tags.includes("imperative") && r.tags.includes("2sg-polite")))) ? 2 : 0);
     // ئاتىمىز is "our father" (ئاتا), since "our horse" (ئات) is ئېتىمىز.
     const owned = new Set(["my", "your", "your-polite", "our"]);

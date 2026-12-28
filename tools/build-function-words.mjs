@@ -61,6 +61,7 @@ add("adverb", "ھالا", ["now (literary)"], { fixed: true });
 add("adverb", "ئاستىن", ["below, underneath"], { fixed: true });
 add("pronoun", "ئۇز", ["self", "own"], { lemma: "ئۆز", tags: ["old-spelling"] });
 add("adverb", "ھىلى", ["just now","still"], { lemma: "ھېلى", tags: ["old-spelling"] });
+add("noun", "ئويدە", ["house, room", "home"], { lemma: "ئۆي", tags: ["old-spelling", "locative"], start: "clitic" });
 add("noun", "ھىل", ["kind"], { lemma: "خىل", tags: ["old-spelling"], fixed: true });
 add("pronoun", "ئونىڭ", ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["old-spelling", "genitive"], start: "clitic" });
 add("noun", "بىشى", ["head"], { lemma: "باش", tags: ["old-spelling", "his-her-its-their"], start: "case" });

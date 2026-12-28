@@ -1335,7 +1335,11 @@ class UyghurDictionary {
         _distance(r) +
         ((weDo && r.tags.contains('our')) ||
                 (its &&
-                    (r.tags.contains('agent-noun') ||
+                    (const {
+                          'participle,past,his-her-its-their',
+                          'participle,past,your'
+                        }.contains(r.tags.take(3).join(',')) ||
+                        r.tags.contains('agent-noun') ||
                         r.tags.contains('2sg-honorific') ||
                         (r.tags.contains('imperative') &&
                             r.tags.contains('2sg-polite'))))

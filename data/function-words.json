@@ -83,6 +83,7 @@
 {"stem":"ئون يەتتە","pos":"numeral","harmony":"front","meanings":["seventeen"],"common":4},
 {"stem":"ئونىنچى","pos":"adjective","harmony":"back","meanings":["tenth"]},
 {"stem":"ئونىڭ","pos":"pronoun","harmony":"back","lemma":"ئۇ","tags":["old-spelling","genitive"],"start":"clitic","meanings":["he","she","it","that"]},
+{"stem":"ئويدە","pos":"noun","harmony":"front","lemma":"ئۆي","tags":["old-spelling","locative"],"start":"clitic","meanings":["house, room","home"]},
 {"stem":"ئوڭايلىقچە","pos":"adverb","harmony":"front","meanings":["easily"]},
 {"stem":"ئوڭدىسىغا","pos":"adverb","harmony":"back","meanings":["on one's back"],"common":3},
 {"stem":"ئىبارەت","pos":"postposition","harmony":"front","meanings":["consisting of"],"common":4},

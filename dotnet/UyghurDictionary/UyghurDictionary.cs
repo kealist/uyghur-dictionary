@@ -618,7 +618,8 @@ public sealed partial class UyghurDictionary
             && !_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}"));
         // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
         var its = readings.Any(r => r.Entry.Pos == "noun" && r.Tags.FirstOrDefault() == "his-her-its-their");
-        int Far(Reading r) => Distance(r) + ((weDo && r.Tags.Contains("our")) || (its && (r.Tags.Contains("agent-noun")
+        int Far(Reading r) => Distance(r) + ((weDo && r.Tags.Contains("our")) || (its && (string.Join(",", r.Tags.Take(3)) is "participle,past,his-her-its-their" or "participle,past,your"
+            || r.Tags.Contains("agent-noun")
             || r.Tags.Contains("2sg-honorific") || (r.Tags.Contains("imperative") && r.Tags.Contains("2sg-polite")))) ? 2 : 0);
         // ئاتىمىز is "our father" (ئاتا), since "our horse" (ئات) is ئېتىمىز.
         bool HasFuller(Reading b) => b.Entry.Pos == "noun" && b.Entry.Stem.Length == 3

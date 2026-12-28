@@ -65,7 +65,8 @@ const [drops, doubles] = [extra.drops, extra.doubles].map((list) => new Set(list
 const { heads } = headwords(listFolder);
 const classes = treebankClasses(trainPath);
 const used = new Set(JSON.parse(readFileSync(new URL("book-words.json", import.meta.url))).map(encode));
-const small = new Set(JSON.parse(readFileSync(new URL("data/function-words.json", root))).functionWords.flatMap((w) => [w.stem, w.lemma ?? w.stem]).map(encode));
+// A misspelt form of a noun takes only its own place, not that of the noun.
+const small = new Set(JSON.parse(readFileSync(new URL("data/function-words.json", root))).functionWords.flatMap((w) => (w.pos === "noun" ? [w.stem] : [w.stem, w.lemma ?? w.stem])).map(encode));
 const chosen = JSON.parse(readFileSync(new URL("word-classes.json", import.meta.url)));
 const listed = new Set([...words.values()].map((w) => w.code));
 const unclassed = [];
