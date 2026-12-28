@@ -216,6 +216,7 @@
 {"stem":"باشلاپ","pos":"postposition","harmony":"back","meanings":["starting from"],"common":7},
 {"stem":"باشمۇباش","pos":"adverb","harmony":"back","meanings":["one for one","even (exchange)"]},
 {"stem":"باغمۇباغ","pos":"adverb","harmony":"back","meanings":["from garden to garden"]},
+{"stem":"باكى","pos":"conjunction","harmony":"back","lemma":"ياكى","tags":["old-spelling"],"fixed":true,"meanings":["or"]},
 {"stem":"بالدۇر","pos":"adverb","harmony":"back","meanings":["early, prematurely","formerly","before","premature"],"common":4},
 {"stem":"بالدۇرراق","pos":"adverb","harmony":"back","lemma":"بالدۇر","tags":["comparative"],"meanings":["early"]},
 {"stem":"بالىلارچە","pos":"adverb","harmony":"front","meanings":["like a child"],"common":2},

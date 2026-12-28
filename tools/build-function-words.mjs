@@ -80,6 +80,7 @@ add("noun", "ھىل", ["kind"], { lemma: "خىل", tags: ["old-spelling"], fixed
 add("pronoun", "ئونىڭ", ["he", "she", "it", "that"], { lemma: "ئۇ", tags: ["old-spelling", "genitive"], start: "clitic" });
 add("noun", "بىشى", ["head"], { lemma: "باش", tags: ["old-spelling", "his-her-its-their"], start: "case" });
 add("postposition", "بىلان", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-spelling"], fixed: true });
+add("conjunction", "باكى", ["or"], { lemma: "ياكى", tags: ["old-spelling"], fixed: true });
 add("postposition", "بىلا", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
 add("adverb", "يانە", ["again", "still", "more"], { lemma: "يەنە", tags: ["old-form"], fixed: true });
 add("postposition", "كىبى", ["like"], { lemma: "كەبى", tags: ["old-spelling"] });
