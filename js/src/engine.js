@@ -667,6 +667,55 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   /**
+   * What it costs to turn one English word into another: 2 for a letter too many
+   * or too few and 3 for a wrong one, but 1 for the usual slips: a doubled letter, a
+   * vowel for another, two letters in the wrong order.
+   */
+  function misspelling(typed, known) {
+    const isVowel = (ch) => "aeiouy".includes(ch);
+    const rows = [Array.from({ length: known.length + 1 }, (_, j) => 2 * j)];
+    for (let i = 1; i <= typed.length; i++) {
+      const a = typed[i - 1], before = typed[i - 2], row = [2 * i];
+      for (let j = 1; j <= known.length; j++) {
+        const b = known[j - 1], last = known[j - 2];
+        row[j] = Math.min(rows[i - 1][j] + (a === before ? 1 : 2), row[j - 1] + (b === last ? 1 : 2),
+          rows[i - 1][j - 1] + (a === b ? 0 : isVowel(a) && isVowel(b) ? 1 : 3),
+          i > 1 && j > 1 && a === last && before === b ? rows[i - 2][j - 2] + 1 : Infinity);
+      }
+      rows.push(row);
+    }
+    return rows[typed.length][known.length];
+  }
+
+  let vocabulary; // the English words of all meanings, with how many meanings have them
+
+  /**
+   * Known English words for a misspelt one, likeliest first: receive for recieve.
+   * Nothing for a word that can be found, or for several words.
+   */
+  function suggestEnglish(english, most = 5) {
+    const typed = bare(english);
+    if (!/^[a-z]{3,40}$/.test(typed) || search(english).length) return [];
+    if (!vocabulary) {
+      vocabulary = new Map();
+      for (const { parts } of meaningParts) for (const word of parts.flatMap((part) => part.split(" ")))
+        if (/^[a-z]{3,}$/.test(word)) vocabulary.set(word, (vocabulary.get(word) ?? 0) + 1);
+      for (const [form, word] of Object.entries(grammar.english.irregular))
+        if (!vocabulary.has(form) && vocabulary.has(word)) vocabulary.set(form, 1);
+      // Those with an answer chosen by hand are the everyday ones.
+      for (const word of [...Object.keys(grammar.english.first), ...grammar.english.skip])
+        if (vocabulary.has(word)) vocabulary.set(word, vocabulary.get(word) + 20);
+    }
+    const limit = typed.length < 4 ? 1 : typed.length < 7 ? 3 : 4, found = [];
+    for (const [word, count] of vocabulary) {
+      if (Math.abs(word.length - typed.length) > limit) continue;
+      const cost = misspelling(typed, word);
+      if (cost <= limit) found.push({ word, count, cost: 2 * cost + (word[0] === typed[0] ? 0 : 1) });
+    }
+    return found.sort((a, b) => a.cost - b.cost || b.count - a.count || (a.word < b.word ? -1 : 1)).slice(0, most).map(({ word }) => word);
+  }
+
+  /**
    * Rewrites a text in another script. The script it is in is worked out from its
    * letters unless you name it; words that do not fit are left alone. Where the
    * letters fit several Latin alphabets, the one that gives the most known words
@@ -686,5 +735,5 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return best && best !== "latin" ? rewrite(text, to, best) : rewrite(text, to);
   }
 
-  return { analyze, analyzeText, guess, suggest, lookup, search, browse, conjugate, decline, convert, size: words.length };
+  return { analyze, analyzeText, guess, suggest, suggestEnglish, lookup, search, browse, conjugate, decline, convert, size: words.length };
 }

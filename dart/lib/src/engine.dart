@@ -1569,6 +1569,84 @@ class UyghurDictionary {
     ];
   }
 
+  /// What it costs to turn one English word into another: 2 for a letter too many
+  /// or too few and 3 for a wrong one, but 1 for the usual slips: a doubled letter, a
+  /// vowel for another, two letters in the wrong order.
+  static int _misspelling(String typed, String known) {
+    bool isVowel(String ch) => 'aeiouy'.contains(ch);
+    final rows = [
+      [for (var j = 0; j <= known.length; j++) 2 * j]
+    ];
+    for (var i = 1; i <= typed.length; i++) {
+      final a = typed[i - 1], before = i > 1 ? typed[i - 2] : '';
+      final row = [2 * i];
+      for (var j = 1; j <= known.length; j++) {
+        final b = known[j - 1], last = j > 1 ? known[j - 2] : '';
+        row.add([
+          rows[i - 1][j] + (a == before ? 1 : 2),
+          row[j - 1] + (b == last ? 1 : 2),
+          rows[i - 1][j - 1] +
+              (a == b
+                  ? 0
+                  : isVowel(a) && isVowel(b)
+                      ? 1
+                      : 3),
+          if (a == last && before == b) rows[i - 2][j - 2] + 1,
+        ].reduce((x, y) => x < y ? x : y));
+      }
+      rows.add(row);
+    }
+    return rows.last.last;
+  }
+
+  /// The English words of all meanings, with how many meanings have them.
+  late final Map<String, int> _vocabulary = () {
+    final counts = <String, int>{};
+    for (final (_, parts) in _meaningParts) {
+      for (final word in parts.expand((part) => part.split(' '))) {
+        if (_englishWord.hasMatch(word)) counts[word] = (counts[word] ?? 0) + 1;
+      }
+    }
+    for (final MapEntry(key: form, value: word)
+        in (_english['irregular'] as Map).entries) {
+      if (counts.containsKey(word)) counts.putIfAbsent(form as String, () => 1);
+    }
+    // Those with an answer chosen by hand are the everyday ones.
+    for (final word in [
+      ...(_english['first'] as Map).keys,
+      ..._english['skip'] as List
+    ]) {
+      if (counts[word] case final count?) counts[word as String] = count + 20;
+    }
+    return counts;
+  }();
+
+  static final _englishWord = RegExp(r'^[a-z]{3,}$');
+
+  /// Known English words for a misspelt one, likeliest first: receive for recieve.
+  /// Empty for a word that can be found, or for several words.
+  List<String> suggestEnglish(String english, {int most = 5}) {
+    final typed = _bare(english);
+    if (!_englishWord.hasMatch(typed) || typed.length > _longest) return [];
+    if (search(english).isNotEmpty) return [];
+    final limit = typed.length < 4
+        ? 1
+        : typed.length < 7
+            ? 3
+            : 4;
+    final found = <(String word, int count, int cost)>[
+      for (final MapEntry(key: word, value: count) in _vocabulary.entries)
+        if ((word.length - typed.length).abs() <= limit)
+          if (_misspelling(typed, word) case final cost when cost <= limit)
+            (word, count, 2 * cost + (word[0] == typed[0] ? 0 : 1)),
+    ]..sort((a, b) => a.$3 != b.$3
+        ? a.$3 - b.$3
+        : a.$2 != b.$2
+            ? b.$2 - a.$2
+            : a.$1.compareTo(b.$1));
+    return [for (final (word, _, _) in found.take(most)) word];
+  }
+
   final Map<String, dynamic> _english;
 
   /// Each word with its meanings, made by the first search.

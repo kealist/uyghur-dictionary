@@ -160,6 +160,16 @@ void main() {
     expect(find.textContaining(RegExp(r'^këplër  \[')), findsOneWidget);
   });
 
+  testWidgets('offers the English word meant by a misspelt one', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'freind');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('If you meant “friend”'), findsOneWidget);
+  });
+
   testWidgets('finds a word split by a stray space', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));

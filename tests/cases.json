@@ -865,6 +865,17 @@
     ["كېپلېر", "", []],
     ["كىتابنى", "", []]
   ],
+  "suggestEnglish": [
+    ["recieve","receive"],
+    ["freind","friend"],
+    ["tommorow","tomorrow"],
+    ["Beutiful","beautiful"],
+    ["wich","which"],
+    ["house",""],
+    ["my hose",""],
+    ["zzzzzz",""],
+    ["qwrtpsdfgh",""]
+  ],
   "suggest": [
     ["كىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتابكىتاب",""],
     ["maqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaqmaq",""],
@@ -884,6 +895,9 @@
   "search": [
     ["is",["بولماق"]],
     ["button",["تۈگمە"]],
+    ["mum",["ئانا"]],
+    ["found",["تاپماق"]],
+    ["said",["دېمەك"]],
     ["octopus",["ئاختاپۇت"]],
     ["plumber",["سانتېخنىك"]],
     ["queen",["خانىش"]],

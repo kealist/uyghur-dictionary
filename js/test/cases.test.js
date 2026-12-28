@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import shared from "../../tests/cases.json" with { type: "json" };
 import grammar from "../../data/grammar.json" with { type: "json" };
 import common from "../../tests/common-words.json" with { type: "json" };
-import { browse, analyze, analyzeText, conjugate, convert, decline, guess, lookup, search, suggest, withMeanings } from "../src/index.js";
+import { browse, analyze, analyzeText, conjugate, convert, decline, guess, lookup, search, suggest, suggestEnglish, withMeanings } from "../src/index.js";
 
 const all = [...shared.cases.map((c) => [conjugate, ...c]), ...[...shared.nouns, ...shared.others].map((c) => [decline, ...c])];
 for (const [inflect, verb, form, tags] of all) {
@@ -100,6 +100,9 @@ test("a long text is not guessed at", () => {
 
 for (const [word, best] of shared.suggest)
   test(`suggests "${best}" for "${word}"`, () => assert.ok(best ? suggest(word).includes(best) : !suggest(word).length));
+
+for (const [typed, best] of shared.suggestEnglish)
+  test(`suggests "${best}" for the English "${typed}"`, () => assert.equal(suggestEnglish(typed)[0] ?? "", best));
 
 for (const [pos, start, lemmas] of shared.browse)
   test(`browses ${pos || "all"} words from "${start}"`, () =>

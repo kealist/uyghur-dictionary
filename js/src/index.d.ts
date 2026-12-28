@@ -66,6 +66,11 @@ export interface Dictionary {
   /** Entries with an English word or phrase among their meanings, closest first. */
   search(english: string): Entry[];
   /**
+   * Known English words for a misspelt one, likeliest first: receive for recieve; at most
+   * five unless you say otherwise. Empty for a word that can be found, or for several words.
+   */
+  suggestEnglish(english: string, most?: number): string[];
+  /**
    * The words in the order of the Uyghur alphabet, a page at a time: `count` of them
    * (100 unless you say otherwise), after the first `from`. With `pos`, one word class;
    * with `start`, words that begin with it; with `explained`, words that have a meaning.
@@ -87,6 +92,7 @@ export const guess: Dictionary["guess"];
 export const suggest: Dictionary["suggest"];
 export const lookup: Dictionary["lookup"];
 export const search: Dictionary["search"];
+export const suggestEnglish: Dictionary["suggestEnglish"];
 export const browse: Dictionary["browse"];
 export const conjugate: Dictionary["conjugate"];
 export const decline: Dictionary["decline"];

@@ -20,6 +20,10 @@ void main(List<String> args) {
       out.write('$line = ${uyghur.analyzeText(word.substring(1)).map((w) => '${w.start}|${w.text}|${w.readings.map((r) => r.entry.lemma).join(';')}').join(' # ')}\n');
       continue;
     }
+    if (word.startsWith('!')) {
+      out.write('$line = ${uyghur.suggestEnglish(word.substring(1)).join(' ')}\n');
+      continue;
+    }
     if (word.startsWith('~')) {
       out.write('$line = ${uyghur.suggest(word.substring(1)).join(' ')}\n');
       continue;

@@ -18,7 +18,7 @@ list is 1.7 MB, about 250 KB compressed.
 ## Quick start
 
 ```js
-import { analyze, analyzeText, browse, conjugate, convert, decline, guess, lookup, search, suggest, withMeanings } from "uyghur-dictionary";
+import { analyze, analyzeText, browse, conjugate, convert, decline, guess, lookup, search, suggest, suggestEnglish, withMeanings } from "uyghur-dictionary";
 
 const reading = analyze("كەلدۇق")[0];
 reading.lemma; // → "كەلمەك"
@@ -115,6 +115,13 @@ too, and so do both "color" and "colour".
 ```js
 search("to see")[0].lemma; // → "كۆرمەك"
 search("21st")[0].lemma; // → "يىگىرمە بىرىنچى"
+```
+
+For a misspelt word, `suggestEnglish` returns known English words, likeliest first. The
+list is empty if the word can be found, or if there are several words.
+
+```js
+suggestEnglish("recieve")[0]; // → "receive"
 ```
 
 Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.

@@ -121,6 +121,13 @@ uyghur.Search("to see")[0].Lemma; // → "كۆرمەك"
 uyghur.Search("21st")[0].Lemma; // → "يىگىرمە بىرىنچى"
 ```
 
+For a misspelt word, `SuggestEnglish` returns known English words, likeliest first. The
+list is empty if the word can be found, or if there are several words.
+
+```csharp
+uyghur.SuggestEnglish("recieve")[0]; // → "receive"
+```
+
 Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.
 
 A phrase that no entry has is answered word by word, if there is an answer to each

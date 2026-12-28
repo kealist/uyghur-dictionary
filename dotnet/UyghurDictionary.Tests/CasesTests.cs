@@ -146,6 +146,13 @@ public class CasesTests
     public void KeepsATurkishCapital() => Assert.Equal("Istanbul", Dictionary.Convert("İstanbul", "latin"));
 
     [Fact]
+    public void SuggestsEnglishSpellings()
+    {
+        foreach (var c in Shared.GetProperty("suggestEnglish").EnumerateArray())
+            Assert.Equal(c[1].GetString(), Dictionary.SuggestEnglish(c[0].GetString()!).FirstOrDefault() ?? "");
+    }
+
+    [Fact]
     public void SuggestsWordsOneLetterAway()
     {
         foreach (var c in Shared.GetProperty("suggest").EnumerateArray())

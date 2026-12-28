@@ -1015,13 +1015,21 @@ class _LookupPageState extends State<LookupPage> {
 
   List<Widget> _results(String text) {
     if (text.isEmpty) return const [];
-    final english = uyghur.search(text);
+    var asked = text, english = uyghur.search(text);
     final matches = matchesFor(text), endings = endingsFor(text);
+    // For "recieve", which is no Uyghur either, the answers for "receive".
+    if (english.isEmpty && matches.isEmpty && endings.isEmpty) {
+      if (uyghur.suggestEnglish(text, most: 1).firstOrNull case final meant?) {
+        asked = meant;
+        english = uyghur.search(meant);
+      }
+    }
     final explained = [
       if (endings.isNotEmpty) _Endings(text, endings, widget.script),
     ];
     final asWord = [
-      if (matches.isNotEmpty || (english.isEmpty && endings.isEmpty))
+      if (matches.isNotEmpty ||
+          (endings.isEmpty && (english.isEmpty || asked != text)))
         Readings(word: text, script: widget.script),
     ];
     // A word spelled just like this comes before the ending.
@@ -1029,7 +1037,7 @@ class _LookupPageState extends State<LookupPage> {
     final isWord = matches.any((match) => match.written == typed);
     final sections = [
       ...isWord ? [...asWord, ...explained] : [...explained, ...asWord],
-      if (english.isNotEmpty) _english(text, english),
+      if (english.isNotEmpty) _english(asked, english, meant: asked != text),
     ];
     return [
       for (final (i, section) in sections.indexed) ...[
@@ -1051,11 +1059,13 @@ class _LookupPageState extends State<LookupPage> {
             (meaning) => starts(meaning).toSet().intersection(typed).length > 1));
   }
 
-  Widget _english(String text, List<Entry> english) =>
+  Widget _english(String text, List<Entry> english, {bool meant = false}) =>
       ResultList(
         title: text.contains(' ') && _isWordByWord(text, english)
             ? 'Not a translation: Uyghur for each word'
-            : 'Uyghur for “$text”',
+            : meant
+                ? 'If you meant “$text” in English'
+                : 'Uyghur for “$text”',
         children: [
           for (final entry in english.take(20))
             Builder(

@@ -70,6 +70,7 @@ public sealed partial class UyghurDictionary
 
     /// <summary>Each word with its meanings, made by the first search.</summary>
     private readonly Lazy<List<(Word Word, List<string> Parts)>> _meaningParts;
+    private readonly Lazy<Dictionary<string, int>> _englishWords;
 
     private readonly Dictionary<string, string> _startStates;
 
@@ -128,6 +129,7 @@ public sealed partial class UyghurDictionary
             .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(word => word.GetString()!).ToList());
         _englishEndings = [.. english.GetProperty("endings").EnumerateArray()
             .Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!))];
+        _englishWords = new(CountEnglish);
         _meaningParts = new(() => [.. _words
             .Where(w => w.Lemma is null && w.Meanings.Length > 0)
             .Select(w => (w, PartsOf(w.Meanings)))]);
@@ -788,6 +790,59 @@ public sealed partial class UyghurDictionary
         return numbers.Concat(found.OrderBy(f => f.Group).ThenByDescending(f => f.Score).ThenByDescending(f => f.Word.Common)
             .Where(f => !numbers.Exists(n => n.Pos == f.Word.Pos && n.Stem == f.Word.Stem))
             .Select(f => Describe(f.Word))).ToList();
+    }
+
+    // What it costs to turn one English word into another: 2 for a letter too many
+    // or too few and 3 for a wrong one, but 1 for the usual slips: a doubled letter, a
+    // vowel for another, two letters in the wrong order.
+    private static int Misspelling(string typed, string known)
+    {
+        static bool IsVowel(char ch) => "aeiouy".Contains(ch);
+        var cost = new int[typed.Length + 1, known.Length + 1];
+        for (var i = 0; i <= typed.Length; i++) cost[i, 0] = 2 * i;
+        for (var j = 0; j <= known.Length; j++) cost[0, j] = 2 * j;
+        for (var i = 1; i <= typed.Length; i++)
+        for (var j = 1; j <= known.Length; j++)
+        {
+            char a = typed[i - 1], b = known[j - 1];
+            var least = Math.Min(cost[i - 1, j] + (i > 1 && a == typed[i - 2] ? 1 : 2), cost[i, j - 1] + (j > 1 && b == known[j - 2] ? 1 : 2));
+            least = Math.Min(least, cost[i - 1, j - 1] + (a == b ? 0 : IsVowel(a) && IsVowel(b) ? 1 : 3));
+            if (i > 1 && j > 1 && a == known[j - 2] && typed[i - 2] == b) least = Math.Min(least, cost[i - 2, j - 2] + 1);
+            cost[i, j] = least;
+        }
+        return cost[typed.Length, known.Length];
+    }
+
+    // The English words of all meanings, with how many meanings have them.
+    private Dictionary<string, int> CountEnglish()
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var word in _meaningParts.Value.SelectMany(m => m.Parts).SelectMany(part => part.Split(' ')))
+            if (EnglishWord().IsMatch(word)) counts[word] = counts.GetValueOrDefault(word) + 1;
+        foreach (var (form, word) in _irregular)
+            if (counts.ContainsKey(word)) counts.TryAdd(form, 1);
+        // Those with an answer chosen by hand are the everyday ones.
+        foreach (var word in _bestAnswers.Keys.Concat(_smallWords))
+            if (counts.TryGetValue(word, out var count)) counts[word] = count + 20;
+        return counts;
+    }
+
+    [GeneratedRegex(@"^[a-z]{3,}\z")]
+    private static partial Regex EnglishWord();
+
+    /// <summary>
+    /// Known English words for a misspelt one, likeliest first: receive for recieve.
+    /// Empty for a word that can be found, or for several words.
+    /// </summary>
+    public IReadOnlyList<string> SuggestEnglish(string english, int most = 5)
+    {
+        var typed = Bare(english);
+        if (!EnglishWord().IsMatch(typed) || typed.Length > Longest || Search(english).Count > 0) return [];
+        var limit = typed.Length < 4 ? 1 : typed.Length < 7 ? 3 : 4;
+        return _englishWords.Value.Where(w => Math.Abs(w.Key.Length - typed.Length) <= limit)
+            .Select(w => (Word: w.Key, Count: w.Value, Cost: Misspelling(typed, w.Key))).Where(w => w.Cost <= limit)
+            .OrderBy(w => 2 * w.Cost + (w.Word[0] == typed[0] ? 0 : 1)).ThenByDescending(w => w.Count).ThenBy(w => w.Word, StringComparer.Ordinal)
+            .Take(most).Select(w => w.Word).ToList();
     }
 
     private List<string> PartsOf(string[] meanings) =>

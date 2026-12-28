@@ -114,6 +114,12 @@ void main() {
     }
   });
 
+  for (final [String typed, String best] in shared['suggestEnglish']) {
+    test('suggests "$best" for the English "$typed"', () {
+      expect(uyghur.suggestEnglish(typed).firstOrNull ?? '', best);
+    });
+  }
+
   for (final [String word, String best] in shared['suggest']) {
     test('suggests "$best" for "$word"', () {
       expect(uyghur.suggest(word), best.isEmpty ? isEmpty : contains(best));

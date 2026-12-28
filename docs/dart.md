@@ -123,6 +123,13 @@ uyghur.search('to see').first.lemma; // → "كۆرمەك"
 uyghur.search('21st').first.lemma; // → "يىگىرمە بىرىنچى"
 ```
 
+For a misspelt word, `suggestEnglish` returns known English words, likeliest first. The
+list is empty if the word can be found, or if there are several words.
+
+```dart
+uyghur.suggestEnglish('recieve').first; // → "receive"
+```
+
 Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.
 
 A phrase that no entry has is answered word by word, if there is an answer to each
