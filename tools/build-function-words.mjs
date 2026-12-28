@@ -118,6 +118,7 @@ for (const [pos, stem, lemma, meanings, tags = []] of [
   ["adverb", "بەڭمۇ", "بەك", ["very"], ["also-or-question"]],
 ]) add(pos, stem, meanings, { lemma, tags: ["old-spelling", ...tags], start: "clitic" });
 add("interjection", "لەببەي", ["yes?, here I am"], { fixed: true });
+add("interjection", "ئەلەيھىسالام", ["peace be upon him"], { fixed: true });
 add("conjunction", "خاھى", ["whether … or"], { fixed: true });
 add("interjection", "ھايت", ["hey!"], { fixed: true });
 add("conjunction", "ۋەھالەنكى", ["however", "whereas"], { fixed: true });

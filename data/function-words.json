@@ -183,6 +183,7 @@
 {"stem":"ئەلقىسسە","pos":"adverb","harmony":"front","meanings":["in short","to cut a long story short"]},
 {"stem":"ئەللىك","pos":"numeral","harmony":"front","meanings":["fifty"],"common":5},
 {"stem":"ئەلۋەتتە","pos":"adverb","harmony":"front","meanings":["of course"],"common":5},
+{"stem":"ئەلەيھىسالام","pos":"interjection","harmony":"back","fixed":true,"meanings":["peace be upon him"]},
 {"stem":"ئەلەيھىسسالام","pos":"interjection","harmony":"back","meanings":["peace be upon him"],"common":1},
 {"stem":"ئەمدى","pos":"adverb","harmony":"front","meanings":["now","from now on"],"common":8},
 {"stem":"ئەمدىلا","pos":"adverb","harmony":"back","meanings":["only just now"],"common":4},
