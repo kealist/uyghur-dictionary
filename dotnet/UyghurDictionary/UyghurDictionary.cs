@@ -689,14 +689,17 @@ public sealed partial class UyghurDictionary
             if (end <= target.Length && starts.Add(target[..end])) inOrder.Add(target[..end]);
         bool Keep(State state, List<string> tags) => starts.Contains(state.StableStart());
         // What follows a state in the words that can still be meant.
-        var following = new Dictionary<(int, string), string>();
-        string Letters(State state)
+        var following = new Dictionary<(int, string), (string, string[])>();
+        (string, string[]) Letters(State state)
         {
             var (at, start) = (state.Text.Length, state.StableStart());
             if (!following.TryGetValue((at, start), out var next))
-                following[(at, start)] = next = string.Concat(targets
-                    .Where(target => at < target.Length && target.StartsWith(start, StringComparison.Ordinal))
-                    .Select(target => target[at]).Distinct());
+            {
+                string[] rests = [.. targets
+                    .Where(target => at <= target.Length && target.StartsWith(start, StringComparison.Ordinal))
+                    .Select(target => target[at..]).Distinct()];
+                following[(at, start)] = next = (string.Concat(rests.Where(rest => rest != "").Select(rest => rest[0]).Distinct()), rests);
+            }
             return next;
         }
 
@@ -920,13 +923,13 @@ public sealed partial class UyghurDictionary
 
     private IEnumerable<Hit> Walk(
         State state, string name, List<string> tags, List<(string, int)> parts, Func<State, List<string>, bool> keep,
-        Func<State, string>? letters = null)
+        Func<State, (string Next, string[] Rests)>? letters = null)
     {
-        // letters: gives what the words being read have after a state, if any are being read.
+        // letters: gives the next letters of the words being read and all that is left of them, if any are being read.
         var after = letters?.Invoke(state);
-        foreach (var arc in ArcsAfter(name, state, after))
+        foreach (var arc in ArcsAfter(name, state, after?.Next))
         {
-            if (after is not null && arc.Possessive && !state.MayFollow(arc, after)) continue;
+            if (after is { } left && !state.MayFit(arc, left.Rests)) continue;
             if (!state.Allows(arc)) continue;
             var next = state.Attach(arc);
             List<string> nextTags = [.. tags, .. arc.Tags];

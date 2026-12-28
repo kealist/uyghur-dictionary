@@ -61,6 +61,23 @@ String? _firstLetters(String form, {required bool vowel}) {
   return first + (_sounds[ch] ?? ch);
 }
 
+/// The letters that each place of an ending can hold, after a linking letter if it has one.
+List<String> _places(String form, {required bool vowel, required bool root}) {
+  var letters = form;
+  if (form.startsWith('(')) {
+    final linksVowels = 'AIUi'.contains(form[1]);
+    letters = (linksVowels != vowel ? form[1] : '') + form.substring(3);
+  }
+  // The l of -wal- is lost in some forms.
+  if (root && letters.endsWith('l')) {
+    letters = letters.substring(0, letters.length - 1);
+  }
+  return [
+    for (final ch in letters.split(''))
+      _sounds[ch] ?? const {'Y': 'yi', 'Z': 'yaeié'}[ch] ?? ch,
+  ];
+}
+
 /// One ending in the grammar, and where it leads.
 class _Arc {
   _Arc(Map<String, dynamic> json)
@@ -82,10 +99,21 @@ class _Arc {
         hold = json['hold'] == true,
         isFinal = json['final'] == true,
         afterConsonant = _firstLetters(json['form'] as String, vowel: false),
-        afterVowel = _firstLetters(json['form'] as String, vowel: true);
+        afterVowel = _firstLetters(json['form'] as String, vowel: true),
+        linked = RegExp(r'^\([AIUi]').hasMatch(json['form'] as String),
+        placesAfterConsonant = _places(json['form'] as String,
+            vowel: false, root: json['root'] == true),
+        placesAfterVowel = _places(json['form'] as String,
+            vowel: true, root: json['root'] == true);
 
   /// The letters the ending can begin with; null if it may add nothing.
   final String? afterConsonant, afterVowel;
+
+  /// The letters that each place of the ending can hold.
+  final List<String> placesAfterConsonant, placesAfterVowel;
+
+  /// Starts with a linking vowel, which becomes y after some vowels.
+  final bool linked;
 
   final String form;
   final List<String> tags;
@@ -159,20 +187,26 @@ class _State {
     return text.substring(0, end);
   }
 
-  /// A quick look before joining: can the ending begin with a letter that the words
-  /// being read have [next]?
-  bool mayFollow(_Arc arc, String next) {
+  /// A quick look before joining: can the letters of the ending stand at the start of
+  /// one of [rests], what the words being read have next?
+  bool mayFit(_Arc arc, List<String> rests) {
     final last = _last(text);
     // These change the length of the stem, so the ending starts somewhere else.
     if (arc.drop || (arc.possessive && (short != null || last == 'u'))) {
       return true;
     }
-    final first = _isVowel(last) ? arc.afterVowel : arc.afterConsonant;
-    if (first == null) return true;
-    for (var i = 0; i < next.length; i++) {
-      if (first.contains(next[i])) return true;
+    final vowel = _isVowel(last);
+    final places = vowel ? arc.placesAfterVowel : arc.placesAfterConsonant;
+    bool fits(String rest) {
+      if (vowel && arc.linked && rest.startsWith('y')) return true; // dé-yi-š
+      if (rest.length < places.length) return false;
+      for (var i = 0; i < places.length; i++) {
+        if (!places[i].contains(rest[i])) return false;
+      }
+      return true;
     }
-    return false;
+
+    return rests.any(fits);
   }
 
   bool allows(_Arc arc) {
@@ -590,14 +624,12 @@ class UyghurDictionary {
     List<(String, int)> parts,
     bool Function(_State state, List<String> tags) keep,
     void Function(_Hit hit) found, [
-    // The letters that the words being read have next, if any are being read.
-    String Function(_State state)? letters,
+    // The next letters of the words being read and all that is left of them, if any are being read.
+    (String, List<String>) Function(_State state)? letters,
   ]) {
     final after = letters?.call(state);
-    for (final arc in _arcsAfter(name, state, after)) {
-      if (after != null && arc.possessive && !state.mayFollow(arc, after)) {
-        continue;
-      }
+    for (final arc in _arcsAfter(name, state, after?.$1)) {
+      if (after != null && !state.mayFit(arc, after.$2)) continue;
       if (!state.allows(arc)) continue;
       final next = state.attach(arc);
       final nextTags = [...tags, ...arc.tags];
@@ -1170,13 +1202,23 @@ class UyghurDictionary {
     bool keep(_State state, List<String> _) =>
         starts.contains(state.stableStart);
     // What follows a state in the words that can still be meant.
-    final following = <String, String>{};
-    String letters(_State state) {
+    final following = <String, (String, List<String>)>{};
+    (String, List<String>) letters(_State state) {
       final start = state.stableStart, at = state.text.length;
-      return following['$at $start'] ??= {
-        for (final target in targets)
-          if (at < target.length && target.startsWith(start)) target[at],
-      }.join();
+      return following['$at $start'] ??= () {
+        final rests = {
+          for (final target in targets)
+            if (at <= target.length && target.startsWith(start))
+              target.substring(at),
+        };
+        return (
+          {
+            for (final rest in rests)
+              if (rest.isNotEmpty) rest[0]
+          }.join(),
+          rests.toList(),
+        );
+      }();
     }
 
     for (final start in starts) {

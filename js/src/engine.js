@@ -2,7 +2,7 @@
 // sound.js; this file walks them. Ports must pass tests/cases.json.
 
 import { createScripts, trim } from "./scripts.js";
-import { allowed, attach, firstLetters, mayFollow, stableStart, stemState } from "./sound.js";
+import { allLetters, allowed, attach, firstLetters, mayFit, mayFollow, stableStart, stemState } from "./sound.js";
 
 const VOWELS = new Set("aeouöüéi");
 const isVowel = (ch) => VOWELS.has(ch);
@@ -31,7 +31,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // Expand "use" links once, so walking the grammar is a plain loop.
   const arcs = {};
   const expand = (name) =>
-    (arcs[name] ??= grammar.states[name].flatMap((arc) => (arc.use ? expand(arc.use) : [{ ...arc, first: firstLetters(arc.form) }])));
+    (arcs[name] ??= grammar.states[name].flatMap((arc) => (arc.use ? expand(arc.use) : [{ ...arc, first: firstLetters(arc.form), letters: allLetters(arc.form, arc.root) }])));
   Object.keys(grammar.states).forEach(expand);
 
   // Pairs such as ئاتا-ئانا "parents" are matched like two words, and shown with their hyphen.
@@ -76,11 +76,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return list;
   }
 
-  /** letters: gives what the words being read have after a state, if any are being read. */
+  /** letters: gives the next letters of the words being read and all that is left of them, if any are being read. */
   function* walk(state, name, tags, parts, keep, letters) {
     const after = letters?.(state);
-    for (const arc of arcsAfter(name, state, after)) {
-      if (letters && arc.poss && !mayFollow(state, arc, after)) continue;
+    for (const arc of arcsAfter(name, state, after?.next)) {
+      if (after && !mayFit(state, arc, after.rests)) continue;
       if (!allowed(state, arc)) continue;
       const next = attach(state, arc);
       const nextTags = [...tags, ...arc.tags, ...(arc.add ?? [])];
@@ -147,7 +147,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const start = stableStart(state), at = state.text.length, key = `${at} ${start}`;
       let all = next.get(key);
       if (all === undefined) {
-        all = [...new Set(targets.map((target) => (target.startsWith(start) && target[at]) || ""))].join("");
+        const rests = [...new Set(targets.filter((target) => target.startsWith(start)).map((target) => target.slice(at)))];
+        all = { next: [...new Set(rests.map((rest) => rest.charAt(0)))].join(""), rests };
         next.set(key, all);
       }
       return all;

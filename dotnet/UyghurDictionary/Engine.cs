@@ -13,6 +13,14 @@ internal sealed record Arc(
 
     public string? AfterVowel { get; } = FirstLetters(Form, vowel: true);
 
+    /// <summary>The letters that each place of the ending can hold.</summary>
+    public string[] PlacesAfterConsonant { get; } = Places(Form, vowel: false, Root);
+
+    public string[] PlacesAfterVowel { get; } = Places(Form, vowel: true, Root);
+
+    /// <summary>Starts with a linking vowel, which becomes y after some vowels.</summary>
+    public bool Linked { get; } = Form is ['(', 'A' or 'I' or 'U' or 'i', ..];
+
     // What each symbol can begin with. An a or e may still weaken to i or é.
     private static string Sounds(char ch) => ch switch
     {
@@ -25,6 +33,18 @@ internal sealed record Arc(
         'G' => "ğgqk",
         _ => ch.ToString(),
     };
+
+    private static string[] Places(string form, bool vowel, bool root)
+    {
+        if (form.StartsWith('('))
+        {
+            var linksVowels = form[1] is 'A' or 'I' or 'U' or 'i';
+            form = (linksVowels != vowel ? form[1..2] : "") + form[3..];
+        }
+        // The l of -wal- is lost in some forms.
+        if (root && form.EndsWith('l')) form = form[..^1];
+        return [.. form.Select(ch => ch switch { 'Y' => "yi", 'Z' => "yaeié", _ => Sounds(ch) })];
+    }
 
     private static string? FirstLetters(string form, bool vowel)
     {
@@ -118,17 +138,25 @@ internal readonly record struct State(string Text, bool Front, bool Fixed, strin
     public bool EndsInVowel => IsVowel(Last(Text));
 
     /// <summary>
-    /// A quick look before joining: can the ending begin with a letter that the words being
-    /// read have next?
+    /// A quick look before joining: can the letters of the ending stand at the start of
+    /// one of these, what the words being read have next?
     /// </summary>
-    public bool MayFollow(Arc arc, string next)
+    public bool MayFit(Arc arc, string[] rests)
     {
         var last = Last(Text);
         // These change the length of the stem, so the ending starts somewhere else.
         if (arc.Drop || (arc.Possessive && (Short is not null || last == 'u'))) return true;
-        var first = IsVowel(last) ? arc.AfterVowel : arc.AfterConsonant;
-        if (first is null) return true;
-        return next.AsSpan().IndexOfAny(first) >= 0;
+        var vowel = IsVowel(last);
+        var places = vowel ? arc.PlacesAfterVowel : arc.PlacesAfterConsonant;
+        foreach (var rest in rests)
+        {
+            if (vowel && arc.Linked && rest.StartsWith('y')) return true; // dé-yi-š
+            if (rest.Length < places.Length) continue;
+            var at = 0;
+            while (at < places.Length && places[at].Contains(rest[at])) at++;
+            if (at == places.Length) return true;
+        }
+        return false;
     }
 
     public bool Allows(Arc arc)

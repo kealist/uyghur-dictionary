@@ -192,6 +192,35 @@ export function firstLetters(form) {
   return { consonant: after(false), vowel: after(true) };
 }
 
+/** The letters that each place of a form can hold, after a linking letter if it has one. */
+const placesOf = (form) => [...form].map((ch) => SOUNDS[ch] ?? { Y: "yi", Z: "yaeié" }[ch] ?? ch);
+
+/** The same for a whole ending, after a consonant and after a vowel. */
+export function allLetters(form, root) {
+  const places = (vowel) => {
+    if (form[0] !== "(") return placesOf(form);
+    const linksVowels = "AIUi".includes(form[1]);
+    return placesOf(linksVowels !== vowel ? form[1] + form.slice(3) : form.slice(3));
+  };
+  // The l of -wal- is lost in some forms.
+  const kept = (all) => (root && all.at(-1) === "l" ? all.slice(0, -1) : all);
+  return { consonant: kept(places(false)), vowel: kept(places(true)), linked: form[0] === "(" && "AIUi".includes(form[1]) };
+}
+
+/** As mayFollow, but for every letter of the ending: can it stand at the start of one of these? */
+export function mayFit(state, arc, rests) {
+  const last = lastOf(state.text);
+  if (arc.drop || (arc.poss && (state.short || last === "u"))) return true;
+  const vowel = isVowel(last), places = vowel ? arc.letters.vowel : arc.letters.consonant;
+  const fits = (rest) => {
+    if (vowel && arc.letters.linked && rest[0] === "y") return true; // dé-yi-š
+    if (rest.length < places.length) return false;
+    for (let i = 0; i < places.length; i++) if (!places[i].includes(rest[i])) return false;
+    return true;
+  };
+  return rests.some(fits);
+}
+
 /**
  * A quick look before joining: can the ending begin with a letter that the words being
  * read have next? The passive -l is taken as never lost, unlike the l of kel-: qa-l- does not give qa-ptu.
