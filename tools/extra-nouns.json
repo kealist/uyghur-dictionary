@@ -21,6 +21,7 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "دۇشمەن": "دۈشمەن",
     "دەرىخ": "دەرەخ",
     "كېرىك": "كېرەك",
     "شەيغ": "شەيخ",
@@ -881,6 +882,9 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["سەدىردىن","name",["a male given name"]],
+    ["ئابا","noun",["father (old word, form of address)"]],
+    ["ھۆر","noun",["houri, beautiful maiden of paradise"]],
     ["كىتى","name",["Kitty (a girl's name)"]],
     ["مەمە","noun",["breast"]],
     ["بولغۇسى","adjective",["future, to come"]],

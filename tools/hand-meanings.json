@@ -9554,6 +9554,11 @@
     "لوپ": ["Lop (lake and county)"]
   },
   "instead": {
+    "noun|نەپس": ["desire, appetite","greed, avarice"],
+    "noun|ھىمايە": ["protection, patronage","defense"],
+    "verb|بوشى": ["to become loose, to slacken","to become empty, to be vacated","to be freed"],
+    "noun|ئىختىيار": ["free will, choice","jurisdiction, power to decide"],
+    "noun|دەرت": ["sorrow, grief, suffering","trouble, ailment"],
     "name|ئوغۇز": ["Oghuz (a Turkic people)","a male given name"],
     "noun|كېڭەش": ["council, consultation","advice"],
     "noun|غۇرۇر": ["pride, self-respect","arrogance, conceit"],
