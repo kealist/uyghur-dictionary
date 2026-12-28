@@ -1303,6 +1303,17 @@ class UyghurDictionary {
       for (final r in found)
         if (r.entry.pos != 'name' && r.entry.meanings.isNotEmpty) r.entry.stem,
     };
+    // ئاتىمىز is "our father" (ئاتا), since "our horse" (ئات) is ئېتىمىز.
+    const owned = {'my', 'your', 'your-polite', 'our'};
+    int hasFuller(Reading b) => b.entry.pos == 'noun' &&
+            b.entry.stem.length == 3 &&
+            owned.contains(b.tags.firstOrNull) &&
+            found.any((a) =>
+                a.entry.pos == 'noun' &&
+                a.entry.stem == '${b.entry.stem}ا' &&
+                a.tags.join(',') == b.tags.join(','))
+        ? 1
+        : 0;
     int oddly(Reading r) => (r.entry.pos == 'adjective' &&
                 nouns.contains(r.entry.stem) &&
                 r.tags.any(_nounEndings.contains)) ||
@@ -1312,7 +1323,8 @@ class UyghurDictionary {
     final weDo = found.any((r) =>
         r.tags.length == 2 &&
         r.tags[0] == 'present-future' &&
-        r.tags[1] == '1pl');
+        r.tags[1] == '1pl' &&
+        !_rare.contains('${r.entry.pos}|${r.entry.stem}'));
     // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
     final its = found.any((r) =>
         r.entry.pos == 'noun' && r.tags.firstOrNull == 'his-her-its-their');
@@ -1333,6 +1345,8 @@ class UyghurDictionary {
         if (bySteps != 0) return bySteps;
         final byUse = oddly(a.$2) - oddly(b.$2);
         if (byUse != 0) return byUse;
+        final byFullness = hasFuller(a.$2) - hasFuller(b.$2);
+        if (byFullness != 0) return byFullness;
         final byMeanings =
             b.$2.entry.meanings.length - a.$2.entry.meanings.length;
         return byMeanings != 0 ? byMeanings : a.$1 - b.$1;

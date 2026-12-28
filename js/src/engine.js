@@ -197,13 +197,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const oddly = (r) => Number(
       (r.pos === "adjective" && nouns.has(r.stem) && r.tags.some((tag) => nounEndings.has(tag))) ||
       (r.pos === "name" && others.has(r.stem)));
-    const weDo = readings.some((r) => r.tags.length === 2 && r.tags[0] === "present-future" && r.tags[1] === "1pl");
+    const weDo = readings.some((r) => r.tags.length === 2 && r.tags[0] === "present-future" && r.tags[1] === "1pl" && !rare.has(`${r.pos}|${r.stem}`));
     // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
     const its = readings.some((r) => r.pos === "noun" && r.tags[0] === "his-her-its-their");
     const far = (r) => distance(r) + ((weDo && r.tags.includes("our")) || (its && (r.tags.includes("agent-noun")
       || r.tags.includes("2sg-honorific") || (r.tags.includes("imperative") && r.tags.includes("2sg-polite")))) ? 2 : 0);
+    // ئاتىمىز is "our father" (ئاتا), since "our horse" (ئات) is ئېتىمىز.
+    const owned = new Set(["my", "your", "your-polite", "our"]);
+    const hasFuller = (b) => Number(b.pos === "noun" && b.stem.length === 3 && owned.has(b.tags[0])
+      && readings.some((a) => a.pos === "noun" && a.stem === b.stem + "ا" && a.tags.join() === b.tags.join()));
     return readings.sort((a, b) =>
-      far(a) - far(b) || oddly(a) - oddly(b) || b.meanings.length - a.meanings.length);
+      far(a) - far(b) || oddly(a) - oddly(b) || hasFuller(a) - hasFuller(b) || b.meanings.length - a.meanings.length);
   }
 
   /**
