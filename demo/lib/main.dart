@@ -1153,6 +1153,18 @@ List<Widget> formTables(BuildContext context, String word, String script,
     for (final e in shown)
       if (e.pos == 'verb') tableVerb(e.meanings)
   ].nonNulls.firstOrNull;
+  final nouns = [
+    for (final e in shown)
+      if (e.pos == 'noun' || e.pos == 'name')
+        if (tableNoun(e.meanings) case final noun?) (noun, e.pos == 'name')
+  ];
+  String labelOf(String label, Object table) {
+    if (table == verbTable) return verbLabel(label, verb ?? 'to come');
+    if (nouns.isEmpty) return label;
+    final (noun, name) = nouns.first;
+    return nounLabel(label, noun, name: name);
+  }
+
   final tables = [
     if (shown.any((e) => e.pos == 'verb'))
       (
@@ -1181,10 +1193,7 @@ List<Widget> formTables(BuildContext context, String word, String script,
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(children: [
-            Expanded(
-                child: Text(table == verbTable
-                    ? verbLabel(label, verb ?? 'to come')
-                    : label)),
+            Expanded(child: Text(labelOf(label, table))),
             Expanded(
               child: Wrap(spacing: 16, children: [
                 for (final form in forms.toSet().take(3)) Uyghur(form, script),

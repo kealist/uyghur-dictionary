@@ -165,6 +165,28 @@ void main() {
     expect(tableVerb(['to lie', 'to tell lies']), 'to tell lies');
   });
 
+  test('the noun table has the meaning of the word in it', () {
+    for (final (noun, label, form) in [
+      ('city', 'from the …', 'from the city'),
+      ('city', 'from their … (plural)', 'from their cities'),
+      ('city', 'plural', 'cities (plural)'),
+      ('teller of legends', 'our … (plural)', 'our tellers of legends'),
+      ('husband and wife', 'plural', 'husbands and wives (plural)'),
+      ('young man', 'plural', 'young men (plural)'),
+      ('German', 'plural', 'Germans (plural)'),
+      ('trousers', 'plural', 'trousers (plural)'),
+      ('bus', 'plural', 'buses (plural)'),
+      ('crisis', 'plural', 'crises (plural)'),
+      ('happiness', 'plural', 'plural'),
+      ('happiness', 'my …', 'my happiness'),
+    ]) {
+      expect(nounLabel(label, noun), form);
+    }
+    expect(nounLabel('to the …', 'Kashgar', name: true), 'to Kashgar');
+    expect(tableNoun(['an outing (in spring)', 'stroll']), 'outing');
+    expect(tableNoun(['on very close terms']), isNull);
+  });
+
   testWidgets('a noun is not shown with the forms of a verb', (tester) async {
     for (final (word, noun, verb) in [
       ('سەيلە', true, false),

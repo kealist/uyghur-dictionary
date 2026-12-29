@@ -88,6 +88,7 @@ const verbTable = {
   '[ing] (noun)': ['verbal-noun'],
 };
 
+/// The rows of the noun table; [nounLabel] puts the word's own meaning in them.
 const nounTable = {
   'plural': ['plural'],
   'the … (object)': ['accusative'],
@@ -102,7 +103,7 @@ const nounTable = {
   'to my …': ['my', 'dative'],
   'our … (plural)': ['plural', 'our'],
   'from their … (plural)': ['plural', 'his-her-its-their', 'ablative'],
-  'without …': ['without'],
+  'without any …': ['without'],
 };
 
 /// The kinds of word that can be listed, by the name the dictionary has for them.

@@ -1,5 +1,5 @@
-/// Puts an English verb into the forms the verb table shows: "to write" gives
-/// "I wrote", "he or she is writing".
+/// Puts an English meaning into the forms the tables show: "to write" gives
+/// "I wrote", and "city" gives "from their cities".
 library;
 
 /// Verbs whose past is not made with -ed: the past, then the form after "has"
@@ -170,4 +170,131 @@ String verbLabel(String label, String verb) {
   return note == null
       ? '$filled$rest'
       : filled.substring(0, note.start) + rest + note[0]!;
+}
+
+const _oddPlurals = {
+  'man': 'men', 'woman': 'women', 'child': 'children', 'person': 'people', //
+  'foot': 'feet', 'tooth': 'teeth', 'goose': 'geese', 'mouse': 'mice',
+  'louse': 'lice', 'ox': 'oxen', 'wife': 'wives', 'knife': 'knives',
+  'life': 'lives', 'calf': 'calves', 'half': 'halves', 'wolf': 'wolves',
+  'loaf': 'loaves', 'shelf': 'shelves', 'thief': 'thieves',
+  'scarf': 'scarves', 'hoof': 'hooves', 'leaf': 'leaves', 'sheep': 'sheep',
+  'men': 'men', 'women': 'women', 'children': 'children',
+  'teeth': 'teeth', 'deer': 'deer', 'fish': 'fish', 'people': 'people',
+  'cattle': 'cattle',
+  'species': 'species', 'series': 'series', 'atlas': 'atlases',
+  'gas': 'gases', 'lens': 'lenses', 'canvas': 'canvases',
+  'potato': 'potatoes', 'tomato': 'tomatoes', 'hero': 'heroes',
+  'echo': 'echoes', 'rhinoceros': 'rhinoceroses', 'thermos': 'thermoses',
+  'pancreas': 'pancreases', 'crisis': 'crises', 'oasis': 'oases',
+  'thesis': 'theses', 'analysis': 'analyses', 'basis': 'bases',
+  'diagnosis': 'diagnoses',
+};
+
+/// Words in -man that are no compounds of "man".
+const _notMen = {
+  'human', 'german', 'shaman', 'talisman', 'ottoman', 'turkmen', 'naiman', //
+  'laghman', 'musamman', 'balaman', 'roman', 'caiman',
+};
+
+/// Endings of words that seldom have a plural, or are no nouns: "happiness",
+/// "geology", "weaving", "measured", "vilely".
+final _noPlural = RegExp(r'(ness|ism|ics|hood|ing|logy|graphy|metry|nomy|istry|'
+    r'ity|ly|ed|is|chaos|asbestos|alas|news|rabies|diabetes|cash|chess|'
+    r'poetry|bravery|slavery|poverty|far|worn|spread|most|this|given|'
+    r'blood|sweat|peace)$|^be$');
+
+/// Words with one of those endings that do have a plural.
+const _hasPlural = {
+  'being', 'blessing', 'building', 'ceiling', 'drawing', 'dwelling', //
+  'engraving', 'evening', 'feeling', 'fledgling', 'gathering', 'greeting',
+  'hanging', 'king', 'lining', 'meaning', 'meeting', 'misunderstanding',
+  'morning', 'opening', 'outing', 'painting', 'pudding', 'railing', 'ring',
+  'sapling', 'saying', 'sibling', 'spring', 'string', 'swelling', 'swing',
+  'thing', 'uprising', 'wedding', 'wing', 'biography', 'city', 'university',
+  'activity', 'quality', 'ability', 'nationality', 'facility', 'celebrity',
+  'possibility', 'calamity', 'commodity', 'disability', 'speciality',
+  'dignity', 'family', 'fly', 'butterfly', 'dragonfly', 'gadfly', 'belly',
+  'ally', 'rally', 'bully', 'monopoly', 'assembly', 'bed', 'seed', 'weed',
+  'reed', 'shed', 'deed', 'need', 'breed', 'car', 'monastery',
+};
+
+/// The plural of a word, or nothing for one such as "happiness".
+String? _plural(String word) {
+  final low = word.toLowerCase();
+  final odd = _oddPlurals[low];
+  if (odd != null) return word == low ? odd : null;
+  if (low.endsWith('man') && !_notMen.contains(low)) {
+    return '${word.substring(0, word.length - 2)}en';
+  }
+  for (final end in ['child', 'wife', 'foot', 'tooth', 'leaf', 'fish']) {
+    if (low.endsWith(end)) {
+      return word.substring(0, word.length - end.length) + _oddPlurals[end]!;
+    }
+  }
+  if (_noPlural.hasMatch(low) && !_hasPlural.contains(low)) return null;
+  // "Germans", but no "Englishes".
+  if (word != low && !RegExp(r'(an|ist|er)$').hasMatch(low)) return null;
+  // "trousers" is a plural already.
+  if (RegExp(r'[^sui]s$').hasMatch(low)) return word;
+  if (_consonantY.hasMatch(low)) {
+    return '${word.substring(0, word.length - 1)}ies';
+  }
+  return RegExp(r'(s|x|z|ch|sh)$').hasMatch(low) ? '${word}es' : '${word}s';
+}
+
+final _afterNoun = RegExp(
+    r' (of|for|in|with|without|from|to|on|at|by|who|that|which|used|made|paid|nearest|before|after|between|under|over|like|as)( |$)');
+
+/// The first of [meanings] that can stand in the noun table, without its article
+/// and notes: "outing" for "an outing (in spring)".
+String? tableNoun(List<String> meanings) {
+  for (final meaning in meanings) {
+    final plain = meaning
+        .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+        .split(RegExp('[,;:]'))
+        .first
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim()
+        .replaceFirst(RegExp('^(the|an?) ', caseSensitive: false), '');
+    // "on close terms", "all of them", "one who abstains" would not fit.
+    if (RegExp(r"^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ' -]*$").hasMatch(plain) &&
+        !RegExp(r"^(on|in|at|to|of|by|with|without|out|like|as|all|how|and|both|great many|"
+                r"most|some|several|many|few|this|that|these|those|my|our|his|"
+                r"her|their|who|time|someone|something|everything|nothing|only|"
+                r"living|making one's|day before|day after|downstairs|upstairs|"
+                r"one (who|or|of|side|go)|one$|little$|good (many|while|luck|"
+                r"morning|evening|night))\b|\b(one|someone)'s\b")
+            .hasMatch(plain)) {
+      return plain;
+    }
+  }
+  return null;
+}
+
+/// A label of the noun table, such as "from the …", with [noun] in it: "from the
+/// city". With [name] there is no article: "from Kashgar".
+String nounLabel(String label, String noun, {bool name = false}) {
+  if (!label.contains('plural')) {
+    final filled = label.replaceFirst('…', noun);
+    return name ? filled.replaceFirst('the ', '') : filled;
+  }
+  final cut = _afterNoun.firstMatch(noun)?.start ?? noun.length;
+  final words = noun.substring(0, cut).split(' ');
+  // "person who gives nicknames" would need its verb changed too.
+  if (RegExp(r' (who|that|which) | of$').hasMatch(noun) ||
+      words.length > 2 && !words.contains('and')) {
+    return label;
+  }
+  // "gardens and orchards"
+  for (final (i, word) in words.indexed.toList()) {
+    if (i < words.length - 1 && words[i + 1] != 'and') continue;
+    final plural = _plural(word);
+    if (plural == null || name) return label;
+    words[i] = plural;
+  }
+  final plural = words.join(' ') + noun.substring(cut);
+  return label == 'plural'
+      ? '$plural (plural)'
+      : label.replaceFirst('… (plural)', plural);
 }

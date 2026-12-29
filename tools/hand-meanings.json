@@ -2093,7 +2093,7 @@
     "ھايان": ["benefit, gain"],
     "شاياتۇن": ["devils, evil spirits"],
     "يالاق": ["feeding bowl (for a dog)"],
-    "جاساق": ["jasaq (Mongol law","a Mongol prince's title)"],
+    "جاساق": ["jasaq (Mongol law; a Mongol prince's title)"],
     "سەرپاي": ["gift of clothes, robe of honour"],
     "زاپخوز": ["supply manager, caretaker (of an office or school)"],
     "شۆپۈك": ["cigarette end","husk, waste"],
@@ -9813,6 +9813,8 @@
     "لوپ": ["Lop (lake and county)"]
   },
   "instead": {
+    "noun|ئەتمەك": ["naan (an old word for نان)"],
+    "noun|ياشلىق": ["youth","-year-old (after a number)"],
     "noun|ئارتۇچ": ["juniper"],
     "adjective|ياداڭغۇ": ["emaciated, very thin"],
     "verb|تەش": ["to pierce, to puncture"],
