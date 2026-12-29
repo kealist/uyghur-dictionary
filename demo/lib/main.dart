@@ -1111,22 +1111,27 @@ class _LookupPageState extends State<LookupPage> {
     ];
   }
 
-  /// Whether a phrase was answered word by word: no answer means two of its words.
+  /// Whether a phrase was answered part by part: two answers mean different words of it.
   bool _isWordByWord(String text, List<Entry> english) {
     List<String> starts(String text) => [
           for (final word in text.toLowerCase().split(RegExp('[^a-z]+')))
             if (word.length > 2) word.substring(0, 3),
         ];
     final typed = starts(text).toSet();
-    return english.length > 1 &&
-        !english.any((entry) => entry.meanings.any((meaning) =>
-            starts(meaning).toSet().intersection(typed).length > 1));
+    final shared = [
+      for (final entry in english)
+        if (typed.intersection(entry.meanings.expand(starts).toSet())
+            case final words when words.isNotEmpty)
+          words,
+    ];
+    return shared
+        .any((one) => shared.any((other) => one.intersection(other).isEmpty));
   }
 
   Widget _english(String text, List<Entry> english, {bool meant = false}) =>
       ResultList(
         title: text.contains(' ') && _isWordByWord(text, english)
-            ? 'Not a translation: Uyghur for each word'
+            ? 'Not a translation: Uyghur for each part'
             : meant
                 ? 'If you meant “$text” in English'
                 : 'Uyghur for “$text”',

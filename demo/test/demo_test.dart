@@ -624,7 +624,7 @@ void main() {
         find.byType(TextField).first, 'where is the hospital');
     await tester.pumpAndSettle();
     expect(
-        find.text('Not a translation: Uyghur for each word'), findsOneWidget);
+        find.text('Not a translation: Uyghur for each part'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'post office');
     await tester.pumpAndSettle();
     expect(find.text('Uyghur for “post office”'), findsOneWidget);

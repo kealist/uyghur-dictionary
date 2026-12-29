@@ -955,7 +955,7 @@ public sealed partial class UyghurDictionary
     /// A form such as
     /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
     /// "Brushing my teeth" finds "to brush one's teeth".
-    /// A phrase that no entry has is answered word by word, without small words such
+    /// A phrase that no entry has is answered part by part, without small words such
     /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
     /// Verbs come first for "to help", nouns for "a help" or "the help".
     /// </summary>
@@ -968,10 +968,34 @@ public sealed partial class UyghurDictionary
         var loosely = SearchLoosely(wanted);
         if (loosely.Count > 0 || each.Count > 12) return loosely;
         var answers = new List<Entry>();
-        foreach (var word in each)
+        foreach (var part in PartsKnown(wanted.Split(' ')))
         {
-            if (SearchPhrase(word, Bare(word)).FirstOrDefault() is not { } answer) return [];
+            if (part is not { } answer) return [];
             if (!answers.Exists(a => a.Pos == answer.Pos && a.Stem == answer.Stem)) answers.Add(answer);
+        }
+        return answers;
+    }
+
+    /// <summary>The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words.</summary>
+    private List<Entry?> PartsKnown(string[] all)
+    {
+        var (_, whole, paired) = _meaningPlaces.Value;
+        var answers = new List<Entry?>();
+        for (int at = 0, size; at < all.Length; at += size)
+        {
+            Entry? found = null;
+            for (size = Math.Min(6, all.Length - at); size > 1; size--)
+            {
+                var part = all[at..(at + size)];
+                if (part.All(_smallWords.Contains)) continue;
+                var phrase = string.Join(' ', part);
+                found = (_bestAnswers.ContainsKey(phrase) || whole.Contains(phrase) || paired.Contains(phrase)
+                    ? SearchPhrase(phrase, phrase)
+                    : _between.Contains(part[0]) || _between.Contains(part[^1]) ? [] : SearchLoosely(phrase)).FirstOrDefault();
+                if (found is not null) break;
+            }
+            if (found is not null) answers.Add(found);
+            else if (!_smallWords.Contains(all[at])) answers.Add(SearchPhrase(all[at], Bare(all[at])).FirstOrDefault());
         }
         return answers;
     }

@@ -139,8 +139,10 @@ suggestEnglish("recieve")[0]; // → "receive"
 
 Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.
 
-A phrase that no entry has is answered word by word, if there is an answer to each
-word. Small words such as "I" and "the" are left out. It is not a translation.
+Small words and verb endings may differ: "brushing my teeth" finds "to brush one's
+teeth". A phrase that no entry has is answered part by part, if there is an answer to
+each: "I want to take a picture" gives "to want" and "to take a picture". Small words
+such as "I" and "the" are left out. It is not a translation.
 
 ```js
 search("I am very tired")[1].lemma; // → "ھارغىن"

@@ -1909,7 +1909,7 @@ class UyghurDictionary {
   /// A form such as
   /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
   /// "Brushing my teeth" finds "to brush one's teeth".
-  /// A phrase that no entry has is answered word by word, without small words such
+  /// A phrase that no entry has is answered part by part, without small words such
   /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
   /// Verbs come first for "to help", nouns for "a help" or "the help".
   List<Entry> search(String english) {
@@ -1921,12 +1921,44 @@ class UyghurDictionary {
     final loosely = _searchLoosely(wanted);
     if (loosely.isNotEmpty || each.length > 12) return loosely;
     final answers = <Entry>[];
-    for (final word in each) {
-      final answer = _searchPhrase(word, _bare(word)).firstOrNull;
+    for (final answer in _partsKnown(wanted.split(' '))) {
       if (answer == null) return [];
       if (!answers.any((a) => a.pos == answer.pos && a.stem == answer.stem)) {
         answers.add(answer);
       }
+    }
+    return answers;
+  }
+
+  /// The first answer to each part of a sentence: the longest expressions that the
+  /// dictionary has, then single words.
+  List<Entry?> _partsKnown(List<String> all) {
+    final first = _english['first'] as Map;
+    final skip = _english['skip'] as List;
+    final answers = <Entry?>[];
+    for (var at = 0; at < all.length;) {
+      Entry? found;
+      var size = all.length - at < 6 ? all.length - at : 6;
+      for (; size > 1; size--) {
+        final part = all.sublist(at, at + size);
+        if (part.every(skip.contains)) continue;
+        final phrase = part.join(' ');
+        found = (first.containsKey(phrase) ||
+                    _allParts.contains(phrase) ||
+                    _pairParts.contains(phrase)
+                ? _searchPhrase(phrase, phrase)
+                : _between.contains(part.first) || _between.contains(part.last)
+                    ? const <Entry>[]
+                    : _searchLoosely(phrase))
+            .firstOrNull;
+        if (found != null) break;
+      }
+      if (found != null) {
+        answers.add(found);
+      } else if (!skip.contains(all[at])) {
+        answers.add(_searchPhrase(all[at], _bare(all[at])).firstOrNull);
+      }
+      at += size;
     }
     return answers;
   }

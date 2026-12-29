@@ -819,7 +819,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * A form such as
    * "went" or "cities" is looked up as "go" or "city" if nothing means just that.
    * "Brushing my teeth" finds "to brush one's teeth".
-   * A phrase that no entry has is answered word by word, without small words such
+   * A phrase that no entry has is answered part by part, without small words such
    * as "the", if there is an answer to each: "I am very tired" gives very and tired.
    * Verbs come first for "to help", nouns for "a help" or "the help".
    */
@@ -830,9 +830,27 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (found.length || !wanted.includes(" ")) return found;
     const loosely = searchLoosely(wanted);
     if (loosely.length || each.length > 12) return loosely;
-    const answers = each.map((word) => searchPhrase(word, bare(word))[0]);
+    const answers = partsKnown(wanted.split(" "));
     if (!answers.every(Boolean)) return [];
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.stem === a.stem) === i);
+  }
+
+  /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
+  function partsKnown(all) {
+    const { first, skip } = grammar.english, answers = [];
+    for (let at = 0, size; at < all.length; at += size) {
+      let found;
+      for (size = Math.min(6, all.length - at); size > 1; size--) {
+        const part = all.slice(at, at + size), phrase = part.join(" ");
+        if (part.every((word) => skip.includes(word))) continue;
+        found = Object.hasOwn(first, phrase) || whole.has(phrase) || paired.has(phrase) ? searchPhrase(phrase, phrase)[0]
+          : without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
+        if (found) break;
+      }
+      if (found) answers.push(found);
+      else if (!skip.includes(all[at])) answers.push(searchPhrase(all[at], bare(all[at]))[0]);
+    }
+    return answers;
   }
 
   const without = new Set(grammar.english.between);
