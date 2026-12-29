@@ -1,6 +1,10 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["گول","قىل",["to fool, to trick"]],
+    ["گول","بول",["to be fooled, to be taken in"]],
+    ["سالا","قىل",["to mediate, to try to make peace"]],
+    ["پېرە","ئوينا",["to perform a shaman's healing dance"]],
     ["ئىلغا","قىل",["to make out, to discern"]],
     ["رېتسېپ","ياز",["to prescribe (medicine)"]],
     ["پۇتى","قايرىل",["to sprain one's foot"]],
@@ -1272,6 +1276,7 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["قۇز","ئوردۇ",["Quz Ordu (the city of Balasaghun)"],"name","back"],
     ["يۈرەك","تارى",["heartstrings"],"noun","back"],
     ["ھەر","قىسما",["all sorts of"],"adjective","back"],
     ["بىر","قىسما",["strange, odd"],"adjective","back"],
@@ -2319,6 +2324,8 @@
     ["تۆت","كوچا",["crossroads"]]
   ],
   "pair": [
+    ["تەقى","تۇرق",["looks, bearing"]],
+    ["شىڭ","شىسەي",["Sheng Shicai (warlord of Xinjiang, 1933–1944)"],"name"],
     ["ھە","ھۇ",["mumbled agreement, uh-huh"]],
     ["يۈگۈر","يېتىم",["errands, running about"]],
     ["ئىچ","ئىچىدىن",["from deep inside, from the bottom of one's heart"],"adverb"],
