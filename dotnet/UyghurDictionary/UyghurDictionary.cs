@@ -1147,9 +1147,9 @@ public sealed partial class UyghurDictionary
             .ToList();
     }
 
-    /// <summary>An irregular form listed under its word, not just another spelling.</summary>
+    /// <summary>An irregular form listed under its word, not just another spelling. ئۈچىسى is rarer than the regular ئۈچى.</summary>
     private static bool IsException(Word word) =>
-        word.Lemma is not null && !word.Tags.Any(tag => tag is "old-spelling" or "spoken" or "old-form");
+        word.Lemma is not null && word.Pos != "numeral" && !word.Tags.Any(tag => tag is "old-spelling" or "spoken" or "old-form");
 
     /// <summary>Parts: the word as it grows, with how many tags it has at each step.</summary>
     private sealed record Hit(string Text, List<string> Tags, List<(string Text, int Tags)> Parts);

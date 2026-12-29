@@ -606,8 +606,8 @@
 ],
 "converbs": [
  {"form": "(I)p", "tags": ["converb", "and-then"], "to": "clitic"},
- {"form": "Gice", "tags": ["converb", "until"], "harmony": "front", "to": "clitic"},
  {"form": "GUce", "tags": ["converb", "until"], "harmony": "front", "to": "clitic"},
+ {"form": "Gice", "tags": ["converb", "until"], "harmony": "front", "to": "clitic"},
  {"form": "GAndikin", "tags": ["converb", "since"], "to": "clitic"},
  {"form": "Gili", "tags": ["converb", "in-order-to"], "to": "clitic"},
  {"form": "GAnséri", "tags": ["converb", "the-more"], "to": "clitic"},

@@ -743,9 +743,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return found.length && found.every((w) => w.lemma) ? find(found[0].lemma) : found;
   }
 
-  /** An irregular form listed under its word, not just another spelling. */
+  /** An irregular form listed under its word, not just another spelling. ئۈچىسى is rarer than the regular ئۈچى. */
   const isException = (word) =>
-    Number(Boolean(word.lemma) && !["old-spelling", "spoken", "old-form"].some((tag) => word.tags?.includes(tag)));
+    Number(Boolean(word.lemma) && word.pos !== "numeral" && !["old-spelling", "spoken", "old-form"].some((tag) => word.tags?.includes(tag)));
 
   function inflect(entries, tags) {
     const wanted = [...tags].sort().join(" ");

@@ -2202,9 +2202,10 @@ class UyghurDictionary {
         : found;
   }
 
-  /// An irregular form listed under its word, not just another spelling.
+  /// An irregular form listed under its word, not just another spelling. ئۈچىسى is rarer than the regular ئۈچى.
   static bool _isException(_Word word) =>
       word.lemma != null &&
+      word.pos != 'numeral' &&
       !word
           .strings('tags')
           .any(const {'old-spelling', 'spoken', 'old-form'}.contains);

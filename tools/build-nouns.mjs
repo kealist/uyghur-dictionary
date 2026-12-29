@@ -147,7 +147,10 @@ for (const [variant, standard] of Object.entries(extra.standard)) for (const pos
 
 const known = new Set([...words.values()].map((w) => w.code));
 
+// Books settle some words whose vowels do not tell: تېزرەك 2,100 times, تېزراق 290. Both are read.
+const endings = new Map(Object.entries(extra.endings).map(([stem, harmony]) => [encode(stem), harmony]));
 function harmonyOf({ code, harmony }) {
+  if (endings.has(code)) return { harmony: endings.get(code), harmonyGuessed: true };
   if (backNouns.has(code)) return { harmony: "back" };
   if (frontNouns.has(code)) return { harmony: "front" };
   if (harmony.size === 1) return { harmony: [...harmony][0] };
@@ -231,8 +234,8 @@ for (const entry of words.values()) {
   }
   // They print بوستانى, seldom بوستىنى.
   if (usuallyKeeps.has(code)) Object.assign(changes, { fixed: true, fixedGuessed: true });
-  // They print فەۋزىيەنى, never فەۋزىيىنى.
-  if (pos === "name" && /iye$/.test(code)) Object.assign(changes, { fixed: true, fixedGuessed: true });
+  // Names keep the vowel: ئابدۇللانىڭ, پەرىدەنى, فەۋزىيەنى. A few that books weaken (ئافرىقىنىڭ) do not. Older books print ئەنگلىيىنىڭ, today it is ئەنگلىيەنىڭ.
+  if (pos === "name" && /[ae]$/.test(code) && !usuallyWeakens.has(code) && (/iye$/.test(code) || !(weakens.has(code) || mostlyWeakens.has(code)))) Object.assign(changes, { fixed: true, fixedGuessed: true });
   const item = { ...base, ...changes, ...(short ? { short: decode(short) } : {}) };
   const byHand = handMeanings[pos === "name" ? "names" : "others"][item.stem];
   if (entry.meanings.length) item.meanings = extended(item.pos, item.stem, entry.meanings);
