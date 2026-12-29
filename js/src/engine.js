@@ -951,6 +951,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const wanted = bare(english);
     const found = wanted ? searchPhrase(english, wanted) : [];
     const each = [...new Set(wanted.split(" "))].filter((word) => !grammar.english.skip.includes(word));
+    const parted = wanted.split(" "), more = wanted && !/^ *to /i.test(english) && compared(parted, 0);
+    if (more && more.size === parted.length) return [more.entry, ...found];
     if (found.length || !wanted.includes(" ")) return found;
     const counted = searchCounted(wanted);
     if (counted) return [counted];
@@ -987,13 +989,29 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return all;
   }
 
-  /** "Without sugar" is one word, شېكەرسىز; how many words it takes, and its entry if there is one. */
+  /** "Taller" (ئېگىزرەك), "tallest" (ئەڭ ئېگىز) or "more beautiful" (گۈزەلرەك), unless an entry means just that: how many words it takes, and its entry. */
+  function compared(all, at) {
+    const { first, skip, compared: { most, irregular } } = grammar.english, word = all[at];
+    const isLong = (word === "more" || word === "most") && at + 1 < all.length && !skip.includes(all[at + 1]);
+    const changed = Object.hasOwn(irregular, word), size = isLong ? 2 : 1, asked = all.slice(at, at + size).join(" ");
+    if (!isLong && !changed && (word.length < 5 || !/(er|est)$/.test(word))) return undefined;
+    if (!changed && (Object.hasOwn(first, asked) || whole.has(asked) || paired.has(asked))) return undefined;
+    const plain = (isLong ? [all[at + 1]] : changed ? [irregular[word]] : formsOf(word).slice(1))
+      .map((form) => searchPhrase(form, form)[0]).find(Boolean);
+    if (!["adjective", "adverb"].includes(plain?.pos)) return undefined;
+    const lemma = asked.startsWith("most ") || word.endsWith("st") ? `${most} ${plain.lemma}` : decline(plain.stem, ["comparative"])[0];
+    return lemma && { size, entry: { ...inWords(lemma, asked), pos: plain.pos } };
+  }
+
+  /** "Without sugar" (شېكەرسىز) and "than sugar" (شېكەردىن) are one word: how many English words it takes, and its entry if there is one. */
   function lacking(all, at) {
     const next = at + (["any", ...grammar.english.beforeThing].includes(all[at + 1]) ? 2 : 1), word = all[next];
-    if (all[at] !== "without" || !word) return undefined;
+    const { withEnding } = grammar.english, isThan = all[at] === "than";
+    if (!Object.hasOwn(withEnding, all[at]) || !word) return undefined;
     const itself = searchPhrase(word, word)[0], thing = itself?.pos === "pronoun" ? itself : searchPhrase(`a ${word}`, word)[0];
-    const lemma = ["noun", "pronoun"].includes(thing?.pos) && decline(thing.stem, ["without"])[0];
-    return { size: next - at + 1, entry: lemma ? { ...inWords(lemma, `without ${word}`), pos: "adjective" } : undefined };
+    const lemma = ["noun", "pronoun"].includes(thing?.pos) && decline(thing.stem, [withEnding[all[at]]])[0];
+    if (isThan && !lemma) return undefined;
+    return { size: next - at + 1, entry: lemma ? { ...inWords(lemma, `${all[at]} ${word}`), pos: isThan ? thing.pos : "adjective" } : undefined };
   }
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
@@ -1030,6 +1048,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         found ??= without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
         if (found) break;
       }
+      const more = compared(all, at);
+      if (more && (!found || size <= more.size)) ({ size, entry: found } = more);
       if (!found) {
         // "A can" is no helper.
         const helper = articles.includes(all[at - 1]) ? undefined : helperAt(at);
@@ -1038,13 +1058,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           [mode, place, size] = [helpers[helper], answers.length, helper.split(" ").length];
           continue;
         }
-        if (skip.includes(all[at])) continue;
         const lacks = lacking(all, at);
         if (lacks) {
           size = lacks.size;
           answers.push(lacks.entry);
           continue;
         }
+        if (skip.includes(all[at])) continue;
         found = searchPhrase(asked + all[at], bare(all[at]))[0];
         // In "the train leaves", the first verb after a noun is no noun.
         const isAfterNoun = found?.pos === "noun" && answers.at(-1)?.pos === "noun" && !answers.some((answer) => answer?.pos === "verb")

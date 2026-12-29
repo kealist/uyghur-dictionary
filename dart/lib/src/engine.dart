@@ -2177,6 +2177,14 @@ class UyghurDictionary {
     final found = wanted.isEmpty ? <Entry>[] : _searchPhrase(english, wanted);
     final skip = _english['skip'] as List;
     final each = {...wanted.split(' ')}.where((word) => !skip.contains(word));
+    final parted = wanted.split(' ');
+    if (wanted.isNotEmpty &&
+        !RegExp('^ *to ', caseSensitive: false).hasMatch(english)) {
+      if (_compared(parted, 0) case (final size, final entry)
+          when size == parted.length) {
+        return [entry, ...found];
+      }
+    }
     if (found.isNotEmpty || !wanted.contains(' ')) return found;
     final counted = _searchCounted(wanted);
     if (counted != null) return [counted];
@@ -2232,25 +2240,67 @@ class UyghurDictionary {
     return all;
   }
 
-  /// "Without sugar" is one word, شېكەرسىز; how many words it takes, and its entry
-  /// if there is one.
+  /// "Taller" (ئېگىزرەك), "tallest" (ئەڭ ئېگىز) or "more beautiful" (گۈزەلرەك),
+  /// unless an entry means just that: how many words it takes, and its entry.
+  (int, Entry)? _compared(List<String> all, int at) {
+    final word = all[at], rules = _english['compared'] as Map;
+    final irregular = rules['irregular'] as Map;
+    final isLong = (word == 'more' || word == 'most') &&
+        at + 1 < all.length &&
+        !(_english['skip'] as List).contains(all[at + 1]);
+    final changed = irregular[word] as String?;
+    final size = isLong ? 2 : 1, asked = all.sublist(at, at + size).join(' ');
+    if (!isLong &&
+        changed == null &&
+        (word.length < 5 || !word.endsWith('er') && !word.endsWith('est'))) {
+      return null;
+    }
+    if (changed == null &&
+        ((_english['first'] as Map).containsKey(asked) ||
+            _allParts.contains(asked) ||
+            _pairParts.contains(asked))) {
+      return null;
+    }
+    final plain = (isLong
+            ? [all[at + 1]]
+            : changed != null
+                ? [changed]
+                : _formsOf(word).skip(1))
+        .map((form) => _searchPhrase(form, form).firstOrNull)
+        .nonNulls
+        .firstOrNull;
+    if (plain?.pos != 'adjective' && plain?.pos != 'adverb') return null;
+    final lemma = asked.startsWith('most ') || word.endsWith('st')
+        ? '${rules['most']} ${plain!.lemma}'
+        : decline(plain!.stem, ['comparative']).firstOrNull;
+    return lemma == null ? null : (size, _inWords(lemma, asked, plain.pos));
+  }
+
+  /// "Without sugar" (شېكەرسىز) and "than sugar" (شېكەردىن) are one word: how many
+  /// English words it takes, and its entry if there is one.
   (int, Entry?)? _lacking(List<String> all, int at) {
     final skips = at + 1 < all.length &&
         (all[at + 1] == 'any' ||
             (_english['beforeThing'] as List).contains(all[at + 1]));
     final next = at + (skips ? 2 : 1);
-    if (all[at] != 'without' || next >= all.length) return null;
+    final ending = (_english['withEnding'] as Map)[all[at]] as String?;
+    final isThan = all[at] == 'than';
+    if (ending == null || next >= all.length) return null;
     final word = all[next];
     final itself = _searchPhrase(word, word).firstOrNull;
     final thing = itself?.pos == 'pronoun'
         ? itself
         : _searchPhrase('a $word', word).firstOrNull;
     final lemma = thing?.pos == 'noun' || thing?.pos == 'pronoun'
-        ? decline(thing!.stem, ['without']).firstOrNull
+        ? decline(thing!.stem, [ending]).firstOrNull
         : null;
+    if (isThan && lemma == null) return null;
     return (
       next - at + 1,
-      lemma == null ? null : _inWords(lemma, 'without $word', 'adjective'),
+      lemma == null
+          ? null
+          : _inWords(
+              lemma, '${all[at]} $word', isThan ? thing!.pos : 'adjective'),
     );
   }
 
@@ -2347,6 +2397,11 @@ class UyghurDictionary {
         }
         if (found != null) break;
       }
+      if (_compared(all, at) case (final words, final entry)
+          when found == null || size <= words) {
+        size = words;
+        found = entry;
+      }
       if (found == null) {
         // "A can" is no helper.
         final helper =
@@ -2358,13 +2413,13 @@ class UyghurDictionary {
           at += helper.split(' ').length;
           continue;
         }
-        if (skip.contains(all[at])) {
-          at += size;
-          continue;
-        }
         if (_lacking(all, at) case (final words, final entry)) {
           answers.add(entry);
           at += words;
+          continue;
+        }
+        if (skip.contains(all[at])) {
+          at += size;
           continue;
         }
         found = _searchPhrase(asked + all[at], _bare(all[at])).firstOrNull;

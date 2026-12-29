@@ -57,7 +57,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose;
-    private readonly Dictionary<string, string> _beforeAdjective, _beforeDoing;
+    private readonly Dictionary<string, string> _beforeAdjective, _beforeDoing, _comparedIrregular, _withEnding;
+    private readonly string _most;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
     private readonly char[] _alphabet;
@@ -163,6 +164,9 @@ public sealed partial class UyghurDictionary
         _beforeThing = english.GetProperty("beforeThing").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _afterAction = english.GetProperty("afterAction").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _degrees = english.GetProperty("degrees").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _most = english.GetProperty("compared").GetProperty("most").GetString()!;
+        _comparedIrregular = english.GetProperty("compared").GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _withEnding = english.GetProperty("withEnding").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _beforeDoing = english.GetProperty("beforeDoing").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _beforeAdjective = english.GetProperty("beforeAdjective").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _wishes = english.GetProperty("wishes").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1185,6 +1189,9 @@ public sealed partial class UyghurDictionary
         var wanted = Bare(english);
         List<Entry> found = wanted.Length == 0 ? [] : SearchPhrase(english, wanted);
         var each = wanted.Split(' ').Distinct().Where(word => !_smallWords.Contains(word)).ToList();
+        var parted = wanted.Split(' ');
+        if (wanted.Length > 0 && !Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+            && Compared(parted, 0) is { } more && more.Size == parted.Length) return [more.Entry, .. found];
         if (found.Count > 0 || !wanted.Contains(' ')) return found;
         if (SearchCounted(wanted) is { } counted) return [counted];
         var loosely = SearchLoosely(wanted);
@@ -1225,15 +1232,36 @@ public sealed partial class UyghurDictionary
         return [.. all];
     }
 
-    /// <summary>"Without sugar" is one word, شېكەرسىز; how many words it takes, and its entry if there is one.</summary>
+    /// <summary>"Taller" (ئېگىزرەك), "tallest" (ئەڭ ئېگىز) or "more beautiful" (گۈزەلرەك), unless an entry means just that: how many words it takes, and its entry.</summary>
+    private (int Size, Entry Entry)? Compared(string[] all, int at)
+    {
+        var word = all[at];
+        var isLong = word is "more" or "most" && at + 1 < all.Length && !_smallWords.Contains(all[at + 1]);
+        var changed = _comparedIrregular.GetValueOrDefault(word);
+        var size = isLong ? 2 : 1;
+        var asked = string.Join(' ', all[at..(at + size)]);
+        if (!isLong && changed is null && (word.Length < 5 || !(word.EndsWith("er", StringComparison.Ordinal) || word.EndsWith("est", StringComparison.Ordinal)))) return null;
+        var (_, whole, paired) = _meaningPlaces.Value;
+        if (changed is null && (_bestAnswers.ContainsKey(asked) || whole.Contains(asked) || paired.Contains(asked))) return null;
+        var plain = (isLong ? [all[at + 1]] : changed is not null ? [changed] : FormsOf(word).Skip(1))
+            .Select(form => SearchPhrase(form, form).FirstOrDefault()).FirstOrDefault(entry => entry is not null);
+        if (plain?.Pos is not ("adjective" or "adverb")) return null;
+        var lemma = asked.StartsWith("most ", StringComparison.Ordinal) || word.EndsWith("st", StringComparison.Ordinal)
+            ? $"{_most} {plain.Lemma}" : Decline(plain.Stem, "comparative").FirstOrDefault();
+        return lemma is null ? null : (size, InWords(lemma, asked) with { Pos = plain.Pos });
+    }
+
+    /// <summary>"Without sugar" (شېكەرسىز) and "than sugar" (شېكەردىن) are one word: how many English words it takes, and its entry if there is one.</summary>
     private (int Size, Entry? Entry)? Lacking(string[] all, int at)
     {
         var next = at + (at + 1 < all.Length && (all[at + 1] == "any" || _beforeThing.Contains(all[at + 1])) ? 2 : 1);
-        if (all[at] != "without" || next >= all.Length) return null;
+        if (!_withEnding.TryGetValue(all[at], out var ending) || next >= all.Length) return null;
+        var isThan = all[at] == "than";
         var word = all[next];
         var thing = SearchPhrase(word, word).FirstOrDefault() is { Pos: "pronoun" } itself ? itself : SearchPhrase("a " + word, word).FirstOrDefault();
-        var lemma = thing?.Pos is "noun" or "pronoun" ? Decline(thing.Stem, "without").FirstOrDefault() : null;
-        return (next - at + 1, lemma is null ? null : InWords(lemma, "without " + word) with { Pos = "adjective" });
+        var lemma = thing?.Pos is "noun" or "pronoun" ? Decline(thing.Stem, ending).FirstOrDefault() : null;
+        if (isThan && lemma is null) return null;
+        return (next - at + 1, lemma is null ? null : InWords(lemma, $"{all[at]} {word}") with { Pos = isThan ? thing!.Pos : "adjective" });
     }
 
     /// <summary>The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words.</summary>
@@ -1279,6 +1307,7 @@ public sealed partial class UyghurDictionary
                 if (found is null && !_between.Contains(part[0]) && !_between.Contains(part[^1])) found = SearchLoosely(phrase).FirstOrDefault();
                 if (found is not null) break;
             }
+            if (Compared(all, at) is { } more && (found is null || size <= more.Size)) (size, found) = more;
             if (found is null)
             {
                 // "A can" is no helper.
@@ -1289,13 +1318,13 @@ public sealed partial class UyghurDictionary
                     (mode, place, size) = (_helpers[helper], answers.Count, helper.Split(' ').Length);
                     continue;
                 }
-                if (_smallWords.Contains(all[at])) continue;
                 if (Lacking(all, at) is { } lacks)
                 {
                     size = lacks.Size;
                     answers.Add(lacks.Entry);
                     continue;
                 }
+                if (_smallWords.Contains(all[at])) continue;
                 found = SearchPhrase(asked + all[at], Bare(all[at])).FirstOrDefault();
                 // In "the train leaves", the first verb after a noun is no noun.
                 var isAfterNoun = found?.Pos == "noun" && answers.Count > 0 && answers[^1]?.Pos == "noun" && !answers.Exists(answer => answer?.Pos == "verb")
