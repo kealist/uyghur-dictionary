@@ -1,6 +1,10 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["رېتسېپ","ياز",["to prescribe (medicine)"]],
+    ["پۇتى","قايرىل",["to sprain one's foot"]],
+    ["جەسەتنى","كۆيدۈر",["to cremate a body"]],
+    ["پاراخوتقا","چىق",["to embark, to board a ship"]],
     ["پارچە","سات",["to retail, to sell by the piece"]],
     ["گۆرۈگە","قوي",["to mortgage, to pawn"]],
     ["قايتا","قۇر",["to rebuild, to reconstruct"]],
@@ -1267,6 +1271,15 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["قىز","مېلى",["dowry"],"noun","front"],
+    ["توي","مېلى",["wedding goods, dowry"],"noun","front"],
+    ["پاسكىنا","سۇ",["sewage, dirty water"],"noun","back"],
+    ["كېمە","ھالاكىتى",["shipwreck"],"noun","front"],
+    ["تاغ","ئۆرۈلۈشى",["landslide"],"noun","front"],
+    ["چىراغ","قالپىقى",["lampshade"],"noun","front"],
+    ["ئىئانە قىلغۇچى","ئادەم",["donor"],"noun","front"],
+    ["دېڭىز","ساياھىتى",["cruise, sea voyage"],"noun","front"],
+    ["سائەت","يۆنىلىشى",["clockwise direction"],"noun","front"],
     ["پەرۋايى","پەلەك",["unconcerned, not caring at all"],"adjective","front"],
     ["ئاشقازان ئاستى","بېزى",["pancreas"],"noun","front"],
     ["يان","كۆرۈنۈش",["profile, side view"],"noun","front"],

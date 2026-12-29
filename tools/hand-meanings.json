@@ -1952,6 +1952,7 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "لىشاينىك": ["lichen"],
     "نېسى": ["credit, on credit (paid later)"],
     "مۇنداقچە": ["like this, in other words"],
     "بۈگۈنچە": ["for today"],
@@ -9984,6 +9985,16 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|سودىيە": ["umpire, referee"],
+    "noun|تەڭقىسلىق": ["awkward position, dilemma"],
+    "noun|تەپتىش": ["inspector, censor"],
+    "noun|كۆچكۈن": ["landslide"],
+    "noun|ھالاكەت": ["wreck"],
+    "adjective|تىمتاس": ["still"],
+    "adjective|شاھانە": ["lavish"],
+    "verb|قوزغا": ["to induce"],
+    "noun|چۈجە": ["brood"],
+    "noun|كەمچىللىك": ["dearth"],
     "noun|زىددىيەت": ["paradox"],
     "adjective|ئەمەلىي": ["pragmatic"],
     "noun|پەرەز": ["speculation"],
@@ -10138,7 +10149,7 @@
     "noun|ماندارىن": ["tangerine"],
     "adjective|مەززىلىك": ["delicious"],
     "adjective|چىرىك": ["corrupt"],
-    "noun|ھۆكۈم": ["judgment, ruling"],
+    "noun|ھۆكۈم": ["judgment, ruling","verdict"],
     "adjective|رازى": ["willing"],
     "noun|سەندەل": ["anvil"],
     "noun|ئارا": ["pitchfork"],
@@ -10542,7 +10553,7 @@
     "noun|تۆلەم": ["ransom"],
     "adjective|كۈلكىلىك": ["ridiculous"],
     "noun|ئەتلەس": ["satin"],
-    "noun|كاناي": ["trumpet"],
+    "noun|كاناي": ["trumpet","bugle"],
     "noun|مەخمەل": ["velvet"],
     "adjective|تىك": ["vertical"],
     "verb|يادلا": ["to memorize"],
