@@ -70,18 +70,30 @@ export const pairs = (list) =>
   JSON.parse(readFileSync(new URL("phrases.json", import.meta.url))).pair.map(([first, last, meanings, pos = "noun", harmony]) => {
     const { short, ...base } = list.find((entry) => entry.stem === last && entry.pos === pos)
       ?? { harmony: harmony ?? (/[ەۆۈ][^اوۇۆۈە]*$/.test(last) ? "front" : "back") };
-    return { ...base, ...(short ? { short: `${first}-${short}` } : {}), stem: `${first}-${last}`, pos, meanings };
+    return { ...base, ...(short ? { short: `${first}-${short}` } : {}), stem: `${first}-${last}`, pos, meanings: byHand(pos, `${first}-${last}`, meanings) };
   });
+/** The meanings of a phrase or pair, with those added or put right by hand. */
+const byHand = (pos, stem, meanings) => {
+  const key = `${pos}|${stem}`;
+  return handMeanings.also[key] || handMeanings.instead[key] ? extended(pos, stem, meanings) : meanings;
+};
+/** Stops the build when a meaning written by hand belongs to no entry, so that none is lost unseen. */
+export function checkHandMeanings(list, ...classes) {
+  const known = new Set(list.map((entry) => `${entry.pos ?? "verb"}|${entry.stem}`));
+  const lost = ["also", "instead"].flatMap((part) => Object.keys(handMeanings[part]))
+    .filter((key) => classes.includes(key.split("|")[0]) && !known.has(key));
+  if (lost.length) throw new Error(`No entry for these meanings in hand-meanings.json: ${lost.join(", ")}`);
+}
 /** Two-word entries of a class, made from the entry of their last word: ياردەم قىل from قىل. */
 export const phrases = (pos, list) =>
   JSON.parse(readFileSync(new URL("phrases.json", import.meta.url)))[pos].map(([first, last, meanings, as = pos, harmony]) => {
     const base = list.find((entry) => entry.stem === last && (entry.pos ?? "verb") === as);
     // The last word of كالا گۆشى "beef" has its ending already, so it is no entry.
-    if (!base && pos === "noun") return { stem: `${first} ${last}`, pos: as, harmony: harmony ?? (/[ەۆۈ][^اوۇۆۈە]*$/.test(last) ? "front" : "back"), meanings };
+    if (!base && pos === "noun") return { stem: `${first} ${last}`, pos: as, harmony: harmony ?? (/[ەۆۈ][^اوۇۆۈە]*$/.test(last) ? "front" : "back"), meanings: byHand(as, `${first} ${last}`, meanings) };
     if (!base) throw new Error(`no ${pos} ${last}`);
     // بوش ۋاقىت keeps its first word when ۋاقىت loses a vowel: بوش ۋاقتى.
     const short = base.short && { short: `${first} ${base.short}` };
-    return { ...base, ...short, stem: `${first} ${last}`, meanings };
+    return { ...base, ...short, stem: `${first} ${last}`, meanings: byHand(as, `${first} ${last}`, meanings) };
   });
 const common = JSON.parse(readFileSync(new URL("common.json", import.meta.url)));
 /** Adds how common an entry is, from 1 to 8. Two-word entries are not counted, so they get a middling 4. */

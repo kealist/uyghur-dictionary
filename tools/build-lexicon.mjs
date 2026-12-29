@@ -3,7 +3,7 @@
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createDictionary } from "../js/src/engine.js";
-import { decode, encode, extended, grammar, handMeanings, headwords, lines, phrases, repair, root, treebankWords, withCommon, hidesAWord } from "./sources.mjs";
+import { checkHandMeanings, decode, encode, extended, grammar, handMeanings, headwords, lines, phrases, repair, root, treebankWords, withCommon, hidesAWord } from "./sources.mjs";
 
 const [listFolder, wiktPath, trainPath] = process.argv.slice(2);
 
@@ -168,6 +168,7 @@ const list = [...verbs]
   .concat({ stem: "يېتىش", harmony: "back", lemma: "يېتىشمەك", tags: ["old-spelling"], meanings: verbs.get(encode("يېتىش")).meanings })
   .filter((entry) => !hidesAWord("verb", entry))
   .sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
+checkHandMeanings(list, "verb");
 // After t and r the causative is usually -guz (تۇتقۇز); a few short verbs in ch and sh take -ur (ئۇچۇر).
 const firstForms = JSON.parse(readFileSync(new URL("first-forms.json", import.meta.url), "utf8"));
 // ئەكەل "bring" changes like كەل alone: ئەكېلىپ. root is where that last part starts.

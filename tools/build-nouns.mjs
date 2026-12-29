@@ -3,7 +3,7 @@
 // Then run tools/sync-data.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createDictionary } from "../js/src/engine.js";
-import { decode, encode, extended, grammar, handMeanings, headwords, hidesAWord, lines, pairs, phrases, repair, root, treebankClasses, treebankWords, verbForms, withCommon } from "./sources.mjs";
+import { checkHandMeanings, decode, encode, extended, grammar, handMeanings, headwords, hidesAWord, lines, pairs, phrases, repair, root, treebankClasses, treebankWords, verbForms, withCommon } from "./sources.mjs";
 
 const [listFolder, wiktPath, trainPath] = process.argv.slice(2);
 const POS = { noun: "noun", name: "name", adj: "adjective" };
@@ -270,6 +270,7 @@ for (let i = list.length - 1; i >= 0; i--) {
 }
 
 list.push(...phrases("noun", list), ...pairs(list));
+checkHandMeanings(list, "noun", "adjective", "name");
 list.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : 0));
 // "My sleep" is ئۇيقۇم, but "my wish" is ئارزۇيۇم, and so are loans in -o (كىنويۇم).
 const { longPossessive } = JSON.parse(readFileSync(new URL("first-forms.json", import.meta.url), "utf8"));

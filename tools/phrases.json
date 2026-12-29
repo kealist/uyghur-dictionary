@@ -1271,6 +1271,13 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["ئۇرۇش","كېمىسى",["warship"],"noun","front"],
+    ["گازلىق","سۇ",["soda, fizzy drink"],"noun","back"],
+    ["تۇيۇق","يول",["dead end"],"noun","back"],
+    ["دەسلەپكى","نۇسخا",["first draft, prototype"],"noun","back"],
+    ["قوش","تىللىق",["bilingual"],"adjective","back"],
+    ["كۆپ","قىرلىق",["versatile, many-sided"],"adjective","back"],
+    ["دەرىجىدىن","تاشقىرى",["out of the ordinary, extraordinary"],"adjective","front"],
     ["قىز","مېلى",["dowry"],"noun","front"],
     ["توي","مېلى",["wedding goods, dowry"],"noun","front"],
     ["پاسكىنا","سۇ",["sewage, dirty water"],"noun","back"],
@@ -1332,7 +1339,7 @@
     ["نەق","مەيداندا",["on the spot"],"adverb","back"],
     ["بولغان","تەقدىردىمۇ",["even if"],"conjunction","front"],
     ["قۇيۇپ","قويغاندەك",["exactly like, the spitting image of"],"adverb","front"],
-    ["دەل","ۋاقتىدا",["just in time"],"adverb","back"],
+    ["دەل","ۋاقتىدا",["just in time","on time, punctual"],"adverb","back"],
     ["بىر","يولىلا",["once and for all, in one go"],"adverb","back"],
     ["ھەر","زامان",["always, at all times"],"adverb","back"],
     ["ھەر","تۈرلۈك",["all kinds of"],"adjective","front"],
@@ -1928,7 +1935,7 @@
     ["ھەممىدىن","بەك",["most of all"],"adverb","front"],
     ["زور","دەرىجىدە",["greatly, to a large extent"],"adverb","front"],
     ["مەلۇم","دەرىجىدە",["to some extent"],"adverb","front"],
-    ["بىرلا","ۋاقىتتا",["at the same time"],"adverb","back"],
+    ["بىرلا","ۋاقىتتا",["at the same time","simultaneously"],"adverb","back"],
     ["ئىختىيارسىز","ھالدا",["involuntarily"],"adverb","back"],
     ["جېنىنىڭ","بارىچە",["with all one's might"],"adverb","front"],
     ["چىن","كۆڭلىدىن",["from the bottom of one's heart"],"adverb","front"],
@@ -2307,6 +2314,7 @@
     ["تۆت","كوچا",["crossroads"]]
   ],
   "pair": [
+    ["مىش","مىش",["rumour, hearsay"]],
     ["تالاش","تارتىش",["dispute, controversy"]],
     ["ئەگرى","بۈگرى",["winding, crooked, twisting"],"adverb"],
     ["ئەزايى","بەدەن",["the whole body"]],
