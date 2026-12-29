@@ -42,6 +42,7 @@ const _cases = {
   'genitive': 'of #',
   'accusative': '# (object)',
   'like': 'like #',
+  'up-to': 'until/up to #',
 };
 
 /// What a word of class [pos] means with the endings named by [tags], or nothing
@@ -50,18 +51,100 @@ const _cases = {
 String? glossOf(String pos, List<String> meanings, List<String> tags) {
   final endings = [...tags]..remove('old-spelling');
   if (endings.isEmpty) return null;
+  // Endings that add a word of English to the whole.
+  final whole = endings.sublist(0, endings.length - 1);
+  if (endings.last == 'only' &&
+      (pos != 'verb' || endings.contains('ability'))) {
+    final rest = _formOrWord(pos, meanings, whole);
+    return rest == null ? null : 'only $rest';
+  }
+  if (endings.last == 'also-or-question') {
+    final rest = _formOrWord(pos, meanings, whole);
+    if (rest == null || rest.contains('…') || rest.contains('?')) return null;
+    if (pos != 'verb') return 'also $rest';
+    return whole.contains('conditional') ? 'even $rest' : null;
+  }
+  if (endings.last == 'attributive' && whole.isNotEmpty && pos != 'verb') {
+    final rest = glossOf(pos, meanings, whole);
+    return rest == null ? null : 'that is $rest';
+  }
+  if (pos == 'adjective' &&
+      endings.length == 1 &&
+      endings.single == 'comparative') {
+    final word = tableNoun(meanings);
+    return word == null ? null : comparative(word);
+  }
   if (pos != 'verb') {
-    if (tableWord(pos, meanings) case (final word, final bare)) {
-      return _noun(word, endings, bare: bare, owned: pos != 'pronoun');
-    }
-    return null;
+    final word = tableWord(pos, meanings);
+    if (word == null) return null;
+    if (pos != 'pronoun') return _noun(word.$1, endings, bare: word.$2);
+    final own = _pronoun(word.$1, endings);
+    if (own == null) return null;
+    return own.$2.isEmpty ? own.$1 : _noun(own.$1, own.$2, bare: true);
   }
   final verb = tableVerb(meanings);
-  return verb == null ? null : _verb(verb, endings);
+  // "Be written!" is said to nobody.
+  if (verb == null ||
+      endings.first == 'passive' && endings.contains('imperative')) {
+    return null;
+  }
+  return _verb(verb, endings);
 }
 
-String? _noun(String word, List<String> endings,
-    {required bool bare, bool owned = true}) {
+/// The word with its endings, or by itself when there are none.
+String? _formOrWord(String pos, List<String> meanings, List<String> endings) {
+  if (endings.isNotEmpty) return glossOf(pos, meanings, endings);
+  if (pos == 'pronoun' && meanings.isNotEmpty) {
+    return meanings.first.split(RegExp('[,;(]')).first.trim();
+  }
+  if (!const {'noun', 'name', 'numeral'}.contains(pos)) return null;
+  final word = tableWord(pos, meanings);
+  return word == null ? null : '${word.$2 ? '' : 'the '}${word.$1}';
+}
+
+const _selves = {
+  'my': 'myself',
+  'your': 'yourself',
+  'your-polite': 'yourself',
+  'your-plural': 'yourselves',
+  'our': 'ourselves',
+  'his-her-its-their': 'himself/herself/itself',
+};
+
+/// Which ones are meant by "all" or "some" with an owner's ending: "all of us".
+const _groups = {
+  'our': 'us',
+  'your-plural': 'you',
+  'his-her-its-their': 'them/it',
+};
+
+/// Puts an owner's ending with a pronoun: ئۆزۈم "myself", ھەممىمىز "all of us".
+(String, List<String>)? _pronoun(String word, List<String> endings) {
+  final many = endings.first == 'plural';
+  final left = endings.sublist(many ? 1 : 0);
+  if (left.isEmpty || !_owners.containsKey(left.first)) {
+    if (!many) return (word, endings);
+    final plural =
+        const {'this': 'these', 'that': 'those', 'some': 'some'}[word];
+    return plural == null ? null : (plural, left);
+  }
+  final owner = left.first, rest = left.sublist(1);
+  if (word == 'self') {
+    if (many && owner != 'his-her-its-their') return null;
+    if (rest.length == 1 && rest.single == 'genitive') {
+      return (many ? 'their own' : '${_owners[owner]} own', const []);
+    }
+    return (many ? 'themselves' : _selves[owner]!, rest);
+  }
+  final group = _groups[owner];
+  return group == null ||
+          !const {'all', 'some', 'which', 'any one', 'one', 'none', 'each'}
+              .contains(word)
+      ? null
+      : ('$word of ${many ? 'them' : group}', rest);
+}
+
+String? _noun(String word, List<String> endings, {required bool bare}) {
   final left = [...endings];
   final many = left.first == 'plural';
   if (many) {
@@ -72,7 +155,6 @@ String? _noun(String word, List<String> endings,
   }
   final owner = left.isEmpty ? null : _owners[left.first];
   if (owner != null) {
-    if (!owned) return null;
     left.removeAt(0);
   }
   if (left.isEmpty) return owner == null ? word : '$owner $word';
@@ -91,6 +173,7 @@ String? _noun(String word, List<String> endings,
 String? _verb(String verb, List<String> endings) {
   final left = [...endings];
   final has = <String>{};
+  var note = '';
   while (left.isNotEmpty) {
     final next = left.first;
     if (next == 'passive' || next == 'causative') {
@@ -103,6 +186,8 @@ String? _verb(String verb, List<String> endings) {
       verb = next == 'passive'
           ? verbLabel('to be [perfect]', verb)
           : verb.replaceFirst('to ', 'to make … ');
+    } else if (_notes[next] case final added? when note.isEmpty) {
+      note = added;
     } else if (const {'ability', 'negative', 'progressive'}.contains(next)) {
       has.add(next);
     } else {
@@ -111,6 +196,18 @@ String? _verb(String verb, List<String> endings) {
     left.removeAt(0);
   }
   if (left.isEmpty) return null;
+  final said = _said(verb, left, has);
+  return said == null ? null : '$said$note';
+}
+
+/// What some verbs built on others add to them.
+const _notes = {
+  'for-oneself': ' (for oneself)',
+  'completive': ' (completely)',
+  'reciprocal': ' (together)',
+};
+
+String? _said(String verb, List<String> left, Set<String> has) {
   final can = has.contains('ability'), doing = has.contains('progressive');
   final not = has.contains('negative') ? 'not ' : '';
   if (can && doing) return null;
@@ -121,7 +218,11 @@ String? _verb(String verb, List<String> endings) {
     return left.length == 1 ? name : _noun(name, left.sublist(1), bare: true);
   }
   if (left.first == 'converb' && left.length == 2) {
-    if (doing) return null;
+    if (doing) {
+      return left.last == 'and-then' && not.isEmpty
+          ? verbLabel('while [ing]', verb)
+          : null;
+    }
     if (can) {
       return left.last == 'and-then' && not.isNotEmpty
           ? verbLabel('without being able to [base]', verb)
@@ -139,6 +240,12 @@ String? _verb(String verb, List<String> endings) {
     return label == null ? null : verbLabel(label, verb);
   }
 
+  if (left.first == 'agent-noun') {
+    return left.length == 1 && has.isEmpty
+        ? verbLabel('one who [present]', verb)
+        : null;
+  }
+  if (left.first == 'participle') return _participle(verb, left, has);
   final who = _persons[left.last];
   if (who == null) return null;
   final name = who.name, be = '$verb '.startsWith('to be ');
@@ -171,6 +278,9 @@ String? _verb(String verb, List<String> endings) {
   final plain = !can && !doing;
   final label = switch (left.sublist(0, left.length - 1).join(' ')) {
     'past' => '$name $past',
+    'past when' => 'when $name $past',
+    'be-doing' when !can => '$name ${who.am} $not[ing]',
+    'optative' when plain => 'may $name $not[base]',
     'past reported' => 'apparently $name $past',
     'present-future' => '$name ${present()}',
     'present-future reported' => 'apparently $name ${present()}',
@@ -186,13 +296,13 @@ String? _verb(String verb, List<String> endings) {
     'pluperfect' when !can =>
       '$name had $not${doing ? 'been [ing]' : '[perfect]'}',
     'conditional' => 'if $name ${present(future: false)}',
-    'future-possible' when plain => '$name may $not[base]',
+    'future-possible' ||
+    'future-possible old-form' when plain =>
+      '$name may $not[base]',
     'intention' when plain => not.isEmpty
         ? '$name intend${who.third ? 's' : ''} to [base]'
         : '$name ${who.does} not intend to [base]',
-    // "Be written!" is said to nobody.
-    'imperative' when plain && endings.first != 'passive' => switch (
-          left.last) {
+    'imperative' when plain => switch (left.last) {
         '2sg' || '2pl' => not.isEmpty ? '[base]~!' : 'do not [base]~!',
         '2sg-polite' ||
         '2sg-honorific' =>
@@ -204,4 +314,60 @@ String? _verb(String verb, List<String> endings) {
   return label == null
       ? null
       : verbLabel(label, verb, reflexive: (who.own, who.self));
+}
+
+/// كەلگەندە "when … came", كەلگەنلىكىنى "that he/she/it came". A bare participle can
+/// be "who wrote" or "that was written", so both are given.
+String? _participle(String verb, List<String> left, Set<String> has) {
+  final future = left[1] != 'past';
+  if (left.length < 2 || future && left[1] != 'present-future') return null;
+  String? clause(String person) =>
+      _said(verb, [future ? 'present-future' : 'past', person], has);
+  final rest = left.sublist(2);
+  final ofFact = rest.isNotEmpty && rest.first == 'having-or-being';
+  if (ofFact) rest.removeAt(0);
+  final person = rest.isEmpty
+      ? null
+      : const {
+          'my': '1sg',
+          'our': '1pl',
+          'your': '2sg',
+          'your-polite': '2sg',
+          'your-plural': '2pl',
+          'his-her-its-their': '3',
+        }[rest.first];
+  if (person != null) rest.removeAt(0);
+  final end = rest.join(' ');
+  final said = clause(person ?? '3');
+  if (said == null) return null;
+  if (person != null) {
+    return switch (end) {
+      '' || 'accusative' => ofFact ? 'that $said' : 'what/that $said',
+      'locative' when !ofFact => 'when $said',
+      'ablative' when ofFact => 'because $said',
+      _ => null,
+    };
+  }
+  if (ofFact) return null;
+  final open = said.replaceFirst('he/she/it', '…');
+  if (end == 'locative' && !future) return 'when $open';
+  if (end == 'like') return 'as if $open';
+  if (end == 'plural') {
+    final many = _said(verb, [left[1], '1pl'], has);
+    return many == null ? null : 'those who ${many.replaceFirst('we ', '')}';
+  }
+  if (end.isNotEmpty) return null;
+  final active = said.replaceFirst('he/she/it', 'who/that');
+  // "come", "stand up" and "be late" are done to nothing.
+  final alone = verb.split(' ').length > 2 ||
+      const {
+        'to be', 'to go', 'to come', 'to remain', 'to stand', 'to sit', //
+        'to lie', 'to die', 'to fall', 'to enter', 'to live', 'to sleep',
+        'to walk', 'to run', 'to arrive', 'to become', 'to cry', 'to laugh',
+        'to stay', 'to look', 'to work', 'to stop', 'to happen', 'to appear',
+        'to return', 'to wait', 'to shine', 'to swim', 'to burn', 'to rise',
+        'to flow', 'to shake', 'to tremble', 'to freeze', 'to rot',
+      }.contains(verb);
+  if (alone || has.isNotEmpty) return active;
+  return '$active; ${verbLabel(future ? 'to be [perfect]' : '[perfect]', verb)}';
 }

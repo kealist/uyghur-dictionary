@@ -281,6 +281,24 @@ String? tableNoun(List<String> meanings) {
   return null;
 }
 
+/// "better" for "good", "larger" for "large", "more careful" for "careful".
+String? comparative(String word) {
+  const odd = {
+    'good': 'better', 'bad': 'worse', 'many': 'more', 'much': 'more', //
+    'little': 'less', 'far': 'farther', 'few': 'fewer',
+  };
+  if (odd[word] != null) return odd[word];
+  if (word.contains(' ')) return null;
+  if (RegExp(r'^[^aeiouy]*[aeiou]+[^aeiouy]+(e|y|le)?$').hasMatch(word) &&
+      !word.endsWith('ed')) {
+    if (_consonantY.hasMatch(word)) {
+      return '${word.substring(0, word.length - 1)}ier';
+    }
+    return word.endsWith('e') ? '${word}r' : '${_doubled(word)}er';
+  }
+  return 'more $word';
+}
+
 const _pronouns = {
   'who': 'whom', 'I': 'me', 'he': 'him, her, it', 'she': 'her', 'we': 'us',
   'they': 'them', //

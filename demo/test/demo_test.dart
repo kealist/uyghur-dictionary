@@ -181,7 +181,20 @@ void main() {
       ('ئۇلاردىن', 'from them'),
       ('قەشقەردە', 'in/at Kashgar'),
       // "who wrote" as well as "that was written".
-      ('يازغان', null),
+      ('يازغان', 'who/that wrote; written'),
+      ('كەلگەن', 'who/that came'),
+      ('كەلگەندە', 'when … came'),
+      ('كەلگىنىمدە', 'when I came'),
+      ('كەلگەنلىكىنى', 'that he/she/it came'),
+      ('كەلگەنلەر', 'those who came'),
+      ('كەلسىمۇ', 'even if he/she/it comes'),
+      ('ئۆزۈم', 'myself'),
+      ('ئۆزىنىڭ', 'his/her/its own'),
+      ('ھەممىمىز', 'all of us'),
+      ('بۇلارنى', 'these (object)'),
+      ('مەنمۇ', 'also I'),
+      ('شەھەردىكى', 'that is in/at the city'),
+      ('چوڭراق', 'larger'),
       ('يازماق', null),
     ]) {
       expect(matchesFor(word).first.gloss, meaning, reason: word);

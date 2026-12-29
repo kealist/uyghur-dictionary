@@ -27,6 +27,8 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "ئوتكەن": "ئۆتكەن",
+    "ئۇتكەن": "ئۆتكەن",
     "تۇركۈم": "تۈركۈم",
     "تۈركۇم": "تۈركۈم",
     "تۇركى": "تۈركىي",
@@ -1371,6 +1373,8 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["تۈركەن","name",["Terken (a title of queens, as in تۈركەن خاتۇن)"]],
+    ["ئۆتۈكەن","name",["Ötüken (the sacred land of the old Turks)"]],
     ["سادىقى","name",["a surname or pen name (Sadiqi)"]],
     ["پاپىرۇس","noun",["cigarette"]],
     ["نۇقتىلىق","adjective",["key, main (receiving special attention)"]],
