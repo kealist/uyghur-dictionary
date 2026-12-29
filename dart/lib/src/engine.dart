@@ -811,7 +811,8 @@ class UyghurDictionary {
           final pair = read('$word-$rest');
           final readings = pair.isNotEmpty &&
                   (pair.first.before.isEmpty ||
-                      pair.first.tags.contains('no-sooner'))
+                      pair.first.tags.contains('no-sooner') ||
+                      pair.first.tags.contains('repeated'))
               ? pair
               : _lineEnd.hasMatch(gap) ||
                       _halved.hasMatch(gap) &&
@@ -861,6 +862,56 @@ class UyghurDictionary {
     return readings.isNotEmpty ? readings : _readSpokenNumber(word);
   }
 
+  /// A word said twice: چوڭ-چوڭ "many big ones", قاراپ-قاراپ "looking again and again".
+  /// So said, a verb may end in ا or ە: ماڭا-ماڭا, from ماڭماق, is "walking on and on".
+  List<Reading> _saidTwice(String word, List<Reading> said) {
+    const ending = ['converb', 'repeated'];
+    final verbs = [
+      if (word.endsWith('ا') || word.endsWith('ە'))
+        for (final stem in [word, word.substring(0, word.length - 1)])
+          for (final r in _readWord(stem))
+            if (r.entry.pos == 'verb' &&
+                r.tags.length > 1 &&
+                r.tags[r.tags.length - 2] == 'imperative' &&
+                r.tags.last == '2sg' &&
+                r.steps.last == stem &&
+                !r.tags.contains('old-spelling') &&
+                !r.tags.contains('negative'))
+              Reading(
+                  r.entry,
+                  [...r.tags.take(r.tags.length - 2), ...ending],
+                  [...r.steps, if (stem != word) word],
+                  [
+                    ...r.stepTags.take(r.stepTags.length - 1),
+                    if (stem == word)
+                      [
+                        ...r.stepTags.last.take(r.stepTags.last.length - 2),
+                        ...ending
+                      ]
+                    else ...[
+                      [...r.stepTags.last.take(r.stepTags.last.length - 2)],
+                      ending,
+                    ],
+                  ],
+                  before: word),
+    ];
+    final plain = [
+      for (final r in said)
+        Reading(
+            r.entry,
+            [...r.tags, 'repeated'],
+            r.steps,
+            [
+              ...r.stepTags.take(r.stepTags.length - 1),
+              [...r.stepTags.last, 'repeated'],
+            ],
+            before: word),
+    ];
+    return said.isNotEmpty && said.first.tags.isEmpty
+        ? [...plain, ...verbs]
+        : [...verbs, ...plain];
+  }
+
   /// Two parts that make one form: كەلدى-يۇ is كەلدىيۇ "came, but", and كىرە-كىرمەيلا,
   /// the verb and then its negative, is "had hardly entered".
   List<Reading> _together(List<String> parts) {
@@ -877,6 +928,13 @@ class UyghurDictionary {
               !r.tags.contains('imperative'))
             r,
       ];
+    }
+    if (first == last) {
+      // "Towards" is never said twice, but "looking" is.
+      final said = _readWord(parts[1]);
+      bool after(Reading r) => r.entry.pos == 'postposition';
+      return _saidTwice(
+          first, [...said.where((r) => !after(r)), ...said.where(after)]);
     }
     if (first.isEmpty || !last.startsWith(first.substring(0, first.length - 1)))
       return [];
@@ -910,6 +968,7 @@ class UyghurDictionary {
           if (r.entry.stem.contains('-')) r,
       ..._together(parts),
     ];
+    if (pairs.any((r) => r.tags.contains('repeated'))) return pairs;
     final last = parts.removeLast();
     final number = RegExp(r'^\p{N}+$', unicode: true);
     if (!parts.every((p) => number.hasMatch(p) || _readWord(p).isNotEmpty)) {

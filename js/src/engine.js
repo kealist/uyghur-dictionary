@@ -229,6 +229,25 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return readings.length ? readings : readSpokenNumber(word);
   }
 
+  // A word said twice: چوڭ-چوڭ "many big ones", قاراپ-قاراپ "looking again and again".
+  // So said, a verb may end in ا or ە: ماڭا-ماڭا, from ماڭماق, is "walking on and on".
+  function saidTwice(word, said) {
+    const verbs = (/[اە]$/.test(word) ? [word, word.slice(0, -1)] : []).flatMap((stem) => readWord(stem)
+      .filter((r) => r.pos === "verb" && r.tags.slice(-2).join() === "imperative,2sg" && r.steps.at(-1) === stem
+        && !r.tags.includes("old-spelling") && !r.tags.includes("negative"))
+      .map((r) => {
+        const own = r.stepTags.at(-1).slice(0, -2), ending = ["converb", "repeated"];
+        return {
+          ...r, before: word, tags: [...r.tags.slice(0, -2), ...ending], steps: stem === word ? r.steps : [...r.steps, word],
+          stepTags: [...r.stepTags.slice(0, -1), ...(stem === word ? [[...own, ...ending]] : [own, ending])],
+        };
+      }));
+    const plain = said.map((r) => ({
+      ...r, before: word, tags: [...r.tags, "repeated"], stepTags: [...r.stepTags.slice(0, -1), [...r.stepTags.at(-1), "repeated"]],
+    }));
+    return said.length && !said[0].tags.length ? [...plain, ...verbs] : [...verbs, ...plain];
+  }
+
   // Two parts that make one form: كەلدى-يۇ is كەلدىيۇ "came, but", and كىرە-كىرمەيلا,
   // the verb and then its negative, is "had hardly entered".
   function together(parts) {
@@ -236,6 +255,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const [first, last] = parts.map((part) => rewrite(part, "arabic"));
     if (Object.hasOwn(grammar.afterHyphen, last)) return readWord(first + last)
       .filter((r) => r.tags.at(-1) === grammar.afterHyphen[last] && !r.tags.includes("imperative"));
+    if (first === last) {
+      // "Towards" is never said twice, but "looking" is.
+      const said = readWord(parts[1]), after = (r) => r.pos === "postposition";
+      return saidTwice(first, [...said.filter((r) => !after(r)), ...said.filter(after)]);
+    }
     if (!first || !last.startsWith(first.slice(0, -1))) return [];
     return readWord(last).filter((r) => {
       const at = r.stepTags.findIndex((tags) => tags.includes("negative"));
@@ -249,6 +273,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function analyzeWord(word) {
     const parts = trim(word).split(HYPHENS);
     const pairs = parts.length > 1 ? [...readWord(parts.join(" ")).filter(isPair).map((r) => ({ ...r, before: "" })), ...together(parts)] : [];
+    if (pairs.some((r) => r.tags.includes("repeated"))) return pairs;
     const last = parts.pop();
     if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return pairs;
     const before = parts.map((part) => rewrite(part, "arabic")).join("-");
@@ -354,7 +379,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const gap = next ? text.slice(end, next.start) : "", rest = next && wordAt(i + 1);
       if (LINE_END.test(gap) || HALVED.test(gap) || SPACED.test(gap)) {
         const pair = read(`${word}-${rest}`); // چوڭ-⏎كىچىك and چوڭ - كىچىك keep the hyphen
-        const readings = pair.length && (!pair[0].before || pair[0].tags.includes("no-sooner")) ? pair
+        const readings = pair.length && (!pair[0].before || pair[0].tags.includes("no-sooner") || pair[0].tags.includes("repeated")) ? pair
           : LINE_END.test(gap) || (HALVED.test(gap) && !(read(word).length && read(rest).length)) ? read(word + rest) : [];
         if (readings[0]?.meanings.length && !readings[0].tags.includes("old-spelling")) {
           out.push({ text: text.slice(start, next.end), start, readings });

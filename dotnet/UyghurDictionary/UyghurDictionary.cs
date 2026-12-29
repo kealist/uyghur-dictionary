@@ -204,6 +204,34 @@ public sealed partial class UyghurDictionary
     public IReadOnlyList<Reading> Analyze(string word) =>
         AnalyzeWord(word) is { Count: > 0 } readings ? readings : ReadSpokenNumber(word);
 
+    // A word said twice: چوڭ-چوڭ "many big ones", قاراپ-قاراپ "looking again and again".
+    // So said, a verb may end in ا or ە: ماڭا-ماڭا, from ماڭماق, is "walking on and on".
+    private IEnumerable<Reading> SaidTwice(string word, List<Reading> said)
+    {
+        string[] ending = ["converb", "repeated"];
+        var verbs = (word[^1] is 'ا' or 'ە' ? new[] { word, word[..^1] } : []).SelectMany(stem => ReadSingle(stem)
+            .Where(r => r.Entry.Pos == "verb" && r.Tags.Count > 1 && r.Tags[^2] == "imperative" && r.Tags[^1] == "2sg" && r.Steps[^1] == stem
+                && !r.Tags.Contains("old-spelling") && !r.Tags.Contains("negative"))
+            .Select(r =>
+            {
+                string[] own = [.. r.StepTags[^1].SkipLast(2)];
+                return r with
+                {
+                    Before = word,
+                    Tags = [.. r.Tags.SkipLast(2), .. ending],
+                    Steps = stem == word ? r.Steps : [.. r.Steps, word],
+                    StepTags = stem == word ? [.. r.StepTags.SkipLast(1), [.. own, .. ending]] : [.. r.StepTags.SkipLast(1), own, ending],
+                };
+            }));
+        var plain = said.Select(r => r with
+        {
+            Before = word,
+            Tags = [.. r.Tags, "repeated"],
+            StepTags = [.. r.StepTags.SkipLast(1), [.. r.StepTags[^1], "repeated"]],
+        });
+        return said.Count > 0 && said[0].Tags.Count == 0 ? plain.Concat(verbs) : verbs.Concat(plain);
+    }
+
     // Two parts that make one form: كەلدى-يۇ is كەلدىيۇ "came, but", and كىرە-كىرمەيلا,
     // the verb and then its negative, is "had hardly entered".
     private IEnumerable<Reading> Together(string[] parts)
@@ -213,6 +241,9 @@ public sealed partial class UyghurDictionary
         var last = _scripts.Convert(parts[1], "arabic", null);
         if (_afterHyphen.TryGetValue(last, out var tag))
             return ReadSingle(first + last).Where(r => r.Tags.LastOrDefault() == tag && !r.Tags.Contains("imperative"));
+        // "Towards" is never said twice, but "looking" is.
+        if (first.Length > 0 && first == last)
+            return SaidTwice(first, [.. ReadSingle(parts[1]).OrderBy(r => r.Entry.Pos == "postposition" ? 1 : 0)]);
         if (first.Length == 0 || !last.StartsWith(first[..^1], StringComparison.Ordinal)) return [];
         bool Matches(Reading r)
         {
@@ -231,6 +262,7 @@ public sealed partial class UyghurDictionary
     {
         var parts = Hyphens().Split(Scripts.TrimWord(word));
         var pairs = parts.Length > 1 ? ReadSingle(string.Join(' ', parts)).Where(r => IsPair(r.Entry.Stem)).Concat(Together(parts)).ToList() : [];
+        if (pairs.Any(r => r.Tags.Contains("repeated"))) return [.. pairs];
         if (!parts[..^1].All(p => Number().IsMatch(p) || ReadSingle(p).Count > 0)) return [.. pairs];
         var before = string.Join('-', parts[..^1].Select(p => _scripts.Convert(p, "arabic", null)));
         // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
@@ -308,7 +340,7 @@ public sealed partial class UyghurDictionary
                 && (LineEnd().IsMatch(gap) || Halved().IsMatch(gap) || Spaced().IsMatch(gap)))
             {
                 var pair = Read($"{word.Value}-{second.Value}"); // چوڭ-⏎كىچىك and چوڭ - كىچىك keep the hyphen
-                var whole = pair.Count > 0 && (pair[0].Before.Length == 0 || pair[0].Tags.Contains("no-sooner")) ? pair
+                var whole = pair.Count > 0 && (pair[0].Before.Length == 0 || pair[0].Tags.Contains("no-sooner") || pair[0].Tags.Contains("repeated")) ? pair
                     : LineEnd().IsMatch(gap) || (Halved().IsMatch(gap) && (Read(word.Value).Count == 0 || Read(second.Value).Count == 0)) ? Read(word.Value + second.Value) : [];
                 if (whole.Count > 0 && whole[0].Entry.Meanings.Count > 0 && !whole[0].Tags.Contains("old-spelling"))
                 {

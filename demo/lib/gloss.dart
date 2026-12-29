@@ -53,6 +53,15 @@ String? glossOf(String pos, List<String> meanings, List<String> tags) {
   if (endings.isEmpty) return null;
   // Endings that add a word of English to the whole.
   final whole = endings.sublist(0, endings.length - 1);
+  if (endings.last == 'repeated') {
+    final verb = tableVerb(meanings);
+    final label = switch (endings) {
+      ['converb', 'repeated'] => '[ing]~ on and on',
+      ['converb', 'and-then', 'repeated'] => '[ing]~ again and again',
+      _ => null,
+    };
+    return verb == null || label == null ? null : verbLabel(label, verb);
+  }
   if (endings.last == 'no-sooner') {
     final verb = tableVerb(meanings);
     return verb == null || endings.first != 'negative'

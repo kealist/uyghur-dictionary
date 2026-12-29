@@ -30,6 +30,7 @@ const tagLabels = {
   'converb': 'linked to the next verb',
   'and-then': 'and then',
   'no-sooner': 'hardly, no sooner',
+  'repeated': 'said twice: many, each, or again and again',
   'reported': 'apparently',
   'plural': 'plural',
   'accusative': 'object (-ni)',
