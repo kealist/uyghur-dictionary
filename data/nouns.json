@@ -13353,6 +13353,7 @@
 {"stem":"كۈرمىڭ","pos":"adjective","harmony":"front","meanings":["countless"]},
 {"stem":"كۈرپە","pos":"noun","harmony":"front","fixedGuessed":true},
 {"stem":"كۈرۈك","pos":"adjective","harmony":"front","meanings":["broody (of a hen)"]},
+{"stem":"كۈرە","pos":"name","harmony":"front","fixed":true,"fixedGuessed":true,"meanings":["Küre (a town in Ili, also called Huiyuan)"]},
 {"stem":"كۈرە","pos":"noun","harmony":"front","fixed":true,"fixedGuessed":true,"meanings":["küre (an old measure of grain)"]},
 {"stem":"كۈرەش","pos":"noun","harmony":"front","meanings":["battle, combat, struggle, war"],"common":6},
 {"stem":"كۈرەشچان","pos":"adjective","harmony":"back","fixedGuessed":true,"meanings":["militant, ready to struggle"]},

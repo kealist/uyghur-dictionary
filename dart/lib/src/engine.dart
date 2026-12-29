@@ -511,7 +511,7 @@ class UyghurDictionary {
         }.toList(),
         _rare = _ranking(grammar, 'rare'),
         _settled = _ranking(grammar, 'settled'),
-        _respelled = (grammar['respelled'] as Map).cast<String, String>(),
+        _respellings = (grammar['respelled'] as Map).cast<String, String>(),
         _afterHyphen = (grammar['afterHyphen'] as Map).cast<String, String>(),
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _guess = (grammar['guess'] as List).cast<String>().toSet(),
@@ -1028,7 +1028,13 @@ class UyghurDictionary {
   final List<List<(RegExp, String)>> _spellingStages, _slipStages;
   final RegExp _leftOut, _putIn;
   final Set<String> _rare, _settled, _nounEndings;
-  final Map<String, String> _respelled, _afterHyphen;
+  final Map<String, String> _respellings, _afterHyphen;
+
+  /// By code, so that it does not matter which ى or ك a word was typed with.
+  late final Map<String?, String> _respelled = {
+    for (final MapEntry(:key, :value) in _respellings.entries)
+      _scripts.encode(key): value,
+  };
   final Map<String, dynamic> _numbers;
 
   /// The last spoken word of a number: 40 → قىرىق, 1200 → يۈز.
@@ -1317,7 +1323,7 @@ class UyghurDictionary {
   /// A few old spellings are also a form of another word, but in the books seldom
   /// that: پۇتكەن is پۈتكەن "finished", not "is a foot". Those come first.
   List<Reading> _readWord(String word, {bool standardOnly = false}) {
-    final standard = _respelled[word];
+    final standard = _respelled[_scripts.encode(word)];
     return [
       if (standard != null)
         for (final r in _readSpelt(standard)) _asOldSpelling(r),

@@ -121,6 +121,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     };
   };
 
+  // By code, so that it does not matter which ى or ك a word was typed with.
+  const respelled = new Map(Object.entries(grammar.respelled).map(([old, standard]) => [encode(old), standard]));
+
   /** Where the lexicon only guesses, try both; a final a/e follows harmony. */
   const optionsFor = (word) => {
     let options = [word];
@@ -569,7 +572,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * that: پۇتكەن is پۈتكەن "finished", not "is a foot". Those come first.
    */
   function readWord(word, standardOnly = false) {
-    const standard = Object.hasOwn(grammar.respelled, word) && grammar.respelled[word];
+    const standard = respelled.get(encode(word));
     return standard ? [...readSpelt(standard).map(asOldSpelling), ...readSpelt(word, standardOnly)] : readSpelt(word, standardOnly);
   }
 

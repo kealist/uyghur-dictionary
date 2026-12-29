@@ -121,7 +121,8 @@ public sealed partial class UyghurDictionary
         _rare = [.. Strings(ranking, "rare")];
         _settled = [.. Strings(ranking, "settled")];
         _afterHyphen = grammar.GetProperty("afterHyphen").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
-        _respelled = grammar.GetProperty("respelled").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+        // By code, so that it does not matter which ى or ك a word was typed with.
+        _respelled = grammar.GetProperty("respelled").EnumerateObject().ToDictionary(p => _scripts.Encode(p.Name)!, p => p.Value.GetString()!, StringComparer.Ordinal);
         _nounEndings = [.. Strings(ranking, "nounEndings")];
         _guess = [.. Strings(grammar, "guess")];
         var numbers = grammar.GetProperty("numbers");
@@ -557,7 +558,7 @@ public sealed partial class UyghurDictionary
 
     // A few old spellings are also a form of another word, but in the books seldom
     // that: پۇتكەن is پۈتكەن "finished", not "is a foot". Those come first.
-    private List<Reading> ReadSingle(string word, bool standardOnly = false) => _respelled.TryGetValue(word, out var standard)
+    private List<Reading> ReadSingle(string word, bool standardOnly = false) => _scripts.Encode(word) is { } code && _respelled.TryGetValue(code, out var standard)
         ? [.. ReadSpelt(standard).Select(AsOldSpelling), .. ReadSpelt(word, standardOnly)]
         : ReadSpelt(word, standardOnly);
 
