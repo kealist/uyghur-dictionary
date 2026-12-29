@@ -149,10 +149,13 @@ const known = new Set([...words.values()].map((w) => w.code));
 
 // Books settle some words whose vowels do not tell: تېزرەك 2,100 times, تېزراق 290. Both are read.
 const endings = new Map(Object.entries(extra.endings).map(([stem, harmony]) => [encode(stem), harmony]));
-function harmonyOf({ code, harmony }) {
-  if (endings.has(code)) return { harmony: endings.get(code), harmonyGuessed: true };
-  if (backNouns.has(code)) return { harmony: "back" };
+function harmonyOf({ code, harmony }, pos) {
+  if (backNouns.has(code) && endings.get(code) !== "front") return { harmony: "back" };
+  // A guess would also let the last vowel change (خەنزۇچا).
+  if (endings.has(code)) return { harmony: endings.get(code), ...(/[ae]$/.test(code) ? {} : { harmonyGuessed: true }) };
   if (frontNouns.has(code)) return { harmony: "front" };
+  // Languages and small things in -چە follow the word before it: خەنزۇچىغا, تامچىغا.
+  if (pos === "noun" && /[aou][^aoueöü]*ce$/.test(code)) return { harmony: "back" };
   if (harmony.size === 1) return { harmony: [...harmony][0] };
   const deciding = [...code].reverse().find((ch) => "aoueöü".includes(ch));
   if (deciding) return { harmony: "aou".includes(deciding) ? "back" : "front" };
@@ -217,7 +220,7 @@ for (const entry of words.values()) {
   if (![...code].some(isVowel) || code.length < 2) continue;
   const byHandToo = handMeanings[pos === "name" ? "names" : "others"][decode(code)];
   if (!entry.meanings.length && !byHandToo && (verbForms.has(decode(code)) || verbStems.has(code))) continue;
-  const harmony = harmonyOf(entry);
+  const harmony = harmonyOf(entry, pos);
   const base = { stem: decode(code), pos, ...harmony };
   if (byTable?.has("y") && byTable?.has("s") && /[ae]$/.test(code)) {
     list.push({ ...base, meanings: extended(pos, decode(code), byTable.get("s")) });
