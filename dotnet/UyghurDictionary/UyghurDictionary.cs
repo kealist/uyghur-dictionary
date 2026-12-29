@@ -70,6 +70,9 @@ public sealed partial class UyghurDictionary
 
     /// <summary>Each word with its meanings, made by the first search.</summary>
     private readonly Lazy<List<(Word Word, List<string> Parts)>> _meaningParts;
+
+    /// <summary>Which of those have an English word in a meaning, or are a "pos|stem"; and each whole meaning.</summary>
+    private readonly Lazy<(Dictionary<string, List<int>> Places, HashSet<string> Whole)> _meaningPlaces;
     private readonly Lazy<Dictionary<string, int>> _englishWords;
 
     private readonly Dictionary<string, string> _startStates;
@@ -130,6 +133,7 @@ public sealed partial class UyghurDictionary
         _englishEndings = [.. english.GetProperty("endings").EnumerateArray()
             .Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!))];
         _englishWords = new(CountEnglish);
+        _meaningPlaces = new(PlaceMeanings);
         _meaningParts = new(() => [.. _words
             .Where(w => w.Lemma is null && w.Meanings.Length > 0)
             .Select(w => (w, PartsOf(w.Meanings)))]);
@@ -775,14 +779,16 @@ public sealed partial class UyghurDictionary
         var terms = new List<string> { wanted };
         if (_irregular.TryGetValue(wanted, out var irregular)) terms.Add(Spelt(irregular));
         terms.AddRange(_englishEndings.Select(e => Spelt(e.Find.Replace(wanted, e.Put, 1))).Where(t => t.Length > 1));
-        var term = terms.Find(t => _bestAnswers.ContainsKey(t) || _meaningParts.Value.Any(m => m.Parts.Contains(t))) ?? wanted;
+        var (places, whole) = _meaningPlaces.Value;
+        var term = terms.Find(t => _bestAnswers.ContainsKey(t) || whole.Contains(t)) ?? wanted;
         // Words that mean it, then words that mention it. Within each, common words
         // first; a word's later meanings count less.
         // Before both, the answers chosen by hand for common English words.
         var best = _bestAnswers.GetValueOrDefault(term) ?? [];
         var found = new List<(int Group, int Score, Word Word)>();
-        foreach (var (word, parts) in _meaningParts.Value)
+        foreach (var entry in best.Prepend(term.Split(' ')[0]).SelectMany(key => places.GetValueOrDefault(key) ?? []).Distinct().Order())
         {
+            var (word, parts) = _meaningParts.Value[entry];
             var at = parts.IndexOf(term);
             var place = best.IndexOf($"{word.Pos}|{word.Stem}");
             if (place >= 0) found.Add((-1, -place, word));
@@ -797,23 +803,41 @@ public sealed partial class UyghurDictionary
 
     // What it costs to turn one English word into another: 2 for a letter too many,
     // too few or wrong, but 1 for the usual slips: a doubled letter, a vowel for
-    // another, two letters in the wrong order.
-    private static int Misspelling(string typed, string known)
+    // another, two letters in the wrong order. Stops once it must be over the limit.
+    private static int Misspelling(string typed, string known, int limit)
     {
         static bool IsVowel(char ch) => "aeiouy".Contains(ch);
         var cost = new int[typed.Length + 1, known.Length + 1];
         for (var i = 0; i <= typed.Length; i++) cost[i, 0] = 2 * i;
         for (var j = 0; j <= known.Length; j++) cost[0, j] = 2 * j;
+        var within = limit / 2; // the last row that is not all over the limit
         for (var i = 1; i <= typed.Length; i++)
         for (var j = 1; j <= known.Length; j++)
         {
+            if (i > within + 2) return limit + 1;
             char a = typed[i - 1], b = known[j - 1];
             var least = Math.Min(cost[i - 1, j] + (i > 1 && a == typed[i - 2] ? 1 : 2), cost[i, j - 1] + (j > 1 && b == known[j - 2] ? 1 : 2));
             least = Math.Min(least, cost[i - 1, j - 1] + (a == b ? 0 : IsVowel(a) && IsVowel(b) ? 1 : 2));
             if (i > 1 && j > 1 && a == known[j - 2] && typed[i - 2] == b) least = Math.Min(least, cost[i - 2, j - 2] + 1);
             cost[i, j] = least;
+            if (least <= limit) within = Math.Max(within, i);
         }
         return cost[typed.Length, known.Length];
+    }
+
+    private (Dictionary<string, List<int>>, HashSet<string>) PlaceMeanings()
+    {
+        var places = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+        for (var at = 0; at < _meaningParts.Value.Count; at++)
+        {
+            var (word, parts) = _meaningParts.Value[at];
+            foreach (var key in parts.SelectMany(part => part.Split(' ')).Append($"{word.Pos}|{word.Stem}"))
+            {
+                if (!places.TryGetValue(key, out var list)) places[key] = list = [];
+                if (list.Count == 0 || list[^1] != at) list.Add(at);
+            }
+        }
+        return (places, _meaningParts.Value.SelectMany(m => m.Parts).ToHashSet(StringComparer.Ordinal));
     }
 
     // The English words of all meanings, with how many meanings have them.
@@ -843,21 +867,29 @@ public sealed partial class UyghurDictionary
         if (!EnglishWord().IsMatch(typed) || typed.Length > Longest || Search(english).Count > 0) return [];
         var limit = typed.Length < 4 ? 1 : typed.Length < 7 ? 2 : 4;
         return _englishWords.Value.Where(w => Math.Abs(w.Key.Length - typed.Length) <= limit)
-            .Select(w => (Word: w.Key, Count: w.Value, Cost: Misspelling(typed, w.Key))).Where(w => w.Cost <= limit)
+            .Select(w => (Word: w.Key, Count: w.Value, Cost: Misspelling(typed, w.Key, limit))).Where(w => w.Cost <= limit)
             .OrderBy(w => 2 * w.Cost + (w.Word[0] == typed[0] ? 0 : 1)).ThenByDescending(w => w.Count).ThenBy(w => w.Word, StringComparer.Ordinal)
             .Take(most).Select(w => w.Word).ToList();
     }
 
     private List<string> PartsOf(string[] meanings) =>
-        meanings.SelectMany(m => Brackets().Replace(m, " ").Split(',', ';', '/')).Select(Bare).ToList();
+        meanings.SelectMany(m => (m.Contains('(') ? Brackets().Replace(m, " ") : m).Split(',', ';', '/')).Select(Bare).ToList();
 
     /// <summary>"Colour" is looked up as "color", in searches and in meanings alike.</summary>
     private string Spelt(string english) =>
         string.Join(' ', english.Split(' ').Select(word => _spellings.GetValueOrDefault(word, word)));
 
     /// <summary>"To go" and "a house" are found as "go" and "house".</summary>
-    private string Bare(string english) =>
-        Spelt(LeadingWord().Replace(NotLetters().Replace(english.Replace('İ', 'i').ToLowerInvariant(), " ").Trim(), ""));
+    private string Bare(string english)
+    {
+        var text = english.Trim();
+        // Most meanings are plain letters and single spaces already.
+        if (text.AsSpan().IndexOfAnyExcept(Plain) >= 0 || text.Contains("  ", StringComparison.Ordinal))
+            text = NotLetters().Replace(text.Replace('İ', 'i').ToLowerInvariant(), " ").Trim();
+        return Spelt(LeadingWord().Replace(text, ""));
+    }
+
+    private static readonly System.Buffers.SearchValues<char> Plain = System.Buffers.SearchValues.Create("abcdefghijklmnopqrstuvwxyz ");
 
     [GeneratedRegex(@"\([^)]*\)")]
     private static partial Regex Brackets();

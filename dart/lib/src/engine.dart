@@ -1585,7 +1585,12 @@ class UyghurDictionary {
     // Before both, the answers chosen by hand for common English words.
     final best = (first[term] ?? const []) as List;
     final found = <(int group, int score, int order, _Word word)>[];
-    for (final (order, (word, parts)) in _meaningParts.indexed) {
+    final entries = {
+      for (final key in [term.split(' ').first, ...best])
+        ...?_meaningPlaces[key],
+    };
+    for (final order in entries) {
+      final (word, parts) = _meaningParts[order];
       final at = parts.indexOf(term);
       final place = best.indexOf('${word.pos}|${word.stem}');
       if (place >= 0) {
@@ -1614,8 +1619,8 @@ class UyghurDictionary {
 
   /// What it costs to turn one English word into another: 2 for a letter too many,
   /// too few or wrong, but 1 for the usual slips: a doubled letter, a vowel for
-  /// another, two letters in the wrong order.
-  static int _misspelling(String typed, String known) {
+  /// another, two letters in the wrong order. Stops once it must be over [limit].
+  static int _misspelling(String typed, String known, int limit) {
     bool isVowel(String ch) => 'aeiouy'.contains(ch);
     final rows = [
       [for (var j = 0; j <= known.length; j++) 2 * j]
@@ -1636,6 +1641,10 @@ class UyghurDictionary {
                       : 2),
           if (a == last && before == b) rows[i - 2][j - 2] + 1,
         ].reduce((x, y) => x < y ? x : y));
+      }
+      if (row.every((cost) => cost > limit) &&
+          rows.last.every((cost) => cost > limit)) {
+        return limit + 1;
       }
       rows.add(row);
     }
@@ -1680,7 +1689,8 @@ class UyghurDictionary {
     final found = <(String word, int count, int cost)>[
       for (final MapEntry(key: word, value: count) in _vocabulary.entries)
         if ((word.length - typed.length).abs() <= limit)
-          if (_misspelling(typed, word) case final cost when cost <= limit)
+          if (_misspelling(typed, word, limit) case final cost
+              when cost <= limit)
             (word, count, 2 * cost + (word[0] == typed[0] ? 0 : 1)),
     ]..sort((a, b) => a.$3 != b.$3
         ? a.$3 - b.$3
@@ -1699,6 +1709,23 @@ class UyghurDictionary {
         if (_partsOf(word) case final parts when parts.isNotEmpty)
           (word, parts),
   ];
+
+  /// Which of those have an English word in a meaning, or are a "pos|stem".
+  late final Map<String, List<int>> _meaningPlaces = () {
+    final places = <String, List<int>>{};
+    for (final (at, (word, parts)) in _meaningParts.indexed) {
+      void add(String key) {
+        final list = places[key] ??= [];
+        if (list.isEmpty || list.last != at) list.add(at);
+      }
+
+      add('${word.pos}|${word.stem}');
+      for (final part in parts) {
+        part.split(' ').forEach(add);
+      }
+    }
+    return places;
+  }();
 
   late final Set<String> _allParts = {
     for (final (_, parts) in _meaningParts) ...parts,
@@ -1723,12 +1750,30 @@ class UyghurDictionary {
   late final _spellings = _english['spellings'] as Map;
 
   /// "To go" and "a house" are found as "go" and "house".
-  String _bare(String english) => _spelt(english
-      .replaceAll('İ', 'i')
-      .toLowerCase()
-      .replaceAll(_notLetters, ' ')
-      .trim()
-      .replaceFirst(_leading, ''));
+  String _bare(String english) {
+    var text = english.trim();
+    if (!_isPlain(text)) {
+      text = text
+          .replaceAll('İ', 'i')
+          .toLowerCase()
+          .replaceAll(_notLetters, ' ')
+          .trim();
+    }
+    return _spelt(text.replaceFirst(_leading, ''));
+  }
+
+  /// Only the letters a to z and single spaces, as most meanings are.
+  static bool _isPlain(String text) {
+    var before = 0x20;
+    for (var i = 0; i < text.length; i++) {
+      final ch = text.codeUnitAt(i);
+      if ((ch < 0x61 || ch > 0x7a) && (ch != 0x20 || before == 0x20)) {
+        return false;
+      }
+      before = ch;
+    }
+    return true;
+  }
 
   /// The forms of a verb carrying exactly these tags,
   /// e.g. `conjugate('كەلمەك', ['past', '1sg'])`.

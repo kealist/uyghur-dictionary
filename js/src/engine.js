@@ -612,16 +612,42 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** "Colour" is looked up as "color", in searches and in meanings alike. */
   const { spellings } = grammar.english;
-  const spelt = (english) => english.replace(/[^ ]+/g, (word) => (Object.hasOwn(spellings, word) ? spellings[word] : word));
+  const speltWord = (word) => (Object.hasOwn(spellings, word) ? spellings[word] : word);
+  const spelt = (english) => (english.includes(" ") ? english.replace(/[^ ]+/g, speltWord) : speltWord(english));
 
   /** "To go" and "a house" are found as "go" and "house". */
-  const bare = (english) => spelt(
-    english.replaceAll("İ", "i").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^(to|a|an|the) /, ""));
+  const bare = (english) => {
+    const text = english.trim();
+    // Most meanings are plain letters and single spaces already.
+    const clean = /^[a-z]+( [a-z]+)*$/.test(text) ? text
+      : text.replaceAll("İ", "i").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    return spelt(clean.replace(/^(to|a|an|the) /, ""));
+  };
 
   const englishEndings = grammar.english.endings.map(([find, put]) => [new RegExp(find, "u"), put]);
   const partsOf = (meanings) =>
-    (meanings ?? []).flatMap((m) => m.replace(/\([^)]*\)/g, " ").split(/[,;/]/)).map(bare);
-  let meaningParts; // made by the first search
+    (meanings ?? []).flatMap((m) => (m.includes("(") ? m.replace(/\([^)]*\)/g, " ") : m).split(/[,;/]/)).map(bare);
+  let meaningParts, whole, mentions; // made by the first search
+
+  /** Lists the English meanings: whole has each of them, mentions says which entries have a word, or are a "pos|stem". */
+  function readMeanings() {
+    meaningParts = words.filter((w) => !w.lemma && w.meanings).map((word) => ({ word, parts: partsOf(word.meanings) }));
+    whole = new Set();
+    mentions = new Map();
+    const add = (key, at) => {
+      const list = mentions.get(key);
+      if (!list) mentions.set(key, [at]);
+      else if (list.at(-1) !== at) list.push(at);
+    };
+    meaningParts.forEach(({ word, parts }, at) => {
+      add(`${word.pos}|${word.stem}`, at);
+      for (const part of parts) {
+        whole.add(part);
+        if (part.includes(" ")) for (const each of part.split(" ")) add(each, at);
+        else add(part, at);
+      }
+    });
+  }
 
   /**
    * Entries with an English word or phrase among their meanings. First those that
@@ -642,19 +668,19 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function searchPhrase(english, wanted) {
-    meaningParts ??= words.filter((w) => !w.lemma && w.meanings)
-      .map((word) => ({ word, parts: partsOf(word.meanings) }));
+    if (!meaningParts) readMeanings();
     const { irregular } = grammar.english;
     const terms = [wanted, ...(Object.hasOwn(irregular, wanted) ? [spelt(irregular[wanted])] : []),
       ...englishEndings.map(([find, put]) => spelt(wanted.replace(find, put))).filter((term) => term.length > 1)];
     const { first } = grammar.english;
-    const term = terms.find((t) => Object.hasOwn(first, t) || meaningParts.some(({ parts }) => parts.includes(t))) ?? wanted;
+    const term = terms.find((t) => Object.hasOwn(first, t) || whole.has(t)) ?? wanted;
     // Words that mean it, then words that mention it. Within each, common words
     // first; a word's later meanings count less.
     // Before both, the answers chosen by hand for common English words.
     const best = Object.hasOwn(first, term) ? first[term] : [];
     const chosen = [], mean = [], mention = [];
-    for (const { word, parts } of meaningParts) {
+    const entries = new Set([term.split(" ")[0], ...best].flatMap((key) => mentions.get(key) ?? []));
+    for (const { word, parts } of [...entries].sort((a, b) => a - b).map((at) => meaningParts[at])) {
       const at = parts.indexOf(term), common = word.common ?? 0, place = best.indexOf(`${word.pos}|${word.stem}`);
       if (place >= 0) chosen.push({ word, common, score: -place });
       else if (at >= 0) mean.push({ word, common, score: common - 2 * at });
@@ -670,9 +696,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /**
    * What it costs to turn one English word into another: 2 for a letter too many,
    * too few or wrong, but 1 for the usual slips: a doubled letter, a vowel for
-   * another, two letters in the wrong order.
+   * another, two letters in the wrong order. Stops once it must be over the limit.
    */
-  function misspelling(typed, known) {
+  function misspelling(typed, known, limit) {
     const isVowel = (ch) => "aeiouy".includes(ch);
     const rows = [Array.from({ length: known.length + 1 }, (_, j) => 2 * j)];
     for (let i = 1; i <= typed.length; i++) {
@@ -683,6 +709,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           rows[i - 1][j - 1] + (a === b ? 0 : isVowel(a) && isVowel(b) ? 1 : 2),
           i > 1 && j > 1 && a === last && before === b ? rows[i - 2][j - 2] + 1 : Infinity);
       }
+      if (Math.min(...row) > limit && Math.min(...rows[i - 1]) > limit) return limit + 1;
       rows.push(row);
     }
     return rows[typed.length][known.length];
@@ -710,7 +737,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const limit = typed.length < 4 ? 1 : typed.length < 7 ? 2 : 4, found = [];
     for (const [word, count] of vocabulary) {
       if (Math.abs(word.length - typed.length) > limit) continue;
-      const cost = misspelling(typed, word);
+      const cost = misspelling(typed, word, limit);
       if (cost <= limit) found.push({ word, count, cost: 2 * cost + (word[0] === typed[0] ? 0 : 1) });
     }
     return found.sort((a, b) => a.cost - b.cost || b.count - a.count || (a.word < b.word ? -1 : 1)).slice(0, most).map(({ word }) => word);
