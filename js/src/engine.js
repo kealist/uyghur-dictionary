@@ -962,7 +962,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (more && more.size === parted.length) return [more.entry, ...found];
     // "To the city" and "to me" have lost their "to", as "to go" does.
     const { beforeThing, split } = grammar.english;
-    if (/^ *to /i.test(english) && (beforeThing.includes(parted[0]) || split.it.includes(parted[0]))) parted.unshift("to");
+    if (/^ *to /i.test(english) && (beforeThing.includes(parted[0]) || grammar.english.pointers.includes(parted[0]) || split.it.includes(parted[0]))) parted.unshift("to");
     // "At home" is ئۆيدە before the entries that only mention it.
     if (parted.length === 1 || isExact(wanted)) return found;
     const has = hasThing(parted, 0) ?? isThing(parted, 0);
@@ -1056,7 +1056,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * "to the city" (شەھەرگە), "in my father's house" (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
    */
   function ended(all, at, doneBy) {
-    const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times, relations, whose, genitiveFirst, measures, spans } = grammar.english, small = all[at];
+    const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times, relations, whose, genitiveFirst, measures, spans, amounts } = grammar.english, small = all[at];
     // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
     const over = doneBy ? 1 : [4, 3, 2, 1].find((size) => at + size <= all.length && Object.hasOwn(relations, all.slice(at, at + size).join(" "))) ?? 0;
     const relation = doneBy ?? (over ? relations[all.slice(at, at + over).join(" ")] : undefined);
@@ -1085,7 +1085,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (small === "for" && all.slice(next, next + 2).some((word) => spans.includes(word))) return undefined;
     const owner = small !== "without" && Object.hasOwn(owners, all[next]) ? owners[all[next]] : undefined, entries = [];
     const isNamed = !owner && ![...beforeThing, ...pointers].includes(all[next]);
-    if (pointers.includes(all[next])) entries.push(first(all[next]));
+    if (pointers.includes(all[next])) entries.push(first(amounts.singular[all[next]] ?? all[next]));
     if (owner || !isNamed || all[next] === "any") next++;
     // In "in the old city" and "in North Africa" the last word has the ending.
     const leading = next < all.length ? compared(all, next) : undefined;
@@ -1237,6 +1237,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return false;
   }
 
+  /** "This", "some" or "a little" before a noun: بۇ كىتاب, بەزى ئادەملەر, ئازراق سۇ. An "a" may stand before the words. */
+  function amountAt(all, at, followsA) {
+    const { words, mass } = grammar.english.amounts, start = followsA ? "a " : "", size = [4, 3, 2, 1].find((size) => at + size <= all.length && Object.hasOwn(words, start + all.slice(at, at + size).join(" ")));
+    if (!size) return undefined;
+    const said = start + all.slice(at, at + size).join(" "), { any, one, many, quality, alone, itself, isBare, isMany, ...rest } = words[said], next = at + size, { being } = grammar.english;
+    const isQuality = next < all.length && searchPhrase(all[next], all[next])[0]?.pos === "adjective";
+    const direct = next < all.length ? nounAt(all, next, false) : undefined, noun = direct ?? (isQuality && !isBare && next + 1 < all.length ? nounAt(all, next + 1, true) : undefined);
+    const isIt = itself && (at === 0 ? being.includes(all[next]) : being.includes(all[at - 1]) && !noun);
+    const word = isIt ? itself : next === all.length ? at > 0 && alone : mass.includes(all[next]) && rest.mass ? rest.mass : !noun ? isQuality && quality : (noun.isPlural ? many : one) ?? any;
+    return word ? { size, isMany: isMany && word === many, entry: { ...inWords(word, said), pos: "determiner" } } : undefined;
+  }
+
   /**
    * "I have to go" is كېتىشىم كېرەك, my going is needed. The helper stands from one place to another in the
    * words, before the verb; its subject stands before it, or after it in "should I go".
@@ -1259,7 +1271,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const [first, ...rest] = mode === "must" ? ["verbal-noun"] : mode === "must not" ? ["negative", "verbal-noun"] : ["verbal-noun", "genitive"];
     const tags = mode === "need not" ? [first, needs.owners[person], ...rest] : [first, ...rest, needs.owners[person]];
     const lemma = conjugate(entry.stem, tags)[0];
-    return lemma && { ...inWords(`${lemma} ${needs.said[mode][(isPast ? 1 : 0) + (asks === 0 ? 2 : 0)]}`, asSaid(words.slice(isNoun ? from : asks >= 0 ? asks : start, at + size))), pos: "verb", stem: entry.stem };
+    return lemma && { ...inWords(`${lemma} ${needs.said[mode][asks < 0 && words[isNoun ? 0 : start - 1] === "if" ? 4 : (isPast ? 1 : 0) + (asks === 0 ? 2 : 0)]}`, asSaid(words.slice(isNoun ? from : asks >= 0 ? asks : start, at + size))), pos: "verb", stem: entry.stem };
   }
 
   /**
@@ -1432,6 +1444,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         [takes, gives] = [(takes || gives) && isGiven(at + size) ? "accusative" : undefined, false];
         answers.push(...things.entries);
         [nounFrom, nounEnd] = [at, things.isPlain ? at + size : -1];
+        continue;
+      }
+      const amount = amountAt(all, at, at === 0 && followsThe === "a");
+      if (amount && (!found || size <= amount.size) && !(all[at] === "more" && (answers.at(-1)?.pos === "numeral" || ["no", "any"].includes(all[at - 1])))) {
+        if (definite.includes(all[at]) || amount.isMany) isDefinite = true;
+        if (objects.pointers.includes(all[at])) isPointed = true;
+        ({ size } = amount);
+        answers.push(amount.entry);
         continue;
       }
       const more = compared(all, at);

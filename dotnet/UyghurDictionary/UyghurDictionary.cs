@@ -70,6 +70,9 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Clause> _clauses;
     private readonly Dictionary<string, Relation> _relations;
     private readonly Relation _doneBy;
+    private readonly Dictionary<string, Amount> _amountWords;
+    private readonly Dictionary<string, string> _singular;
+    private readonly HashSet<string> _mass;
     private readonly HashSet<string> _means, _needPast, _needForced;
     private readonly Dictionary<string, string> _needOwners;
     private readonly Dictionary<string, string[]> _needSaid;
@@ -191,6 +194,11 @@ public sealed partial class UyghurDictionary
         _comparedIrregular = english.GetProperty("compared").GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         HashSet<string> Listed(string name) => english.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         (_pointers, _motion, _manyWords, _times) = (Listed("pointers"), Listed("motion"), Listed("plurals"), Listed("times"));
+        var amounts = english.GetProperty("amounts");
+        _amountWords = amounts.GetProperty("words").EnumerateObject().ToDictionary(p => p.Name, p => new Amount(Part(p.Value, "any"), Part(p.Value, "one"), Part(p.Value, "many"), Part(p.Value, "mass"),
+            Part(p.Value, "quality"), Part(p.Value, "alone"), Part(p.Value, "itself"), p.Value.TryGetProperty("isBare", out _), p.Value.TryGetProperty("isMany", out _)));
+        _singular = amounts.GetProperty("singular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _mass = amounts.GetProperty("mass").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         var needs = english.GetProperty("needs");
         _means = english.GetProperty("means").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _needPast = needs.GetProperty("past").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1270,7 +1278,7 @@ public sealed partial class UyghurDictionary
         if (wanted.Length > 0 && !Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
             && Compared(parted, 0) is { } more && more.Size == parted.Length) return [more.Entry, .. found];
         // "To the city" and "to me" have lost their "to", as "to go" does.
-        if (Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && (_beforeThing.Contains(parted[0]) || _splitIt.Contains(parted[0]))) parted = ["to", .. parted];
+        if (Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && (_beforeThing.Contains(parted[0]) || _pointers.Contains(parted[0]) || _splitIt.Contains(parted[0]))) parted = ["to", .. parted];
         // "At home" is ئۆيدە before the entries that only mention it.
         if (parted.Length == 1 || IsExact(wanted)) return found;
         if ((HasThing(parted, 0) ?? IsThing(parted, 0)) is { } has && has.Size == parted.Length) return [has.Entry, .. found];
@@ -1420,7 +1428,7 @@ public sealed partial class UyghurDictionary
         var owner = small == "without" ? null : _ownerTags.GetValueOrDefault(all[next]);
         var entries = new List<Entry?>();
         var isNamed = owner is null && !_beforeThing.Contains(all[next]) && !_pointers.Contains(all[next]);
-        if (_pointers.Contains(all[next])) entries.Add(First(all[next]));
+        if (_pointers.Contains(all[next])) entries.Add(First(_singular.GetValueOrDefault(all[next], all[next])));
         if (!isNamed || all[next] == "any") next++;
         // In "in the old city" and "in North Africa" the last word has the ending.
         var leading = next < all.Length ? Compared(all, next) : null;
@@ -1837,6 +1845,15 @@ public sealed partial class UyghurDictionary
                 (nounFrom, nounEnd) = (at, things.IsPlain ? at + size : -1);
                 continue;
             }
+            if (AmountAt(all, at, at == 0 && article == "a") is { } amount && (found is null || size <= amount.Size)
+                && !(all[at] == "more" && ((answers.Count > 0 && answers[^1]?.Pos == "numeral") || (at > 0 && all[at - 1] is ("no" or "any")))))
+            {
+                if (_definite.Contains(all[at]) || amount.IsMany) isDefinite = true;
+                if (_objectPointers.Contains(all[at])) isPointed = true;
+                size = amount.Size;
+                answers.Add(amount.Entry);
+                continue;
+            }
             if (Compared(all, at) is { } more && (found is null || size <= more.Size)) (size, found) = more;
             if (found is null)
             {
@@ -1923,6 +1940,31 @@ public sealed partial class UyghurDictionary
     private sealed record Mode(string[]? Tags, string? After, string? English, string? Alone);
 
     /// <summary>
+    /// "This", "some" or "a little" before a noun: بۇ كىتاب, بەزى ئادەملەر, ئازراق سۇ. An "a" may stand before the
+    /// words. Also tells whether the noun gets its plural.
+    /// </summary>
+    private (int Size, Entry Entry, bool IsMany)? AmountAt(string[] all, int at, bool followsA)
+    {
+        for (var size = 4; size > 0; size--)
+        {
+            if (at + size > all.Length) continue;
+            var said = (followsA ? "a " : "") + string.Join(' ', all[at..(at + size)]);
+            if (!_amountWords.TryGetValue(said, out var amount)) continue;
+            var next = at + size;
+            var isLast = next == all.Length;
+            var isQuality = !isLast && SearchPhrase(all[next], all[next]).FirstOrDefault()?.Pos == "adjective";
+            var noun = isLast ? null : NounAt(all, next, false) ?? (isQuality && !amount.IsBare && next + 1 < all.Length ? NounAt(all, next + 1, true) : null);
+            var isIt = amount.Itself is not null && (at == 0 ? !isLast && _being.Contains(all[next]) : _being.Contains(all[at - 1]) && noun is null);
+            var word = isIt ? amount.Itself : isLast ? (at > 0 ? amount.Alone : null) : amount.Mass is not null && _mass.Contains(all[next]) ? amount.Mass
+                : noun is null ? (isQuality ? amount.Quality : null) : (noun.Value.IsPlural ? amount.Many : amount.One) ?? amount.Any;
+            return word is null ? null : (size, InWords(word, said) with { Pos = "determiner" }, amount.IsMany && word == amount.Many);
+        }
+        return null;
+    }
+
+    private sealed record Amount(string? Any, string? One, string? Many, string? Mass, string? Quality, string? Alone, string? Itself, bool IsBare, bool IsMany);
+
+    /// <summary>
     /// "I have to go" is كېتىشىم كېرەك, my going is needed. The helper stands from one place to another in the
     /// words, before the verb; its subject stands before it, or after it in "should I go".
     /// </summary>
@@ -1945,7 +1987,7 @@ public sealed partial class UyghurDictionary
         var owner = _needOwners[person];
         string[] tags = mode switch { "must" => ["verbal-noun", owner], "must not" => ["negative", "verbal-noun", owner], _ => ["verbal-noun", owner, "genitive"] };
         return Conjugate(entry.Stem, tags).FirstOrDefault() is { } lemma
-            ? InWords($"{lemma} {_needSaid[mode][(isPast ? 1 : 0) + (asks == 0 ? 2 : 0)]}", AsSaid(words[(isNoun ? from : asks >= 0 ? asks : start)..(at + size)])) with { Pos = "verb", Stem = entry.Stem }
+            ? InWords($"{lemma} {_needSaid[mode][asks < 0 && start > 0 && words[isNoun ? 0 : start - 1] == "if" ? 4 : (isPast ? 1 : 0) + (asks == 0 ? 2 : 0)]}", AsSaid(words[(isNoun ? from : asks >= 0 ? asks : start)..(at + size)])) with { Pos = "verb", Stem = entry.Stem }
             : null;
     }
 

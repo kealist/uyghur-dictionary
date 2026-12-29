@@ -2194,6 +2194,7 @@ class UyghurDictionary {
     // "To the city" and "to me" have lost their "to", as "to go" does.
     if (RegExp('^ *to ', caseSensitive: false).hasMatch(english) &&
         ((_english['beforeThing'] as List).contains(parted[0]) ||
+            (_english['pointers'] as List).contains(parted[0]) ||
             ((_english['split'] as Map)['it'] as List).contains(parted[0]))) {
       parted.insert(0, 'to');
     }
@@ -2472,7 +2473,10 @@ class UyghurDictionary {
     final isNamed = owner == null &&
         !(_english['beforeThing'] as List).contains(all[next]) &&
         !pointers.contains(all[next]);
-    if (pointers.contains(all[next])) entries.add(first(all[next]));
+    if (pointers.contains(all[next])) {
+      final one = (_english['amounts'] as Map)['singular'] as Map;
+      entries.add(first(one[all[next]] as String? ?? all[next]));
+    }
     if (!isNamed || all[next] == 'any') next++;
     // In "in the old city" and "in North Africa" the last word has the ending.
     final leading = next < all.length ? _compared(all, next) : null;
@@ -3445,6 +3449,18 @@ class UyghurDictionary {
         nounEnd = isPlain ? at : -1;
         continue;
       }
+      if (_amountAt(all, at, at == 0 && article == 'a')
+          case (final words, final entry, final isMany)
+          when (found == null || size <= words) &&
+              !(all[at] == 'more' &&
+                  (answers.lastOrNull?.pos == 'numeral' ||
+                      at > 0 && const ['no', 'any'].contains(all[at - 1])))) {
+        if (definite.contains(all[at]) || isMany) isDefinite = true;
+        if (objectPointers.contains(all[at])) isPointed = true;
+        answers.add(entry);
+        at += words;
+        continue;
+      }
       if (_compared(all, at) case (final words, final entry)
           when found == null || size <= words) {
         size = words;
@@ -3617,6 +3633,49 @@ class UyghurDictionary {
 
   static final _toDo = RegExp(r'(?:^|[,;] )to ([^,;(]*[^,;( ])');
 
+  /// "This", "some" or "a little" before a noun: بۇ كىتاب, بەزى ئادەملەر, ئازراق سۇ.
+  /// An "a" may stand before the words. Also tells whether the noun gets its plural.
+  (int, Entry, bool)? _amountAt(List<String> all, int at, bool followsA) {
+    final rules = _english['amounts'] as Map, words = rules['words'] as Map;
+    final mass = rules['mass'] as List, being = _english['being'] as List;
+    final start = followsA ? 'a ' : '';
+    for (var size = 4; size > 0; size--) {
+      if (at + size > all.length) continue;
+      final said = start + all.sublist(at, at + size).join(' ');
+      final amount = words[said] as Map?;
+      if (amount == null) continue;
+      final next = at + size, isLast = next == all.length;
+      final isQuality = !isLast &&
+          _searchPhrase(all[next], all[next]).firstOrNull?.pos == 'adjective';
+      final noun = isLast
+          ? null
+          : _nounAt(all, next, false) ??
+              (isQuality && amount['isBare'] != true && next + 1 < all.length
+                  ? _nounAt(all, next + 1, true)
+                  : null);
+      final isIt = amount['itself'] != null &&
+          (at == 0
+              ? !isLast && being.contains(all[next])
+              : being.contains(all[at - 1]) && noun == null);
+      final word = isIt
+          ? amount['itself']
+          : isLast
+              ? (at > 0 ? amount['alone'] : null)
+              : amount['mass'] != null && mass.contains(all[next])
+                  ? amount['mass']
+                  : noun == null
+                      ? (isQuality ? amount['quality'] : null)
+                      : amount[noun.$3 ? 'many' : 'one'] ?? amount['any'];
+      if (word == null) return null;
+      return (
+        size,
+        _inWords(word as String, said, 'determiner'),
+        amount['isMany'] == true && word == amount['many']
+      );
+    }
+    return null;
+  }
+
   /// "I have to go" is كېتىشىم كېرەك, my going is needed. The helper stands from one
   /// place to another in the words, before the verb; its subject stands before it, or
   /// after it in "should I go".
@@ -3667,7 +3726,10 @@ class UyghurDictionary {
       if (kind == 'need not') 'genitive',
     ]).firstOrNull;
     if (lemma == null) return null;
-    final after = (said[kind] as List)[(isPast ? 1 : 0) + (asks == 0 ? 2 : 0)];
+    final after = (said[kind] as List)[
+        asks < 0 && start > 0 && words[isNoun ? 0 : start - 1] == 'if'
+            ? 4
+            : (isPast ? 1 : 0) + (asks == 0 ? 2 : 0)];
     final first = isNoun
         ? from
         : asks >= 0
