@@ -3606,6 +3606,7 @@
 {"stem":"قەدەملە","harmony":"front","meanings":["to pace","to step"]},
 {"stem":"قەرز ئال","harmony":"back","meanings":["to borrow"],"common":4},
 {"stem":"قەرز بەر","harmony":"front","meanings":["to lend"],"start":"verb-guz","common":4},
+{"stem":"قەرزدار بول","harmony":"back","meanings":["to owe, to be in debt"],"common":4},
 {"stem":"قەست قىل","harmony":"back","meanings":["to plot against","to make an attempt on"],"common":4},
 {"stem":"قەستلە","harmony":"front","meanings":["to plot against, to target"],"common":1},
 {"stem":"قەسەم ئىچ","harmony":"front","meanings":["to swear an oath"],"start":"verb-ur","common":4},

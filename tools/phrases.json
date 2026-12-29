@@ -1,6 +1,7 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["قەرزدار","بول",["to owe, to be in debt"]],
     ["تېز","بول",["to be quick, to hurry up"]],
     ["تۈس","ئال",["to take on (a colour, a character)"]],
     ["قانائەت ھاسىل","قىل",["to be satisfied"]],
@@ -1213,6 +1214,7 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["دەپنە","مۇراسىمى",["funeral, burial ceremony"],"noun","back"],
     ["بىر","مەھەل",["for a while"],"adverb","front"],
     ["ئىككىنچى","كۈنى",["the next day"],"adverb","front"],
     ["نېمىلا","بولسۇن",["whatever happens, at any rate"],"adverb","back"],
