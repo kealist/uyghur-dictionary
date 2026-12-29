@@ -54,6 +54,7 @@ add("postposition", "ئىلە", ["with", "and", "by"], { lemma: "بىلەن", ta
 add("postposition", "كىيىن", ["after"], { lemma: "كېيىن", tags: ["old-spelling"] });
 // "Without looking at" has become a word of its own.
 add("postposition", "قارىماستىن", ["despite", "regardless of"]);
+add("postposition", "سەۋەبلىك", ["because of, owing to"]);
 // Misprints that are common in scanned books.
 add("adjective", "نۇرغان", ["numerous", "many"], { lemma: "نۇرغۇن", tags: ["old-spelling"], fixed: true });
 add("adverb", "ناھايىنى", ["very"], { lemma: "ناھايىتى", tags: ["old-spelling"], fixed: true });

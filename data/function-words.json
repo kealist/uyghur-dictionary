@@ -528,6 +528,7 @@
 {"stem":"سەپسېلىپ","pos":"adverb","harmony":"front","meanings":["attentively","looking closely"],"common":1},
 {"stem":"سەھەرلەپ","pos":"adverb","harmony":"front","meanings":["at dawn","early in the morning"]},
 {"stem":"سەۋىۋى","pos":"noun","harmony":"front","lemma":"سەۋەب","tags":["old-spelling","his-her-its-their"],"start":"case","meanings":["cause, reason"]},
+{"stem":"سەۋەبلىك","pos":"postposition","harmony":"front","meanings":["because of, owing to"]},
 {"stem":"شارتتىدە","pos":"adverb","harmony":"front","meanings":["abruptly","with a snap"]},
 {"stem":"شاققىدە","pos":"adverb","harmony":"front","meanings":["with a crack","abruptly"]},
 {"stem":"شامۇسەھەر","pos":"adverb","harmony":"front","meanings":["morning and evening"]},
