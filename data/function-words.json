@@ -1024,7 +1024,6 @@
 {"stem":"ھەممىڭ","pos":"pronoun","harmony":"front","lemma":"ھەممە","tags":["your"],"start":"clitic","meanings":["all"]},
 {"stem":"ھەممىڭلار","pos":"pronoun","harmony":"back","lemma":"ھەممە","tags":["your-plural"],"start":"case","meanings":["all of you"]},
 {"stem":"ھەممە","pos":"pronoun","harmony":"front","meanings":["all","every","everybody"],"common":8},
-{"stem":"ھەممەيلەن","pos":"adverb","harmony":"front","meanings":["everyone"],"common":4},
 {"stem":"ھەمىشە","pos":"adverb","harmony":"front","meanings":["always"],"common":3},
 {"stem":"ھەي","pos":"interjection","harmony":"front","meanings":["hey"],"common":6},
 {"stem":"ھەيھات","pos":"interjection","harmony":"back","fixed":true,"meanings":["alas"]},

@@ -21686,6 +21686,7 @@
 {"stem":"ھەممىگە قادىر","pos":"adjective","harmony":"back","meanings":["almighty"],"common":4},
 {"stem":"ھەممە نەرسە","pos":"noun","harmony":"front","meanings":["everything"],"common":4},
 {"stem":"ھەممە يەر","pos":"noun","harmony":"front","meanings":["everywhere"],"common":4},
+{"stem":"ھەممەيلەن","pos":"pronoun","harmony":"front","fixedGuessed":true,"meanings":["everyone"],"common":4},
 {"stem":"ھەمنەپەس","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["close companion"]},
 {"stem":"ھەمىت","pos":"name","harmony":"front","meanings":["Hemit (a man's name)"]},
 {"stem":"ھەمىد","pos":"name","harmony":"front","meanings":["Hemid (a man's name)"]},
