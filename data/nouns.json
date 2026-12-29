@@ -19600,6 +19600,7 @@
 {"stem":"نەچچىلەپ","pos":"noun","harmony":"front","fixedGuessed":true},
 {"stem":"نەچچىنچى","pos":"adjective","harmony":"front","meanings":["which (in order)"]},
 {"stem":"نەچچە قېتىم","pos":"adverb","harmony":"front","meanings":["several times"],"common":4},
+{"stem":"نەچچە ياش","pos":"interjection","harmony":"front","meanings":["how old?","how old"],"common":4},
 {"stem":"نەچچە ياشقا كىردىڭىز","pos":"interjection","harmony":"front","meanings":["how old are you?"],"common":4},
 {"stem":"نەچچەيلەن","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["several people"],"common":1},
 {"stem":"نەچە","pos":"noun","harmony":"front","fixed":true,"fixedGuessed":true},

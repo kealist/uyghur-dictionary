@@ -56,6 +56,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _ordinals;
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
+    private readonly HashSet<string> _subjects, _being;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
     private readonly char[] _alphabet;
@@ -153,6 +154,8 @@ public sealed partial class UyghurDictionary
         var english = grammar.GetProperty("english");
         _irregular = english.GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _spellings = english.GetProperty("spellings").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _subjects = english.GetProperty("subjects").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _being = english.GetProperty("being").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _helpers = english.GetProperty("helpers").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         static string? Part(JsonElement mode, string name) => mode.TryGetProperty(name, out var part) ? part.GetString() : null;
         _modes = english.GetProperty("modes").EnumerateObject().ToDictionary(p => p.Name, p => new Mode(
@@ -1195,13 +1198,16 @@ public sealed partial class UyghurDictionary
         bool CutsHelper(int from, int to) => Enumerable.Range(from, to - from).Any(i => i + (HelperAt(i)?.Split(' ').Length ?? 0) > to);
         void StandsAlone()
         {
-            if (_modes[mode!].Alone is { } alone) answers.Insert(place, SearchPhrase(alone, alone).FirstOrDefault());
+            if (_modes[mode!].Alone is { } alone) answers.Insert(place, alone == "" ? null : SearchPhrase(alone, alone).FirstOrDefault());
         }
         for (int at = 0, size; at < all.Length; at += size)
         {
             Entry? found = null;
-            var asked = mode is not null and not "have" && (mode != "be"
-                || (all[at].EndsWith("ing", StringComparison.Ordinal) && (at == 0 || all[at - 1] is not ("a" or "an" or "the")))) ? "to " : "";
+            // "He works", "is cooking" and "can work" ask for a verb.
+            var before = at > 0 ? all[at - 1] : "";
+            var isDoing = all[at].EndsWith("ing", StringComparison.Ordinal)
+                && (mode == "be" ? before is not ("a" or "an" or "the") : _being.Contains(before));
+            var asked = isDoing || (mode is null ? _subjects.Contains(before) : mode is not ("be" or "have")) ? "to " : "";
             for (size = Math.Min(6, all.Length - at); size > 1; size--)
             {
                 var part = all[at..(at + size)];
@@ -1224,8 +1230,7 @@ public sealed partial class UyghurDictionary
                 }
                 if (_smallWords.Contains(all[at])) continue;
                 found = SearchPhrase(asked + all[at], Bare(all[at])).FirstOrDefault();
-                // In "is not coming" that is the verb, not the noun.
-                if (asked.Length > 0 && all[at].EndsWith("ing", StringComparison.Ordinal) && found?.Pos != "verb")
+                if (asked.Length > 0 && found?.Pos == "noun")
                     found = FormsOf(all[at]).Select(form => SearchPhrase(asked + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }

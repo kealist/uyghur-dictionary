@@ -971,7 +971,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
   function partsKnown(all) {
-    const { skip, helpers, modes } = grammar.english, answers = [];
+    const { skip, helpers, modes, subjects, being } = grammar.english, answers = [];
     const articles = ["a", "an", "the"];
     let mode, place; // what a "not", "can" or "must" before this does to the next verb, and where it stood
     const helperAt = (start) => [4, 3, 2, 1].filter((words) => start + words <= all.length)
@@ -980,11 +980,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const cutsHelper = (from, to) => all.slice(from, to).some((_, i) => from + i + (helperAt(from + i)?.split(" ").length ?? 0) > to);
     const standsAlone = () => {
       const { alone } = modes[mode];
-      if (alone !== undefined) answers.splice(place, 0, searchPhrase(alone, alone)[0]);
+      if (alone !== undefined) answers.splice(place, 0, alone ? searchPhrase(alone, alone)[0] : undefined);
     };
     for (let at = 0, size; at < all.length; at += size) {
       let found;
-      const asked = mode && mode !== "have" && (mode !== "be" || (all[at].endsWith("ing") && !articles.includes(all[at - 1]))) ? "to " : "";
+      // "He works", "is cooking" and "can work" ask for a verb.
+      const isDoing = all[at].endsWith("ing") && (mode === "be" ? !articles.includes(all[at - 1]) : being.includes(all[at - 1]));
+      const asked = isDoing || (mode ? !["be", "have"].includes(mode) : subjects.includes(all[at - 1])) ? "to " : "";
       for (size = Math.min(6, all.length - at); size > 1; size--) {
         const part = all.slice(at, at + size), phrase = part.join(" ");
         if (part.every((word) => skip.includes(word)) || Object.hasOwn(helpers, phrase) || cutsHelper(at + 1, at + size)) continue;
@@ -1003,8 +1005,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         }
         if (skip.includes(all[at])) continue;
         found = searchPhrase(asked + all[at], bare(all[at]))[0];
-        // In "is not coming" that is the verb, not the noun.
-        if (asked && all[at].endsWith("ing") && found?.pos !== "verb")
+        if (asked && found?.pos === "noun")
           found = formsOf(all[at]).map((form) => searchPhrase(asked + form, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
       }
       if (mode && found?.pos !== "adverb") {

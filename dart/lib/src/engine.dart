@@ -2207,19 +2207,24 @@ class UyghurDictionary {
     void standsAlone() {
       final alone = (modes[mode] as Map)['alone'] as String?;
       if (alone != null) {
-        answers.insert(place, _searchPhrase(alone, alone).firstOrNull);
+        answers.insert(place,
+            alone.isEmpty ? null : _searchPhrase(alone, alone).firstOrNull);
       }
     }
 
     for (var at = 0; at < all.length;) {
       Entry? found;
-      final asked = mode != null &&
-              mode != 'have' &&
-              (mode != 'be' ||
-                  all[at].endsWith('ing') &&
-                      !(at > 0 && _article.hasMatch(all[at - 1])))
-          ? 'to '
-          : '';
+      // "He works", "is cooking" and "can work" ask for a verb.
+      final before = at > 0 ? all[at - 1] : '';
+      final isDoing = all[at].endsWith('ing') &&
+          (mode == 'be'
+              ? !_article.hasMatch(before)
+              : (_english['being'] as List).contains(before));
+      final asksVerb = isDoing ||
+          (mode == null
+              ? (_english['subjects'] as List).contains(before)
+              : mode != 'be' && mode != 'have');
+      final asked = asksVerb ? 'to ' : '';
       var size = all.length - at < 6 ? all.length - at : 6;
       for (; size > 1; size--) {
         final part = all.sublist(at, at + size), phrase = part.join(' ');
@@ -2256,10 +2261,7 @@ class UyghurDictionary {
           continue;
         }
         found = _searchPhrase(asked + all[at], _bare(all[at])).firstOrNull;
-        // In "is not coming" that is the verb, not the noun.
-        if (asked.isNotEmpty &&
-            all[at].endsWith('ing') &&
-            found?.pos != 'verb') {
+        if (asked.isNotEmpty && found?.pos == 'noun') {
           found = _formsOf(all[at])
                   .map((form) => _searchPhrase(asked + form, form).firstOrNull)
                   .where((entry) => entry?.pos == 'verb')
