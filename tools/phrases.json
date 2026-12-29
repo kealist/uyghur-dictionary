@@ -1,6 +1,10 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["كۆرگەزمە","قىل",["to exhibit"]],
+    ["مۆھلىتى","توش",["to expire (of a time limit)"]],
+    ["تۆمۈر","سوق",["to forge iron, to forge"]],
+    ["قوشۇمچە","ئىشلە",["to work overtime"]],
     ["بالا","چۈشۈر",["to have an abortion"]],
     ["سۇيىقەست","قىل",["to plot against, to assassinate"]],
     ["كاپالەت","بەر",["to guarantee, to assure"]],
@@ -421,7 +425,7 @@
     ["ئۈن","چىقار",["to make a sound","to speak up"]],
     ["سىناق","قىل",["to test","to try out"]],
     ["مېھرىبانلىق","قىل",["to be kind","to show affection"]],
-    ["تەپەككۇر","قىل",["to think","to reflect"]],
+    ["تەپەككۇر","قىل",["to think","to reflect","to meditate"]],
     ["خائىنلىق","قىل",["to betray"]],
     ["ئەجىر","قىل",["to labour","to put in effort"]],
     ["ھوسۇل","ئال",["to harvest","to reap"]],
@@ -1257,6 +1261,11 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["ھاك","تاش",["limestone"],"noun","back"],
+    ["ناخشا","تېكىستى",["song lyrics, lyrics"],"noun","front"],
+    ["ھېكمەتلىك","سۆز",["wise saying, maxim"],"noun","front"],
+    ["چوڭ","شەھەر",["big city, metropolis"],"noun","front"],
+    ["ھەرە","كۆنىكى",["beehive"],"noun","front"],
     ["ئېلان","تاختىسى",["billboard, notice board"],"noun","front"],
     ["سېرىق","چاچ",["blond hair, blond"],"noun","back"],
     ["مۇكاپات","پۇلى",["bonus, prize money"],"noun","back"],
@@ -1659,7 +1668,7 @@
     ["بىر","يۈرۈش",["a set of, a series of"],"adjective","front"],
     ["بىر","پۈتۈن",["whole, entire"],"adjective","front"],
     ["ئوتتۇرا","ئاسىيا",["Central Asia"],"name","back"],
-    ["ئوتتۇرا","ئەسىر",["the Middle Ages"],"noun","front"],
+    ["ئوتتۇرا","ئەسىر",["the Middle Ages","medieval"],"noun","front"],
     ["ئوتتۇرا","ياش",["middle-aged"],"adjective","back"],
     ["ئوتتۇرا","بوي",["of medium height"],"adjective","back"],
     ["شۇ","ئان",["at that moment"],"adverb","back"],
