@@ -1,6 +1,7 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["سەم","سال",["to pay attention, to listen carefully"]],
     ["پەسكويغا","چۈش",["to calm down, to cool off"]],
     ["زىلزىلىگە","سال",["to shake, to stir up"]],
     ["ئىلغا","قىل",["to make out, to distinguish"]],
@@ -2339,6 +2340,7 @@
     ["تۆت","كوچا",["crossroads"]]
   ],
   "pair": [
+    ["يۈك","تاق",["baggage, belongings"]],
     ["خور","خور",["with a snore, snoring"],"adverb"],
     ["تۇشمۇ","تۇش",["all sides, every direction"]],
     ["خېيىم","خەتەر",["dangers and risks"]],
