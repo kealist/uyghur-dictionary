@@ -2276,6 +2276,16 @@ class UyghurDictionary {
     return lemma == null ? null : (size, _inWords(lemma, asked, plain.pos));
   }
 
+  /// Whether this phrase ends in a comparison and is only known without it: "runs
+  /// faster" as "run fast".
+  bool _hidesCompared(List<String> all, int last, String phrase) =>
+      _compared(all, last) != null &&
+      !_formsOf(phrase).any((form) =>
+          form.endsWith(' ${all[last]}') &&
+          ((_english['first'] as Map).containsKey(form) ||
+              _allParts.contains(form) ||
+              _pairParts.contains(form)));
+
   /// "Without sugar" (شېكەرسىز) and "than sugar" (شېكەردىن) are one word: how many
   /// English words it takes, and its entry if there is one.
   (int, Entry?)? _lacking(List<String> all, int at) {
@@ -2382,7 +2392,8 @@ class UyghurDictionary {
         final part = all.sublist(at, at + size), phrase = part.join(' ');
         if (part.every(skip.contains) && !first.containsKey(phrase) ||
             helpers.containsKey(phrase) ||
-            cutsHelper(at + 1, at + size)) continue;
+            cutsHelper(at + 1, at + size) ||
+            _hidesCompared(all, at + size - 1, phrase)) continue;
         found = _isKnown(phrase)
             ? _searchPhrase(asked + phrase, phrase).firstOrNull
             : _searchNumber(phrase).firstOrNull ??
@@ -2408,9 +2419,14 @@ class UyghurDictionary {
             at > 0 && _article.hasMatch(all[at - 1]) ? null : helperAt(at);
         if (helper != null) {
           if (mode != null) standsAlone();
-          mode = helpers[helper] as String;
           place = answers.length;
-          at += helper.split(' ').length;
+          final next = at + helper.split(' ').length;
+          final isOrder = all.take(at).every((word) => word == 'please') &&
+              (next == all.length ||
+                  !(_english['notBefore'] as List).contains(all[next]));
+          mode = (isOrder ? (_english['commands'] as Map)[helper] : null) ??
+              helpers[helper] as String;
+          at = next;
           continue;
         }
         if (_lacking(all, at) case (final words, final entry)) {

@@ -56,8 +56,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _ordinals;
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
-    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose;
-    private readonly Dictionary<string, string> _beforeAdjective, _beforeDoing, _comparedIrregular, _withEnding;
+    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore;
+    private readonly Dictionary<string, string> _beforeAdjective, _beforeDoing, _comparedIrregular, _withEnding, _commands;
     private readonly string _most;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
@@ -166,6 +166,8 @@ public sealed partial class UyghurDictionary
         _degrees = english.GetProperty("degrees").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _most = english.GetProperty("compared").GetProperty("most").GetString()!;
         _comparedIrregular = english.GetProperty("compared").GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _commands = english.GetProperty("commands").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _notBefore = english.GetProperty("notBefore").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _withEnding = english.GetProperty("withEnding").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _beforeDoing = english.GetProperty("beforeDoing").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _beforeAdjective = english.GetProperty("beforeAdjective").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -1251,6 +1253,14 @@ public sealed partial class UyghurDictionary
         return lemma is null ? null : (size, InWords(lemma, asked) with { Pos = plain.Pos });
     }
 
+    /// <summary>Whether this phrase ends in a comparison and is only known without it: "runs faster" as "run fast".</summary>
+    private bool HidesCompared(string[] all, int last, string phrase)
+    {
+        if (Compared(all, last) is null) return false;
+        var (_, whole, paired) = _meaningPlaces.Value;
+        return !FormsOf(phrase).Exists(form => form.EndsWith(" " + all[last], StringComparison.Ordinal) && (_bestAnswers.ContainsKey(form) || whole.Contains(form) || paired.Contains(form)));
+    }
+
     /// <summary>"Without sugar" (شېكەرسىز) and "than sugar" (شېكەردىن) are one word: how many English words it takes, and its entry if there is one.</summary>
     private (int Size, Entry? Entry)? Lacking(string[] all, int at)
     {
@@ -1301,7 +1311,7 @@ public sealed partial class UyghurDictionary
             {
                 var part = all[at..(at + size)];
                 var phrase = string.Join(' ', part);
-                if ((part.All(_smallWords.Contains) && !_bestAnswers.ContainsKey(phrase)) || _helpers.ContainsKey(phrase) || CutsHelper(at + 1, at + size)) continue;
+                if ((part.All(_smallWords.Contains) && !_bestAnswers.ContainsKey(phrase)) || _helpers.ContainsKey(phrase) || CutsHelper(at + 1, at + size) || HidesCompared(all, at + size - 1, phrase)) continue;
                 found = IsKnown(phrase) ? SearchPhrase(asked + phrase, phrase).FirstOrDefault()
                     : SearchNumber(phrase).FirstOrDefault() ?? (at > 0 && all[at - 1] == "from" ? null : SearchAmount(phrase).FirstOrDefault()) ?? SearchCounted(phrase);
                 if (found is null && !_between.Contains(part[0]) && !_between.Contains(part[^1])) found = SearchLoosely(phrase).FirstOrDefault();
@@ -1315,7 +1325,9 @@ public sealed partial class UyghurDictionary
                 if (helper is not null)
                 {
                     if (mode is not null) StandsAlone();
-                    (mode, place, size) = (_helpers[helper], answers.Count, helper.Split(' ').Length);
+                    (place, size) = (answers.Count, helper.Split(' ').Length);
+                    var isOrder = all[..at].All(word => word == "please") && (at + size == all.Length || !_notBefore.Contains(all[at + size]));
+                    mode = isOrder && _commands.TryGetValue(helper, out var command) ? command : _helpers[helper];
                     continue;
                 }
                 if (Lacking(all, at) is { } lacks)

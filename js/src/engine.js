@@ -1003,6 +1003,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return lemma && { size, entry: { ...inWords(lemma, asked), pos: plain.pos } };
   }
 
+  /** Whether this phrase ends in a comparison and is only known without it: "runs faster" as "run fast". */
+  const hidesCompared = (all, last, phrase) => Boolean(compared(all, last))
+    && !formsOf(phrase).some((form) => form.endsWith(` ${all[last]}`) && (Object.hasOwn(grammar.english.first, form) || whole.has(form) || paired.has(form)));
+
   /** "Without sugar" (شېكەرسىز) and "than sugar" (شېكەردىن) are one word: how many English words it takes, and its entry if there is one. */
   function lacking(all, at) {
     const next = at + (["any", ...grammar.english.beforeThing].includes(all[at + 1]) ? 2 : 1), word = all[next];
@@ -1016,7 +1020,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
   function partsKnown(words, followsThe) {
-    const { skip, helpers, modes, subjects, being, wishes, beforeAdjective, beforeDoing, beforeThing, afterAction, degrees, first } = grammar.english, answers = [];
+    const { skip, helpers, commands, notBefore, modes, subjects, being, wishes, beforeAdjective, beforeDoing, beforeThing, afterAction, degrees, first } = grammar.english, answers = [];
     // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
     const all = words.map((word, i) => {
       if (Object.hasOwn(beforeDoing, word) && words[i + 1]?.endsWith("ing") && !isKnown(`${word} ${words[i + 1]}`)) return beforeDoing[word];
@@ -1042,7 +1046,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const asked = isDoing || isWished || (mode ? !["be", "have"].includes(mode) : subjects.includes(all[at - 1])) ? "to " : "";
       for (size = Math.min(6, all.length - at); size > 1; size--) {
         const part = all.slice(at, at + size), phrase = part.join(" ");
-        if ((part.every((word) => skip.includes(word)) && !Object.hasOwn(first, phrase)) || Object.hasOwn(helpers, phrase) || cutsHelper(at + 1, at + size)) continue;
+        if ((part.every((word) => skip.includes(word)) && !Object.hasOwn(first, phrase)) || Object.hasOwn(helpers, phrase) || cutsHelper(at + 1, at + size) || hidesCompared(all, at + size - 1, phrase)) continue;
         found = isKnown(phrase) ? searchPhrase(asked + phrase, phrase)[0]
           : searchNumber(phrase)[0] ?? (all[at - 1] === "from" ? undefined : searchAmount(phrase)[0]) ?? searchCounted(phrase);
         found ??= without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
@@ -1055,7 +1059,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const helper = articles.includes(all[at - 1]) ? undefined : helperAt(at);
         if (helper) {
           if (mode) standsAlone();
-          [mode, place, size] = [helpers[helper], answers.length, helper.split(" ").length];
+          [place, size] = [answers.length, helper.split(" ").length];
+          const isOrder = all.slice(0, at).every((word) => word === "please") && !notBefore.includes(all[at + size]);
+          mode = (isOrder && commands[helper]) || helpers[helper];
           continue;
         }
         const lacks = lacking(all, at);
