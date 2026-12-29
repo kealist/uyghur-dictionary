@@ -8715,7 +8715,7 @@
 {"stem":"زاكونچى","pos":"noun","harmony":"back","meanings":["lawyer"]},
 {"stem":"زاكىر","pos":"name","harmony":"back","meanings":["a surname"],"common":3},
 {"stem":"زاكۇسكا","pos":"noun","harmony":"back","meanings":["snack, cold dish"],"common":1},
-{"stem":"زال","pos":"noun","harmony":"back","fixed":true,"meanings":["hall"],"common":4},
+{"stem":"زال","pos":"noun","harmony":"back","fixed":true,"meanings":["hall, lobby"],"common":4},
 {"stem":"زالالەت","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["perplexity, confusion"]},
 {"stem":"زالىم","pos":"adjective","harmony":"back","meanings":["cruel, brutal, tyrannical"],"common":4},
 {"stem":"زامات","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["fellow, fine young man"]},

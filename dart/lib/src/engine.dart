@@ -1806,7 +1806,10 @@ class UyghurDictionary {
     // A word that is also a form of another, as felt is of feel, gets the answers
     // to that one too, before the words that only mention it.
     final base = term == wanted && irregular != null ? _spelt(irregular) : term;
-    // Groups: chosen, mean it, chosen for the base, mean the base, mention it.
+    // "Hated" is a form of the verb, so "to hate" comes before "hate, hatred".
+    final ofVerb =
+        term != wanted && (wanted.endsWith('ed') || wanted.endsWith('ing'));
+    // Groups: the verbs asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
     final found = <(int group, int score, int order, _Word word)>[];
     for (final sought in {term, base}) {
       final own = sought == term;
@@ -1819,14 +1822,15 @@ class UyghurDictionary {
         final (word, parts) = _meaningParts[order];
         final at = parts.indexOf(sought);
         final place = best.indexOf('${word.pos}|${word.stem}');
+        final from = ofVerb && word.pos == 'verb' ? 0 : 2;
         if (place >= 0) {
-          found.add((own ? 0 : 2, -place, order, word));
+          found.add((own ? from : 4, -place, order, word));
         } else if (at >= 0) {
-          found.add((own ? 1 : 3, word.common - 2 * at, order, word));
+          found.add((own ? from + 1 : 5, word.common - 2 * at, order, word));
         } else if (own &&
             parts.any((part) =>
                 part.contains(sought) && ' $part '.contains(' $sought '))) {
-          found.add((4, word.common, order, word));
+          found.add((6, word.common, order, word));
         }
       }
     }

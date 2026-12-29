@@ -892,7 +892,9 @@ public sealed partial class UyghurDictionary
         // A word that is also a form of another, as felt is of feel, gets the answers
         // to that one too, before the words that only mention it.
         var origin = term == wanted && irregular != null ? Spelt(irregular) : term;
-        // Groups: chosen, mean it, chosen for the base, mean the base, mention it.
+        // "Hated" is a form of the verb, so "to hate" comes before "hate, hatred".
+        var ofVerb = term != wanted && (wanted.EndsWith("ed", StringComparison.Ordinal) || wanted.EndsWith("ing", StringComparison.Ordinal));
+        // Groups: the verbs asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
         var found = new List<(int Group, int Score, Word Word)>();
         foreach (var sought in new[] { term, origin }.Distinct())
         {
@@ -903,9 +905,10 @@ public sealed partial class UyghurDictionary
                 var (word, parts) = _meaningParts.Value[entry];
                 var at = parts.IndexOf(sought);
                 var place = best.IndexOf($"{word.Pos}|{word.Stem}");
-                if (place >= 0) found.Add((own ? 0 : 2, -place, word));
-                else if (at >= 0) found.Add((own ? 1 : 3, word.Common - 2 * at, word));
-                else if (own && parts.Exists(part => $" {part} ".Contains($" {sought} ", StringComparison.Ordinal))) found.Add((4, word.Common, word));
+                var from = ofVerb && word.Pos == "verb" ? 0 : 2;
+                if (place >= 0) found.Add((own ? from : 4, -place, word));
+                else if (at >= 0) found.Add((own ? from + 1 : 5, word.Common - 2 * at, word));
+                else if (own && parts.Exists(part => $" {part} ".Contains($" {sought} ", StringComparison.Ordinal))) found.Add((6, word.Common, word));
             }
         }
         var numbers = SearchNumber(english);

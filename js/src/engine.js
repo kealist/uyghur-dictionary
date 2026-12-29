@@ -773,15 +773,19 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // A word that is also a form of another, as felt is of feel, gets the answers
     // to that one too, before the words that only mention it.
     const base = term === wanted && Object.hasOwn(irregular, wanted) ? spelt(irregular[wanted]) : term;
-    const groups = [[], [], [], [], []]; // chosen, mean it, chosen for the base, mean the base, mention it
+    // "Hated" is a form of the verb, so "to hate" comes before "hate, hatred".
+    const ofVerb = term !== wanted && /(ed|ing)$/.test(wanted);
+    // The verbs asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
+    const groups = [[], [], [], [], [], [], []];
     for (const sought of new Set([term, base])) {
       const own = sought === term, best = Object.hasOwn(first, sought) ? first[sought] : [];
       const entries = new Set([sought.split(" ")[0], ...best].flatMap((key) => mentions.get(key) ?? []));
       for (const { word, parts } of [...entries].sort((a, b) => a - b).map((at) => meaningParts[at])) {
         const at = parts.indexOf(sought), common = word.common ?? 0, place = best.indexOf(`${word.pos}|${word.stem}`);
-        if (place >= 0) groups[own ? 0 : 2].push({ word, common, score: -place });
-        else if (at >= 0) groups[own ? 1 : 3].push({ word, common, score: common - 2 * at });
-        else if (own && parts.some((part) => ` ${part} `.includes(` ${sought} `))) groups[4].push({ word, common, score: common });
+        const from = ofVerb && word.pos === "verb" ? 0 : 2;
+        if (place >= 0) groups[own ? from : 4].push({ word, common, score: -place });
+        else if (at >= 0) groups[own ? from + 1 : 5].push({ word, common, score: common - 2 * at });
+        else if (own && parts.some((part) => ` ${part} `.includes(` ${sought} `))) groups[6].push({ word, common, score: common });
       }
     }
     const numbers = searchNumber(english);
