@@ -53,7 +53,7 @@
   },
   "english": {
     "firstAbout": "The best answers to common English words, chosen by hand, shown before the rest.",
-    "first": {
+    "first": {"majority": ["noun|كۆپچىلىك"], 
       "uses": ["verb|ئىشلەت"],
       "interested": ["verb|قىزىق"],
       "dressed": ["verb|كىيىن"],

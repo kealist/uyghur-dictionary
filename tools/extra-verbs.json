@@ -1,5 +1,5 @@
 {
-  "ئېتىش": { "harmony": "front", "meanings": ["to grapple, to come to blows"] },
+  "ئېتىش": { "harmony": "back", "meanings": ["to grapple, to come to blows"] },
   "غۇچۇرلات": { "harmony": "back", "meanings": ["to crumple up, to clench noisily"] },
   "دوقۇرۇش": { "harmony": "back", "meanings": ["to collide, to bump into each other"] },
   "قوشتۇر": { "harmony": "back", "meanings": ["to have (someone) accompany","to have added"] },
@@ -306,7 +306,7 @@
   "قوشۇمچىلا": { "harmony": "back", "meanings": ["to add (a remark)"] },
   "قارما": {"harmony":"back","meanings":["to seize, to grab, to snatch"]},
   "چوڭايت": {"harmony":"back","meanings":["to enlarge, to make bigger"]},
-  "بېيىت": {"harmony":"front","meanings":["to enrich"]},
+  "بېيىت": {"harmony":"back","meanings":["to enrich"]},
   "كاپالەتلەندۈر": {"harmony":"front","meanings":["to guarantee, to ensure"]},
   "تۇتاشتۇر": {"harmony":"back","meanings":["to connect, to join","to ignite, to set alight"]},
   "ئاچچىقلاندۇر": {"harmony":"back","meanings":["to irritate, to anger"]},

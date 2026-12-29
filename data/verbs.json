@@ -1513,7 +1513,7 @@
 {"stem":"بېلىجانلا","harmony":"back"},
 {"stem":"بېلىق تۇت","harmony":"back","meanings":["to fish"],"start":"verb-guz","common":4},
 {"stem":"بېيى","harmony":"back","meanings":["to get rich"],"common":2},
-{"stem":"بېيىت","harmony":"front","meanings":["to enrich"],"start":"verb-guz"},
+{"stem":"بېيىت","harmony":"back","meanings":["to enrich"],"start":"verb-guz"},
 {"stem":"بېيىش","harmony":"back"},
 {"stem":"بەتتەرلەش","harmony":"front","meanings":["to become worse"]},
 {"stem":"بەتلە","harmony":"front","meanings":["to load (a gun)"],"common":4},
