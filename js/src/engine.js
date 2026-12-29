@@ -62,16 +62,26 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const citation = (word) =>
     word.lemma ? encode(word.lemma) : word.pos === "verb" ? attach(startOf(word), { form: grammar.citation }).text : word.code;
 
-  /** The endings of a state that can come next, remembered by the letters that follow. */
+  /** The endings of a state that fit what is left of the words being read, remembered by its beginning. */
   const following = new Map();
-  function arcsAfter(name, { text }, next) {
-    if (next === undefined) return arcs[name];
-    const vowel = isVowel(text.at(-1));
-    const key = `${name} ${vowel ? "V" : "C"}${next}`;
-    let list = following.get(key);
+  const LONGEST_FORM = Math.max(...Object.values(arcs).flat().flatMap((arc) => [arc.letters.vowel.length, arc.letters.consonant.length]));
+  function rememberedFor(rests) {
+    const start = [...new Set(rests.map((rest) => rest.slice(0, LONGEST_FORM) + ","))].sort().join("");
+    let lists = following.get(start);
+    if (!lists) {
+      if (following.size > 10000) following.clear();
+      following.set(start, lists = new Map());
+    }
+    return lists;
+  }
+  function arcsAfter(name, state, after) {
+    if (!after) return arcs[name];
+    const last = state.text.at(-1), vowel = isVowel(last);
+    const key = name + (vowel ? (last === "u" ? "u" : "V") : "C") + (state.short ? "s" : "");
+    let list = after.lists.get(key);
     if (!list) {
-      list = arcs[name].filter((arc) => arc.drop || arc.poss || mayFollow({ text: vowel ? "a" : "b" }, arc, next));
-      following.set(key, list);
+      list = arcs[name].filter((arc) => (arc.drop || arc.poss || mayFollow({ text: vowel ? "a" : "b" }, arc, after.next)) && mayFit(state, arc, after.rests));
+      after.lists.set(key, list);
     }
     return list;
   }
@@ -79,8 +89,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** letters: gives the next letters of the words being read and all that is left of them, if any are being read. */
   function* walk(state, name, tags, parts, keep, letters) {
     const after = letters?.(state);
-    for (const arc of arcsAfter(name, state, after?.next)) {
-      if (after && !mayFit(state, arc, after.rests)) continue;
+    for (const arc of arcsAfter(name, state, after)) {
       if (!allowed(state, arc)) continue;
       const next = attach(state, arc);
       const nextTags = [...tags, ...arc.tags, ...(arc.add ?? [])];
@@ -148,7 +157,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       let all = next.get(key);
       if (all === undefined) {
         const rests = [...new Set(targets.filter((target) => target.startsWith(start)).map((target) => target.slice(at)))];
-        all = { next: [...new Set(rests.map((rest) => rest.charAt(0)))].join(""), rests };
+        all = { next: [...new Set(rests.map((rest) => rest.charAt(0)))].join(""), rests, lists: rememberedFor(rests) };
         next.set(key, all);
       }
       return all;
@@ -526,9 +535,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * كىشلەر for كىشىلەر, دوسىت for دوست.
    */
   function readOldSpelling(word) {
+    // Several steps often give the same spelling: each is looked up only once.
+    const tried = new Set([...candidates(word)].flat());
+    const untried = (codes) => codes.filter((code) => !tried.has(code) && tried.add(code));
     for (const [i, spellings] of [...spellingStages, ...slipStages].entries()) for (const codes of candidates(word)) {
       const modern = codes.map((code) => spellings.reduce((text, [find, put]) => text.replace(find, put), code));
-      const found = readingsOf(modern.filter((code, at) => code !== codes[at]))
+      const found = readingsOf(untried(modern))
         .filter((r) => i < spellingStages.length || r.meanings.length);
       if (found.length) return simplestFirst(found).map(asOldSpelling);
     }
@@ -537,7 +549,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         ...[...code.matchAll(leftOut)].map(({ index }) => code.slice(0, index) + "i" + code.slice(index)),
         ...[...code.matchAll(putIn)].map(({ index }) => code.slice(0, index) + code.slice(index + 1)),
       ]);
-      const found = readingsOf(whole).filter((r) => r.meanings.length);
+      const found = readingsOf(untried(whole)).filter((r) => r.meanings.length);
       if (found.length) return simplestFirst(found).map(asOldSpelling);
     }
     return [];

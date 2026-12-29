@@ -472,6 +472,15 @@ final _inText = RegExp(
     r"[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*",
     unicode: true);
 
+/// What is left of the words being read after a state: the letters that can come next,
+/// each whole rest, and the endings already found to fit.
+class _Left {
+  final String next;
+  final List<String> rests;
+  final Map<String, List<_Arc>> lists;
+  const _Left(this.next, this.rests, this.lists);
+}
+
 class _Hit {
   _Hit(this.text, this.tags, this.parts);
   final String text;
@@ -606,18 +615,37 @@ class UyghurDictionary {
     );
   }
 
-  /// The endings of a state that can come next, remembered by the letters that follow.
-  final Map<String, List<_Arc>> _following = {};
-  List<_Arc> _arcsAfter(String name, _State state, String? next) {
-    if (next == null) return _arcs[name]!;
-    final vowel = _isVowel(_last(state.text));
+  /// The endings of a state that fit what is left of the words being read, remembered
+  /// by its beginning.
+  final Map<String, Map<String, List<_Arc>>> _following = {};
+  late final int _longestForm = _arcs.values
+      .expand((arcs) => arcs)
+      .expand((arc) =>
+          [arc.placesAfterVowel.length, arc.placesAfterConsonant.length])
+      .reduce((a, b) => a > b ? a : b);
+
+  Map<String, List<_Arc>> _rememberedFor(Set<String> rests) {
+    final starts = {
+      for (final rest in rests)
+        rest.length > _longestForm ? rest.substring(0, _longestForm) : rest,
+    }.toList()
+      ..sort();
+    if (_following.length > 10000) _following.clear();
+    return _following[starts.map((start) => '$start,').join()] ??= {};
+  }
+
+  List<_Arc> _arcsAfter(String name, _State state, _Left? left) {
+    if (left == null) return _arcs[name]!;
+    final last = _last(state.text), vowel = _isVowel(last);
     bool fits(String? first) =>
-        first == null || next.split('').any(first.contains);
-    return _following['$name ${vowel ? 'V' : 'C'}$next'] ??= [
+        first == null || left.next.split('').any(first.contains);
+    final kind = vowel ? (last == 'u' ? 'u' : 'V') : 'C';
+    return left.lists['$name$kind${state.short == null ? '' : 's'}'] ??= [
       for (final arc in _arcs[name]!)
-        if (arc.drop ||
-            arc.possessive ||
-            fits(vowel ? arc.afterVowel : arc.afterConsonant))
+        if ((arc.drop ||
+                arc.possessive ||
+                fits(vowel ? arc.afterVowel : arc.afterConsonant)) &&
+            state.mayFit(arc, left.rests))
           arc,
     ];
   }
@@ -630,12 +658,11 @@ class UyghurDictionary {
     List<(String, int)> parts,
     bool Function(_State state, List<String> tags) keep,
     void Function(_Hit hit) found, [
-    // The next letters of the words being read and all that is left of them, if any are being read.
-    (String, List<String>) Function(_State state)? letters,
+    // What is left of the words being read, if any are being read.
+    _Left Function(_State state)? letters,
   ]) {
     final after = letters?.call(state);
-    for (final arc in _arcsAfter(name, state, after?.$1)) {
-      if (after != null && !state.mayFit(arc, after.$2)) continue;
+    for (final arc in _arcsAfter(name, state, after)) {
       if (!state.allows(arc)) continue;
       final next = state.attach(arc);
       final nextTags = [...tags, ...arc.tags];
@@ -1199,14 +1226,16 @@ class UyghurDictionary {
   /// Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ.
   /// If that does not explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى, سورۇدۇم.
   List<Reading> _readOldSpelling(String word) {
+    // Several steps often give the same spelling: each is looked up only once.
+    final tried = {for (final codes in _scripts.candidates(word)) ...codes};
     for (final rules in _spellingStages) {
-      final found = _readSpelling(word, rules);
+      final found = _readSpelling(word, rules, tried);
       if (found != null) return found;
     }
     // Last come single slips, each tried alone and only for words with a meaning:
     // كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ.
     for (final rules in _slipStages) {
-      final found = _readSpelling(word, rules, withMeaning: true);
+      final found = _readSpelling(word, rules, tried, withMeaning: true);
       if (found != null) return found;
     }
     // And an ى too few or too many: كىشلەر for كىشىلەر, دوسىت for دوست.
@@ -1220,7 +1249,7 @@ class UyghurDictionary {
               for (final extra in _putIn.allMatches(code))
                 code.replaceRange(extra.start, extra.end, ''),
             ],
-        ]))
+        ].where(tried.add).toList()))
           if (r.entry.meanings.isNotEmpty) r,
       ];
       if (found.isNotEmpty) {
@@ -1249,7 +1278,8 @@ class UyghurDictionary {
     ];
   }
 
-  List<Reading>? _readSpelling(String word, List<(RegExp, String)> spellings,
+  List<Reading>? _readSpelling(
+      String word, List<(RegExp, String)> spellings, Set<String> tried,
       {bool withMeaning = false}) {
     for (final codes in _scripts.candidates(word)) {
       final changed = <String>[];
@@ -1258,7 +1288,7 @@ class UyghurDictionary {
         for (final (find, put) in spellings) {
           modern = modern.replaceAll(find, put);
         }
-        if (modern != code) changed.add(modern);
+        if (tried.add(modern)) changed.add(modern);
       }
       final found = [
         for (final r in _readingsOf(changed))
@@ -1369,8 +1399,8 @@ class UyghurDictionary {
     bool keep(_State state, List<String> _) =>
         starts.contains(state.stableStart);
     // What follows a state in the words that can still be meant.
-    final following = <String, (String, List<String>)>{};
-    (String, List<String>) letters(_State state) {
+    final following = <String, _Left>{};
+    _Left letters(_State state) {
       final start = state.stableStart, at = state.text.length;
       return following['$at $start'] ??= () {
         final rests = {
@@ -1378,12 +1408,13 @@ class UyghurDictionary {
             if (at <= target.length && target.startsWith(start))
               target.substring(at),
         };
-        return (
+        return _Left(
           {
             for (final rest in rests)
               if (rest.isNotEmpty) rest[0]
           }.join(),
           rests.toList(),
+          _rememberedFor(rests),
         );
       }();
     }
