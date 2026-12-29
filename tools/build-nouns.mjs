@@ -239,6 +239,9 @@ for (const entry of words.values()) {
   if (usuallyKeeps.has(code)) Object.assign(changes, { fixed: true, fixedGuessed: true });
   // Names keep the vowel: ئابدۇللانىڭ, پەرىدەنى, فەۋزىيەنى. A few that books weaken (ئافرىقىنىڭ) do not. Older books print ئەنگلىيىنىڭ, today it is ئەنگلىيەنىڭ.
   if (pos === "name" && /[ae]$/.test(code) && !usuallyWeakens.has(code) && (/iye$/.test(code) || !(weakens.has(code) || mostlyWeakens.has(code)))) Object.assign(changes, { fixed: true, fixedGuessed: true });
+  // Some write the vowel of a short word that weakens: غۇلجادا, قارانىڭ. In longer words that is read as a slip.
+  // Not ئالا, or ئالالار "they can take" would be its plural.
+  if (!changes.fixed && !extra.alwaysWeakens.includes(base.stem) && /^[^aeouöüéi]*[aeouöüéi][^aeouöüéi]+[ae]$/.test(code)) changes.fixedGuessed = true;
   const item = { ...base, ...changes, ...(short ? { short: decode(short) } : {}) };
   const byHand = handMeanings[pos === "name" ? "names" : "others"][item.stem];
   if (entry.meanings.length) item.meanings = extended(item.pos, item.stem, entry.meanings);

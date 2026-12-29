@@ -221,7 +221,7 @@
     [["(?<=[ouöü][^aeouöüéi]*)mu(?=ğan)","mi"], ["(?<=[ouöü][^aeouöüéi]*)mü(?=gen)","mi"]],
     [["(?<=[aeouöüéi][^aeouöüéi]*)ma(?=tti)","may"], ["(?<=[aeouöüéi][^aeouöüéi]*)me(?=tti)","mey"]],
     [["(?<=[aeouöüéi][^aeouöüéi]+)(?=diken)","i"]],
-    [["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)[ae](?=(?:d[ae]|d[ae]ğ?i|din|diki(?:ler|lerni|lerniñ)?|ğa|ge|ni|niñ|l[ae]r.*)$)","i"],["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)(?<=l)[ae](?=ri)","i"]],
+    [["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)[ae](?=(?:d[ae]|d[ae]ğ?i|din|diki(?:ler|lerni|lerniñ)?|ğa|ge|ni|niñ|si(?:ni|niñ|ğa|ge|d[ae]|din|d[ae]ki)?|l[ae]r.*)$)","i"],["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)(?<=l)[ae](?=ri)","i"]],
     [["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi])w(?=i)","b"]],
     [["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi])w(?=i)","p"]],
     [["(?<=[aeouöüéi].+)([aeouöüéi])(?=\\1)|([aeouöüéi])(?=\\2.{3})",""]],
