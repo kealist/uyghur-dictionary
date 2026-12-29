@@ -1603,23 +1603,31 @@ class UyghurDictionary {
     // Words that mean it, then words that mention it. Within each, common words
     // first; a word's later meanings count less.
     // Before both, the answers chosen by hand for common English words.
-    final best = (first[term] ?? const []) as List;
+    // A word that is also a form of another, as felt is of feel, gets the answers
+    // to that one too, before the words that only mention it.
+    final base = term == wanted && irregular != null ? _spelt(irregular) : term;
+    // Groups: chosen, mean it, chosen for the base, mean the base, mention it.
     final found = <(int group, int score, int order, _Word word)>[];
-    final entries = {
-      for (final key in [term.split(' ').first, ...best])
-        ...?_meaningPlaces[key],
-    };
-    for (final order in entries) {
-      final (word, parts) = _meaningParts[order];
-      final at = parts.indexOf(term);
-      final place = best.indexOf('${word.pos}|${word.stem}');
-      if (place >= 0) {
-        found.add((-1, -place, order, word));
-      } else if (at >= 0) {
-        found.add((0, word.common - 2 * at, order, word));
-      } else if (parts.any(
-          (part) => part.contains(term) && ' $part '.contains(' $term '))) {
-        found.add((1, word.common, order, word));
+    for (final sought in {term, base}) {
+      final own = sought == term;
+      final best = (first[sought] ?? const []) as List;
+      final entries = {
+        for (final key in [sought.split(' ').first, ...best])
+          ...?_meaningPlaces[key],
+      };
+      for (final order in entries) {
+        final (word, parts) = _meaningParts[order];
+        final at = parts.indexOf(sought);
+        final place = best.indexOf('${word.pos}|${word.stem}');
+        if (place >= 0) {
+          found.add((own ? 0 : 2, -place, order, word));
+        } else if (at >= 0) {
+          found.add((own ? 1 : 3, word.common - 2 * at, order, word));
+        } else if (own &&
+            parts.any((part) =>
+                part.contains(sought) && ' $part '.contains(' $sought '))) {
+          found.add((4, word.common, order, word));
+        }
       }
     }
     found.sort((a, b) => [
@@ -1631,7 +1639,7 @@ class UyghurDictionary {
     final numbers = _searchNumber(english);
     return [
       ...numbers,
-      for (final (_, _, _, word) in found)
+      for (final word in {for (final (_, _, _, word) in found) word})
         if (!numbers.any((n) => n.pos == word.pos && n.stem == word.stem))
           _describe(word),
     ];

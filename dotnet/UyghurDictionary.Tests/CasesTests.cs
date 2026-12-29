@@ -167,7 +167,7 @@ public class CasesTests
     {
         var data = new TheoryData<string, string>();
         foreach (var c in Shared.GetProperty("search").EnumerateArray())
-            data.Add(c[0].GetString()!, string.Join(' ', c[1].EnumerateArray().Select(t => t.GetString())));
+            data.Add(c[0].GetString()!, string.Join('|', c[1].EnumerateArray().Select(t => t.GetString())));
         return data;
     }
 
@@ -190,7 +190,7 @@ public class CasesTests
 
     [Theory, MemberData(nameof(Searches))]
     public void FindsWordsByMeaning(string english, string lemmas) =>
-        Assert.Equal(lemmas, string.Join(' ', Dictionary.Search(english).Take(1).Select(e => e.Lemma)));
+        Assert.Equal(lemmas, string.Join('|', Dictionary.Search(english).Take(lemmas.Split('|').Length).Select(e => e.Lemma)));
 
     [Fact]
     public void ListsANounThatCanLoseAVowelOnlyOnce() =>

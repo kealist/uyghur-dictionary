@@ -117,7 +117,7 @@ test("browsing in pages gives every word once, in order", () => {
 });
 
 for (const [english, lemmas] of shared.search) {
-  test(`finds "${english}" by meaning`, () => assert.deepEqual(search(english).slice(0, 1).map((e) => e.lemma), lemmas));
+  test(`finds "${english}" by meaning`, () => assert.deepEqual(search(english).slice(0, Math.max(1, lemmas.length)).map((e) => e.lemma), lemmas));
 }
 
 test("the answers chosen by hand for common English words come first", () => {

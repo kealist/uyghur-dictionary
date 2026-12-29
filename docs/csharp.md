@@ -115,6 +115,7 @@ uyghur.Suggest("كامىر"); // → ["كامىل","كامېر","كامار","ك
 Takes an English word or phrase and returns the entries with that meaning, closest
 and most common first. Forms such as "went" and "cities" work
 too, and so do both "color" and "colour".
+A form that is also a word of its own gives both: "felt" gives the fabric, then to feel.
 
 ```csharp
 uyghur.Search("to see")[0].Lemma; // → "كۆرمەك"

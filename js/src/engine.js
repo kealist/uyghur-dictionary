@@ -682,19 +682,24 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // Words that mean it, then words that mention it. Within each, common words
     // first; a word's later meanings count less.
     // Before both, the answers chosen by hand for common English words.
-    const best = Object.hasOwn(first, term) ? first[term] : [];
-    const chosen = [], mean = [], mention = [];
-    const entries = new Set([term.split(" ")[0], ...best].flatMap((key) => mentions.get(key) ?? []));
-    for (const { word, parts } of [...entries].sort((a, b) => a - b).map((at) => meaningParts[at])) {
-      const at = parts.indexOf(term), common = word.common ?? 0, place = best.indexOf(`${word.pos}|${word.stem}`);
-      if (place >= 0) chosen.push({ word, common, score: -place });
-      else if (at >= 0) mean.push({ word, common, score: common - 2 * at });
-      else if (parts.some((part) => ` ${part} `.includes(` ${term} `))) mention.push({ word, common, score: common });
+    // A word that is also a form of another, as felt is of feel, gets the answers
+    // to that one too, before the words that only mention it.
+    const base = term === wanted && Object.hasOwn(irregular, wanted) ? spelt(irregular[wanted]) : term;
+    const groups = [[], [], [], [], []]; // chosen, mean it, chosen for the base, mean the base, mention it
+    for (const sought of new Set([term, base])) {
+      const own = sought === term, best = Object.hasOwn(first, sought) ? first[sought] : [];
+      const entries = new Set([sought.split(" ")[0], ...best].flatMap((key) => mentions.get(key) ?? []));
+      for (const { word, parts } of [...entries].sort((a, b) => a - b).map((at) => meaningParts[at])) {
+        const at = parts.indexOf(sought), common = word.common ?? 0, place = best.indexOf(`${word.pos}|${word.stem}`);
+        if (place >= 0) groups[own ? 0 : 2].push({ word, common, score: -place });
+        else if (at >= 0) groups[own ? 1 : 3].push({ word, common, score: common - 2 * at });
+        else if (own && parts.some((part) => ` ${part} `.includes(` ${sought} `))) groups[4].push({ word, common, score: common });
+      }
     }
     const numbers = searchNumber(english);
-    return [...numbers, ...[chosen, mean, mention]
-      .flatMap((found) => found.sort((a, b) => b.score - a.score || b.common - a.common))
-      .map(({ word }) => describe(word))
+    const found = groups.flatMap((group) => group.sort((a, b) => b.score - a.score || b.common - a.common));
+    return [...numbers, ...[...new Set(found.map(({ word }) => word))]
+      .map((word) => describe(word))
       .filter((entry) => !numbers.some((n) => n.pos === entry.pos && n.stem === entry.stem))];
   }
 

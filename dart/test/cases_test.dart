@@ -128,7 +128,8 @@ void main() {
 
   for (final [String english, List lemmas] in shared['search']) {
     test('finds "$english" by meaning', () {
-      expect(uyghur.search(english).take(1).map((e) => e.lemma), lemmas);
+      final most = lemmas.isEmpty ? 1 : lemmas.length;
+      expect(uyghur.search(english).take(most).map((e) => e.lemma), lemmas);
     });
   }
 

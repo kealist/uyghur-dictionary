@@ -790,19 +790,28 @@ public sealed partial class UyghurDictionary
         // Words that mean it, then words that mention it. Within each, common words
         // first; a word's later meanings count less.
         // Before both, the answers chosen by hand for common English words.
-        var best = _bestAnswers.GetValueOrDefault(term) ?? [];
-        var found = new List<(int Group, int Score, Word Word)>();
-        foreach (var entry in best.Prepend(term.Split(' ')[0]).SelectMany(key => places.GetValueOrDefault(key) ?? []).Distinct().Order())
+        // A word that is also a form of another, as felt is of feel, gets the answers
+        // to that one too, before the words that only mention it.
+        var origin = term == wanted && irregular != null ? Spelt(irregular) : term;
+        // Groups: chosen, mean it, chosen for the base, mean the base, mention it.
+        var found = new List<(int Group, int Score, Word Word, int Entry)>();
+        foreach (var sought in new[] { term, origin }.Distinct())
         {
-            var (word, parts) = _meaningParts.Value[entry];
-            var at = parts.IndexOf(term);
-            var place = best.IndexOf($"{word.Pos}|{word.Stem}");
-            if (place >= 0) found.Add((-1, -place, word));
-            else if (at >= 0) found.Add((0, word.Common - 2 * at, word));
-            else if (parts.Exists(part => $" {part} ".Contains($" {term} ", StringComparison.Ordinal))) found.Add((1, word.Common, word));
+            var own = sought == term;
+            var best = _bestAnswers.GetValueOrDefault(sought) ?? [];
+            foreach (var entry in best.Prepend(sought.Split(' ')[0]).SelectMany(key => places.GetValueOrDefault(key) ?? []).Distinct().Order())
+            {
+                var (word, parts) = _meaningParts.Value[entry];
+                var at = parts.IndexOf(sought);
+                var place = best.IndexOf($"{word.Pos}|{word.Stem}");
+                if (place >= 0) found.Add((own ? 0 : 2, -place, word, entry));
+                else if (at >= 0) found.Add((own ? 1 : 3, word.Common - 2 * at, word, entry));
+                else if (own && parts.Exists(part => $" {part} ".Contains($" {sought} ", StringComparison.Ordinal))) found.Add((4, word.Common, word, entry));
+            }
         }
         var numbers = SearchNumber(english);
         return numbers.Concat(found.OrderBy(f => f.Group).ThenByDescending(f => f.Score).ThenByDescending(f => f.Word.Common)
+            .DistinctBy(f => f.Entry)
             .Where(f => !numbers.Exists(n => n.Pos == f.Word.Pos && n.Stem == f.Word.Stem))
             .Select(f => Describe(f.Word))).ToList();
     }
