@@ -973,8 +973,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const isKnown = (phrase) => formsOf(phrase).some((form) => Object.hasOwn(grammar.english.first, form) || whole.has(form) || paired.has(form));
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
-  function partsKnown(all) {
-    const { skip, helpers, modes, subjects, being, wishes, first } = grammar.english, answers = [];
+  function partsKnown(words) {
+    const { skip, helpers, modes, subjects, being, wishes, beforeAdjective, degrees, first } = grammar.english, answers = [];
+    // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
+    const all = words.map((word, i) => {
+      if (!Object.hasOwn(beforeAdjective, word) || i + 1 === words.length || isKnown(`${word} ${words[i + 1]}`)) return word;
+      const next = degrees.includes(words[i + 1]) && words[i + 2] || words[i + 1];
+      return searchPhrase(next, next)[0]?.pos === "adjective" ? beforeAdjective[word] : word;
+    });
     const articles = ["a", "an", "the"];
     let mode, place; // what a "not", "can" or "must" before this does to the next verb, and where it stood
     const helperAt = (start) => [4, 3, 2, 1].filter((words) => start + words <= all.length)

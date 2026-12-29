@@ -2187,7 +2187,25 @@ class UyghurDictionary {
 
   /// The first answer to each part of a sentence: the longest expressions that the
   /// dictionary has, then single words.
-  List<Entry?> _partsKnown(List<String> all) {
+  List<Entry?> _partsKnown(List<String> words) {
+    // "She looks very tired" is how she seems, not what she looks at. And "too" is
+    // "also" but for "too salty".
+    final others = _english['beforeAdjective'] as Map;
+    final degrees = _english['degrees'] as List;
+    String meant(int i) {
+      final word = words[i];
+      if (!others.containsKey(word) ||
+          i + 1 == words.length ||
+          _isKnown('$word ${words[i + 1]}')) return word;
+      final next = degrees.contains(words[i + 1]) && i + 2 < words.length
+          ? words[i + 2]
+          : words[i + 1];
+      return _searchPhrase(next, next).firstOrNull?.pos == 'adjective'
+          ? others[word] as String
+          : word;
+    }
+
+    final all = [for (var i = 0; i < words.length; i++) meant(i)];
     final skip = _english['skip'] as List;
     final helpers = _english['helpers'] as Map;
     final modes = _english['modes'] as Map;

@@ -56,7 +56,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _ordinals;
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
-    private readonly HashSet<string> _subjects, _being, _wishes;
+    private readonly HashSet<string> _subjects, _being, _wishes, _degrees;
+    private readonly Dictionary<string, string> _beforeAdjective;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
     private readonly char[] _alphabet;
@@ -156,6 +157,8 @@ public sealed partial class UyghurDictionary
         _irregular = english.GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _spellings = english.GetProperty("spellings").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _subjects = english.GetProperty("subjects").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _degrees = english.GetProperty("degrees").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _beforeAdjective = english.GetProperty("beforeAdjective").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _wishes = english.GetProperty("wishes").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _being = english.GetProperty("being").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _helpers = english.GetProperty("helpers").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -1191,8 +1194,16 @@ public sealed partial class UyghurDictionary
     }
 
     /// <summary>The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words.</summary>
-    private List<Entry?> PartsKnown(string[] all)
+    private List<Entry?> PartsKnown(string[] words)
     {
+        // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
+        string Meant(string word, int i)
+        {
+            if (!_beforeAdjective.TryGetValue(word, out var other) || i + 1 == words.Length || IsKnown($"{word} {words[i + 1]}")) return word;
+            var next = _degrees.Contains(words[i + 1]) && i + 2 < words.Length ? words[i + 2] : words[i + 1];
+            return SearchPhrase(next, next).FirstOrDefault()?.Pos == "adjective" ? other : word;
+        }
+        var all = words.Select(Meant).ToArray();
         var answers = new List<Entry?>();
         // What a "not", "can" or "must" before this does to the next verb, and where it stood.
         string? mode = null;
