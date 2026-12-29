@@ -73,6 +73,9 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Amount> _amountWords;
     private readonly Dictionary<string, string> _singular;
     private readonly HashSet<string> _mass;
+    private readonly (string Tag, HashSet<string> Verbs)[] _ruled;
+    private readonly HashSet<string> _purposeVerbs, _wishVerbs;
+    private readonly Dictionary<string, string[]> _ruledOwners;
     private readonly HashSet<string> _links, _tellers;
     private readonly HashSet<string> _means, _needPast, _needForced;
     private readonly Dictionary<string, string> _needOwners;
@@ -200,6 +203,11 @@ public sealed partial class UyghurDictionary
             Part(p.Value, "quality"), Part(p.Value, "alone"), Part(p.Value, "itself"), p.Value.TryGetProperty("isBare", out _), p.Value.TryGetProperty("isMany", out _)));
         _singular = amounts.GetProperty("singular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _mass = amounts.GetProperty("mass").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        var ruled = english.GetProperty("ruled");
+        HashSet<string> Rule(string name) => ruled.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _ruled = [.. new[] { "accusative", "dative", "ablative" }.Select(name => (name, Rule(name)))];
+        (_purposeVerbs, _wishVerbs) = (Rule("purpose"), Rule("wishes"));
+        _ruledOwners = ruled.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
         _links = english.GetProperty("relative").GetProperty("words").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _tellers = english.GetProperty("relative").GetProperty("notAfter").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         var needs = english.GetProperty("needs");
@@ -1647,6 +1655,31 @@ public sealed partial class UyghurDictionary
     private bool WasDone(string word) => ((_irregular.ContainsKey(word) && !word.EndsWith('s')) || word.EndsWith("ed", StringComparison.Ordinal) || _sameInPast.Contains(word)) && !_notPassive.Contains(word);
 
     /// <summary>
+    /// A verb after another, as the first one asks: "began to cry" is يىغلاشقا باشلىدى, "came to see" كۆرگىلى كەلدى.
+    /// In "want him to come" the ruler has "him"; then also gives him as the owner, ئۇنىڭ.
+    /// </summary>
+    private (Entry Said, string? Owner)? Ruled(Entry entry, string[] words, int at, int size, Ruler ruler)
+    {
+        var tag = _ruled.FirstOrDefault(rule => rule.Verbs.Contains(ruler.Stem)).Tag;
+        var isTo = at > 0 && words[at - 1] == "to";
+        var from = at;
+        if (isTo && ruler.End < from) from--;
+        var isDenial = ruler.End < from && words[from - 1] == "not";
+        if (isDenial) from--;
+        if (ruler.End != from || !(isTo || (ruler.Who is null && words[at].EndsWith("ing", StringComparison.Ordinal)))) return null;
+        var isPurpose = _purposeVerbs.Any(one => ruler.Stem == one || ruler.Stem.EndsWith(" " + one, StringComparison.Ordinal))
+            && !(at > 1 && words[at - 2] == "going") && !isDenial && ruler.Who is null && isTo;
+        if (tag is null && !isPurpose) return null;
+        var owner = ruler.Who is null ? null : _ruledOwners.GetValueOrDefault(ruler.Who);
+        string[] tags = isPurpose ? ["converb", "in-order-to"] : [.. new[] { isDenial ? "negative" : null, "verbal-noun", owner?[0], tag }.OfType<string>()];
+        if (Conjugate(entry.Stem, tags).FirstOrDefault() is not { } lemma) return null;
+        return (InWords(lemma, AsSaid(words[(isTo ? Math.Min(from, at - 1) : at)..(at + size)])) with { Pos = "verb", Stem = entry.Stem }, _wishVerbs.Contains(ruler.Stem) ? owner?[1] : null);
+    }
+
+    /// <summary>The verb before, where it ended, and who is between, with the place among the answers: "want him" in "want him to go".</summary>
+    private sealed record Ruler(string Stem, int End, string? Who = null, int? Place = null);
+
+    /// <summary>
     /// The verb of a clause about a noun: "the man who came" is كەلگەن ئادەم, "the house that he built" ئۇ سالغان ئۆي.
     /// The clause begins after link, the place of its "who" or of the noun itself in "the house he built", which is
     /// bare. Also tells whether the noun itself does it.
@@ -1777,10 +1810,12 @@ public sealed partial class UyghurDictionary
         // "Going to sleep" is about to do so, but "going to school" and "going to the city" go there.
         bool IsGoingToDo(int at) => at < all.Length && (all[at] == "have" || (!_smallWords.Contains(all[at]) && !IsKnown("go to " + all[at])
             && SearchPhrase("to " + all[at], all[at]).FirstOrDefault()?.Pos == "verb"));
-        string? HelperAt(int start) => new[] { 4, 3, 2, 1 }.Where(words => start + words <= all.Length).Select(words => string.Join(' ', all[start..(start + words)]))
-            .FirstOrDefault(words => _helpers.ContainsKey(words) && (!words.EndsWith("going to", StringComparison.Ordinal) || IsGoingToDo(start + words.Split(' ').Length)));
         // Where a noun that may be a subject ended, and where the answer for a "when" or "after" stands.
         int nounEnd = -1, nounFrom = 0, clausePlace = -1;
+        string? HelperAt(int start) => new[] { 4, 3, 2, 1 }.Where(words => start + words <= all.Length).Select(words => string.Join(' ', all[start..(start + words)]))
+            .FirstOrDefault(words => _helpers.ContainsKey(words) && (!words.EndsWith("going to", StringComparison.Ordinal) || IsGoingToDo(start + words.Split(' ').Length))
+                // "In May" and "the might" are things.
+                && (words is not ("may" or "might") || (start + 1 < all.Length && (nounEnd == start || (start > 0 && _persons.ContainsKey(all[start - 1]))))));
         // Whether a helper that begins in this part goes on after it, as "need to" does after "I need".
         bool CutsHelper(int from, int to) => Enumerable.Range(from, to - from).Any(i => i + (HelperAt(i)?.Split(' ').Length ?? 0) > to);
         void StandsAlone()
@@ -1794,6 +1829,7 @@ public sealed partial class UyghurDictionary
         bool IsGiven(int at) => at < all.Length && (all[at] is "a" or "an" or "the" or "some" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
         Entry AsObject(Entry entry, int end) => WithEnding(entry, IsGiven(end) ? "dative" : takes!) is { } lemma
             ? InWords(lemma, entry.Meanings[0]) with { Meanings = entry.Meanings, Pos = entry.Pos, Stem = entry.Stem } : entry;
+        Ruler? ruler = null;
         // "Close the window" and "please sit" are orders, but "wash clothes" may only name what is done.
         var wasOrder = false;
         bool PointsAt(int at) => at < all.Length && (_objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]) || _objectPronouns.ContainsKey(all[at]));
@@ -1895,6 +1931,7 @@ public sealed partial class UyghurDictionary
                 var isGoal = takes == "dative" || ((gives || IsGiven(at + 1)) && all[at] != "it");
                 var whom = (isGoal ? _goals : _objectPronouns)[all[at]];
                 answers.Add(InWords(whom, all[at]) with { Pos = "pronoun", Stem = Analyze(whom).FirstOrDefault()?.Entry.Stem ?? whom });
+                ruler = ruler?.End == at ? new Ruler(ruler.Stem, at + 1, all[at], answers.Count - 1) : null;
                 (size, takes, gives, nounEnd) = (1, IsGiven(at + 1) ? "accusative" : null, false, -1);
                 continue;
             }
@@ -1934,6 +1971,7 @@ public sealed partial class UyghurDictionary
                 if (_definite.Contains(all[at])) isDefinite = true;
                 if (_objectPointers.Contains(all[at])) isPointed = true;
                 else if (_smallWords.Contains(all[at]) && all[at] is not ("a" or "an" or "the")) (takes, gives) = (null, false);
+                if (ruler?.End == at && _ruledOwners.ContainsKey(all[at]) && at + 1 < all.Length && all[at + 1] == "to") ruler = new Ruler(ruler.Stem, at + 1, all[at]);
                 if (_smallWords.Contains(all[at]) || (all[at] == "being" && _being.Contains(before) && at + 1 < all.Length)) continue;
                 found = SearchPhrase(asked + all[at], Bare(all[at])).FirstOrDefault();
                 // In "the train leaves", the first verb after a noun is no noun.
@@ -1979,6 +2017,12 @@ public sealed partial class UyghurDictionary
                 if (verb is null) StandsAlone();
                 (found, mode) = (verb ?? found, null);
             }
+            if (ruler is not null && need is null && saying is null && !isOrder && found?.Pos == "verb" && Ruled(found, all, at, size, ruler) is { } ruled)
+            {
+                (found, mode) = (ruled.Said, null);
+                if (ruled.Owner is not null && ruler.Place is { } whose && answers[whose] is { } who) answers[whose] = InWords(ruled.Owner, ruler.Who!) with { Pos = who.Pos, Stem = who.Stem };
+            }
+            ruler = found?.Pos is "verb" or "interjection" && !Regex.IsMatch(found.Lemma, "م[اە][قك]$") ? new Ruler(found.Stem, at + size) : null;
             // "The children" are بالىلار, but "apples", any apples, just ئالما.
             if (_definite.Contains(all[at])) isDefinite = true;
             var start = _definite.Contains(all[at]) ? at + 1 : at;
@@ -2061,8 +2105,9 @@ public sealed partial class UyghurDictionary
         var isPast = _needPast.Contains(helper) || (asks >= 0 && words[asks] == "did");
         // Nobody has to: there is no need. Nobody should: it is needed not to.
         if (mode == "must" && IsDenied(words, at)) mode = _needForced.Contains(helper) ? "need not" : "must not";
+        if (mode == "may" && IsDenied(words, at)) mode = "may not";
         var owner = _needOwners[person];
-        string[] tags = mode switch { "must" => ["verbal-noun", owner], "must not" => ["negative", "verbal-noun", owner], _ => ["verbal-noun", owner, "genitive"] };
+        string[] tags = mode switch { "must" or "may" => ["verbal-noun", owner], "must not" or "may not" => ["negative", "verbal-noun", owner], _ => ["verbal-noun", owner, "genitive"] };
         return Conjugate(entry.Stem, tags).FirstOrDefault() is { } lemma
             ? InWords($"{lemma} {_needSaid[mode][asks < 0 && start > 0 && words[isNoun ? 0 : start - 1] == "if" ? 4 : (isPast ? 1 : 0) + (asks == 0 ? 2 : 0)]}", AsSaid(words[(isNoun ? from : asks >= 0 ? asks : start)..(at + size)])) with { Pos = "verb", Stem = entry.Stem }
             : null;
