@@ -10,6 +10,7 @@ import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 
 import 'browse.dart';
 import 'endings.g.dart';
+import 'english.dart';
 import 'labels.dart';
 import 'random.dart';
 import 'selectable.dart';
@@ -1148,11 +1149,17 @@ List<Widget> formTables(BuildContext context, String word, String script,
   final entries = entry && own.isNotEmpty ? own : all;
   final explained = entries.where((e) => e.meanings.isNotEmpty);
   final shown = explained.isEmpty ? entries : explained;
+  final verb = [
+    for (final e in shown)
+      if (e.pos == 'verb') tableVerb(e.meanings)
+  ].nonNulls.firstOrNull;
   final tables = [
     if (shown.any((e) => e.pos == 'verb'))
       (
         'Verb forms',
-        'The English shows each form with the verb “come”.',
+        verb == null
+            ? 'The English shows each form with the verb “come”.'
+            : null,
         verbTable,
         uyghur.conjugate
       ),
@@ -1174,7 +1181,10 @@ List<Widget> formTables(BuildContext context, String word, String script,
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(children: [
-            Expanded(child: Text(label)),
+            Expanded(
+                child: Text(table == verbTable
+                    ? verbLabel(label, verb ?? 'to come')
+                    : label)),
             Expanded(
               child: Wrap(spacing: 16, children: [
                 for (final form in forms.toSet().take(3)) Uyghur(form, script),

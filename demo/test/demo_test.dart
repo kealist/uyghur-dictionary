@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
+import 'package:uyghur_dictionary_demo/english.dart';
 import 'package:uyghur_dictionary_demo/labels.dart';
 import 'package:uyghur_dictionary_demo/main.dart';
 import 'package:uyghur_dictionary_demo/random.dart';
@@ -91,6 +92,77 @@ void main() {
     await tester.tap(find.text(verbs.entries.first.lemma));
     await tester.pumpAndSettle();
     expect(find.textContaining('Verb forms'), findsOneWidget);
+  });
+
+  test('the verb table has the meaning of the word in it', () {
+    List<String> rows(String verb) =>
+        [for (final label in verbTable.keys) verbLabel(label, verb)];
+    expect(rows('to come'), [
+      'I came',
+      'we came',
+      'they came',
+      'I come, will come',
+      'he or she comes, will come',
+      'he or she is coming',
+      'he or she does not come',
+      'I cannot come',
+      'he or she used to come',
+      'he or she has come',
+      'apparently he or she came',
+      'if we come',
+      'I intend to come',
+      "let's come",
+      'please come',
+      'coming (noun)',
+    ]);
+    expect(
+        rows('to write'),
+        containsAll(
+            ['I wrote', 'he or she has written', 'he or she is writing']));
+    expect(rows('to be late'), [
+      'I was late',
+      'we were late',
+      'they were late',
+      'I am, will be late',
+      'he or she is, will be late',
+      'he or she is being late',
+      'he or she is not late',
+      'I cannot be late',
+      'he or she used to be late',
+      'he or she has been late',
+      'apparently he or she was late',
+      'if we are late',
+      'I intend to be late',
+      "let's be late",
+      'please be late',
+      'being late (noun)',
+    ]);
+    for (final (verb, label, form) in [
+      ("to lose one's way", 'I [past]', 'I lost my way'),
+      ('to wrap oneself up', 'we [past]', 'we wrapped ourselves up'),
+      ("to shake one's head", 'please [base]', 'please shake your head'),
+      ("to comb one's hair", 'they [past]', 'they combed their hair'),
+      ('to puff and pant', 'I [past]', 'I puffed and panted'),
+      ('to carry', 'they [past]', 'they carried'),
+      ('to die', '[ing] (noun)', 'dying (noun)'),
+      ('to see', '[ing] (noun)', 'seeing (noun)'),
+      ('to travel', 'I [past]', 'I travelled'),
+      ('to squeeze', '[ing] (noun)', 'squeezing (noun)'),
+      ('to open', 'I [past]', 'I opened'),
+      ('to equip', 'I [past]', 'I equipped'),
+      ('to panic', 'I [past]', 'I panicked'),
+      (
+        'to watch',
+        'he or she [present], will [base]',
+        'he or she watches, will watch'
+      ),
+    ]) {
+      expect(verbLabel(label, verb), form);
+    }
+    expect(tableVerb(['to load (a gun)', 'to aim']), 'to load');
+    expect(tableVerb(['to greet each other']), isNull);
+    expect(tableVerb(['to almost (do something)', 'to near']), 'to near');
+    expect(tableVerb(['to lie', 'to tell lies']), 'to tell lies');
   });
 
   testWidgets('a noun is not shown with the forms of a verb', (tester) async {

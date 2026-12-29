@@ -68,23 +68,24 @@ const scripts = {
   'ipa': 'IPA',
 };
 
+/// The rows of the verb table; [verbLabel] puts the word's own meaning in them.
 const verbTable = {
-  'I came': ['past', '1sg'],
-  'we came': ['past', '1pl'],
-  'they came': ['past', '3'],
-  'I come, will come': ['present-future', '1sg'],
-  'he or she comes, will come': ['present-future', '3'],
-  'he or she is coming': ['progressive', 'present-future', '3'],
-  'he or she does not come': ['negative', 'present-future', '3'],
-  'I cannot come': ['ability', 'negative', 'present-future', '1sg'],
-  'he or she used to come': ['past-habitual', '3'],
-  'he or she has come': ['past-perfect', '3'],
-  'apparently he or she came': ['past', 'reported', '3'],
-  'if we come': ['conditional', '1pl'],
-  'I intend to come': ['intention', '1sg'],
-  "let's come": ['imperative', '1pl'],
-  'please come': ['imperative', '2sg-polite'],
-  'coming (noun)': ['verbal-noun'],
+  'I [past]': ['past', '1sg'],
+  'we [past]': ['past', '1pl'],
+  'they [past]': ['past', '3'],
+  'I [base], will [base]': ['present-future', '1sg'],
+  'he or she [present], will [base]': ['present-future', '3'],
+  'he or she is [ing]': ['progressive', 'present-future', '3'],
+  'he or she does not [base]': ['negative', 'present-future', '3'],
+  'I cannot [base]': ['ability', 'negative', 'present-future', '1sg'],
+  'he or she used to [base]': ['past-habitual', '3'],
+  'he or she has [perfect]': ['past-perfect', '3'],
+  'apparently he or she [past]': ['past', 'reported', '3'],
+  'if we [base]': ['conditional', '1pl'],
+  'I intend to [base]': ['intention', '1sg'],
+  "let's [base]": ['imperative', '1pl'],
+  'please [base]': ['imperative', '2sg-polite'],
+  '[ing] (noun)': ['verbal-noun'],
 };
 
 const nounTable = {
@@ -123,6 +124,8 @@ const wordKinds = {
 
 /// The letters a word can begin with, in the order of the Uyghur alphabet.
 const firstLetters = [
-  'ئا', 'ئە', 'ب', 'پ', 'ت', 'ج', 'چ', 'خ', 'د', 'ر', 'ز', 'ژ', 'س', 'ش', 'غ', 'ف', //
-  'ق', 'ك', 'گ', 'ل', 'م', 'ن', 'ھ', 'ئو', 'ئۇ', 'ئۆ', 'ئۈ', 'ۋ', 'ئې', 'ئى', 'ي',
+  'ئا', 'ئە', 'ب', 'پ', 'ت', 'ج', 'چ', 'خ', 'د', 'ر', 'ز', 'ژ', 'س', 'ش', 'غ',
+  'ف', //
+  'ق', 'ك', 'گ', 'ل', 'م', 'ن', 'ھ', 'ئو', 'ئۇ', 'ئۆ', 'ئۈ', 'ۋ', 'ئې', 'ئى',
+  'ي',
 ];

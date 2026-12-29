@@ -122,7 +122,8 @@ class _BrowsePageState extends State<BrowsePage> {
         child: Wrap(spacing: 4, runSpacing: 4, children: [
           _letterButton(theme, '', const Text('All')),
           for (final letter in firstLetters)
-            _letterButton(theme, letter, Uyghur(letter, widget.script, size: 17)),
+            _letterButton(
+                theme, letter, Uyghur(letter, widget.script, size: 17)),
         ]),
       ),
       const SizedBox(height: 12),
@@ -153,8 +154,9 @@ class _BrowsePageState extends State<BrowsePage> {
     );
   }
 
-  static String _grouped(int number) =>
-      number >= 1000 ? '${number ~/ 1000},${'${number % 1000}'.padLeft(3, '0')}' : '$number';
+  static String _grouped(int number) => number >= 1000
+      ? '${number ~/ 1000},${'${number % 1000}'.padLeft(3, '0')}'
+      : '$number';
 }
 
 /// A word on one line and its main meanings on the next. A tap explains it.
@@ -172,7 +174,8 @@ class _Row extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant))),
+            border: Border(
+                top: BorderSide(color: theme.colorScheme.outlineVariant))),
         child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,12 +183,13 @@ class _Row extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(children: [
-                  Uyghur(entry.lemma, script, size: 20, weight: FontWeight.w600),
+                  Uyghur(entry.lemma, script,
+                      size: 20, weight: FontWeight.w600),
                   if (script == 'arabic') ...[
                     const SizedBox(width: 12),
                     Text(entry.latin,
-                        style: theme.textTheme.titleSmall
-                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant)),
                   ],
                 ]),
               ),
