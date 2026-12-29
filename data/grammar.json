@@ -322,7 +322,6 @@
 "past": [
  {"form": "Di", "tags": ["past", "3"], "to": "finite"},
  {"form": "DIm", "tags": ["past", "1sg"], "to": "finite"},
- {"form": "Dikin", "tags": ["past", "wondering", "3"], "to": "after"},
  {"form": "DIñ", "tags": ["past", "2sg"], "to": "finite"},
  {"form": "Diñiz", "tags": ["past", "2sg-polite"], "to": "finite"},
  {"form": "Dila", "tags": ["past", "2sg-honorific"], "harmony": "back", "to": "finite"},
@@ -342,10 +341,10 @@
  {"form": "(A)mduq", "tags": ["present-future", "question", "1pl"], "to": "after"},
  {"form": "(A)msiler", "tags": ["present-future", "question", "2pl"], "to": "after"},
  {"form": "(A)mdiken", "tags": ["present-future", "question", "reported", "3"], "to": "after"},
- {"form": "(A)mdikin", "tags": ["present-future", "question", "wondering", "3"], "to": "after"},
+ {"form": "(A)mdikin", "tags": ["present-future", "question", "3", "wondering"], "to": "wondering"},
  {"form": "(A)mdimen", "tags": ["present-future", "question", "1sg"], "to": "after"},
  {"form": "Ydu", "tags": ["present-future", "3"], "to": "finite"},
- {"form": "Ydikin", "tags": ["present-future", "wondering", "3"], "to": "after"},
+ {"form": "Ydikin", "tags": ["present-future", "3", "wondering"], "to": "wondering"},
  {"form": "YdiHu", "tags": ["present-future", "3", "surely"], "final": true},
  {"form": "Ymen", "tags": ["present-future", "1sg"], "to": "finite"},
  {"form": "Ysen", "tags": ["present-future", "2sg"], "to": "finite"},
@@ -366,7 +365,6 @@
 "positive": [
  {"form": "(A)r", "tags": ["future-possible", "3"], "to": "finite"},
  {"form": "(A)rmen", "tags": ["future-possible", "1sg"], "to": "finite"},
- {"form": "(A)rkin", "tags": ["future-possible", "wondering", "3"], "to": "after"},
  {"form": "(A)rsen", "tags": ["future-possible", "2sg"], "to": "finite"},
  {"form": "(A)rsiz", "tags": ["future-possible", "2sg-polite"], "to": "finite"},
  {"form": "(A)rmiz", "tags": ["future-possible", "1pl"], "to": "finite"},
@@ -454,8 +452,8 @@
  {"form": "size", "tags": ["conditional", "3", "emphasis"], "final": true}
 ],
 "imperative": [
- {"form": "", "tags": ["imperative", "2sg"], "to": "finite"},
- {"form": "Gin", "tags": ["imperative", "2sg"], "to": "finite"},
+ {"form": "", "tags": ["imperative", "2sg"], "to": "command"},
+ {"form": "Gin", "tags": ["imperative", "2sg"], "to": "command"},
  {"form": "GinA", "tags": ["imperative", "2sg", "please"], "final": true},
  {"form": "Gine", "tags": ["imperative", "2sg", "please"], "harmony": "front", "final": true},
  {"form": "Gil", "tags": ["imperative", "old-form", "2sg"], "to": "finite"},
@@ -633,6 +631,10 @@
 ],
 
 "finite": [
+ {"use": "command"},
+ {"form": "kin", "tags": ["wondering"], "to": "wondering"}
+],
+"command": [
  {"use": "clitic"},
  {"form": "ma", "tags": ["question"], "final": true},
  {"form": "de", "tags": ["emphasis"], "final": true}
@@ -645,8 +647,13 @@
  {"form": "Hu", "tags": ["surely"], "final": true},
  {"form": "ki", "tags": ["that"], "final": true},
  {"form": "yu", "tags": ["but"], "final": true},
- {"form": "mikin", "tags": ["question", "wondering"], "final": true},
+ {"form": "mikin", "tags": ["question", "wondering"], "to": "wondering"},
  {"form": "Dur", "tags": ["certainly-or-some"], "final": true}
+],
+"wondering": [
+ {"use": "after"},
+ {"form": "e", "tags": ["emphasis"], "keep": "closed", "final": true},
+ {"form": "tañ", "tags": ["emphasis"], "keep": "closed", "final": true}
 ],
 "after": [
  {"form": "", "tags": [], "final": true},
@@ -775,6 +782,7 @@
  {"form": "ki", "tags": ["attributive"], "harmony": "front", "to": "nominal"}
 ],
 "locative": [
+ {"form": "lik", "tags": ["having-or-being"], "harmony": "front", "to": "nominal"},
  {"form": "ki", "tags": ["attributive"], "harmony": "front", "to": "nominal"},
  {"use": "clitic"},
  {"use": "predicate"},

@@ -192,8 +192,21 @@ for (const [stem, lemma, meaning] of [["مېنىڭ", "مەن", "I"], ["سېنى�
 table("pronoun", "بىرنېمە=something, بىرنەرسە=something, بىرەرسى=any one (of them), كىمدۇ=someone, قانداقتۇ=some kind of/somehow, ئاللىقانداق=some unknown kind of, ئۇيان=that side/that way, ئۇياق=that side/that way");
 // With endings بارلىق is the noun "existence".
 table("adverb", "سېنىڭچە=in your opinion, سىزنىڭچە=in your opinion (polite), سىلەرنىڭچە=in your opinion (plural), ئۇنىڭچە=in his or her opinion, بىزنىڭچە=in our opinion, ئۇلارنىڭچە=in their opinion, ھېچبولمىسا=at least, قانداقسىگە=how come/how on earth");
-add("pronoun", "نېمىكىن", ["I wonder what"], { lemma: "نېمە", tags: ["wondering"], start: "clitic" });
-add("pronoun", "كىمكىن", ["I wonder who"], { lemma: "كىم", tags: ["wondering"], start: "clitic" });
+// ‑كىن "I wonder" and ‑دۇ, short for ‑دۇر, after question words and a few others. After any
+// noun they would be read into other words: ئىچكىن is "do drink", ئاتىدۇ "shoots".
+const CASES = [["", [], ""], ["نى", ["accusative"], ""], ["نىڭ", ["genitive"], "whose, of "], ["گە", ["dative"], "to "], ["دە", ["locative"], "in, at, on "], ["دىن", ["ablative"], "from "]];
+const asked = [["نېمى", "نېمە", "what", CASES], ["نېمىلەر", "نېمە", "what things", CASES], ["كىم", "كىم", "who", CASES], ["كىملەر", "كىم", "who (of several)", CASES], ["قەيەر", "قەيەر", "where, what place", CASES], ["نە", "نە", "where", CASES.slice(3)], ["قايسى", "قايسى", "which", CASES.slice(0, 1)]];
+const whole = [["adverb", "نېمىشقا", "why"], ["adverb", "نىمىشقا", "why", "نېمىشقا"], ["adverb", "قانداق", "how"], ["adverb", "قاچان", "when"], ["adverb", "قاياققا", "where to"], ["determiner", "قانچە", "how many"], ["determiner", "قانچىلىك", "how much"], ["adjective", "بار", "there is"], ["adjective", "يوق", "there is not"], ["adverb", "شۇنداق", "so"], ["postposition", "ئۈچۈن", "for"]];
+const wondered = [
+  ...asked.flatMap(([stem, lemma, meaning, cases]) => cases.map(([ending, tags, before]) => ["pronoun", stem + ending, before + meaning, lemma, [...(stem.endsWith("لەر") ? ["plural"] : []), ...tags]])),
+  ...whole.map(([pos, word, meaning, lemma = word]) => [pos, word, meaning, lemma, []]),
+];
+for (const [pos, word, meaning, lemma, tags] of wondered) {
+  const stem = word.replace(/[اە]$/, "ى");
+  add(pos, `${stem}كىن`, [`${meaning}, I wonder`], { lemma, tags: [...tags, "wondering"], start: "wondering" });
+  const some = `${stem}${/[قكچشتپسخف]$/.test(stem) ? "تۇ" : "دۇ"}`;
+  if (some !== "كىمدۇ" && some !== "قانداقتۇ") add(pos, some, [meaning], { lemma, tags: [...tags, "certainly-or-some", "spoken"], fixed: true });
+}
 add("determiner", "بارلىق", ["all", "every"], { start: "clitic" });
 table("determiner", "ھېچبىر=not any, قايسىبىر=a certain/some");
 for (const [stem, meaning] of [["بالدۇر", "early"], ["كېيىن", "later"], ["بۇرۇن", "earlier"]])
