@@ -51,6 +51,14 @@ const _cases = {
 String? glossOf(String pos, List<String> meanings, List<String> tags) {
   final endings = [...tags]..remove('old-spelling');
   if (endings.isEmpty) return null;
+  if (endings.first == 'and-such') {
+    final rest = _formOrWord(pos, meanings, endings.sublist(1));
+    if (rest == null || rest.contains('…')) return null;
+    final said = rest.startsWith('the ') && endings.length == 1 ? rest.substring(4) : rest;
+    return said.endsWith(' (object)')
+        ? '${said.substring(0, said.length - 9)} and such (object)'
+        : '$said and such';
+  }
   // Endings that add a word of English to the whole.
   final whole = endings.sublist(0, endings.length - 1);
   if (endings.last == 'repeated') {

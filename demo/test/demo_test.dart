@@ -197,6 +197,8 @@ void main() {
       ('چوڭراق', 'larger'),
       ('كەلدى-يۇ', 'he/she/it came, but …'),
       ('كىرە-كىرمەيلا', 'had hardly entered'),
+      ('چاي-پاي', 'tea and such'),
+      ('گۆش-پۆشلەرنى', 'the meats and such (object)'),
       ('يىغلا-يىغلا', 'crying on and on'),
       ('چوڭ-چوڭ', null),
       ('يازماق', null),

@@ -241,6 +241,21 @@ public sealed partial class UyghurDictionary
         return said.Count > 0 && said[0].Tags.Count == 0 ? plain.Concat(verbs) : verbs.Concat(plain);
     }
 
+    // A word and its echo in پ or م: چاي-پاي is "tea and such", and ئات-پاتلىرى "his horses and such".
+    private List<Reading> Echoed(string first, string last)
+    {
+        if (first.Length < 3 || last.Length < 2 || last[0] is not ('پ' or 'م') || first[0] == last[0] || last[1] != first[1]) return [];
+        return [.. ReadSingle(first[0] + last[1..])
+            .Where(r => r.Entry.Stem == first && r.Entry.Pos is ("noun" or "adjective" or "adverb" or "conjunction")
+                && r.Entry.Meanings.Count > 0 && !r.Tags.Contains("old-spelling"))
+            .Select(r => r with
+            {
+                Before = first,
+                Tags = ["and-such", .. r.Tags],
+                StepTags = [["and-such", .. r.StepTags[0]], .. r.StepTags.Skip(1)],
+            })];
+    }
+
     // Two parts that make one form: كەلدى-يۇ is كەلدىيۇ "came, but", and كىرە-كىرمەيلا,
     // the verb and then its negative, is "had hardly entered".
     private IEnumerable<Reading> Together(string[] parts)
@@ -253,6 +268,7 @@ public sealed partial class UyghurDictionary
         // "Towards" is never said twice, but "looking" is.
         if (first.Length > 0 && first == last)
             return SaidTwice(first, [.. ReadSingle(parts[1]).OrderBy(r => r.Entry.Pos == "postposition" ? 1 : 0)]);
+        if (Echoed(first, last) is { Count: > 0 } such) return such;
         if (first.Length == 0 || !last.StartsWith(first[..^1], StringComparison.Ordinal)) return [];
         bool Matches(Reading r)
         {
@@ -272,7 +288,7 @@ public sealed partial class UyghurDictionary
     {
         var parts = Hyphens().Split(Scripts.TrimWord(word));
         var pairs = parts.Length > 1 ? ReadSingle(string.Join(' ', parts)).Where(r => IsPair(r.Entry.Stem)).Concat(Together(parts)).ToList() : [];
-        if (pairs.Any(r => r.Tags.Contains("repeated"))) return [.. pairs];
+        if (pairs.Any(r => r.Tags.Contains("repeated") || r.Tags.Contains("and-such"))) return [.. pairs];
         if (!parts[..^1].All(p => Number().IsMatch(p) || ReadSingle(p).Count > 0)) return [.. pairs];
         var before = string.Join('-', parts[..^1].Select(p => _scripts.Convert(p, "arabic", null)));
         // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
@@ -402,7 +418,7 @@ public sealed partial class UyghurDictionary
                 && (LineEnd().IsMatch(gap) || Halved().IsMatch(gap) || Spaced().IsMatch(gap)))
             {
                 var pair = Read($"{word.Value}-{second.Value}"); // چوڭ-⏎كىچىك and چوڭ - كىچىك keep the hyphen
-                var whole = pair.Count > 0 && (pair[0].Before.Length == 0 || pair[0].Tags.Contains("no-sooner") || pair[0].Tags.Contains("repeated")) ? pair
+                var whole = pair.Count > 0 && (pair[0].Before.Length == 0 || pair[0].Tags.Contains("no-sooner") || pair[0].Tags.Contains("repeated") || pair[0].Tags.Contains("and-such")) ? pair
                     : LineEnd().IsMatch(gap) || (Halved().IsMatch(gap) && (Read(word.Value).Count == 0 || Read(second.Value).Count == 0)) ? Read(word.Value + second.Value) : [];
                 if (whole.Count > 0 && whole[0].Entry.Meanings.Count > 0 && !whole[0].Tags.Contains("old-spelling"))
                 {

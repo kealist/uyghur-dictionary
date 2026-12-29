@@ -923,7 +923,8 @@ class UyghurDictionary {
           final readings = pair.isNotEmpty &&
                   (pair.first.before.isEmpty ||
                       pair.first.tags.contains('no-sooner') ||
-                      pair.first.tags.contains('repeated'))
+                      pair.first.tags.contains('repeated') ||
+                      pair.first.tags.contains('and-such'))
               ? pair
               : _lineEnd.hasMatch(gap) ||
                       _halved.hasMatch(gap) &&
@@ -1025,6 +1026,34 @@ class UyghurDictionary {
         : [...verbs, ...plain];
   }
 
+  /// A word and its echo in پ or م: چاي-پاي is "tea and such", and ئات-پاتلىرى "his horses and such".
+  List<Reading> _echoed(String first, String last) {
+    const echoes = {'noun', 'adjective', 'adverb', 'conjunction'};
+    if (first.length < 3 ||
+        last.length < 2 ||
+        !(last[0] == 'پ' || last[0] == 'م') ||
+        first[0] == last[0] ||
+        last[1] != first[1]) {
+      return const [];
+    }
+    return [
+      for (final r in _readWord(first[0] + last.substring(1)))
+        if (r.entry.stem == first &&
+            echoes.contains(r.entry.pos) &&
+            r.entry.meanings.isNotEmpty &&
+            !r.tags.contains('old-spelling'))
+          Reading(
+              r.entry,
+              ['and-such', ...r.tags],
+              r.steps,
+              [
+                ['and-such', ...r.stepTags.first],
+                ...r.stepTags.skip(1),
+              ],
+              before: first),
+    ];
+  }
+
   /// Two parts that make one form: كەلدى-يۇ is كەلدىيۇ "came, but", and كىرە-كىرمەيلا,
   /// the verb and then its negative, is "had hardly entered".
   List<Reading> _together(List<String> parts) {
@@ -1049,6 +1078,8 @@ class UyghurDictionary {
       return _saidTwice(
           first, [...said.where((r) => !after(r)), ...said.where(after)]);
     }
+    final such = _echoed(first, last);
+    if (such.isNotEmpty) return such;
     if (first.isEmpty || !last.startsWith(first.substring(0, first.length - 1)))
       return [];
     bool matches(Reading r) {
@@ -1082,7 +1113,10 @@ class UyghurDictionary {
           if (r.entry.stem.contains('-')) r,
       ..._together(parts),
     ];
-    if (pairs.any((r) => r.tags.contains('repeated'))) return pairs;
+    if (pairs.any((r) =>
+        r.tags.contains('repeated') || r.tags.contains('and-such'))) {
+      return pairs;
+    }
     final last = parts.removeLast();
     final number = RegExp(r'^\p{N}+$', unicode: true);
     if (!parts.every((p) => number.hasMatch(p) || _readWord(p).isNotEmpty)) {

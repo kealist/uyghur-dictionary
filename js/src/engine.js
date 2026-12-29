@@ -266,6 +266,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return said.length && !said[0].tags.length ? [...plain, ...verbs] : [...verbs, ...plain];
   }
 
+  // A word and its echo in پ or م: چاي-پاي is "tea and such", and ئات-پاتلىرى "his horses and such".
+  const ECHOES = new Set(["noun", "adjective", "adverb", "conjunction"]);
+  function echoed(first, last) {
+    if (first.length < 3 || !/^[پم]/.test(last) || first[0] === last[0] || last[1] !== first[1]) return [];
+    return readWord(first[0] + last.slice(1))
+      .filter((r) => r.stem === first && ECHOES.has(r.pos) && r.meanings.length && !r.tags.includes("old-spelling"))
+      .map((r) => ({
+        ...r, before: first, tags: ["and-such", ...r.tags], stepTags: [["and-such", ...r.stepTags[0]], ...r.stepTags.slice(1)],
+      }));
+  }
+
   // Two parts that make one form: كەلدى-يۇ is كەلدىيۇ "came, but", and كىرە-كىرمەيلا,
   // the verb and then its negative, is "had hardly entered".
   function together(parts) {
@@ -278,6 +289,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const said = readWord(parts[1]), after = (r) => r.pos === "postposition";
       return saidTwice(first, [...said.filter((r) => !after(r)), ...said.filter(after)]);
     }
+    const such = echoed(first, last);
+    if (such.length) return such;
     if (!first || !last.startsWith(first.slice(0, -1))) return [];
     return readWord(last).filter((r) => {
       const at = r.stepTags.findIndex((tags) => tags.includes("negative"));
@@ -292,7 +305,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function analyzeWord(word, standardOnly = false) {
     const parts = trim(word).split(HYPHENS);
     const pairs = parts.length > 1 ? [...readWord(parts.join(" ")).filter(isPair).map((r) => ({ ...r, before: "" })), ...together(parts)] : [];
-    if (pairs.some((r) => r.tags.includes("repeated"))) return pairs;
+    if (pairs.some((r) => r.tags.includes("repeated") || r.tags.includes("and-such"))) return pairs;
     const last = parts.pop();
     if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return pairs;
     const before = parts.map((part) => rewrite(part, "arabic")).join("-");
@@ -437,7 +450,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const gap = next ? text.slice(end, next.start) : "", rest = next && wordAt(i + 1);
       if (LINE_END.test(gap) || HALVED.test(gap) || SPACED.test(gap)) {
         const pair = read(`${word}-${rest}`); // چوڭ-⏎كىچىك and چوڭ - كىچىك keep the hyphen
-        const readings = pair.length && (!pair[0].before || pair[0].tags.includes("no-sooner") || pair[0].tags.includes("repeated")) ? pair
+        const readings = pair.length && (!pair[0].before || ["no-sooner", "repeated", "and-such"].some((tag) => pair[0].tags.includes(tag))) ? pair
           : LINE_END.test(gap) || (HALVED.test(gap) && !(read(word).length && read(rest).length)) ? read(word + rest) : [];
         if (readings[0]?.meanings.length && !readings[0].tags.includes("old-spelling")) {
           out.push({ text: text.slice(start, next.end), start, readings });

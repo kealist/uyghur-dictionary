@@ -66,6 +66,7 @@ you can pass them in any order.
 | `because` | because | `converb` `because` | كەلگەچكە | because of coming |
 | `repeated` | said twice: many, each, more strongly, or again and again | `converb` `repeated` | ماڭا-ماڭا | walking on and on |
 | `no-sooner` | the verb and then its negative, no sooner … than | `negative` `converb` `and-then` `only` `no-sooner` | كىرە-كىرمەيلا | had hardly entered |
+| `and-such` | a word and its echo in پ or م: and such, and the like | `and-such` | چاي-پاي | tea and such |
 | `enough-to` | enough to | `converb` `enough-to` | كەلگۈدەك | enough to come |
 | `impossible-to` | impossible to, un…able | `impossible-to` | يازغۇسىز | impossible to write |
 | `desire` | wants to | `desire` `my` | كەلگۈم | my wish to come |
