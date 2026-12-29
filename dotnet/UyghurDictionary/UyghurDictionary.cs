@@ -917,6 +917,7 @@ public sealed partial class UyghurDictionary
     /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
     /// A phrase that no entry has is answered word by word, without small words such
     /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
+    /// Verbs come first for "to help", nouns for "a help" or "the help".
     /// </summary>
     public IReadOnlyList<Entry> Search(string english)
     {
@@ -932,6 +933,9 @@ public sealed partial class UyghurDictionary
         }
         return answers;
     }
+
+    [GeneratedRegex(@"^ *(to|an?|the) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AsksFor();
 
     private List<Entry> SearchPhrase(string english, string wanted)
     {
@@ -949,9 +953,10 @@ public sealed partial class UyghurDictionary
         // A word that is also a form of another, as felt is of feel, gets the answers
         // to that one too, before the words that only mention it.
         var origin = term == wanted && irregular != null ? Spelt(irregular) : paired.Contains(wanted) ? wanted : term;
-        // "Hated" is a form of the verb, so "to hate" comes before "hate, hatred".
-        var ofVerb = term != wanted && (wanted.EndsWith("ed", StringComparison.Ordinal) || wanted.EndsWith("ing", StringComparison.Ordinal));
-        // Groups: the verbs asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
+        // "Hated" and "to hate" ask for a verb, "a hope" and "the hope" for a noun: those come first.
+        var before = AsksFor().Match(english).Groups[1].Value.ToLowerInvariant();
+        var asked = before == "to" || (before == "" && term != wanted && (wanted.EndsWith("ed", StringComparison.Ordinal) || wanted.EndsWith("ing", StringComparison.Ordinal))) ? "verb" : before == "" ? null : "noun";
+        // Groups: the kind asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
         var found = new List<(int Group, int Score, Word Word)>();
         foreach (var sought in new[] { term, origin }.Distinct())
         {
@@ -962,7 +967,7 @@ public sealed partial class UyghurDictionary
                 var (word, parts) = _meaningParts.Value[entry];
                 var at = parts.IndexOf(sought);
                 var place = best.IndexOf($"{word.Pos}|{word.Stem}");
-                var from = ofVerb && word.Pos == "verb" ? 0 : 2;
+                var from = word.Pos == asked ? 0 : 2;
                 if (place >= 0) found.Add((own ? from : 4, -place, word));
                 else if (at >= 0) found.Add((own ? from + 1 : 5, word.Common - 2 * at - (IsPaired(word) ? 3 : 0), word));
                 else if (own && parts.Exists(part => $" {part} ".Contains($" {sought} ", StringComparison.Ordinal))) found.Add((6, word.Common, word));

@@ -1,6 +1,8 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["غەيۋەت","قىل",["to gossip, to backbite"]],
+    ["كەم","بول",["to lack, to be lacking"]],
     ["پۇخادىن","چىق",["to have one's fill, to satisfy a craving"]],
     ["بويىدىن","ئاجرا",["to have a miscarriage"]],
     ["تالقان","قىل",["to smash to pieces"]],
@@ -2340,6 +2342,14 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["چوڭ","بوۋا",["great-grandfather"]],
+    ["ئۆگەي","ئاكا",["stepbrother (older)"]],
+    ["ئۆگەي","ئىنى",["stepbrother (younger)"]],
+    ["ئۆگەي","ئاچا",["stepsister (older)"]],
+    ["ئۆگەي","سىڭىل",["stepsister (younger)"]],
+    ["تۇنجى","بالا",["firstborn, first child"]],
+    ["يالغۇز","بالا",["only child"]],
+    ["چىقىش","ئېغىزى",["exit, way out"]],
     ["كەم","سۆزلۈك",["taciturn, of few words"],"adjective"],
     ["شېرىن","سۆزلۈك",["sweet-spoken, pleasant in speech"],"adjective"],
     ["راست","سۆزلۈك",["truthful in speech"],"adjective"],

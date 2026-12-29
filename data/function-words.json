@@ -984,7 +984,7 @@
 {"stem":"ھېچقانچە","pos":"adverb","harmony":"front","meanings":["not much","hardly any"],"common":1},
 {"stem":"ھېچقايسى","pos":"pronoun","harmony":"back","meanings":["none"],"common":3},
 {"stem":"ھېچقاچان","pos":"adverb","harmony":"back","meanings":["never"],"common":1},
-{"stem":"ھېچكىم","pos":"pronoun","harmony":"front","meanings":["nobody"],"common":5},
+{"stem":"ھېچكىم","pos":"pronoun","harmony":"front","meanings":["nobody","no one"],"common":5},
 {"stem":"ھېچنىمە","pos":"pronoun","harmony":"front","lemma":"ھېچنېمە","tags":["old-spelling"],"meanings":["nothing"]},
 {"stem":"ھېچنېمە","pos":"pronoun","harmony":"front","meanings":["nothing"],"common":3},
 {"stem":"ھېچنە","pos":"adverb","harmony":"front","meanings":["nothing"]},

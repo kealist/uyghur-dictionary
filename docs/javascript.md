@@ -122,10 +122,12 @@ Takes an English word or phrase and returns the entries with that meaning, close
 and most common first. Forms such as "went" and "cities" work
 too, and so do both "color" and "colour".
 A form that is also a word of its own gives both: "felt" gives the fabric, then to feel.
+Verbs come first after "to", as in "to help", and nouns after "a" or "the".
 
 ```js
 search("to see")[0].lemma; // → "كۆرمەك"
 search("21st")[0].lemma; // → "يىگىرمە بىرىنچى"
+search("to help")[0].lemma; // → "ياردەم بەرمەك"
 ```
 
 For a misspelt word, `suggestEnglish` returns known English words, likeliest first. The

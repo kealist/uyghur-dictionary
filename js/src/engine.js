@@ -793,6 +793,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * "went" or "cities" is looked up as "go" or "city" if nothing means just that.
    * A phrase that no entry has is answered word by word, without small words such
    * as "the", if there is an answer to each: "I am very tired" gives very and tired.
+   * Verbs come first for "to help", nouns for "a help" or "the help".
    */
   function search(english) {
     const wanted = bare(english);
@@ -820,16 +821,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // A word that is also a form of another, as felt is of feel, gets the answers
     // to that one too, before the words that only mention it.
     const base = term === wanted && Object.hasOwn(irregular, wanted) ? spelt(irregular[wanted]) : paired.has(wanted) ? wanted : term;
-    // "Hated" is a form of the verb, so "to hate" comes before "hate, hatred".
-    const ofVerb = term !== wanted && /(ed|ing)$/.test(wanted);
-    // The verbs asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
+    // "Hated" and "to hate" ask for a verb, "a hope" and "the hope" for a noun: those come first.
+    const [, before] = english.match(/^ *(to|an?|the) /i) ?? [];
+    const asked = before ? (/to/i.test(before) ? "verb" : "noun") : term !== wanted && /(ed|ing)$/.test(wanted) ? "verb" : null;
+    // The kind asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
     const groups = [[], [], [], [], [], [], []];
     for (const sought of new Set([term, base])) {
       const own = sought === term, best = Object.hasOwn(first, sought) ? first[sought] : [];
       const entries = new Set([sought.split(" ")[0], ...best].flatMap((key) => mentions.get(key) ?? []));
       for (const { word, parts } of [...entries].sort((a, b) => a - b).map((at) => meaningParts[at])) {
         const at = parts.indexOf(sought), common = word.common ?? 0, place = best.indexOf(`${word.pos}|${word.stem}`);
-        const from = ofVerb && word.pos === "verb" ? 0 : 2;
+        const from = word.pos === asked ? 0 : 2;
         if (place >= 0) groups[own ? from : 4].push({ word, common, score: -place });
         else if (at >= 0) groups[own ? from + 1 : 5].push({ word, common, score: common - 2 * at - (isPaired(word) ? 3 : 0) });
         else if (own && parts.some((part) => ` ${part} `.includes(` ${sought} `))) groups[6].push({ word, common, score: common });

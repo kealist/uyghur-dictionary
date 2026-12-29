@@ -10281,6 +10281,12 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|ئالاقە": ["communication, contact"],
+    "verb|ئىگە بول": ["to have"],
+    "verb|داۋاملاش": ["to last"],
+    "verb|ئىنتىقام ئال": ["to revenge"],
+    "verb|ئاۋارە قىل": ["to bother"],
+    "verb|نۇرلان": ["to glow"],
     "noun|ئىملا": ["spelling"],
     "noun|پىيالە": ["cup"],
     "noun|ئەپەندى": ["mister"],
@@ -11008,7 +11014,7 @@
     "noun|خەتەر": ["hazard"],
     "noun|ياتاق": ["hostel"],
     "noun|مەدھىيە": ["hymn, ode"],
-    "verb|كۆرسەت": ["to indicate"],
+    "verb|كۆرسەت": ["to indicate", "to point (at)"],
     "noun|گىرۋەك": ["margin"],
     "noun|قالايمىقانچىلىق": ["mess"],
     "noun|قېلىپ": ["mould"],

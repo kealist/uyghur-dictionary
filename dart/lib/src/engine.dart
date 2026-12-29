@@ -1854,6 +1854,7 @@ class UyghurDictionary {
   /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
   /// A phrase that no entry has is answered word by word, without small words such
   /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
+  /// Verbs come first for "to help", nouns for "a help" or "the help".
   List<Entry> search(String english) {
     final wanted = _bare(english);
     final found = wanted.isEmpty ? <Entry>[] : _searchPhrase(english, wanted);
@@ -1872,6 +1873,8 @@ class UyghurDictionary {
     }
     return answers;
   }
+
+  static final _asksFor = RegExp(r'^ *(to|an?|the) ', caseSensitive: false);
 
   List<Entry> _searchPhrase(String english, String wanted) {
     final irregular = (_english['irregular'] as Map)[wanted] as String?;
@@ -1903,10 +1906,16 @@ class UyghurDictionary {
         : _pairParts.contains(wanted)
             ? wanted
             : term;
-    // "Hated" is a form of the verb, so "to hate" comes before "hate, hatred".
-    final ofVerb =
+    // "Hated" and "to hate" ask for a verb, "a hope" and "the hope" for a noun: those come first.
+    final before = _asksFor.firstMatch(english)?[1]?.toLowerCase();
+    final form =
         term != wanted && (wanted.endsWith('ed') || wanted.endsWith('ing'));
-    // Groups: the verbs asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
+    final asked = before == 'to' || before == null && form
+        ? 'verb'
+        : before == null
+            ? null
+            : 'noun';
+    // Groups: the kind asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
     final found = <(int group, int score, int order, _Word word)>[];
     for (final sought in {term, base}) {
       final own = sought == term;
@@ -1919,7 +1928,7 @@ class UyghurDictionary {
         final (word, parts) = _meaningParts[order];
         final at = parts.indexOf(sought);
         final place = best.indexOf('${word.pos}|${word.stem}');
-        final from = ofVerb && word.pos == 'verb' ? 0 : 2;
+        final from = word.pos == asked ? 0 : 2;
         if (place >= 0) {
           found.add((own ? from : 4, -place, order, word));
         } else if (at >= 0) {
