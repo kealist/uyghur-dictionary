@@ -22753,7 +22753,7 @@
 {"stem":"گېگېلچىلىق","pos":"noun","harmony":"back","meanings":["Hegelianism"]},
 {"stem":"گەج","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["gypsum plaster"]},
 {"stem":"گەجگە","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["nape, back of the neck"],"common":1},
-{"stem":"گەدا","pos":"noun","harmony":"back","fixedGuessed":true,"fixed":true,"meanings":["beggar, pauper"]},
+{"stem":"گەدا","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["beggar"],"lemma":"گاداي","tags":["old-spelling"]},
 {"stem":"گەدەن","pos":"noun","harmony":"front","meanings":["neck, cervix"],"common":2},
 {"stem":"گەدەنباغ","pos":"noun","harmony":"back","short":"گەدەنبېغ"},
 {"stem":"گەدەنكەش","pos":"adjective","harmony":"front","fixedGuessed":true,"meanings":["stubborn, unruly"]},
