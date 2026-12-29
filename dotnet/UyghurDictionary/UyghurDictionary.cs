@@ -1235,7 +1235,7 @@ public sealed partial class UyghurDictionary
         if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
         foreach (var answer in parts.OfType<Entry>())
         {
-            if (!answers.Exists(a => a.Pos == answer.Pos && a.Stem == answer.Stem)) answers.Add(answer);
+            if (!answers.Exists(a => a.Pos == answer.Pos && a.Lemma == answer.Lemma)) answers.Add(answer);
         }
         return answers;
     }
@@ -1281,7 +1281,7 @@ public sealed partial class UyghurDictionary
         if (plain?.Pos is not ("adjective" or "adverb")) return null;
         var lemma = asked.StartsWith("most ", StringComparison.Ordinal) || word.EndsWith("st", StringComparison.Ordinal)
             ? $"{_most} {plain.Lemma}" : Decline(plain.Stem, "comparative").FirstOrDefault();
-        return lemma is null ? null : (size, InWords(lemma, asked) with { Pos = plain.Pos });
+        return lemma is null ? null : (size, InWords(lemma, asked) with { Pos = plain.Pos, Stem = plain.Stem });
     }
 
     /// <summary>Whether this phrase ends in a comparison and is only known without it: "runs faster" as "run fast".</summary>
@@ -1347,7 +1347,7 @@ public sealed partial class UyghurDictionary
             if (lemma is null) return null;
             var meaning = string.Join(' ', all[from..to]).Replace(" s ", "'s ", StringComparison.Ordinal);
             if (meaning.EndsWith(" s", StringComparison.Ordinal)) meaning = meaning[..^2] + "'s";
-            return InWords(lemma + after, meaning) with { Pos = small == "without" ? "adjective" : entry.Pos };
+            return InWords(lemma + after, meaning) with { Pos = small == "without" ? "adjective" : entry.Pos, Stem = entry.Stem };
         }
         bool GoesOn(int place) => place < all.Length && !_smallWords.Contains(all[place]) && NounAt(all, place, true) is not null;
         if (isMarked && (isPlain || _splitIt.Contains(all[next])) && !((_ownerTags.ContainsKey(all[next]) || _pointers.Contains(all[next])) && GoesOn(next + 1))
@@ -1452,7 +1452,7 @@ public sealed partial class UyghurDictionary
         string[] ending = !isAsked ? [person] : tags[^1] == "present-future" ? ["question", person] : [person, "also-or-question"];
         if (Conjugate(entry.Stem, [.. tags, .. ending]).FirstOrDefault() is not { } lemma) return null;
         var said = string.Concat(words[(isNoun ? start + 1 : asks >= 0 ? asks : start)..(at + size)].Select(word => _short.Contains(word) ? "'" + word : word == "i" ? " I" : " " + word)).Trim();
-        return InWords(lemma, said) with { Pos = "verb" };
+        return InWords(lemma, said) with { Pos = "verb", Stem = entry.Stem };
     }
 
     /// <summary>The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words.</summary>
@@ -1577,7 +1577,7 @@ public sealed partial class UyghurDictionary
         var meanings = entry.Meanings.SelectMany(meaning => ToDo().Matches(meaning).Select(match => match.Groups[1].Value)).ToList();
         var meaning = meanings.Find(forms.Contains) ?? meanings.FirstOrDefault();
         return lemma is null || meaning is null ? null
-            : InWords(mode.After is null ? lemma : $"{lemma} {mode.After}", $"{mode.English} {meaning}") with { Pos = "verb" };
+            : InWords(mode.After is null ? lemma : $"{lemma} {mode.After}", $"{mode.English} {meaning}") with { Pos = "verb", Stem = entry.Stem };
     }
 
     /// <summary>

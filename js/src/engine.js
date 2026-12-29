@@ -974,7 +974,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const parts = partsKnown(rejoined(parted), /^ *(an?|the) /i.test(english)), answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (answers.length * 2 <= parts.length) return [];
-    return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.stem === a.stem) === i);
+    return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.lemma === a.lemma) === i);
   }
 
   /** A verb as an English helper makes it: كەلمەسلىك, not to come; كېلەلىمەك, to be able to come; كېلىش كېرەك, to have to come. */
@@ -984,7 +984,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // The meaning asked for, or else the first.
     const meanings = entry.meanings.flatMap((meaning) => [...meaning.matchAll(/(?:^|[,;] )to ([^,;(]*[^,;( ])/g)].map((match) => match[1]));
     const meaning = meanings.find((one) => forms.includes(one)) ?? meanings[0];
-    return lemma && meaning && { ...inWords(after ? `${lemma} ${after}` : lemma, `${english} ${meaning}`), pos: "verb" };
+    return lemma && meaning && { ...inWords(after ? `${lemma} ${after}` : lemma, `${english} ${meaning}`), pos: "verb", stem: entry.stem };
   }
 
   /** Whether some entry means just this English word or phrase, in some form. */
@@ -1013,7 +1013,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       .map((form) => searchPhrase(form, form)[0]).find(Boolean);
     if (!["adjective", "adverb"].includes(plain?.pos)) return undefined;
     const lemma = asked.startsWith("most ") || word.endsWith("st") ? `${most} ${plain.lemma}` : decline(plain.stem, ["comparative"])[0];
-    return lemma && { size, entry: { ...inWords(lemma, asked), pos: plain.pos } };
+    return lemma && { size, entry: { ...inWords(lemma, asked), pos: plain.pos, stem: plain.stem } };
   }
 
   /** Whether this phrase ends in a comparison and is only known without it: "runs faster" as "run fast". */
@@ -1061,7 +1061,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const isPlain = small === "without" || small === "than", first = (word) => searchPhrase(word, word)[0];
     const made = (entry, tags, from, to, after = "") => {
       const lemma = tags.length ? decline(entry.stem, tags)[0] : entry.lemma;
-      return lemma && { ...inWords(lemma + after, all.slice(from, to).join(" ").replaceAll(" s ", "'s ").replace(/ s$/, "'s")), pos: small === "without" ? "adjective" : entry.pos };
+      return lemma && { ...inWords(lemma + after, all.slice(from, to).join(" ").replaceAll(" s ", "'s ").replace(/ s$/, "'s")), pos: small === "without" ? "adjective" : entry.pos, stem: entry.stem };
     };
     const goesOn = (at) => at < all.length && !skip.includes(all[at]) && nounAt(all, at, true);
     if (isMarked && (isPlain || split.it.includes(all[next])) && !((Object.hasOwn(owners, all[next]) || pointers.includes(all[next])) && goesOn(next + 1))) {
@@ -1148,7 +1148,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const ask = !isAsked ? [] : [tags.at(-1) === "present-future" ? "question" : "also-or-question"];
     const lemma = conjugate(entry.stem, ask[0] === "question" ? [...tags, ...ask, person] : [...tags, person, ...ask])[0];
     const said = words.slice(isNoun ? start + 1 : asks >= 0 ? asks : start, at + size).map((word) => (short.includes(word) ? `'${word}` : word === "i" ? ` I` : ` ${word}`)).join("").trim();
-    return lemma && { ...inWords(lemma, said), pos: "verb" };
+    return lemma && { ...inWords(lemma, said), pos: "verb", stem: entry.stem };
   }
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */

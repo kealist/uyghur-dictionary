@@ -1223,12 +1223,55 @@ class _LookupPageState extends State<LookupPage> {
                 },
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
-                  child: _Headword([entry], widget.script),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _Headword([entry], widget.script),
+                        if (wordBehind(entry) case final word?)
+                          _From(word, widget.script),
+                      ]),
                 ),
               ),
             ),
         ],
       );
+}
+
+/// The dictionary word that an English answer such as باردىم "I went" is made from,
+/// or nothing for an answer that is a dictionary word itself.
+Entry? wordBehind(Entry answer) {
+  if (answer.stem == answer.lemma) return null;
+  final words = uyghur.lookup(answer.stem).where((e) => e.stem == answer.stem);
+  if (words.any((e) => e.lemma == answer.lemma)) return null;
+  return words.where((e) => e.pos == answer.pos).firstOrNull ??
+      words.firstOrNull;
+}
+
+/// "from بارماق  to go to", under an answer with endings.
+class _From extends StatelessWidget {
+  const _From(this.word, this.script);
+
+  final Entry word;
+  final String script;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyMedium
+        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(
+          spacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('from', style: style),
+            Uyghur(word.lemma, script, size: 16),
+            if (word.meanings.isNotEmpty)
+              Text(word.meanings.first, style: style),
+          ]),
+    );
+  }
 }
 
 /// The classes shown with noun endings, the likeliest to be meant first. An adverb

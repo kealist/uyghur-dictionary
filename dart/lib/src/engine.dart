@@ -1257,7 +1257,8 @@ class UyghurDictionary {
     ];
   }
 
-  Entry _inWords(String lemma, String meaning, [String pos = 'numeral']) {
+  Entry _inWords(String lemma, String meaning,
+      [String pos = 'numeral', String? stem]) {
     // A pair such as ئاتا-ئانا is written one part at a time.
     String written(String script) => lemma
         .split('-')
@@ -1268,7 +1269,7 @@ class UyghurDictionary {
       lemma: lemma,
       latin: written('latin'),
       ipa: written('ipa'),
-      stem: lemma,
+      stem: stem ?? lemma,
       meanings: [meaning],
       uncertain: false,
     );
@@ -2227,7 +2228,7 @@ class UyghurDictionary {
     // An unknown word or two is left out, but most of the sentence must be known.
     if (parts.nonNulls.length * 2 <= parts.length) return [];
     for (final answer in parts.nonNulls) {
-      if (!answers.any((a) => a.pos == answer.pos && a.stem == answer.stem)) {
+      if (!answers.any((a) => a.pos == answer.pos && a.lemma == answer.lemma)) {
         answers.add(answer);
       }
     }
@@ -2303,7 +2304,9 @@ class UyghurDictionary {
     final lemma = asked.startsWith('most ') || word.endsWith('st')
         ? '${rules['most']} ${plain!.lemma}'
         : decline(plain!.stem, ['comparative']).firstOrNull;
-    return lemma == null ? null : (size, _inWords(lemma, asked, plain.pos));
+    return lemma == null
+        ? null
+        : (size, _inWords(lemma, asked, plain.pos, plain.stem));
   }
 
   /// Whether this phrase ends in a comparison and is only known without it: "runs
@@ -2410,8 +2413,8 @@ class UyghurDictionary {
           .join(' ')
           .replaceAll(' s ', "'s ")
           .replaceFirst(RegExp(r' s$'), "'s");
-      return _inWords(
-          lemma + after, meaning, small == 'without' ? 'adjective' : entry.pos);
+      return _inWords(lemma + after, meaning,
+          small == 'without' ? 'adjective' : entry.pos, entry.stem);
     }
 
     bool goesOn(int at) =>
@@ -2666,7 +2669,7 @@ class UyghurDictionary {
                 : ' $word')
         .join()
         .trim();
-    return _inWords(lemma, said, 'verb');
+    return _inWords(lemma, said, 'verb', entry.stem);
   }
 
   /// The first answer to each part of a sentence: the longest expressions that the
@@ -2925,7 +2928,7 @@ class UyghurDictionary {
         meanings.where(forms.contains).firstOrNull ?? meanings.firstOrNull;
     if (lemma == null || meaning == null) return null;
     return _inWords(after == null ? lemma : '$lemma $after',
-        '${mode['english']} $meaning', 'verb');
+        '${mode['english']} $meaning', 'verb', entry.stem);
   }
 
   late final _endings = [
