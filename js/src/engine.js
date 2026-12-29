@@ -371,6 +371,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const phraseLength = new Map();
   for (const parts of words.map((w) => w.code.split(" ")).filter((parts) => parts.length > 1))
     phraseLength.set(parts[0], Math.max(parts.length, phraseLength.get(parts[0]) ?? 0));
+  const mostWords = Math.max(1, ...phraseLength.values());
 
   // The first word of an idiom may change. One listed with "his" is said of anyone: كۆزۈم يەتتى "I was
   // convinced" is كۆزى يەتمەك. And مۇ or لا may follow it: گەپمۇ قىلمىدى "did not even speak" is گەپ قىلماق.
@@ -737,6 +738,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function readSpelt(word, standardOnly = false) {
+    // No ending adds a word, so a whole sentence is no entry: do not try all its spellings.
+    if (trim(word).split(/\s+/).length > mostWords) return [];
     for (const codes of candidates(word)) {
       const found = readingsOf(codes);
       if (!found.length) continue;

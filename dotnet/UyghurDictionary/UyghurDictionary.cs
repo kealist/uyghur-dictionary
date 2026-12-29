@@ -66,6 +66,7 @@ public sealed partial class UyghurDictionary
     private readonly Lazy<List<(Word Word, string Code)>> _inOrder;
     private readonly HashSet<string> _rare, _settled, _nounEndings;
     private readonly Dictionary<string, string> _respelled, _afterHyphen;
+    private readonly int _mostWords; // how many words the longest entry has
     private readonly Dictionary<string, int> _phraseLength; // how many words the longest entry has that begins with a word
     private readonly HashSet<string> _guess; // the endings that a word not in the dictionary may carry
     private readonly Dictionary<string, string> _zeros;
@@ -193,6 +194,7 @@ public sealed partial class UyghurDictionary
             Add(ReadWord(json, Text(json, "pos")!));
         _phraseLength = _words.Where(w => w.Code.Contains(' ')).Select(w => w.Code.Split(' '))
             .GroupBy(parts => parts[0]).ToDictionary(g => g.Key, g => g.Max(parts => parts.Length));
+        _mostWords = _phraseLength.Values.DefaultIfEmpty(1).Max();
     }
 
     // Pairs such as ئاتا-ئانا "parents" are matched like two words, and shown with their hyphen.
@@ -796,6 +798,8 @@ public sealed partial class UyghurDictionary
 
     private List<Reading> ReadSpelt(string word, bool standardOnly = false)
     {
+        // No ending adds a word, so a whole sentence is no entry: do not try all its spellings.
+        if (Regex.Count(word.Trim(), @"\s+") >= _mostWords) return [];
         foreach (var codes in _scripts.Candidates(word))
         {
             var found = ReadingsOf(codes);

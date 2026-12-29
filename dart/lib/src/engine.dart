@@ -739,6 +739,7 @@ class UyghurDictionary {
     }
     return lengths;
   }();
+  late final int _mostWords = _phraseLength.values.fold(1, max);
 
   // The first word of an idiom may change. One listed with "his" is said of anyone: كۆزۈم يەتتى "I was
   // convinced" is كۆزى يەتمەك. And مۇ or لا may follow it: گەپمۇ قىلمىدى "did not even speak" is گەپ قىلماق.
@@ -1629,6 +1630,8 @@ class UyghurDictionary {
   }
 
   List<Reading> _readSpelt(String word, {bool standardOnly = false}) {
+    // No ending adds a word, so a whole sentence is no entry: do not try all its spellings.
+    if (RegExp(r'\s+').allMatches(word.trim()).length >= _mostWords) return [];
     for (final codes in _scripts.candidates(word)) {
       final found = _readingsOf(codes);
       if (found.isEmpty) continue;

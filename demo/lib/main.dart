@@ -470,6 +470,14 @@ List<Reading> read(String word) {
   return _read[word] ??= _readAnew(word);
 }
 
+final _found = <String, List<Entry>>{};
+
+/// The answers for an English text, remembered in the same way.
+List<Entry> searchFor(String text) {
+  if (_found.length > 500) _found.clear();
+  return _found[text] ??= uyghur.search(text);
+}
+
 /// A word split by a stray space, such as قالغا ن, or at the end of a line is
 /// only read as a text.
 List<Reading> _readAnew(String word) {
@@ -644,6 +652,8 @@ String _asEnding(String text) => uyghur.convert(text, 'arabic',
 List<WordMatch> endingsFor(String text) {
   final bare = text.replaceFirst(RegExp('^[-‐‑–…]+'), '');
   if (bare.length < (bare == text ? 2 : 1)) return const [];
+  // No ending has a space, and a sentence takes long to convert.
+  if (bare.trim().contains(' ')) return const [];
   final ending = _asEnding(bare).replaceFirst(RegExp('^ئ'), '');
   final found = <String, WordMatch>{};
   for (final example in endingExamples[ending] ?? const <String>[]) {
@@ -1041,7 +1051,7 @@ class _LookupPageState extends State<LookupPage> {
     if (text.isEmpty ||
         read(text).isNotEmpty ||
         endingsFor(text).isNotEmpty ||
-        uyghur.search(text).isNotEmpty && _missing(text).isEmpty) {
+        searchFor(text).isNotEmpty && _missing(text).isEmpty) {
       show();
     } else {
       setState(() {});
@@ -1074,7 +1084,7 @@ class _LookupPageState extends State<LookupPage> {
           onChanged: _changed,
         ),
         const SizedBox(height: 24),
-        ..._results(_shown),
+        ..._resultsShown(),
       ]);
 
   /// The words of an English phrase that the dictionary has nothing for.
@@ -1084,7 +1094,7 @@ class _LookupPageState extends State<LookupPage> {
             if (word.length > 2 &&
                 word.toLowerCase() != 'cannot' &&
                 !word.contains(RegExp(r'[\u2019\x27]')) &&
-                uyghur.search(word).isEmpty)
+                searchFor(word).isEmpty)
               word,
       ];
 
@@ -1121,9 +1131,22 @@ class _LookupPageState extends State<LookupPage> {
         ),
       );
 
+  (String, String)? _drawnFor;
+  var _drawn = const <Widget>[];
+
+  /// The results, worked out again only for another text or script.
+  List<Widget> _resultsShown() {
+    final now = (_shown, widget.script);
+    if (_drawnFor != now) {
+      _drawnFor = now;
+      _drawn = _results(_shown);
+    }
+    return _drawn;
+  }
+
   List<Widget> _results(String text) {
     if (text.isEmpty) return const [];
-    var asked = text, english = uyghur.search(text);
+    var asked = text, english = searchFor(text);
     final matches = matchesFor(text), endings = endingsFor(text);
     // For "recieve", which is no Uyghur either, the answers for "receive".
     if (english.isEmpty && matches.isEmpty && endings.isEmpty) {
@@ -1137,7 +1160,7 @@ class _LookupPageState extends State<LookupPage> {
           : _likely(text) ?? text;
       if (meant != text) {
         asked = meant;
-        english = uyghur.search(meant);
+        english = searchFor(meant);
       }
     }
     final explained = [
@@ -1149,8 +1172,8 @@ class _LookupPageState extends State<LookupPage> {
         Readings(word: text, script: widget.script),
     ];
     // A word spelled just like this comes before the ending.
-    final typed = _asEnding(text);
-    final isWord = matches.any((match) => match.written == typed);
+    final isWord = explained.isNotEmpty &&
+        matches.any((match) => match.written == _asEnding(text));
     final sections = [
       ...isWord ? [...asWord, ...explained] : [...explained, ...asWord],
       if (english.isNotEmpty) _english(asked, english, meant: asked != text),
