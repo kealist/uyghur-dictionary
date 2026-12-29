@@ -1,5 +1,19 @@
 {
   "verbs": {
+    "تۇتۇۋال": ["to catch, to seize","to grab hold of"],
+    "قويۇۋەت": ["to let go, to release"],
+    "قارىش": ["to look at each other"],
+    "يارىش": ["to make up, to be reconciled","to suit (someone)"],
+    "رەنجىش": ["to be offended with each other"],
+    "بۇيرۇل": ["to be ordered","to be ordained (by fate)"],
+    "ئوقۇل": ["to be read, to be recited"],
+    "مىجىل": ["to be crushed, to be crumpled"],
+    "تىكىۋەت": ["to bolt, to dash off"],
+    "يېڭىلىش": ["to make a mistake, to slip up"],
+    "چۆچۈش": ["to be startled"],
+    "تىي": ["to restrain, to hold back"],
+    "شاش": ["to hurry, to be flustered"],
+    "ئېدىتلا": ["to edit"],
     "سانجىل": ["to be stabbed", "to stick into"],
     "تونۇل": ["to become known, to be recognized"],
     "چۇۋۇل": ["to come undone, to be tousled"],
@@ -2039,6 +2053,8 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "چەپ": ["the left side (literary for سول)"],
+    "بۇس": ["fumes, haze"],
     "پولەك": ["a Pole; Polish"],
     "كېدىر": ["cedar"],
     "لوككا": ["hump (of a camel)"],
