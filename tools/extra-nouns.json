@@ -27,6 +27,7 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "بەرىكە": "بەرىكەت",
     "قۇياغ": "قۇياق",
     "تەگىن": "تېگىن",
     "تۇتۇن": "تۈتۈن",
@@ -1377,6 +1378,9 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["ساپمۇساق","adverb",["safe and sound","whole, no less than"]],
+    ["ۋايتاڭ","interjection",["who knows, no idea"]],
+    ["پايناپ","name",["Paynap (a place near Kashgar)"]],
     ["تاشمىلىق","name",["Tashmiliq (a town near Kashgar)"]],
     ["چىڭگىل","name",["Qinggil (Qinghe, a county in Altay)"]],
     ["ئوغۇلچاق","name",["Oghulchaq (a Karakhanid khan)"]],
