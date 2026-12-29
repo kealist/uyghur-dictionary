@@ -1550,6 +1550,10 @@ class UyghurDictionary {
   // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
   bool _isUnlikely(Reading r) =>
       r.tags.contains('that') ||
+      // سۆزلەش is "speaking", not "talk with!".
+      (r.entry.stem.length > 4 &&
+          r.entry.stem.endsWith('ش') &&
+          r.tags.join(',') == 'imperative,2sg') ||
       (r.tags.contains('imperative') &&
           const ['emphasis', 'wondering', 'certainly-or-some']
               .any(r.tags.contains)) ||
@@ -1608,10 +1612,17 @@ class UyghurDictionary {
     // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
     final its = found.any((r) =>
         r.entry.pos == 'noun' && r.tags.firstOrNull == 'his-her-its-their');
+    // تاشلا is "throw!", seldom "only a stone".
+    final doIt = found.any((r) =>
+        r.entry.meanings.isNotEmpty && r.tags.join(',') == 'imperative,2sg');
     int far(Reading r) =>
         _distance(r) +
         (!_isSettled(r) &&
                 ((weDo && r.tags.contains('our')) ||
+                    (doIt &&
+                        ((r.entry.pos == 'noun' &&
+                                r.tags.join(',') == 'only') ||
+                            r.tags.join(',') == 'imperative,2sg,only')) ||
                     (its &&
                         (const {
                               'participle,past,his-her-its-their',

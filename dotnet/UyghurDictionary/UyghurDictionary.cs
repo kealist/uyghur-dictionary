@@ -722,7 +722,10 @@ public sealed partial class UyghurDictionary
     // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
     // كېتىشكەن is "they left", not "it is leaving, they say"; ياقتا is "on the side", not "at no".
     private bool IsUnlikely(Reading r) =>
-        r.Tags.Contains("that") || (r.Tags.Contains("imperative") && r.Tags.Any(tag => tag is "emphasis" or "wondering" or "certainly-or-some"))
+        r.Tags.Contains("that")
+        // سۆزلەش is "speaking", not "talk with!".
+        || (r.Entry.Stem.Length > 4 && r.Entry.Stem.EndsWith('ش') && r.Tags is ["imperative", "2sg"])
+        || (r.Tags.Contains("imperative") && r.Tags.Any(tag => tag is "emphasis" or "wondering" or "certainly-or-some"))
         || (r.Tags.Contains("future-possible") && r.Tags.Contains("dative"))
         || (r.Tags.Contains("participle") && r.Tags.Contains("old-form"))
         || (r.Tags.Contains("is") && r.Tags.SkipWhile(tag => tag != "is").Skip(1).FirstOrDefault() is "question" or "past" or "1sg" or "1pl" or "reported")
@@ -744,7 +747,9 @@ public sealed partial class UyghurDictionary
             && !_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}"));
         // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
         var its = readings.Any(r => r.Entry.Pos == "noun" && r.Tags.FirstOrDefault() == "his-her-its-their");
-        int Far(Reading r) => Distance(r) + (!IsSettled(r) && ((weDo && r.Tags.Contains("our")) || (its && (string.Join(",", r.Tags.Take(3)) is "participle,past,his-her-its-their" or "participle,past,your"
+        // تاشلا is "throw!", seldom "only a stone".
+        var doIt = readings.Any(r => r.Entry.Meanings.Count > 0 && r.Tags is ["imperative", "2sg"]);
+        int Far(Reading r) => Distance(r) + (!IsSettled(r) && ((weDo && r.Tags.Contains("our")) || (doIt && ((r.Entry.Pos == "noun" && r.Tags is ["only"]) || r.Tags is ["imperative", "2sg", "only"])) || (its && (string.Join(",", r.Tags.Take(3)) is "participle,past,his-her-its-their" or "participle,past,your"
             || r.Tags.Contains("agent-noun")
             || r.Tags.Contains("2sg-honorific") || (r.Tags.Contains("imperative") && r.Tags.Contains("2sg-polite"))))) ? 2 : 0);
         // ئاتىمىز is "our father" (ئاتا), since "our horse" (ئات) is ئېتىمىز.

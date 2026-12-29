@@ -196,7 +196,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // بارمىكىن is "I wonder if there is", not "go!, I wonder"; بارمىش is "there is, they say", seldom the old "who went".
   // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
   // كېتىشكەن is "they left", not "it is leaving, they say"; ياقتا is "on the side", not "at no".
-  const isUnlikely = (r) => r.tags.includes("that") || (r.tags.includes("imperative") && ["emphasis", "wondering", "certainly-or-some"].some((tag) => r.tags.includes(tag))) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.tags.includes("participle") && r.tags.includes("old-form")) || (r.tags.includes("is") && ["question", "past", "1sg", "1pl", "reported"].includes(r.tags[r.tags.indexOf("is") + 1])) || (["adverb", "interjection"].includes(r.pos) && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
+  // سۆزلەش is "speaking", not "talk with!".
+  const isUnlikely = (r) => r.tags.includes("that") || (r.tags.join() === "imperative,2sg" && r.stem.length > 4 && r.stem.endsWith("ش")) || (r.tags.includes("imperative") && ["emphasis", "wondering", "certainly-or-some"].some((tag) => r.tags.includes(tag))) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.tags.includes("participle") && r.tags.includes("old-form")) || (r.tags.includes("is") && ["question", "past", "1sg", "1pl", "reported"].includes(r.tags[r.tags.indexOf("is") + 1])) || (["adverb", "interjection"].includes(r.pos) && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
   // A few words whose reading the books settle, against the rules above: قىلدىكى is "did, that", not "on the hair",
   // and بېرىۋات- is "giving", not "going". What is built on such a word is settled with it.
   const settled = new Set(grammar.ranking.settled);
@@ -217,7 +218,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const weDo = readings.some((r) => r.tags.length === 2 && r.tags[0] === "present-future" && r.tags[1] === "1pl" && !rare.has(`${r.pos}|${r.stem}`));
     // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
     const its = readings.some((r) => r.pos === "noun" && r.tags[0] === "his-her-its-their");
-    const far = (r) => distance(r) + (!isSettled(r) && ((weDo && r.tags.includes("our")) || (its && (r.tags.slice(0, 3).join() === "participle,past,his-her-its-their" || r.tags.slice(0, 3).join() === "participle,past,your"
+    // تاشلا is "throw!", seldom "only a stone".
+    const doIt = readings.some((r) => r.meanings.length && r.tags.join() === "imperative,2sg");
+    const far = (r) => distance(r) + (!isSettled(r) && ((weDo && r.tags.includes("our")) || (doIt && ((r.pos === "noun" && r.tags.join() === "only") || r.tags.join() === "imperative,2sg,only")) || (its && (r.tags.slice(0, 3).join() === "participle,past,his-her-its-their" || r.tags.slice(0, 3).join() === "participle,past,your"
       || r.tags.includes("agent-noun")
       || r.tags.includes("2sg-honorific") || (r.tags.includes("imperative") && r.tags.includes("2sg-polite"))))) ? 2 : 0);
     // ئاتىمىز is "our father" (ئاتا), since "our horse" (ئات) is ئېتىمىز.

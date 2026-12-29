@@ -27,6 +27,8 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "تازىم": "تەزىم",
+    "جەزىم": "جەزم",
     "ماۇزېر": "ماۋزېر",
     "مائۇزېر": "ماۋزېر",
     "تامچا": "تامچە",
@@ -1454,6 +1456,9 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["چاس","noun",["a smart military salute"]],
+    ["تالاش","noun",["dispute, contention"]],
+    ["ئاچچىق","noun",["anger"]],
     ["قاغىلىق","name",["Kargilik, Yecheng (a town and county near Kashgar)"]],
     ["بۆسۈش","noun",["breakthrough"]],
     ["ئېتىكېتكا","noun",["label, tag"]],
