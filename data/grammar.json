@@ -64,6 +64,7 @@
   "english": {
     "firstAbout": "The best answers to common English words, chosen by hand, shown before the rest.",
     "first": {
+      "arrive": ["verb|يېتىپ كەل","verb|كەل"],
       "hurt": ["verb|ئاغرى","verb|ئاغرىت"], "wait for": ["verb|كۈت"], "birds": ["noun|قۇش"], "older": ["adjective|چوڭ"], "rise": ["verb|كۆتۈرۈل"], "sun rise": ["verb|كۈن چىق"], "get married": ["verb|توي قىل"], "it is cold": ["adjective|سوغۇق"], "order": ["noun|بۇيرۇق","verb|بۇيرۇت","noun|تەرتىپ"], "presents": ["noun|سوۋغا"], "owns": ["verb|ئىگە بول"], "be used to": ["noun|كۆنۈك"],
       "double": ["noun|ئىككى ھەسسە","adjective|قوش"],
       "hostage": ["noun|گۆرۈ"], "incident": ["noun|ۋەقە"], "monitor": ["verb|كۆزەت"], "moderate": ["adjective|مۆتىدىل"], "trial": ["noun|سوت"], "impact": ["noun|تەسىر"], "commitment": ["noun|ۋەدە"], "access": ["noun|كىرىش"], "visible": ["adjective|كۆرۈنەرلىك"], "strike": ["verb|ئۇر","noun|ئىش تاشلاش"], "abuse": ["verb|خورلا"],
