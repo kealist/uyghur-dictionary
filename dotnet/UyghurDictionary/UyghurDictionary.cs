@@ -664,7 +664,8 @@ public sealed partial class UyghurDictionary
             var others = _scripts.IsPlain(word)
                 ? ReadingsOf(_scripts.ReadLoosely(word).Where(code => !codes.Contains(code)))
                 : [];
-            return [.. SimplestFirst(found), .. SimplestFirst(others)];
+            List<Reading> exact = [.. SimplestFirst(found), .. SimplestFirst(others)];
+            return _scripts.IsBare(word) ? WithTyped(word, exact) : exact;
         }
         if (standardOnly) return [];
         foreach (var codes in _scripts.AsTyped(word))
@@ -749,6 +750,25 @@ public sealed partial class UyghurDictionary
             if (rest.Length > 0) Add($"{start}{rest[0]}{ch}{rest[1..]}", true); // two letters swapped
         }
         return slips;
+    }
+
+    // Up to three common words that a word typed on another keyboard may also be:
+    // kol is كۆل, but may be قول. They come after the rest, or before it when
+    // nothing there has a meaning: qong is چوڭ rather than an unknown قوڭ.
+    private List<Reading> WithTyped(string word, List<Reading> exact)
+    {
+        var listed = exact.Select(r => r.Entry.Lemma).ToHashSet();
+        var more = new List<Reading>();
+        foreach (var codes in _scripts.AsTyped(word))
+        foreach (var r in SimplestFirst(ReadingsOf(codes)))
+        {
+            if (more.Count == 3) break;
+            if (r.Entry.Meanings.Count == 0 || listed.Contains(r.Entry.Lemma) || r.Tags.Contains("old-spelling")
+                || _commonness.Value.GetValueOrDefault($"{r.Entry.Pos}|{r.Entry.Stem}") < 6) continue;
+            listed.Add(r.Entry.Lemma);
+            more.Add(r);
+        }
+        return exact.Any(r => r.Entry.Meanings.Count > 0) ? [.. exact, .. more] : [.. more, .. exact];
     }
 
     // Letters: anything longer is no word, and would take too long to guess at.

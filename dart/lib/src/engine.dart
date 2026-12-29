@@ -1478,7 +1478,8 @@ class UyghurDictionary {
           for (final code in _scripts.readLoosely(word))
             if (!codes.contains(code)) code,
       ]);
-      return [..._simplestFirst(found), ..._simplestFirst(others)];
+      final exact = [..._simplestFirst(found), ..._simplestFirst(others)];
+      return _scripts.isBare(word) ? _withTyped(word, exact) : exact;
     }
     if (standardOnly) return [];
     for (final codes in _scripts.asTyped(word)) {
@@ -1646,6 +1647,30 @@ class UyghurDictionary {
       }
     }
     return out;
+  }
+
+  /// Up to three common words that a word typed on another keyboard may also be:
+  /// kol is كۆل, but may be قول. They come after the rest, or before it when
+  /// nothing there has a meaning: qong is چوڭ rather than an unknown قوڭ.
+  List<Reading> _withTyped(String word, List<Reading> exact) {
+    final listed = {for (final r in exact) r.entry.lemma};
+    final more = <Reading>[];
+    for (final codes in _scripts.asTyped(word)) {
+      for (final r in _simplestFirst(_readingsOf(codes))) {
+        if (more.length == 3) break;
+        if (r.entry.meanings.isEmpty ||
+            listed.contains(r.entry.lemma) ||
+            r.tags.contains('old-spelling') ||
+            (_commonness['${r.entry.pos}|${r.entry.stem}'] ?? 0) < 6) {
+          continue;
+        }
+        listed.add(r.entry.lemma);
+        more.add(r);
+      }
+    }
+    return exact.any((r) => r.entry.meanings.isNotEmpty)
+        ? [...exact, ...more]
+        : [...more, ...exact];
   }
 
   /// Letters: anything longer is no word, and would take too long to guess at.

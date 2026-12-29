@@ -10,6 +10,7 @@ final _cyrillic = RegExp('[\u0400-\u052f]');
 final _word = RegExp(r"[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*", unicode: true);
 
 final _plain = RegExp(r"^[a-z'’ʼ‘` ]+$");
+final _russian = RegExp(r'^[а-яё ]+$');
 final _space = RegExp(r'\s+');
 
 /// Persian keyboards have one letter for ي and ى: beside a vowel it is ي.
@@ -213,6 +214,10 @@ class Scripts {
 
   /// Whether a word is Latin without any accent, so o, u and e may be ö, ü and é.
   bool isPlain(String word) => _plain.hasMatch(_lower(trimWord(word)));
+
+  /// The same, or Cyrillic with only the letters of a Russian keyboard.
+  bool isBare(String word) =>
+      isPlain(word) || _russian.hasMatch(_lower(trimWord(word)));
 
   /// Groups of possible codes for a word in any script; try each group in turn.
   Iterable<List<String>> candidates(String given) sync* {

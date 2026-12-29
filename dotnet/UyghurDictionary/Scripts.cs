@@ -149,6 +149,12 @@ internal sealed partial class Scripts
     /// <summary>Whether a word is Latin without any accent, so o, u and e may be ö, ü and é.</summary>
     public bool IsPlain(string word) => Plain().IsMatch(Lower(TrimWord(word)));
 
+    /// <summary>The same, or Cyrillic with only the letters of a Russian keyboard.</summary>
+    public bool IsBare(string word) => IsPlain(word) || Russian().IsMatch(Lower(TrimWord(word)));
+
+    [GeneratedRegex(@"^[а-яё ]+\z")]
+    private static partial Regex Russian();
+
     private bool IsYengi(string text) => text.Any(ch => _yengiLetters.Contains(ch));
 
     /// <summary>

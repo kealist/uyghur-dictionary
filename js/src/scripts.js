@@ -117,6 +117,9 @@ export function createScripts(grammar) {
   /** Whether a word is Latin without any accent, so o, u and e may be ö, ü and é. */
   const isPlain = (word) => /^[a-z'’ʼ‘` ]+$/.test(lower(trim(word)));
 
+  /** The same, or Cyrillic with only the letters of a Russian keyboard. */
+  const isBare = (word) => isPlain(word) || /^[а-яё ]+$/.test(lower(trim(word)));
+
   /** Groups of possible codes for a word in any script; try each group in turn. */
   function* candidates(text) {
     const word = trim(text);
@@ -170,5 +173,5 @@ export function createScripts(grammar) {
       : out.replace(/[،؛؟]/g, (ch) => ({ "،": ",", "؛": ";", "؟": "?" })[ch]);
   }
 
-  return { encode, decode, candidates, asTyped, latinOf, isPlain, readLoosely: (word) => readLoosely(lower(trim(word))), write, convert };
+  return { encode, decode, candidates, asTyped, latinOf, isPlain, isBare, readLoosely: (word) => readLoosely(lower(trim(word))), write, convert };
 }

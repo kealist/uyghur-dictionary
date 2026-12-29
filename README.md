@@ -133,8 +133,9 @@ Dart copy, and after changing a licence or NOTICE.md too.
 
 - Latin typed without accents gives the readings as typed first, then those with
   ö, ü or ë: `ot` gives ئوت before ئۆت.
-- Words typed without the special letters of an alphabet are read too, when nothing else
-  fits: *bolgan* for *bolghan*, *kandak* for *ⱪandaⱪ*, *yaxsi* for *yaxşi*, *кандак* for *қандақ*.
+- Words typed without the special letters of an alphabet are read too: *bolgan* for *bolghan*,
+  *kandak* for *ⱪandaⱪ*, *yaxsi* for *yaxşi*, *кандак* for *қандақ*. When the word as typed is
+  one itself, up to three common others follow: `kol` gives كۆل, then قول.
 - Cyrillic drops the hamza after a consonant (хәлқаралиқ), so a few words do
   not come back exactly.
 - Spellings found in older books (باشلىغى, بولۇب) and some spellings by ear
