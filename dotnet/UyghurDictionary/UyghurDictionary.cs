@@ -69,6 +69,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _pronounsSaid;
     private readonly Dictionary<string, Clause> _clauses;
     private readonly Dictionary<string, Relation> _relations;
+    private readonly Relation _doneBy;
+    private readonly HashSet<string> _definite;
     private readonly string _most, _dayAfter;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
@@ -206,6 +208,8 @@ public sealed partial class UyghurDictionary
         _asking = told.GetProperty("asking").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         (_genitiveFirst, _measures, _spans) = (Listed("genitiveFirst"), Listed("measures"), Listed("spans"));
         _whose = english.GetProperty("whose").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _doneBy = new Relation(null, english.GetProperty("doneBy").GetProperty("word").GetString(), null, null);
+        _definite = english.GetProperty("definite").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _relations = english.GetProperty("relations").EnumerateObject().ToDictionary(p => p.Name, p => new Relation(
             Part(p.Value, "ending"), Part(p.Value, "word"), Part(p.Value, "place"), Part(p.Value, "placeEnding")));
         _dayNames = english.GetProperty("days").GetProperty("names").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1258,7 +1262,7 @@ public sealed partial class UyghurDictionary
                 && Told(loosely[0], parted, verb, parted.Length - verb, -1, false) is { } saying ? [saying.Said, .. loosely] : loosely;
         }
         var answers = new List<Entry>();
-        var parts = PartsKnown(Rejoined(parted), Regex.IsMatch(english, "^ *(an?|the) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+        var parts = PartsKnown(Rejoined(parted), Regex.Match(english, "^ *(an?|the) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Groups[1].Value.ToLowerInvariant());
         // An unknown word or two is left out, but most of the sentence must be known.
         if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
         foreach (var answer in parts.OfType<Entry>())
@@ -1352,13 +1356,13 @@ public sealed partial class UyghurDictionary
     /// A thing with the endings that English says in small words: "without sugar" (شېكەرسىز), "my book" (كىتابىم),
     /// "to the city" (شەھەرگە), "in my father's house" (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
     /// </summary>
-    private (int Size, List<Entry?> Entries, int Over, bool IsPlain)? Ended(string[] all, int at)
+    private (int Size, List<Entry?> Entries, int Over, bool IsPlain)? Ended(string[] all, int at, Relation? doneBy = null)
     {
         const string theirs = "his-her-its-their";
         var small = all[at];
         // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
-        var over = new[] { 4, 3, 2, 1 }.FirstOrDefault(size => at + size <= all.Length && _relations.ContainsKey(string.Join(' ', all[at..(at + size)])));
-        var relation = over > 0 ? _relations[string.Join(' ', all[at..(at + over)])] : null;
+        var over = doneBy is not null ? 1 : new[] { 4, 3, 2, 1 }.FirstOrDefault(size => at + size <= all.Length && _relations.ContainsKey(string.Join(' ', all[at..(at + size)])));
+        var relation = doneBy ?? (over > 0 ? _relations[string.Join(' ', all[at..(at + over)])] : null);
         var ending = relation is null ? _withEnding.GetValueOrDefault(small) : relation.Ending;
         var next = at + (over > 0 ? over : ending is null ? 0 : 1);
         var isMarked = relation is not null || ending is not null;
@@ -1384,7 +1388,7 @@ public sealed partial class UyghurDictionary
         }
         bool GoesOn(int place) => place < all.Length && !_smallWords.Contains(all[place]) && NounAt(all, place, true) is not null;
         if (isMarked && (isPlain || _splitIt.Contains(all[next])) && !((_ownerTags.ContainsKey(all[next]) || _pointers.Contains(all[next])) && GoesOn(next + 1))
-            && First(all[next]) is { Pos: "pronoun" } pronoun && Made(pronoun, [ending ?? (_genitiveFirst.Contains(all[next]) ? "genitive" : null)], at, next + 1, Following(_whose.GetValueOrDefault(all[next]) ?? theirs)) is { } whom)
+            && First(all[next]) is { Pos: "pronoun" } pronoun && Made(pronoun, [ending ?? (doneBy is null && _genitiveFirst.Contains(all[next]) ? "genitive" : null)], at, next + 1, Following(_whose.GetValueOrDefault(all[next]) ?? theirs)) is { } whom)
             return (next + 1 - at, [whom], over, false);
         // "For a week" is only how long.
         if (small == "for" && all.Skip(next).Take(2).Any(_spans.Contains)) return null;
@@ -1538,7 +1542,7 @@ public sealed partial class UyghurDictionary
         else if (found is null || much != "" || isQuality) return null;
         var thing = found.Value;
         var end = next + thing.Size;
-        if (end < words.Length && (words[end] is "s" or "of" || (!_smallWords.Contains(words[end]) && !_times.Contains(words[end])
+        if (end < words.Length && (words[end] is "s" or "of" || (words[end] == "by" && word.EndsWith("ed", StringComparison.Ordinal)) || (!_smallWords.Contains(words[end]) && !_times.Contains(words[end])
             && SearchPhrase(words[end], words[end]).FirstOrDefault()?.Pos is "noun" or "name"))) return null;
         if (!afterNoun && IsKnown(string.Join(' ', words[at..end]))) return null;
         var question = isAsked && !isIf;
@@ -1583,18 +1587,18 @@ public sealed partial class UyghurDictionary
     /// A verb as its subject says it: "I went" is باردىم and "she is sleeping" ئۇخلاۋاتىدۇ. The verb begins at this word; nounEnd is where
     /// a noun that may be its subject ended. Without a sure subject and tense there is no answer. "When he came" is ئۇ كەلگەندە, and drops its "when".
     /// </summary>
-    private (Entry Said, bool Drops)? Told(Entry entry, string[] words, int at, int size, int nounEnd, bool hadVerb)
+    private (Entry Said, bool Drops, bool IsDone)? Told(Entry entry, string[] words, int at, int size, int nounEnd, bool hadVerb)
     {
         var verb = words[at];
         string Spoken(int from) => AsSaid(words[from..(at + size)]);
         Clause? ClauseOf(int place) => place >= 0 ? _clauses.GetValueOrDefault(words[place]) : null;
-        (Entry, bool)? InClause(Clause clause, int from, string[] before, string? who = null, string? subject = null)
+        (Entry, bool, bool)? InClause(Clause clause, int from, string[] before, string? who = null, string? subject = null)
         {
             string[] tags = [.. before.Where(tag => tag is not ("present-future" or "past" or "past-habitual") && !clause.Tags.Contains(tag)), .. clause.Tags];
             if (clause.HasPerson) tags = [.. tags, who!];
             if (Conjugate(entry.Stem, tags).FirstOrDefault() is not { } form) return null;
             var name = clause.HasPerson || subject is null ? null : _pronounsSaid.GetValueOrDefault(subject);
-            return (InWords(string.Join(' ', new[] { name, form, clause.Word }.OfType<string>()), Spoken(from)) with { Pos = "verb", Stem = entry.Stem }, !clause.Keeps);
+            return (InWords(string.Join(' ', new[] { name, form, clause.Word }.OfType<string>()), Spoken(from)) with { Pos = "verb", Stem = entry.Stem }, !clause.Keeps, false);
         }
         // "After eating" has no subject.
         if (verb.EndsWith("ing", StringComparison.Ordinal) && ClauseOf(at - 1) is { HasPerson: false } unowned) return InClause(unowned, at - 1, []);
@@ -1641,15 +1645,19 @@ public sealed partial class UyghurDictionary
         if (person != "3" && IsOwnNoun(entry)) return null;
         string[] ending = !isAsked ? [person] : tags[^1] == "present-future" ? ["question", person] : [person, "also-or-question"];
         if (Conjugate(entry.Stem, [.. tags, .. ending]).FirstOrDefault() is not { } lemma) return null;
-        return (InWords(lemma, Spoken(isNoun ? start + 1 : asks >= 0 ? asks : start)) with { Pos = "verb", Stem = entry.Stem }, false);
+        return (InWords(lemma, Spoken(isNoun ? start + 1 : asks >= 0 ? asks : start)) with { Pos = "verb", Stem = entry.Stem }, false,
+            done is not null || (size > 1 && verb is "was" or "were" && at + 1 < words.Length && WasDone(words[at + 1])));
     }
 
     /// <summary>In ئاچچىقى كەلمەك, to get angry, the noun would have to agree with the subject as well.</summary>
     private bool IsOwnNoun(Entry entry) => entry.Stem.Split(' ')[..^1].Any(word => Analyze(word).FirstOrDefault()?.Tags.Contains("his-her-its-their") == true);
 
     /// <summary>The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words.</summary>
-    private List<Entry?> PartsKnown(string[] words, bool followsThe)
+    private List<Entry?> PartsKnown(string[] words, string article)
     {
+        var followsThe = article != "";
+        // Whether a passive came before, so that "by" says who did it, and whether a "the" did, perhaps with an adjective between.
+        bool wasDone = false, isDefinite = article == "the";
         // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
         string Meant(string word, int i)
         {
@@ -1726,7 +1734,7 @@ public sealed partial class UyghurDictionary
             // "Go to the city" leaves its "to" to the city: شەھەرگە.
             if (found?.Pos == "verb" && size > 1 && all[at + size - 1] is "to" or "from" && at + size < all.Length && Ended(all, at + size - 1) is not null) size--;
             // "In my house" is one answer, but "in the morning" and "at last" have their own.
-            if (Ended(all, at) is { } things && (found is null || (things.Size >= size && (size <= things.Over || !IsKnown(string.Join(' ', all[at..(at + size)]))))))
+            if (Ended(all, at, wasDone && all[at] == "by" ? _doneBy : null) is { } things && (found is null || (things.Size >= size && (size <= things.Over || !IsKnown(string.Join(' ', all[at..(at + size)]))))))
             {
                 size = things.Size;
                 answers.AddRange(things.Entries);
@@ -1746,6 +1754,7 @@ public sealed partial class UyghurDictionary
                     mode = isOrder && _commands.TryGetValue(helper, out var command) ? command : _helpers[helper];
                     continue;
                 }
+                if (_definite.Contains(all[at])) isDefinite = true;
                 if (_smallWords.Contains(all[at]) || (all[at] == "being" && _being.Contains(before) && at + 1 < all.Length)) continue;
                 found = SearchPhrase(asked + all[at], Bare(all[at])).FirstOrDefault();
                 // In "the train leaves", the first verb after a noun is no noun.
@@ -1763,7 +1772,7 @@ public sealed partial class UyghurDictionary
             var saying = found?.Pos == "verb" ? Told(found, words, at, size, nounEnd, answers.Exists(answer => answer?.Pos == "verb")) : null;
             if (saying is { } said)
             {
-                (found, mode) = (said.Said, null);
+                (found, mode, wasDone) = (said.Said, null, said.IsDone);
                 if (said.Drops && clausePlace >= 0) answers.RemoveAt(clausePlace);
                 clausePlace = -1;
             }
@@ -1773,6 +1782,13 @@ public sealed partial class UyghurDictionary
                 if (verb is null) StandsAlone();
                 (found, mode) = (verb ?? found, null);
             }
+            // "The children" are بالىلار, but "apples", any apples, just ئالما.
+            if (_definite.Contains(all[at])) isDefinite = true;
+            var start = _definite.Contains(all[at]) ? at + 1 : at;
+            if (isDefinite && found?.Pos == "noun" && start < all.Length && NounAt(all, start, true) is { IsPlural: true } many
+                && start + many.Size == at + size && many.Entry.Stem == found.Stem && Decline(found.Stem, "plural").FirstOrDefault() is { } plural)
+                found = InWords(plural, AsSaid(all[at..(at + size)])) with { Pos = "noun", Stem = found.Stem };
+            if (found is not null && found.Pos != "adjective") isDefinite = false;
             if (found?.Pos is "noun" or "name") (nounFrom, nounEnd) = (at, at + size);
             if (size == 1 && _clauses.ContainsKey(all[at])) clausePlace = answers.Count;
             answers.Add(found);

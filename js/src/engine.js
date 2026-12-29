@@ -979,7 +979,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const saying = loosely[0]?.pos === "verb" && Object.hasOwn(persons, parted[0]) && verb > 0 && told(loosely[0], parted, verb, parted.length - verb, -1, false);
       return saying ? [saying.said, ...loosely] : loosely;
     }
-    const parts = partsKnown(rejoined(parted), /^ *(an?|the) /i.test(english)), answers = parts.filter(Boolean);
+    const parts = partsKnown(rejoined(parted), english.match(/^ *(an?|the) /i)?.[1].toLowerCase()), answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (answers.length * 2 <= parts.length) return [];
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.lemma === a.lemma) === i);
@@ -1055,11 +1055,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * A thing with the endings that English says in small words: "without sugar" (شېكەرسىز), "my book" (كىتابىم),
    * "to the city" (شەھەرگە), "in my father's house" (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
    */
-  function ended(all, at) {
+  function ended(all, at, doneBy) {
     const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times, relations, whose, genitiveFirst, measures, spans } = grammar.english, small = all[at];
     // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
-    const over = [4, 3, 2, 1].find((size) => at + size <= all.length && Object.hasOwn(relations, all.slice(at, at + size).join(" "))) ?? 0;
-    const relation = over ? relations[all.slice(at, at + over).join(" ")] : undefined;
+    const over = doneBy ? 1 : [4, 3, 2, 1].find((size) => at + size <= all.length && Object.hasOwn(relations, all.slice(at, at + size).join(" "))) ?? 0;
+    const relation = doneBy ?? (over ? relations[all.slice(at, at + over).join(" ")] : undefined);
     let ending = relation ? relation.ending : Object.hasOwn(withEnding, small) ? withEnding[small] : undefined, next = at + (over || (ending ? 1 : 0));
     const isMarked = Boolean(relation || ending);
     // "Before he left", "after eating" and "after the war ended" are about what is done.
@@ -1077,7 +1077,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     };
     const goesOn = (at) => at < all.length && !skip.includes(all[at]) && nounAt(all, at, true);
     if (isMarked && (isPlain || split.it.includes(all[next])) && !((Object.hasOwn(owners, all[next]) || pointers.includes(all[next])) && goesOn(next + 1))) {
-      const itself = first(all[next]), tag = ending ?? (genitiveFirst.includes(all[next]) ? "genitive" : undefined);
+      const itself = first(all[next]), tag = ending ?? (!doneBy && genitiveFirst.includes(all[next]) ? "genitive" : undefined);
       const entry = itself?.pos === "pronoun" && made(itself, tag ? [tag] : [], at, next + 1, following(whose[all[next]] ?? "his-her-its-their"));
       if (entry) return { size: next + 1 - at, entries: [entry], over, isPlain: !isMarked };
     }
@@ -1197,7 +1197,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       else thing = { entry: quality, size: 0 };
     } else if (!thing || much || isQuality) return undefined;
     const end = next + thing.size, after = words[end];
-    if (["s", "of"].includes(after) || (after && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !times.includes(after))) return undefined;
+    if (["s", "of"].includes(after) || (after === "by" && word.endsWith("ed")) || (after && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !times.includes(after))) return undefined;
     if (!afterNoun && isKnown(words.slice(at, end).join(" "))) return undefined;
     // "Taller" has an ending of its own, ئېگىزرەك, and "tallest" a word, ئەڭ ئېگىز.
     const { entry } = thing, isMore = entry === more?.entry, isMost = isMore && entry.lemma.includes(" ");
@@ -1275,7 +1275,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (person !== "3" && isOwnNoun(entry)) return undefined;
     const ask = !isAsked ? [] : [tags.at(-1) === "present-future" ? "question" : "also-or-question"];
     const lemma = conjugate(entry.stem, ask[0] === "question" ? [...tags, ...ask, person] : [...tags, person, ...ask])[0];
-    return lemma && { said: { ...inWords(lemma, spoken(isNoun ? start + 1 : asks >= 0 ? asks : start)), pos: "verb", stem: entry.stem } };
+    return lemma && { said: { ...inWords(lemma, spoken(isNoun ? start + 1 : asks >= 0 ? asks : start)), pos: "verb", stem: entry.stem }, isDone: Boolean(done) || (size > 1 && ["was", "were"].includes(verb) && Boolean(wasDone(words[at + 1]))) };
   }
 
   /** In ئاچچىقى كەلمەك, to get angry, the noun would have to agree with the subject as well. */
@@ -1283,7 +1283,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
   function partsKnown(words, followsThe) {
-    const { skip, helpers, commands, notBefore, modes, subjects, being, wishes, beforeAdjective, beforeDoing, beforeThing, afterAction, degrees, first } = grammar.english, answers = [];
+    const { skip, helpers, commands, notBefore, modes, subjects, being, wishes, beforeAdjective, beforeDoing, beforeThing, afterAction, degrees, first, definite } = grammar.english, answers = [];
     // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
     const all = words.map((word, i) => {
       if (Object.hasOwn(beforeDoing, word) && words[i + 1]?.endsWith("ing") && !isKnown(`${word} ${words[i + 1]}`)) return beforeDoing[word];
@@ -1292,6 +1292,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       return searchPhrase(next, next)[0]?.pos === "adjective" ? beforeAdjective[word] : word;
     });
     const articles = ["a", "an", "the"];
+    let wasDone = false; // whether a passive came before, so that "by" says who did it
+    let isDefinite = followsThe === "the"; // whether a "the" came before, perhaps with an adjective between
     let clausePlace = -1; // where the answer for a "when" or "after" stands
     const { persons, asking, clauses } = grammar.english.told, isPerson = (at) => at >= 0 && Object.hasOwn(persons, all[at]);
     let nounEnd = -1, nounFrom = 0; // where a noun that may be a subject ended and began
@@ -1342,7 +1344,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       // "In my house" is one answer, but "in the morning" and "at last" have their own.
       // "Go to the city" leaves its "to" to the city: شەھەرگە.
       if (found?.pos === "verb" && size > 1 && ["to", "from"].includes(all[at + size - 1]) && at + size < all.length && ended(all, at + size - 1)) size--;
-      const things = ended(all, at);
+      const things = ended(all, at, wasDone && all[at] === "by" ? grammar.english.doneBy : undefined);
       if (things && (!found || (things.size >= size && (size <= things.over || !isKnown(all.slice(at, at + size).join(" ")))))) {
         size = things.size;
         answers.push(...things.entries);
@@ -1361,6 +1363,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           mode = (isOrder && commands[helper]) || helpers[helper];
           continue;
         }
+        if (definite.includes(all[at])) isDefinite = true;
         if (skip.includes(all[at]) || isBeing) continue;
         found = searchPhrase(asked + all[at], bare(all[at]))[0];
         // In "the train leaves", the first verb after a noun is no noun.
@@ -1377,7 +1380,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
       const hadVerb = answers.some((answer) => answer?.pos === "verb"), saying = found?.pos === "verb" && told(found, words, at, size, nounEnd, hadVerb);
       if (saying) {
-        [found, mode] = [saying.said, undefined];
+        [found, mode, wasDone] = [saying.said, undefined, saying.isDone];
         if (saying.drops && clausePlace >= 0) answers.splice(clausePlace, 1);
         clausePlace = -1;
       }
@@ -1386,6 +1389,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (!verb) standsAlone();
         [found, mode] = [verb ?? found, undefined];
       }
+      // "The children" are بالىلار, but "apples", any apples, just ئالما.
+      if (definite.includes(all[at])) isDefinite = true;
+      const start = definite.includes(all[at]) ? at + 1 : at, many = isDefinite && found?.pos === "noun" && nounAt(all, start, true);
+      if (many && many.isPlural && start + many.size === at + size && many.entry.stem === found.stem) {
+        const lemma = decline(found.stem, ["plural"])[0];
+        if (lemma) found = { ...inWords(lemma, asSaid(all.slice(at, at + size))), pos: "noun", stem: found.stem };
+      }
+      if (found && found.pos !== "adjective") isDefinite = false;
       if (["noun", "name"].includes(found?.pos)) [nounFrom, nounEnd] = [at, at + size];
       if (size === 1 && Object.hasOwn(clauses, all[at])) clausePlace = answers.length;
       answers.push(found);

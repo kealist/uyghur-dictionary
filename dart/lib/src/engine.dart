@@ -2228,8 +2228,9 @@ class UyghurDictionary {
     }
     final answers = <Entry>[];
     final parts = _partsKnown(_rejoined(parted),
-        followsThe:
-            RegExp('^ *(an?|the) ', caseSensitive: false).hasMatch(english));
+        article: RegExp('^ *(an?|the) ', caseSensitive: false)
+            .firstMatch(english)?[1]
+            ?.toLowerCase());
     // An unknown word or two is left out, but most of the sentence must be known.
     if (parts.nonNulls.length * 2 <= parts.length) return [];
     for (final answer in parts.nonNulls) {
@@ -2369,15 +2370,16 @@ class UyghurDictionary {
   /// A thing with the endings that English says in small words: "without sugar"
   /// (شېكەرسىز), "my book" (كىتابىم), "to the city" (شەھەرگە), "in my father's house"
   /// (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
-  (int, List<Entry?>, int, bool)? _ended(List<String> all, int at) {
+  (int, List<Entry?>, int, bool)? _ended(List<String> all, int at,
+      {Map? doneBy}) {
     final small = all[at], withEnding = _english['withEnding'] as Map;
     final owners = _english['owners'] as Map, days = _english['days'] as Map;
     final pointers = _english['pointers'] as List;
     final skip = _english['skip'] as List, times = _english['times'] as List;
     // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
     final relations = _english['relations'] as Map;
-    var over = 0;
-    Map? relation;
+    var over = doneBy == null ? 0 : 1;
+    var relation = doneBy;
     for (var size = 4; size > 0 && relation == null; size--) {
       if (at + size > all.length) continue;
       relation = relations[all.sublist(at, at + size).join(' ')] as Map?;
@@ -2449,7 +2451,8 @@ class UyghurDictionary {
             goesOn(next + 1))) {
       final itself = first(all[next]);
       final tag = ending ??
-          ((_english['genitiveFirst'] as List).contains(all[next])
+          (doneBy == null &&
+                  (_english['genitiveFirst'] as List).contains(all[next])
               ? 'genitive'
               : null);
       final whose = (_english['whose'] as Map)[all[next]] as String?;
@@ -2794,6 +2797,7 @@ class UyghurDictionary {
       final after = words[end];
       if (after == 's' ||
           after == 'of' ||
+          after == 'by' && word.endsWith('ed') ||
           !skip.contains(after) &&
               ['noun', 'name']
                   .contains(_searchPhrase(after, after).firstOrNull?.pos) &&
@@ -2880,8 +2884,8 @@ class UyghurDictionary {
   /// ئۇخلاۋاتىدۇ. The verb begins at this word; [nounEnd] is where a noun that may be
   /// its subject ended. Without a sure subject and tense there is no answer. "When he
   /// came" is ئۇ كەلگەندە, and drops its "when".
-  (Entry, String?)? _told(Entry entry, List<String> words, int at, int size,
-      int nounEnd, bool hadVerb) {
+  (Entry, String?, bool)? _told(Entry entry, List<String> words, int at,
+      int size, int nounEnd, bool hadVerb) {
     final rules = _english['told'] as Map, persons = rules['persons'] as Map;
     final between = rules['between'] as List;
     final adverbs = rules['adverbs'] as List, asking = rules['asking'] as Map;
@@ -2890,7 +2894,7 @@ class UyghurDictionary {
     final verb = words[at];
     String spoken(int from) => _asSaid(words.sublist(from, at + size));
     Map? clauseOf(int at) => at >= 0 ? clauses[words[at]] as Map? : null;
-    (Entry, String?)? inClause(Map clause, int from, List<String> before,
+    (Entry, String?, bool)? inClause(Map clause, int from, List<String> before,
         [String? who, String? subject]) {
       final tags = (clause['tags'] as List).cast<String>();
       final hasPerson = clause['person'] == true;
@@ -2911,7 +2915,8 @@ class UyghurDictionary {
             spoken(from),
             'verb',
             entry.stem),
-        clause['keeps'] == true ? null : words[from]
+        clause['keeps'] == true ? null : words[from],
+        false
       );
     }
 
@@ -3042,7 +3047,12 @@ class UyghurDictionary {
     ]).firstOrNull;
     if (lemma == null) return null;
     final from = isNoun ? start + 1 : (asks >= 0 ? asks : start);
-    return (_inWords(lemma, spoken(from), 'verb', entry.stem), null);
+    final isDone = done != null ||
+        size > 1 &&
+            (verb == 'was' || verb == 'were') &&
+            at + 1 < words.length &&
+            wasDone(words[at + 1]);
+    return (_inWords(lemma, spoken(from), 'verb', entry.stem), null, isDone);
   }
 
   /// In ئاچچىقى كەلمەك, to get angry, the noun would have to agree with the subject
@@ -3055,7 +3065,12 @@ class UyghurDictionary {
 
   /// The first answer to each part of a sentence: the longest expressions that the
   /// dictionary has, then single words.
-  List<Entry?> _partsKnown(List<String> words, {required bool followsThe}) {
+  List<Entry?> _partsKnown(List<String> words, {String? article}) {
+    final followsThe = article != null;
+    final definite = _english['definite'] as List;
+    // Whether a passive came before, so that "by" says who did it, and whether a
+    // "the" did, perhaps with an adjective between.
+    var wasDone = false, isDefinite = article == 'the';
     // "She looks very tired" is how she seems, not what she looks at. And "too" is
     // "also" but for "too salty".
     final others = _english['beforeAdjective'] as Map;
@@ -3237,7 +3252,9 @@ class UyghurDictionary {
           _ended(all, at + size - 1) != null) {
         size--;
       }
-      if (_ended(all, at)
+      if (_ended(all, at,
+              doneBy:
+                  wasDone && all[at] == 'by' ? _english['doneBy'] as Map : null)
           case (final words, final entries, final over, final isPlain)
           when found == null ||
               words >= size &&
@@ -3274,6 +3291,7 @@ class UyghurDictionary {
             at > 0 &&
             being.contains(all[at - 1]) &&
             at + 1 < all.length;
+        if (definite.contains(all[at])) isDefinite = true;
         if (skip.contains(all[at]) || isBeing) {
           at += size;
           continue;
@@ -3324,6 +3342,7 @@ class UyghurDictionary {
           : null;
       if (saying != null) {
         found = saying.$1;
+        wasDone = saying.$3;
         mode = null;
         if (saying.$2 != null && clausePlace >= 0) {
           answers.removeAt(clausePlace);
@@ -3338,6 +3357,22 @@ class UyghurDictionary {
         found = verb ?? found;
         mode = null;
       }
+      // "The children" are بالىلار, but "apples", any apples, just ئالما.
+      if (definite.contains(all[at])) isDefinite = true;
+      if (isDefinite && found?.pos == 'noun') {
+        final start = definite.contains(all[at]) ? at + 1 : at;
+        if (start < all.length) {
+          if (_nounAt(all, start, true) case (final entry, final length, true)
+              when start + length == at + size && entry.stem == found!.stem) {
+            final lemma = decline(found.stem, ['plural']).firstOrNull;
+            if (lemma != null) {
+              found = _inWords(lemma, _asSaid(all.sublist(at, at + size)),
+                  'noun', found.stem);
+            }
+          }
+        }
+      }
+      if (found != null && found.pos != 'adjective') isDefinite = false;
       if (size == 1 && clauses.containsKey(all[at])) {
         clausePlace = answers.length;
       }

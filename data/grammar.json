@@ -276,6 +276,8 @@
       "yes": "بار", "no": "يوق", "asked": "بارمۇ", "askedPast": "بارمىدى", "past": "ئىدى", "if": "بولسا", "ifNot": "بولمىسا", "many": "نۇرغۇن",
       "notOwned": ["look","dream","rest","shower","party","bath","nap","try","fun","go","drink","meal","walk","swim","chat","talk","word","seat","come","become","run"]
     },
+    "doneBy": {"word":"تەرىپىدىن"},
+    "definite": ["the","these","those"],
     "saysWhat": {
       "about": "'I am a student' is ئوقۇغۇچىمەن and 'he is not tired' ھارغىن ئەمەس. 'She is beautiful' is just the adjective. 'I am cold' has a verb of its own.",
       "pattern": "^(?:(?<ask>am|is|are|was|were) )?(?<who>i|you|he|she|it|we|they|this|that) (?:(?<be>am|is|are|was|were|m|re|s) )?(?:(?<not>not|(?:isn|aren|wasn|weren) t) )?(?:(?<how>an?|the|my|your|his|her|its|our|their) )?(?:(?<much>very|really|so|quite) )?",
