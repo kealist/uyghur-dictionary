@@ -7360,7 +7360,7 @@
     "يالغۇز": ["alone", "only"],
     "ھارۋا": ["cart"],
     "سىرت": ["outside"],
-    "كېتىش": ["leaving", "going away"],
+    "كېتىش": ["leaving, departure", "going away"],
     "بىرىنچى": ["first"],
     "پەس": ["low"],
     "يەنىلا": ["still"],
@@ -10004,6 +10004,9 @@
     "لوپ": ["Lop (lake and county)"]
   },
   "instead": {
+    "verb|چۈش": ["to fall", "to get off", "to come down, to descend"],
+    "verb|ئىلداملا": ["to accelerate", "to speed up, to quicken"],
+    "verb|ئىلداملات": ["to accelerate", "to speed up, to quicken"],
     "noun|باي": ["rich man", "honorific title placed after a name"],
     "noun|بەدەل": ["price, cost", "dues, fee"],
     "noun|ئاڭ": ["consciousness, awareness", "intellect"],
@@ -10220,6 +10223,9 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|ھايۋان": ["beast"],
+    "verb|شۇغۇللان": ["to engage in"],
+    "adjective|سېمىز": ["overweight"],
     "verb|پۈركە": ["to cover, to wrap"],
     "noun|ئۆسمۈر": ["adolescent"],
     "noun|پىرسەنت": ["percentage"],

@@ -52,6 +52,8 @@ add("pronoun", "ئوز", ["self", "own"], { lemma: "ئۆز", tags: ["old-spellin
 add("postposition", "بىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
 add("postposition", "ئىلە", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
 add("postposition", "كىيىن", ["after"], { lemma: "كېيىن", tags: ["old-spelling"] });
+// "Without looking at" has become a word of its own.
+add("postposition", "قارىماستىن", ["despite", "regardless of"]);
 // Misprints that are common in scanned books.
 add("adjective", "نۇرغان", ["numerous", "many"], { lemma: "نۇرغۇن", tags: ["old-spelling"], fixed: true });
 add("adverb", "ناھايىنى", ["very"], { lemma: "ناھايىتى", tags: ["old-spelling"], fixed: true });

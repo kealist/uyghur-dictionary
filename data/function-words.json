@@ -566,6 +566,7 @@
 {"stem":"قارىسىغا","pos":"adverb","harmony":"back","meanings":["blindly","at random"]},
 {"stem":"قارىغاندا","pos":"postposition","harmony":"back","meanings":["compared with","according to"],"common":5},
 {"stem":"قارىغۇلارچە","pos":"adverb","harmony":"front","meanings":["blindly"]},
+{"stem":"قارىماستىن","pos":"postposition","harmony":"back","meanings":["despite","regardless of"]},
 {"stem":"قارىماققا","pos":"adverb","harmony":"back","meanings":["seemingly, at first glance"],"common":3},
 {"stem":"قازارا","pos":"adverb","harmony":"back","meanings":["by chance, as fate would have it"]},
 {"stem":"قالتىس","pos":"adverb","harmony":"back","meanings":["very, extremely","remarkably well"],"common":3},
