@@ -375,7 +375,7 @@
 {"stem":"تۈپەيلى","pos":"postposition","harmony":"front","meanings":["because of"],"common":4},
 {"stem":"تۈپەيلىدىن","pos":"postposition","harmony":"front","meanings":["because of"],"common":2},
 {"stem":"تۈگۈل","pos":"postposition","harmony":"front","meanings":["let alone","not to mention"]},
-{"stem":"تېخى","pos":"adverb","harmony":"front","meanings":["still","yet"],"common":7},
+{"stem":"تېخى","pos":"adverb","harmony":"front","meanings":["still","yet","not yet (with a negative)"],"common":7},
 {"stem":"تېخىمۇ","pos":"adverb","harmony":"back","meanings":["even more"],"common":7},
 {"stem":"تېخىچە","pos":"adverb","harmony":"front","meanings":["still","yet"],"common":5},
 {"stem":"تېكىن","pos":"adverb","harmony":"front","meanings":["for free"]},
