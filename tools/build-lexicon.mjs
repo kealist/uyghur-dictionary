@@ -146,6 +146,8 @@ const list = [...verbs]
     return v;
   })
   .flatMap((v, _, all) => (v === all[0] ? [v, ...phrases("verb", all)] : [v]))
+  // To run and to stumble take a vowel before the present endings: يۈگۈرەيدۇ.
+  .concat(["يۈگۈر", "مۈدۈر"].map((stem) => ({ stem: `${stem}ە`, harmony: "front", lemma: `${stem}مەك`, tags: ["spoken"], meanings: verbs.get(encode(stem)).meanings })))
   // Older books spell دې- as دى-: دىگەن, دىدى.
   .concat({ stem: "دى", harmony: "front", lemma: "دېمەك", tags: ["old-spelling"], meanings: verbs.get("de").meanings })
   .concat([...slips].map(([slip, stem]) => {
