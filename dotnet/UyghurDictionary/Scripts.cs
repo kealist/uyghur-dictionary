@@ -51,17 +51,25 @@ internal sealed partial class Scripts
     /// <summary>Arabic script to code, or null if a letter is not Uyghur.</summary>
     public string? Encode(string word)
     {
+        if (EncodePlain(word) is { } plain) return plain;
         var clean = QuoteBeforeHamza().Replace(Invisible().Replace(word, "").Replace("\u064a\u0654", "\u0626", StringComparison.Ordinal), "");
         clean = PersianYeh().Replace(clean, "ي").Replace('\u06cc', 'ى');
         var text = string.Concat(clean.Select(ch => _normalize.TryGetValue(ch, out var s) ? s : ch.ToString()));
-        text = Space().Replace(text, " ").Trim();
-        var result = new StringBuilder(text.Length);
-        foreach (var ch in text)
+        return EncodePlain(Space().Replace(text, " ").Trim());
+    }
+
+    /// <summary>Letter by letter; null if something in the word is not a plain letter or a single space.</summary>
+    private string? EncodePlain(string word)
+    {
+        var result = new StringBuilder(word.Length);
+        var afterSpace = true;
+        foreach (var ch in word)
         {
-            if (!_toCode.TryGetValue(ch, out var code)) return null;
+            if (!_toCode.TryGetValue(ch, out var code) || (afterSpace && code == ' ')) return null;
+            afterSpace = code == ' ';
             result.Append(code);
         }
-        return result.ToString();
+        return afterSpace && word.Length > 0 ? null : result.ToString();
     }
 
     public string Decode(string code) => string.Concat(code.Select(ch => _toArabic[ch]));

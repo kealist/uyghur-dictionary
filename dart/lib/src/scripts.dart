@@ -48,6 +48,8 @@ class Scripts {
 
   /// Arabic script to code, or null if a letter is not Uyghur.
   String? encode(String word) {
+    final plain = _encodePlain(word);
+    if (plain != null) return plain;
     final clean = word
         .replaceAll(_invisible, '')
         .replaceAll('\u064a\u0654', '\u0626')
@@ -59,13 +61,21 @@ class Scripts {
         .join()
         .replaceAll(_space, ' ')
         .trim();
+    return _encodePlain(clean);
+  }
+
+  /// Letter by letter; null if something in the word is not a plain letter or a
+  /// single space.
+  String? _encodePlain(String word) {
     final out = StringBuffer();
-    for (final ch in clean.split('')) {
-      final code = _toCode[ch];
-      if (code == null) return null;
+    var afterSpace = true;
+    for (var i = 0; i < word.length; i++) {
+      final code = _toCode[word[i]];
+      if (code == null || (afterSpace && code == ' ')) return null;
+      afterSpace = code == ' ';
       out.write(code);
     }
-    return out.toString();
+    return afterSpace && word.isNotEmpty ? null : out.toString();
   }
 
   String decode(String code) =>

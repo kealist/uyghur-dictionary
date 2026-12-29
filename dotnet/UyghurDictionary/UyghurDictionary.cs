@@ -165,7 +165,7 @@ public sealed partial class UyghurDictionary
         var stem = Text(json, "stem")!;
         var shortStem = Text(json, "short");
         return new Word(
-            pos, Encode(Open(stem))!, stem, Text(json, "harmony")!, Flag(json, "harmonyGuessed"),
+            pos, Encode(stem) ?? Encode(Open(stem))!, stem, Text(json, "harmony")!, Flag(json, "harmonyGuessed"),
             Flag(json, "fixed"), Flag(json, "fixedGuessed"), shortStem is null ? null : Encode(Open(shortStem)),
             shortStem is not null, Strings(json, "meanings"),
             Text(json, "lemma"), Text(json, "start") ?? _startStates[pos], Strings(json, "tags"),

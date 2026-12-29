@@ -15,8 +15,20 @@ export function createScripts(grammar) {
   const toArabic = Object.fromEntries(Object.entries(toCode).map(([a, c]) => [c, a]));
   const { scripts, yengiLetters, loose } = grammar;
 
+  /** Letter by letter; null if something in the word is not a plain letter or a single space. */
+  function encodePlain(word) {
+    let out = "";
+    for (const ch of word) {
+      if (!Object.hasOwn(toCode, ch) || (ch === " " && (out === "" || out.endsWith(" ")))) return null;
+      out += toCode[ch];
+    }
+    return out.endsWith(" ") ? null : out;
+  }
+
   /** Arabic script to code, or null if a letter is not Uyghur. */
   function encode(word) {
+    const plain = encodePlain(word);
+    if (plain !== null) return plain;
     const clean = word
       .replace(INVISIBLE, "")
       .replace(/\u064a\u0654/g, "\u0626")
@@ -26,12 +38,7 @@ export function createScripts(grammar) {
       .replace(/[\u06a9\ufb50-\ufefe]/g, (ch) => grammar.normalize[ch] ?? ch)
       .replace(/\s+/g, " ")
       .trim();
-    let out = "";
-    for (const ch of clean) {
-      if (!Object.hasOwn(toCode, ch)) return null;
-      out += toCode[ch];
-    }
-    return out;
+    return encodePlain(clean);
   }
   const decode = (code) => [...code].map((ch) => toArabic[ch]).join("");
 

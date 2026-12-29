@@ -558,9 +558,9 @@ class UyghurDictionary {
   void _add(String pos, Map<String, dynamic> json) {
     final stem = json['stem'] as String;
     final short = json['short'] as String?;
-    final word = _Word(
-        pos, _encode(_open(stem))!, stem, json['harmony'] as String, json,
-        short: short == null ? null : _encode(_open(short)),
+    final word = _Word(pos, _encode(stem) ?? _encode(_open(stem))!, stem,
+        json['harmony'] as String, json,
+        short: short == null ? null : _encode(short) ?? _encode(_open(short)),
         fixed: json['fixed'] == true,
         root: json['root'] as int? ?? 0);
     _words.add(word);
