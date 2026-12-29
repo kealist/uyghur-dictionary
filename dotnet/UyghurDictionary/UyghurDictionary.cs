@@ -57,7 +57,7 @@ public sealed partial class UyghurDictionary
 
     /// <summary>Every word with its letters, in the order of the alphabet. Made by the first browse.</summary>
     private readonly Lazy<List<(Word Word, string Code)>> _inOrder;
-    private readonly HashSet<string> _rare, _nounEndings;
+    private readonly HashSet<string> _rare, _settled, _nounEndings;
     private readonly Dictionary<string, int> _phraseLength; // how many words the longest entry has that begins with a word
     private readonly HashSet<string> _guess; // the endings that a word not in the dictionary may carry
     private readonly Dictionary<string, string> _zeros;
@@ -115,6 +115,7 @@ public sealed partial class UyghurDictionary
 
         var ranking = grammar.GetProperty("ranking");
         _rare = [.. Strings(ranking, "rare")];
+        _settled = [.. Strings(ranking, "settled")];
         _nounEndings = [.. Strings(ranking, "nounEndings")];
         _guess = [.. Strings(grammar, "guess")];
         var numbers = grammar.GetProperty("numbers");
@@ -616,8 +617,12 @@ public sealed partial class UyghurDictionary
         return scores.OrderBy(s => s.Value).ThenBy(s => s.Key, StringComparer.Ordinal).Take(most).Select(s => s.Key).ToList();
     }
 
+    // A few words whose reading the books settle, against the rules below: قىلدىكى is "did, that", not "on the hair",
+    // and بېرىۋات- is "giving", not "going". What is built on such a word is settled with it.
+    private bool IsSettled(Reading r) => r.Steps.Any(step => _settled.Contains($"{step}|{r.Entry.Pos}|{r.Entry.Stem}"));
+
     private int Distance(Reading r) =>
-        r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 ? 3 : 0)
+        (IsSettled(r) ? -9 : 0) + r.Steps.Count + (_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}") ? 2 : 0) + (r.Entry.Meanings.Count == 0 ? 3 : 0)
         // So does a bare command: ياغ is more often "fat" than "rain!", بارمۇ "is there?".
         + (r.Tags.Contains("imperative") && !r.Tags.Contains("negative") && r.Tags.Count == r.Steps.Count + (r.Tags[0] == "old-spelling" ? 2 : 1) ? 1 : 0)
         + (IsUnlikely(r) ? 2 : 0);
@@ -651,9 +656,9 @@ public sealed partial class UyghurDictionary
             && !_rare.Contains($"{r.Entry.Pos}|{r.Entry.Stem}"));
         // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
         var its = readings.Any(r => r.Entry.Pos == "noun" && r.Tags.FirstOrDefault() == "his-her-its-their");
-        int Far(Reading r) => Distance(r) + ((weDo && r.Tags.Contains("our")) || (its && (string.Join(",", r.Tags.Take(3)) is "participle,past,his-her-its-their" or "participle,past,your"
+        int Far(Reading r) => Distance(r) + (!IsSettled(r) && ((weDo && r.Tags.Contains("our")) || (its && (string.Join(",", r.Tags.Take(3)) is "participle,past,his-her-its-their" or "participle,past,your"
             || r.Tags.Contains("agent-noun")
-            || r.Tags.Contains("2sg-honorific") || (r.Tags.Contains("imperative") && r.Tags.Contains("2sg-polite")))) ? 2 : 0);
+            || r.Tags.Contains("2sg-honorific") || (r.Tags.Contains("imperative") && r.Tags.Contains("2sg-polite"))))) ? 2 : 0);
         // ئاتىمىز is "our father" (ئاتا), since "our horse" (ئات) is ئېتىمىز.
         bool HasFuller(Reading b) => b.Entry.Pos == "noun" && b.Entry.Stem.Length == 3
             && b.Tags.FirstOrDefault() is "my" or "your" or "your-polite" or "our"

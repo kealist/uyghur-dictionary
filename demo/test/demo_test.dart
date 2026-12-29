@@ -33,7 +33,8 @@ void main() {
       for (final MapEntry(:key, :value)
           in ((proverb['words'] ?? const {}) as Map).entries) {
         expect(matchesFor(key as String).map((m) => m.lemma), contains(value));
-        expect((proverb['text'] as String).split(RegExp('[ ،.؟]+')), contains(key));
+        expect((proverb['text'] as String).split(RegExp('[ ،.؟]+')),
+            contains(key));
       }
     }
   });
@@ -42,7 +43,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
             body: SingleChildScrollView(
-                child: Readings(word: 'سال', script: 'latin', meant: 'سالماق')))));
+                child:
+                    Readings(word: 'سال', script: 'latin', meant: 'سالماق')))));
     double top(String lemma) => tester.getTopLeft(find.text(lemma)).dy;
     expect(top('salmaq'), lessThan(top('sal')));
   });
@@ -60,12 +62,14 @@ void main() {
     final child = matchesFor('بالىلىرىمىز').first;
     expect(child.lemma, 'بالا');
     expect(child.senses.map((e) => e.pos), ['noun', 'adjective']);
-    expect(matchesFor('كونىسى').first.senses.first.meanings.first, startsWith('old'));
+    expect(matchesFor('كونىسى').first.senses.first.meanings.first,
+        startsWith('old'));
     expect(matchesFor('kordum').map((m) => m.lemma), ['كۆرمەك', 'كورد']);
     expect(matchesFor('kordum').first.tags, ['past', '1sg']);
   });
 
-  testWidgets('browses by kind of word and letter, drawing only what is seen', (tester) async {
+  testWidgets('browses by kind of word and letter, drawing only what is seen',
+      (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Browse'));
     await tester.pumpAndSettle();
@@ -89,6 +93,22 @@ void main() {
     expect(find.textContaining('Verb forms'), findsOneWidget);
   });
 
+  testWidgets('a noun is not shown with the forms of a verb', (tester) async {
+    for (final (word, noun, verb) in [
+      ('سەيلە', true, false),
+      ('ياز', true, false),
+      ('يازماق', false, true),
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(body: WordDetails(word, 'arabic', forms: true))));
+      await tester.pumpAndSettle();
+      expect(find.text('Noun forms'), noun ? findsOneWidget : findsNothing,
+          reason: word);
+      expect(find.text('Verb forms'), verb ? findsOneWidget : findsNothing,
+          reason: word);
+    }
+  });
+
   testWidgets('browses only common words when asked', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Browse'));
@@ -98,12 +118,14 @@ void main() {
     await tester.tap(find.text('Common'));
     await tester.pumpAndSettle();
     final common = uyghur.browse(start: 'ي', explained: true, common: 3);
-    expect(common.total, lessThan(uyghur.browse(start: 'ي', explained: true).total ~/ 2));
+    expect(common.total,
+        lessThan(uyghur.browse(start: 'ي', explained: true).total ~/ 2));
     expect(find.text('${common.total} words'), findsOneWidget);
     expect(find.text(common.entries.first.lemma), findsOneWidget);
   });
 
-  testWidgets('shows one random word after another, and goes back', (tester) async {
+  testWidgets('shows one random word after another, and goes back',
+      (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.byTooltip('Random word'));
     await tester.pumpAndSettle();
@@ -165,7 +187,8 @@ void main() {
     expect(find.text(last.lemma), findsWidgets);
   });
 
-  test('every kind of word and first letter has words, and none is left out', () {
+  test('every kind of word and first letter has words, and none is left out',
+      () {
     final total = uyghur.browse(count: 0).total;
     int count({String? pos, String start = ''}) =>
         uyghur.browse(pos: pos, start: start, count: 0).total;
@@ -223,7 +246,8 @@ void main() {
     expect(find.textContaining(RegExp(r'^këplër  \[')), findsOneWidget);
   });
 
-  testWidgets('offers the English word meant by a misspelt one', (tester) async {
+  testWidgets('offers the English word meant by a misspelt one',
+      (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
@@ -269,7 +293,8 @@ void main() {
     expect(find.textContaining('“lar” is an ending'), findsOneWidget);
   });
 
-  testWidgets('waits for a pause before looking for close words', (tester) async {
+  testWidgets('waits for a pause before looking for close words',
+      (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
@@ -291,7 +316,8 @@ void main() {
     expect(find.textContaining(RegExp(r'^chiqarmaq  \[')), findsOneWidget);
   });
 
-  testWidgets('reads each word in the alphabet of the whole text', (tester) async {
+  testWidgets('reads each word in the alphabet of the whole text',
+      (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
@@ -327,7 +353,8 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
-    double height() => tester.getSize(find.text('How the word is put together')).height;
+    double height() =>
+        tester.getSize(find.text('How the word is put together')).height;
     final usual = height();
     await tester.tap(find.byTooltip('Text size'));
     await tester.pumpAndSettle();
@@ -340,12 +367,14 @@ void main() {
     expect(height(), greaterThan(usual * 1.2));
   });
 
-  testWidgets('the script and text size are kept for next time', (tester) async {
+  testWidgets('the script and text size are kept for next time',
+      (tester) async {
     addTearDown(() {
       textSize.value = 1;
       chosenScript.value = 'arabic';
     });
-    SharedPreferences.setMockInitialValues({'script': 'cyrillic', 'textSize': 1.3});
+    SharedPreferences.setMockInitialValues(
+        {'script': 'cyrillic', 'textSize': 1.3});
     await rememberChoices();
     expect((chosenScript.value, textSize.value), ('cyrillic', 1.3));
     await tester.pumpWidget(const DemoApp());
@@ -355,10 +384,12 @@ void main() {
     await tester.pumpAndSettle();
     textSize.value = 1.5;
     final kept = await SharedPreferences.getInstance();
-    expect((kept.getString('script'), kept.getDouble('textSize')), ('latin', 1.5));
+    expect(
+        (kept.getString('script'), kept.getDouble('textSize')), ('latin', 1.5));
   });
 
-  testWidgets('nothing overflows on a phone at the largest size', (tester) async {
+  testWidgets('nothing overflows on a phone at the largest size',
+      (tester) async {
     addTearDown(() => textSize.value = 1);
     addTearDown(tester.view.reset);
     tester.view.physicalSize = const Size(360, 740);
@@ -381,8 +412,8 @@ void main() {
 
   testWidgets('text can be selected and copied, line by line', (tester) async {
     String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform, (call) async {
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') {
         copied = (call.arguments as Map)['text'] as String;
       }
@@ -394,7 +425,8 @@ void main() {
     await tester.tap(find.text('house'));
     await tester.pumpAndSettle();
     final from = tester.getTopRight(find.text('ئۆي').last);
-    final to = tester.getBottomRight(find.textContaining('noun  house', findRichText: true).first);
+    final to = tester.getBottomRight(
+        find.textContaining('noun  house', findRichText: true).first);
     final mouse = await tester.startGesture(from - const Offset(1, -4),
         kind: PointerDeviceKind.mouse);
     await tester.pump(const Duration(milliseconds: 100));
@@ -412,9 +444,11 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'where is the hospital');
+    await tester.enterText(
+        find.byType(TextField).first, 'where is the hospital');
     await tester.pumpAndSettle();
-    expect(find.text('Not a translation: Uyghur for each word'), findsOneWidget);
+    expect(
+        find.text('Not a translation: Uyghur for each word'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'post office');
     await tester.pumpAndSettle();
     expect(find.text('Uyghur for “post office”'), findsOneWidget);
@@ -432,7 +466,9 @@ void main() {
     // The word as it stands in the proverb is at the top.
     final full = find.textContaining(RegExp(r'^bolsa  \['));
     expect(full, findsOneWidget);
-    expect(tester.getTopLeft(full).dy,
-        lessThan(tester.getTopLeft(find.textContaining(RegExp(r'^bolmaq  \['))).dy));
+    expect(
+        tester.getTopLeft(full).dy,
+        lessThan(
+            tester.getTopLeft(find.textContaining(RegExp(r'^bolmaq  \['))).dy));
   });
 }

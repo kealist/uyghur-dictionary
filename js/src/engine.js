@@ -187,7 +187,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // بارمىكىن is "I wonder if there is", not "go!, I wonder"; بارمىش is "there is, they say", seldom the old "who went".
   // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
   const isUnlikely = (r) => r.tags.includes("that") || (r.tags.includes("imperative") && ["emphasis", "wondering", "certainly-or-some"].some((tag) => r.tags.includes(tag))) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.tags.includes("participle") && r.tags.includes("old-form")) || (r.tags.includes("is") && ["question", "past", "1sg", "1pl"].includes(r.tags[r.tags.indexOf("is") + 1])) || (r.pos === "adverb" && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
-  const distance = (r) => r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 3)
+  // A few words whose reading the books settle, against the rules above: قىلدىكى is "did, that", not "on the hair",
+  // and بېرىۋات- is "giving", not "going". What is built on such a word is settled with it.
+  const settled = new Set(grammar.ranking.settled);
+  const isSettled = (r) => r.steps.some((step) => settled.has(`${step}|${r.pos}|${r.stem}`));
+  const distance = (r) => (isSettled(r) ? -9 : 0) + r.steps.length + (rare.has(`${r.pos}|${r.stem}`) ? 2 : 0) + (r.meanings.length ? 0 : 3)
     + (r.tags.includes("imperative") && !r.tags.includes("negative") && r.tags.length === r.steps.length + (r.tags[0] === "old-spelling" ? 2 : 1) ? 1 : 0) + (isUnlikely(r) ? 2 : 0);
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
   function simplestFirst(all) {
@@ -203,9 +207,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const weDo = readings.some((r) => r.tags.length === 2 && r.tags[0] === "present-future" && r.tags[1] === "1pl" && !rare.has(`${r.pos}|${r.stem}`));
     // باسقۇچى is "its stage", seldom "one who presses"; ئېلىنىڭ is "of the country", not "be taken!".
     const its = readings.some((r) => r.pos === "noun" && r.tags[0] === "his-her-its-their");
-    const far = (r) => distance(r) + ((weDo && r.tags.includes("our")) || (its && (r.tags.slice(0, 3).join() === "participle,past,his-her-its-their" || r.tags.slice(0, 3).join() === "participle,past,your"
+    const far = (r) => distance(r) + (!isSettled(r) && ((weDo && r.tags.includes("our")) || (its && (r.tags.slice(0, 3).join() === "participle,past,his-her-its-their" || r.tags.slice(0, 3).join() === "participle,past,your"
       || r.tags.includes("agent-noun")
-      || r.tags.includes("2sg-honorific") || (r.tags.includes("imperative") && r.tags.includes("2sg-polite")))) ? 2 : 0);
+      || r.tags.includes("2sg-honorific") || (r.tags.includes("imperative") && r.tags.includes("2sg-polite"))))) ? 2 : 0);
     // ئاتىمىز is "our father" (ئاتا), since "our horse" (ئات) is ئېتىمىز.
     const owned = new Set(["my", "your", "your-polite", "our"]);
     const hasFuller = (b) => Number(b.pos === "noun" && b.stem.length === 3 && owned.has(b.tags[0])

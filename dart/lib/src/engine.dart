@@ -500,6 +500,7 @@ class UyghurDictionary {
             if (ch != ' ' && ch != "'") ch as String,
         }.toList(),
         _rare = _ranking(grammar, 'rare'),
+        _settled = _ranking(grammar, 'settled'),
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _guess = (grammar['guess'] as List).cast<String>().toSet(),
         _english = grammar['english'] as Map<String, dynamic>,
@@ -883,7 +884,7 @@ class UyghurDictionary {
   }
 
   final List<List<(RegExp, String)>> _spellingStages, _slipStages;
-  final Set<String> _rare, _nounEndings;
+  final Set<String> _rare, _settled, _nounEndings;
   final Map<String, dynamic> _numbers;
 
   /// The last spoken word of a number: 40 → قىرىق, 1200 → يۈز.
@@ -1344,7 +1345,14 @@ class UyghurDictionary {
     return best.take(most).toList();
   }
 
+  // A few words whose reading the books settle, against the rules below:
+  // قىلدىكى is "did, that", not "on the hair",
+  // and بېرىۋات- is "giving", not "going". What is built on such a word is settled with it.
+  bool _isSettled(Reading r) => r.steps
+      .any((step) => _settled.contains('$step|${r.entry.pos}|${r.entry.stem}'));
+
   int _distance(Reading r) =>
+      (_isSettled(r) ? -9 : 0) +
       r.steps.length +
       (_rare.contains('${r.entry.pos}|${r.entry.stem}') ? 2 : 0) +
       (r.entry.meanings.isEmpty ? 3 : 0) +
@@ -1425,16 +1433,17 @@ class UyghurDictionary {
         r.entry.pos == 'noun' && r.tags.firstOrNull == 'his-her-its-their');
     int far(Reading r) =>
         _distance(r) +
-        ((weDo && r.tags.contains('our')) ||
-                (its &&
-                    (const {
-                          'participle,past,his-her-its-their',
-                          'participle,past,your'
-                        }.contains(r.tags.take(3).join(',')) ||
-                        r.tags.contains('agent-noun') ||
-                        r.tags.contains('2sg-honorific') ||
-                        (r.tags.contains('imperative') &&
-                            r.tags.contains('2sg-polite'))))
+        (!_isSettled(r) &&
+                ((weDo && r.tags.contains('our')) ||
+                    (its &&
+                        (const {
+                              'participle,past,his-her-its-their',
+                              'participle,past,your'
+                            }.contains(r.tags.take(3).join(',')) ||
+                            r.tags.contains('agent-noun') ||
+                            r.tags.contains('2sg-honorific') ||
+                            (r.tags.contains('imperative') &&
+                                r.tags.contains('2sg-polite')))))
             ? 2
             : 0);
     // List.sort is not stable, so the original position breaks ties.

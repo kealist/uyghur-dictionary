@@ -37,7 +37,8 @@ Future<void> rememberChoices() async {
     final script = kept.getString('script'), size = kept.getDouble('textSize');
     if (scripts.containsKey(script)) chosenScript.value = script!;
     if (_textSizes.contains(size)) textSize.value = size!;
-    chosenScript.addListener(() => kept.setString('script', chosenScript.value));
+    chosenScript
+        .addListener(() => kept.setString('script', chosenScript.value));
     textSize.addListener(() => kept.setDouble('textSize', textSize.value));
   } catch (error) {
     debugPrint('Choices are not kept: $error');
@@ -135,7 +136,8 @@ class _TextSizeButton extends StatelessWidget {
 
 /// A word or text in the chosen script, set right to left when Arabic.
 class Uyghur extends StatelessWidget {
-  const Uyghur(this.text, this.script, {super.key, this.size = 20, this.weight});
+  const Uyghur(this.text, this.script,
+      {super.key, this.size = 20, this.weight});
 
   final String text, script;
   final double size;
@@ -143,7 +145,9 @@ class Uyghur extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        script == 'arabic' ? text : uyghur.convert(text, script, from: 'arabic'),
+        script == 'arabic'
+            ? text
+            : uyghur.convert(text, script, from: 'arabic'),
         textDirection:
             script == 'arabic' ? TextDirection.rtl : TextDirection.ltr,
         style: uyghurStyle(script, size).copyWith(fontWeight: weight),
@@ -190,7 +194,8 @@ class _HomeState extends State<Home> {
                   PopupMenuItem(value: key, child: Text(value)),
               ],
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Row(children: [
                   const Icon(Icons.translate, size: 20),
                   // On a phone the name would push the title out.
@@ -238,7 +243,8 @@ class _HomeState extends State<Home> {
             NavigationDestination(icon: Icon(Icons.menu_book), label: 'Read'),
             NavigationDestination(icon: Icon(Icons.search), label: 'Look up'),
             NavigationDestination(icon: Icon(Icons.table_rows), label: 'Forms'),
-            NavigationDestination(icon: Icon(Icons.sort_by_alpha), label: 'Browse'),
+            NavigationDestination(
+                icon: Icon(Icons.sort_by_alpha), label: 'Browse'),
           ],
         ),
       );
@@ -277,7 +283,8 @@ class _ReadPageState extends State<ReadPage> {
             return const Center(child: CircularProgressIndicator());
           }
           return SelectablePage(children: [
-            Text('Thirty proverbs from Turfan, written down in 1905. '
+            Text(
+                'Thirty proverbs from Turfan, written down in 1905. '
                 'Tap any word to see what it means and how it is built.',
                 style: Theme.of(context).textTheme.bodyLarge),
             for (final proverb in proverbs) ...[
@@ -285,7 +292,8 @@ class _ReadPageState extends State<ReadPage> {
               _Proverb(
                 text: proverb['text'] as String,
                 translation: proverb['translation'] as String,
-                words: (proverb['words'] as Map?)?.cast<String, String>() ?? const {},
+                words: (proverb['words'] as Map?)?.cast<String, String>() ??
+                    const {},
                 script: widget.script,
               ),
             ],
@@ -395,14 +403,14 @@ class WordDetails extends StatelessWidget {
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                  _TappedWord(word, script),
-                  const SizedBox(height: 12),
-                  Readings(word: word, script: script, meant: meant),
-                  if (forms) ...[
-                    const SizedBox(height: 28),
-                    ...formTables(context, word, script),
-                  ],
-                ])))),
+              _TappedWord(word, script),
+              const SizedBox(height: 12),
+              Readings(word: word, script: script, meant: meant),
+              if (forms) ...[
+                const SizedBox(height: 28),
+                ...formTables(context, word, script, entry: true),
+              ],
+            ])))),
       );
 }
 
@@ -420,7 +428,8 @@ class _TappedWord extends StatelessWidget {
       if (script != 'ipa')
         Text(
             [
-              if (script == 'arabic') uyghur.convert(word, 'latin', from: 'arabic'),
+              if (script == 'arabic')
+                uyghur.convert(word, 'latin', from: 'arabic'),
               '[${uyghur.convert(word, 'ipa', from: 'arabic')}]',
             ].join('  '),
             textAlign: TextAlign.center,
@@ -471,7 +480,7 @@ List<Reading> _readAnew(String word) {
 /// In a text, [readings] are those the whole text gave.
 List<WordMatch> matchesFor(String word, [List<Reading>? readings]) {
   final found = <String, WordMatch>{};
-  for (final Reading(:entry, :tags, :steps, :stepTags, :before) 
+  for (final Reading(:entry, :tags, :steps, :stepTags, :before)
       in readings ?? read(word)) {
     WordMatch asRead() => WordMatch(
         entry.lemma,
@@ -489,8 +498,7 @@ List<WordMatch> matchesFor(String word, [List<Reading>? readings]) {
     if (!listEquals(match.tags, tags)) continue;
     match.senses.add(entry);
   }
-  final explained =
-      found.values.where((match) => match._explained).toList();
+  final explained = found.values.where((match) => match._explained).toList();
   return explained.isEmpty ? found.values.take(1).toList() : explained;
 }
 
@@ -643,7 +651,8 @@ List<WordMatch> endingsFor(String text) {
       }
       found.putIfAbsent(
           tags.map(labelFor).join(' + '),
-          () => WordMatch(entry.lemma, entry.latin, example, tags, steps, stepTags)
+          () => WordMatch(
+              entry.lemma, entry.latin, example, tags, steps, stepTags)
             ..senses.add(entry));
     }
   }
@@ -696,14 +705,13 @@ class ResultList extends StatelessWidget {
         Card.outlined(
           margin: EdgeInsets.zero,
           clipBehavior: Clip.antiAlias,
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, child) in children.indexed) ...[
-                  if (i > 0) const Divider(height: 1),
-                  child,
-                ],
-              ]),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, child) in children.indexed) ...[
+              if (i > 0) const Divider(height: 1),
+              child,
+            ],
+          ]),
         ),
       ]);
 }
@@ -856,10 +864,14 @@ class _Steps extends StatelessWidget {
           style: theme.textTheme.bodySmall?.merge(muted)),
       const SizedBox(height: 8),
       Table(
-        columnWidths: const {0: IntrinsicColumnWidth(flex: 1), 1: FlexColumnWidth(2)},
+        columnWidths: const {
+          0: IntrinsicColumnWidth(flex: 1),
+          1: FlexColumnWidth(2)
+        },
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         border: TableBorder(
-            horizontalInside: BorderSide(color: theme.colorScheme.outlineVariant)),
+            horizontalInside:
+                BorderSide(color: theme.colorScheme.outlineVariant)),
         children: [
           for (final (i, step) in match.steps.indexed)
             TableRow(children: [
@@ -867,7 +879,8 @@ class _Steps extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: _Grown(i == 0 ? step : match.steps[i - 1], step, script),
+                  child:
+                      _Grown(i == 0 ? step : match.steps[i - 1], step, script),
                 ),
               ),
               Padding(
@@ -897,8 +910,9 @@ class _Grown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String write(String text) =>
-        script == 'arabic' ? text : uyghur.convert(text, script, from: 'arabic');
+    String write(String text) => script == 'arabic'
+        ? text
+        : uyghur.convert(text, script, from: 'arabic');
     final old = write(before), now = write(word);
     var same = 0;
     while (same < old.length && same < now.length && old[same] == now[same]) {
@@ -972,17 +986,21 @@ class _WordField extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         SelectionContainer.disabled(
-            child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          const Text('Try'),
-          for (final example in examples)
-            ActionChip(
-              label: Text(example),
-              onPressed: () {
-                controller.text = example;
-                onChanged();
-              },
-            ),
-        ])),
+            child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+              const Text('Try'),
+              for (final example in examples)
+                ActionChip(
+                  label: Text(example),
+                  onPressed: () {
+                    controller.text = example;
+                    onChanged();
+                  },
+                ),
+            ])),
       ]);
 }
 
@@ -1027,12 +1045,20 @@ class _LookupPageState extends State<LookupPage> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      SelectablePage(children: [
+  Widget build(BuildContext context) => SelectablePage(children: [
         _WordField(
           controller: _word,
           label: 'Uyghur or English word or sentence',
-          examples: const ['بالىلىرىمىز', 'ئۇ ماڭا ياردەم بەردى', 'kelduq', 'кәлдим', 'uyƣurqə', 'kordum', 'باشلىغى', 'house'],
+          examples: const [
+            'بالىلىرىمىز',
+            'ئۇ ماڭا ياردەم بەردى',
+            'kelduq',
+            'кәлдим',
+            'uyƣurqə',
+            'kordum',
+            'باشلىغى',
+            'house'
+          ],
           onChanged: _changed,
         ),
         const SizedBox(height: 24),
@@ -1081,8 +1107,8 @@ class _LookupPageState extends State<LookupPage> {
         ];
     final typed = starts(text).toSet();
     return english.length > 1 &&
-        !english.any((entry) => entry.meanings.any(
-            (meaning) => starts(meaning).toSet().intersection(typed).length > 1));
+        !english.any((entry) => entry.meanings.any((meaning) =>
+            starts(meaning).toSet().intersection(typed).length > 1));
   }
 
   Widget _english(String text, List<Entry> english, {bool meant = false}) =>
@@ -1112,20 +1138,37 @@ class _LookupPageState extends State<LookupPage> {
 }
 
 /// The forms of a dictionary word, one table for each way it changes.
-List<Widget> formTables(BuildContext context, String word, String script) {
+/// The noun سەيلە "outing" is also the stem of a verb. With [entry], the word is
+/// the entry itself, so only its own forms are shown; without it, also those of a
+/// stem, unless that verb or noun has no meaning and another entry does.
+List<Widget> formTables(BuildContext context, String word, String script,
+    {bool entry = false}) {
+  final all = word.isEmpty ? const <Entry>[] : uyghur.lookup(word);
+  final own = all.where((e) => e.lemma == word);
+  final entries = entry && own.isNotEmpty ? own : all;
+  final explained = entries.where((e) => e.meanings.isNotEmpty);
+  final shown = explained.isEmpty ? entries : explained;
   final tables = [
-    ('Verb forms, using “come” as the model', verbTable, uyghur.conjugate),
-    ('Noun forms', nounTable, uyghur.decline),
+    if (shown.any((e) => e.pos == 'verb'))
+      (
+        'Verb forms',
+        'The English shows each form with the verb “come”.',
+        verbTable,
+        uyghur.conjugate
+      ),
+    if (shown.any((e) => e.pos != 'verb'))
+      ('Noun forms', null, nounTable, uyghur.decline),
   ];
   final children = <Widget>[];
-  for (final (title, table, make) in tables) {
+  for (final (title, note, table, make) in tables) {
     final rows = [
       for (final MapEntry(:key, :value) in table.entries)
-        (key, word.isEmpty ? const <String>[] : make(word, value)),
+        (key, make(word, value)),
     ].where((row) => row.$2.isNotEmpty);
     if (rows.isEmpty) continue;
     children.addAll([
       Text(title, style: Theme.of(context).textTheme.titleMedium),
+      if (note != null) Text(note),
       const SizedBox(height: 8),
       for (final (label, forms) in rows)
         Padding(
@@ -1172,7 +1215,14 @@ class _FormsPageState extends State<FormsPage> {
       _WordField(
         controller: _word,
         label: 'A dictionary word',
-        examples: const ['كەلمەك', 'يازماق', 'oqumaq', 'بالا', 'شەھەر', 'китаб'],
+        examples: const [
+          'كەلمەك',
+          'يازماق',
+          'oqumaq',
+          'بالا',
+          'شەھەر',
+          'китаб'
+        ],
         onChanged: () => setState(() {}),
       ),
       const SizedBox(height: 24),
@@ -1183,11 +1233,13 @@ class _FormsPageState extends State<FormsPage> {
       children.add(Text('“$word” is not a dictionary word here. '
           'Try the form without endings, or a verb ending in ‑maq or ‑mek.'));
     } else if (entries.isNotEmpty && entries.first.meanings.isNotEmpty) {
-      children.insert(2, Padding(
-        padding: const EdgeInsets.only(bottom: 20),
-        child: Text(entries.first.meanings.take(3).join('; '),
-            style: theme.textTheme.bodyLarge),
-      ));
+      children.insert(
+          2,
+          Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Text(entries.first.meanings.take(3).join('; '),
+                style: theme.textTheme.bodyLarge),
+          ));
     }
     return SelectablePage(children: children);
   }
