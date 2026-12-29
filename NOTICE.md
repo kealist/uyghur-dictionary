@@ -28,7 +28,8 @@ The word data combines and changes these sources:
   10.5281/zenodo.22000836). Its data is under CC BY 4.0. Some 500 older and
   variant spellings in `tools/extra-nouns.json` were selected from its spelling
   maps.
-- **English Wiktionary**, by its contributors, CC BY-SA 4.0, as extracted by
+- **English Wiktionary**, by its contributors, CC BY-SA 4.0: its Uyghur translations of
+  English words, read from the site, and its Uyghur entries, as extracted by
   https://kaikki.org/dictionary/Uyghur/: meanings, word classes and some words.
 - **UD Uyghur UDT** (https://github.com/UniversalDependencies/UD_Uyghur-UDT),
   CC BY-SA 4.0: its training part settled word classes and doubtful stems. No text is
