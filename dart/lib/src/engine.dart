@@ -512,6 +512,7 @@ class UyghurDictionary {
           for (final stage in grammar['slips'] as List) _rulesOf(stage as List),
         ],
         _leftOut = RegExp(grammar['leftOut'] as String, unicode: true),
+        _putIn = RegExp(grammar['putIn'] as String, unicode: true),
         _citation = _Arc({'form': grammar['citation'], 'tags': const []}) {
     final states = grammar['states'] as Map<String, dynamic>;
     List<_Arc> expand(String name) => _arcs[name] ??= [
@@ -998,7 +999,7 @@ class UyghurDictionary {
   }
 
   final List<List<(RegExp, String)>> _spellingStages, _slipStages;
-  final RegExp _leftOut;
+  final RegExp _leftOut, _putIn;
   final Set<String> _rare, _settled, _nounEndings;
   final Map<String, String> _respelled, _afterHyphen;
   final Map<String, dynamic> _numbers;
@@ -1208,14 +1209,17 @@ class UyghurDictionary {
       final found = _readSpelling(word, rules, withMeaning: true);
       if (found != null) return found;
     }
-    // And a left-out ى: كىشلەر for كىشىلەر.
+    // And an ى too few or too many: كىشلەر for كىشىلەر, دوسىت for دوست.
     for (final codes in _scripts.candidates(word)) {
       final found = [
         for (final r in _readingsOf([
           for (final code in codes)
-            if (code.length <= _longest)
+            if (code.length <= _longest) ...[
               for (final gap in _leftOut.allMatches(code))
-                '${code.substring(0, gap.start)}i${code.substring(gap.start)}',
+                code.replaceRange(gap.start, gap.end, 'i'),
+              for (final extra in _putIn.allMatches(code))
+                code.replaceRange(extra.start, extra.end, ''),
+            ],
         ]))
           if (r.entry.meanings.isNotEmpty) r,
       ];

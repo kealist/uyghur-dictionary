@@ -516,13 +516,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     rulesOf(grammar.oldSpellings.slice(0, i + 1).flat()));
 
   const slipStages = grammar.slips.map(rulesOf);
-  const leftOut = new RegExp(grammar.leftOut, "gu");
+  const leftOut = new RegExp(grammar.leftOut, "gu"), putIn = new RegExp(grammar.putIn, "gu");
 
   /**
    * Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ. If that does not
    * explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى, سورۇدۇم.
    * Last come single slips, each tried alone and only for words with a meaning:
-   * كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ; and a left-out ى: كىشلەر for كىشىلەر.
+   * كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ; and an ى too few or too many:
+   * كىشلەر for كىشىلەر, دوسىت for دوست.
    */
   function readOldSpelling(word) {
     for (const [i, spellings] of [...spellingStages, ...slipStages].entries()) for (const codes of candidates(word)) {
@@ -532,8 +533,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (found.length) return simplestFirst(found).map(asOldSpelling);
     }
     for (const codes of candidates(word)) {
-      const whole = codes.filter((code) => code.length <= LONGEST)
-        .flatMap((code) => [...code.matchAll(leftOut)].map(({ index }) => code.slice(0, index) + "i" + code.slice(index)));
+      const whole = codes.filter((code) => code.length <= LONGEST).flatMap((code) => [
+        ...[...code.matchAll(leftOut)].map(({ index }) => code.slice(0, index) + "i" + code.slice(index)),
+        ...[...code.matchAll(putIn)].map(({ index }) => code.slice(0, index) + code.slice(index + 1)),
+      ]);
       const found = readingsOf(whole).filter((r) => r.meanings.length);
       if (found.length) return simplestFirst(found).map(asOldSpelling);
     }

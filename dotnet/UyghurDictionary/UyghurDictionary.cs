@@ -48,7 +48,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, List<Word>> _byStart = new(StringComparer.Ordinal);
     private readonly Arc _citation;
     private readonly (Regex Find, string Put)[][] _spellingStages, _slipStages;
-    private readonly Regex _leftOut;
+    private readonly Regex _leftOut, _putIn;
     private readonly string[] _ones, _tens;
     private readonly Dictionary<string, int> _values, _englishValues;
     private readonly Dictionary<string, string> _ordinals;
@@ -105,6 +105,7 @@ public sealed partial class UyghurDictionary
         _citation = new Arc(grammar.GetProperty("citation").GetString()!, []);
         _spellingStages = SpellingStages(grammar.GetProperty("oldSpellings"));
         _leftOut = new Regex(grammar.GetProperty("leftOut").GetString()!);
+        _putIn = new Regex(grammar.GetProperty("putIn").GetString()!);
         _slipStages = [.. grammar.GetProperty("slips").EnumerateArray().Select(stage => RulesOf(stage).ToArray())];
 
         _confused = Strings(grammar, "confused");
@@ -594,7 +595,8 @@ public sealed partial class UyghurDictionary
     // Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ. If that does not
     // explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى, سورۇدۇم.
     // Last come single slips, each tried alone and only for words with a meaning:
-    // كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ; and a left-out ى: كىشلەر for كىشىلەر.
+    // كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ; and an ى too few or too many:
+    // كىشلەر for كىشىلەر, دوسىت for دوست.
     private List<Reading> ReadOldSpelling(string word)
     {
         foreach (var (spellings, i) in _spellingStages.Concat(_slipStages).Select((stage, at) => (stage, at)))
@@ -611,7 +613,8 @@ public sealed partial class UyghurDictionary
         foreach (var codes in _scripts.Candidates(word))
         {
             var found = ReadingsOf(codes.Where(code => code.Length <= Longest)
-                .SelectMany(code => _leftOut.Matches(code).Select(gap => code.Insert(gap.Index, "i"))))
+                .SelectMany(code => _leftOut.Matches(code).Select(gap => code.Insert(gap.Index, "i"))
+                    .Concat(_putIn.Matches(code).Select(extra => code.Remove(extra.Index, 1)))))
                 .Where(r => r.Entry.Meanings.Count > 0).ToList();
             if (found.Count > 0)
                 return SimplestFirst(found).Select(AsOldSpelling).ToList();
