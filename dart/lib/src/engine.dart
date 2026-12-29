@@ -2724,6 +2724,8 @@ class UyghurDictionary {
     );
   }
 
+  late final _objectVerbs =
+      ((_english['objects'] as Map)['verbs'] as List).toSet();
   late final _saysWhat = _english['saysWhat'] as Map;
   late final _saysWhatPattern = RegExp(_saysWhat['pattern'] as String);
 
@@ -3063,9 +3065,26 @@ class UyghurDictionary {
         analyze(word).firstOrNull?.tags.contains('his-her-its-their') ?? false);
   }
 
+  /// An answer with one more ending: ئاتام, my father, and ئاتامنىڭ.
+  String? _withEnding(Entry entry, String tag) {
+    final had = entry.lemma == entry.stem
+        ? const <String>[]
+        : analyze(entry.lemma)
+            .where((reading) => reading.entry.stem == entry.stem)
+            .firstOrNull
+            ?.tags;
+    return had == null ? null : decline(entry.stem, [...had, tag]).firstOrNull;
+  }
+
   /// The first answer to each part of a sentence: the longest expressions that the
   /// dictionary has, then single words.
   List<Entry?> _partsKnown(List<String> words, {String? article}) {
+    final objects = _english['objects'] as Map;
+    final objectPointers = objects['pointers'] as List;
+    // The ending that the verb before this gives its object, whether it can give, and
+    // whether a "the" came after it.
+    String? takes;
+    var gives = false, isPointed = false;
     final followsThe = article != null;
     final definite = _english['definite'] as List;
     // Whether a passive came before, so that "by" says who did it, and whether a
@@ -3144,21 +3163,44 @@ class UyghurDictionary {
       }
     }
 
+    // "I saw the man" is about him; in "I know the man came", he came.
+    bool endsHere(int at) =>
+        at >= all.length ||
+        !(being.contains(all[at]) ||
+            all[at] != 'to' &&
+                ((_english['told'] as Map)['between'] as List)
+                    .contains(all[at]) ||
+            (_english['irregular'] as Map).containsKey(all[at]) ||
+            all[at].endsWith('ed') ||
+            all[at].endsWith('s'));
+    // "Show me the book" and "I gave my brother a book" name first who gets it.
+    bool isGiven(int at) =>
+        at < all.length &&
+        (const ['a', 'an', 'the'].contains(all[at]) ||
+            objectPointers.contains(all[at]) ||
+            (_english['owners'] as Map).containsKey(all[at]));
+    Entry asObject(Entry entry, int end) {
+      final lemma = _withEnding(entry, isGiven(end) ? 'dative' : takes!);
+      if (lemma == null) return entry;
+      final written =
+          _inWords(lemma, entry.meanings.first, entry.pos, entry.stem);
+      return Entry(
+          pos: written.pos,
+          lemma: written.lemma,
+          latin: written.latin,
+          ipa: written.ipa,
+          stem: written.stem,
+          meanings: entry.meanings,
+          uncertain: false);
+    }
+
     for (var at = 0; at < all.length;) {
       Entry? found;
       if (mode == null) {
         final after = nounEnd == at ? _afterNoun(words, at) : null;
         final owner = answers.lastOrNull;
         if (after != null && after.$3 && owner != null) {
-          final had = owner.lemma == owner.stem
-              ? const <String>[]
-              : analyze(owner.lemma)
-                  .where((reading) => reading.entry.stem == owner.stem)
-                  .firstOrNull
-                  ?.tags;
-          final whose = had == null
-              ? null
-              : decline(owner.stem, [...had, 'genitive']).firstOrNull;
+          final whose = _withEnding(owner, 'genitive');
           if (whose != null) {
             answers.last = _inWords(
                 whose,
@@ -3252,6 +3294,33 @@ class UyghurDictionary {
           _ended(all, at + size - 1) != null) {
         size--;
       }
+      final after = at + 1 < all.length ? all[at + 1] : null;
+      if ((takes != null || gives) &&
+          !(found != null && size > 1) &&
+          (objects['pronouns'] as Map).containsKey(all[at]) &&
+          (all[at] != 'her' ||
+              after == null ||
+              _nounAt(all, at + 1, true) == null) &&
+          (!const ['you', 'it', 'her'].contains(all[at]) ||
+              after == null ||
+              after == 'and' ||
+              isGiven(at + 1) ||
+              (_english['withEnding'] as Map).containsKey(after) ||
+              (_english['relations'] as Map).containsKey(after) ||
+              clauses.containsKey(after) ||
+              (_english['times'] as List).contains(after))) {
+        final isGoal =
+            takes == 'dative' || (gives || isGiven(at + 1)) && all[at] != 'it';
+        final lemma =
+            (objects[isGoal ? 'goals' : 'pronouns'] as Map)[all[at]] as String;
+        answers.add(_inWords(lemma, all[at], 'pronoun',
+            analyze(lemma).firstOrNull?.entry.stem ?? lemma));
+        takes = isGiven(at + 1) ? 'accusative' : null;
+        gives = false;
+        nounEnd = -1;
+        at++;
+        continue;
+      }
       if (_ended(all, at,
               doneBy:
                   wasDone && all[at] == 'by' ? _english['doneBy'] as Map : null)
@@ -3260,6 +3329,16 @@ class UyghurDictionary {
               words >= size &&
                   (size <= over ||
                       !_isKnown(all.sublist(at, at + size).join(' ')))) {
+        final given = isGiven(at + words);
+        final last = entries.lastOrNull;
+        if ((takes != null || gives && given) &&
+            isPlain &&
+            last != null &&
+            endsHere(at + words)) {
+          entries.last = asObject(last, at + words);
+        }
+        takes = (takes != null || gives) && given ? 'accusative' : null;
+        gives = false;
         answers.addAll(entries);
         nounFrom = at;
         at += words;
@@ -3292,6 +3371,13 @@ class UyghurDictionary {
             being.contains(all[at - 1]) &&
             at + 1 < all.length;
         if (definite.contains(all[at])) isDefinite = true;
+        if (objectPointers.contains(all[at])) {
+          isPointed = true;
+        } else if (skip.contains(all[at]) &&
+            !const ['a', 'an', 'the'].contains(all[at])) {
+          takes = null;
+          gives = false;
+        }
         if (skip.contains(all[at]) || isBeing) {
           at += size;
           continue;
@@ -3372,7 +3458,29 @@ class UyghurDictionary {
           }
         }
       }
-      if (found != null && found.pos != 'adjective') isDefinite = false;
+      if (objectPointers.contains(all[at])) isPointed = true;
+      final given = isGiven(at + size);
+      if (found != null &&
+          (takes != null || gives && given) &&
+          (isPointed && found.pos == 'noun' || found.pos == 'name') &&
+          endsHere(at + size)) {
+        found = asObject(found, at + size);
+      }
+      if (found != null && found.pos != 'adjective') {
+        // "Killed the" may have been found as one.
+        final last = size > 1 ? all[at + size - 1] : '';
+        isDefinite = definite.contains(last);
+        isPointed = objectPointers.contains(last);
+        final acts = found.pos == 'verb' && !(saying?.$3 ?? false);
+        takes = !acts
+            ? ((takes != null || gives) && given ? 'accusative' : null)
+            : _objectVerbs.contains(found.stem)
+                ? 'accusative'
+                : (objects['goalVerbs'] as List).contains(found.stem)
+                    ? 'dative'
+                    : null;
+        gives = acts && (objects['givers'] as List).contains(found.stem);
+      }
       if (size == 1 && clauses.containsKey(all[at])) {
         clausePlace = answers.length;
       }

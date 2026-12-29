@@ -70,7 +70,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Clause> _clauses;
     private readonly Dictionary<string, Relation> _relations;
     private readonly Relation _doneBy;
-    private readonly HashSet<string> _definite;
+    private readonly HashSet<string> _definite, _objectPointers, _objectVerbs, _goalVerbs, _givers;
+    private readonly Dictionary<string, string> _objectPronouns, _goals;
     private readonly string _most, _dayAfter;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
@@ -183,6 +184,11 @@ public sealed partial class UyghurDictionary
         _comparedIrregular = english.GetProperty("compared").GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         HashSet<string> Listed(string name) => english.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         (_pointers, _motion, _manyWords, _times) = (Listed("pointers"), Listed("motion"), Listed("plurals"), Listed("times"));
+        var objects = english.GetProperty("objects");
+        HashSet<string> Objects(string name) => objects.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        (_objectPointers, _objectVerbs, _goalVerbs, _givers) = (Objects("pointers"), Objects("verbs"), Objects("goalVerbs"), Objects("givers"));
+        _objectPronouns = objects.GetProperty("pronouns").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _goals = objects.GetProperty("goals").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         var having = english.GetProperty("having");
         _havingPatterns = [.. having.GetProperty("patterns").EnumerateArray().Select(p => new Regex(p.GetString()!, RegexOptions.CultureInvariant))];
         _notOwned = having.GetProperty("notOwned").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1652,12 +1658,22 @@ public sealed partial class UyghurDictionary
     /// <summary>In ئاچچىقى كەلمەك, to get angry, the noun would have to agree with the subject as well.</summary>
     private bool IsOwnNoun(Entry entry) => entry.Stem.Split(' ')[..^1].Any(word => Analyze(word).FirstOrDefault()?.Tags.Contains("his-her-its-their") == true);
 
+    /// <summary>An answer with one more ending: ئاتام, my father, and ئاتامنىڭ.</summary>
+    private string? WithEnding(Entry entry, string tag)
+    {
+        var had = entry.Lemma == entry.Stem ? [] : Analyze(entry.Lemma).FirstOrDefault(reading => reading.Entry.Stem == entry.Stem)?.Tags;
+        return had is null ? null : Decline(entry.Stem, [.. had, tag]).FirstOrDefault();
+    }
+
     /// <summary>The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words.</summary>
     private List<Entry?> PartsKnown(string[] words, string article)
     {
         var followsThe = article != "";
         // Whether a passive came before, so that "by" says who did it, and whether a "the" did, perhaps with an adjective between.
         bool wasDone = false, isDefinite = article == "the";
+        // The ending that the verb before this gives its object, whether it can give, and whether a "the" came after it.
+        string? takes = null;
+        bool gives = false, isPointed = false;
         // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
         string Meant(string word, int i)
         {
@@ -1684,6 +1700,13 @@ public sealed partial class UyghurDictionary
         {
             if (_modes[mode!].Alone is { } alone) answers.Insert(place, alone == "" ? null : SearchPhrase(alone, alone).FirstOrDefault());
         }
+        // "I saw the man" is about him; in "I know the man came", he came.
+        bool EndsHere(int at) => at >= all.Length || !(_being.Contains(all[at]) || (all[at] != "to" && _helping.Contains(all[at])) || _irregular.ContainsKey(all[at])
+            || all[at].EndsWith("ed", StringComparison.Ordinal) || all[at].EndsWith('s'));
+        // "Show me the book" and "I gave my brother a book" name first who gets it.
+        bool IsGiven(int at) => at < all.Length && (all[at] is "a" or "an" or "the" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
+        Entry AsObject(Entry entry, int end) => WithEnding(entry, IsGiven(end) ? "dative" : takes!) is { } lemma
+            ? InWords(lemma, entry.Meanings[0]) with { Meanings = entry.Meanings, Pos = entry.Pos, Stem = entry.Stem } : entry;
         for (int at = 0, size; at < all.Length; at += size)
         {
             Entry? found = null;
@@ -1691,9 +1714,7 @@ public sealed partial class UyghurDictionary
             {
                 if (after.HasIt && answers.Count > 0 && answers[^1] is { } owner)
                 {
-                    var had = owner.Lemma == owner.Stem ? [] : Analyze(owner.Lemma).FirstOrDefault(reading => reading.Entry.Stem == owner.Stem)?.Tags;
-                    var whose = had is null ? null : Decline(owner.Stem, [.. had, "genitive"]).FirstOrDefault();
-                    if (whose is not null) answers[^1] = InWords(whose, Regex.Replace(AsSaid(words[nounFrom..at]) + "'s", "s's$", "s'")) with { Pos = owner.Pos, Stem = owner.Stem };
+                    if (WithEnding(owner, "genitive") is { } whose) answers[^1] = InWords(whose, Regex.Replace(AsSaid(words[nounFrom..at]) + "'s", "s's$", "s'")) with { Pos = owner.Pos, Stem = owner.Stem };
                 }
                 size = after.Size;
                 answers.Add(after.Entry);
@@ -1734,9 +1755,22 @@ public sealed partial class UyghurDictionary
             // "Go to the city" leaves its "to" to the city: شەھەرگە.
             if (found?.Pos == "verb" && size > 1 && all[at + size - 1] is "to" or "from" && at + size < all.Length && Ended(all, at + size - 1) is not null) size--;
             // "In my house" is one answer, but "in the morning" and "at last" have their own.
+            var next = at + 1 < all.Length ? all[at + 1] : null;
+            if ((takes is not null || gives) && !(found is not null && size > 1) && _objectPronouns.ContainsKey(all[at]) && (all[at] != "her" || next is null || NounAt(all, at + 1, true) is null)
+                && (all[at] is not ("you" or "it" or "her") || next is null or "and" || IsGiven(at + 1) || _withEnding.ContainsKey(next) || _relations.ContainsKey(next) || _clauses.ContainsKey(next) || _times.Contains(next)))
+            {
+                var isGoal = takes == "dative" || ((gives || IsGiven(at + 1)) && all[at] != "it");
+                var whom = (isGoal ? _goals : _objectPronouns)[all[at]];
+                answers.Add(InWords(whom, all[at]) with { Pos = "pronoun", Stem = Analyze(whom).FirstOrDefault()?.Entry.Stem ?? whom });
+                (size, takes, gives, nounEnd) = (1, IsGiven(at + 1) ? "accusative" : null, false, -1);
+                continue;
+            }
             if (Ended(all, at, wasDone && all[at] == "by" ? _doneBy : null) is { } things && (found is null || (things.Size >= size && (size <= things.Over || !IsKnown(string.Join(' ', all[at..(at + size)]))))))
             {
                 size = things.Size;
+                var isNext = IsGiven(at + size);
+                if ((takes is not null || (gives && isNext)) && things.IsPlain && things.Entries[^1] is { } thing && EndsHere(at + size)) things.Entries[^1] = AsObject(thing, at + size);
+                (takes, gives) = ((takes is not null || gives) && isNext ? "accusative" : null, false);
                 answers.AddRange(things.Entries);
                 (nounFrom, nounEnd) = (at, things.IsPlain ? at + size : -1);
                 continue;
@@ -1755,6 +1789,8 @@ public sealed partial class UyghurDictionary
                     continue;
                 }
                 if (_definite.Contains(all[at])) isDefinite = true;
+                if (_objectPointers.Contains(all[at])) isPointed = true;
+                else if (_smallWords.Contains(all[at]) && all[at] is not ("a" or "an" or "the")) (takes, gives) = (null, false);
                 if (_smallWords.Contains(all[at]) || (all[at] == "being" && _being.Contains(before) && at + 1 < all.Length)) continue;
                 found = SearchPhrase(asked + all[at], Bare(all[at])).FirstOrDefault();
                 // In "the train leaves", the first verb after a noun is no noun.
@@ -1788,7 +1824,18 @@ public sealed partial class UyghurDictionary
             if (isDefinite && found?.Pos == "noun" && start < all.Length && NounAt(all, start, true) is { IsPlural: true } many
                 && start + many.Size == at + size && many.Entry.Stem == found.Stem && Decline(found.Stem, "plural").FirstOrDefault() is { } plural)
                 found = InWords(plural, AsSaid(all[at..(at + size)])) with { Pos = "noun", Stem = found.Stem };
-            if (found is not null && found.Pos != "adjective") isDefinite = false;
+            if (_objectPointers.Contains(all[at])) isPointed = true;
+            var given = IsGiven(at + size);
+            if (found is not null && (takes is not null || (gives && given)) && ((isPointed && found.Pos == "noun") || found.Pos == "name") && EndsHere(at + size)) found = AsObject(found, at + size);
+            if (found is not null && found.Pos != "adjective")
+            {
+                // "Killed the" may have been found as one.
+                var last = size > 1 ? all[at + size - 1] : "";
+                (isDefinite, isPointed) = (_definite.Contains(last), _objectPointers.Contains(last));
+                var acts = found.Pos == "verb" && saying?.IsDone != true;
+                takes = !acts ? ((takes is not null || gives) && given ? "accusative" : null) : _objectVerbs.Contains(found.Stem) ? "accusative" : _goalVerbs.Contains(found.Stem) ? "dative" : null;
+                gives = acts && _givers.Contains(found.Stem);
+            }
             if (found?.Pos is "noun" or "name") (nounFrom, nounEnd) = (at, at + size);
             if (size == 1 && _clauses.ContainsKey(all[at])) clausePlace = answers.Count;
             answers.Add(found);

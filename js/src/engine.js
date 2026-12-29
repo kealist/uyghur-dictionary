@@ -1282,6 +1282,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const isOwnNoun = (entry) => entry.stem.split(" ").slice(0, -1).some((word) => analyze(word)[0]?.tags.includes("his-her-its-their"));
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
+  /** An answer with one more ending: ئاتام, my father, and ئاتامنىڭ. */
+  function withEnding(entry, tag) {
+    const had = entry.lemma === entry.stem ? [] : analyze(entry.lemma).find((reading) => reading.stem === entry.stem)?.tags;
+    return had && decline(entry.stem, [...had, tag])[0];
+  }
+
   function partsKnown(words, followsThe) {
     const { skip, helpers, commands, notBefore, modes, subjects, being, wishes, beforeAdjective, beforeDoing, beforeThing, afterAction, degrees, first, definite } = grammar.english, answers = [];
     // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
@@ -1293,6 +1299,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     });
     const articles = ["a", "an", "the"];
     let wasDone = false; // whether a passive came before, so that "by" says who did it
+    const { objects } = grammar.english;
+    let takes, gives = false, isPointed = false; // the ending that the verb before this gives its object, whether it can give, and whether a "the" came after it
+    /** "I saw the man" is about him; in "I know the man came", he came. */
+    const endsHere = (at) => at >= all.length || !(being.includes(all[at]) || (all[at] !== "to" && grammar.english.told.between.includes(all[at])) || Object.hasOwn(grammar.english.irregular, all[at]) || /(ed|s)$/.test(all[at]));
+    /** "Show me the book" and "I gave my brother a book" name first who gets it. */
+    const isGiven = (at) => at < all.length && (articles.includes(all[at]) || objects.pointers.includes(all[at]) || Object.hasOwn(grammar.english.owners, all[at]));
+    const asObject = (entry, end) => { const lemma = withEnding(entry, isGiven(end) ? "dative" : takes); return lemma ? { ...inWords(lemma, entry.meanings[0]), meanings: entry.meanings, pos: entry.pos, stem: entry.stem } : entry; };
     let isDefinite = followsThe === "the"; // whether a "the" came before, perhaps with an adjective between
     let clausePlace = -1; // where the answer for a "when" or "after" stands
     const { persons, asking, clauses } = grammar.english.told, isPerson = (at) => at >= 0 && Object.hasOwn(persons, all[at]);
@@ -1312,8 +1325,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       let found;
       const has = mode ? undefined : (nounEnd === at ? afterNoun(words, at) : undefined) ?? hasThing(words, at) ?? isThing(words, at);
       if (has) {
-        const owner = answers.at(-1), had = has.hasIt && owner && (owner.lemma === owner.stem ? [] : analyze(owner.lemma).find((reading) => reading.stem === owner.stem)?.tags);
-        const whose = had && decline(owner.stem, [...had, "genitive"])[0];
+        const owner = answers.at(-1), whose = has.hasIt && owner && withEnding(owner, "genitive");
         if (whose) answers[answers.length - 1] = { ...inWords(whose, `${asSaid(words.slice(nounFrom, at))}'s`.replace(/s's$/, "s'")), pos: owner.pos, stem: owner.stem };
         size = has.size;
         answers.push(has.entry);
@@ -1344,9 +1356,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       // "In my house" is one answer, but "in the morning" and "at last" have their own.
       // "Go to the city" leaves its "to" to the city: شەھەرگە.
       if (found?.pos === "verb" && size > 1 && ["to", "from"].includes(all[at + size - 1]) && at + size < all.length && ended(all, at + size - 1)) size--;
+      const { withEnding: small, relations, times } = grammar.english, after = all[at + 1];
+      const pronoun = (takes || gives) && !(found && size > 1) && Object.hasOwn(objects.pronouns, all[at]) && (all[at] !== "her" || after === undefined || !nounAt(all, at + 1, true))
+        && (!["you", "it", "her"].includes(all[at]) || after === undefined || after === "and" || isGiven(at + 1) || Object.hasOwn(small, after) || Object.hasOwn(relations, after) || Object.hasOwn(clauses, after) || times.includes(after));
+      if (pronoun) {
+        const isGoal = takes === "dative" || ((gives || isGiven(at + 1)) && all[at] !== "it"), lemma = (isGoal ? objects.goals : objects.pronouns)[all[at]], [reading] = analyze(lemma);
+        answers.push({ ...inWords(lemma, all[at]), pos: "pronoun", stem: reading?.stem ?? lemma });
+        [size, takes, gives, nounEnd] = [1, isGiven(at + 1) ? "accusative" : undefined, false, -1];
+        continue;
+      }
       const things = ended(all, at, wasDone && all[at] === "by" ? grammar.english.doneBy : undefined);
       if (things && (!found || (things.size >= size && (size <= things.over || !isKnown(all.slice(at, at + size).join(" ")))))) {
         size = things.size;
+        if ((takes || (gives && isGiven(at + size))) && things.isPlain && things.entries.at(-1) && endsHere(at + size)) things.entries.push(asObject(things.entries.pop(), at + size));
+        [takes, gives] = [(takes || gives) && isGiven(at + size) ? "accusative" : undefined, false];
         answers.push(...things.entries);
         [nounFrom, nounEnd] = [at, things.isPlain ? at + size : -1];
         continue;
@@ -1364,6 +1387,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           continue;
         }
         if (definite.includes(all[at])) isDefinite = true;
+        if (objects.pointers.includes(all[at])) isPointed = true;
+        else if (skip.includes(all[at]) && !articles.includes(all[at])) [takes, gives] = [undefined, false];
         if (skip.includes(all[at]) || isBeing) continue;
         found = searchPhrase(asked + all[at], bare(all[at]))[0];
         // In "the train leaves", the first verb after a noun is no noun.
@@ -1396,7 +1421,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const lemma = decline(found.stem, ["plural"])[0];
         if (lemma) found = { ...inWords(lemma, asSaid(all.slice(at, at + size))), pos: "noun", stem: found.stem };
       }
-      if (found && found.pos !== "adjective") isDefinite = false;
+      if (objects.pointers.includes(all[at])) isPointed = true;
+      if ((takes || (gives && isGiven(at + size))) && ((isPointed && found?.pos === "noun") || found?.pos === "name") && endsHere(at + size)) found = asObject(found, at + size);
+      if (found && found.pos !== "adjective") {
+        // "Killed the" may have been found as one.
+        const last = size > 1 ? all[at + size - 1] : "";
+        [isDefinite, isPointed] = [definite.includes(last), objects.pointers.includes(last)];
+        const acts = found.pos === "verb" && !saying?.isDone;
+        takes = !acts ? ((takes || gives) && isGiven(at + size) ? "accusative" : undefined) : objects.verbs.includes(found.stem) ? "accusative" : objects.goalVerbs.includes(found.stem) ? "dative" : undefined;
+        gives = acts && objects.givers.includes(found.stem);
+      }
       if (["noun", "name"].includes(found?.pos)) [nounFrom, nounEnd] = [at, at + size];
       if (size === 1 && Object.hasOwn(clauses, all[at])) clausePlace = answers.length;
       answers.push(found);
