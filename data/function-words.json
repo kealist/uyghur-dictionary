@@ -402,7 +402,7 @@
 {"stem":"خائىنانە","pos":"adverb","harmony":"front","meanings":["treacherously"]},
 {"stem":"خالاس","pos":"particle","harmony":"back","meanings":["only","that is all"],"common":3},
 {"stem":"خالىسانە","pos":"adverb","harmony":"front","meanings":["selflessly","impartially"]},
-{"stem":"خالىغانچە","pos":"adverb","harmony":"front","meanings":["as one likes","freely"],"common":3},
+{"stem":"خالىغانچە","pos":"adverb","harmony":"front","meanings":["as one likes","freely","arbitrary, arbitrarily"],"common":3},
 {"stem":"خاھى","pos":"conjunction","harmony":"back","fixed":true,"meanings":["whether … or"]},
 {"stem":"خوش","pos":"interjection","harmony":"back","meanings":["well","goodbye"],"common":6},
 {"stem":"خويمۇ","pos":"adverb","harmony":"back","fixed":true,"meanings":["really, very much"]},
