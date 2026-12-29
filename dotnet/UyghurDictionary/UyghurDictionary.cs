@@ -48,6 +48,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, List<Word>> _byStart = new(StringComparer.Ordinal);
     private readonly Arc _citation;
     private readonly (Regex Find, string Put)[][] _spellingStages, _slipStages;
+    private readonly Regex _leftOut;
     private readonly string[] _ones, _tens;
     private readonly Dictionary<string, int> _values, _englishValues;
     private readonly Dictionary<string, string> _ordinals;
@@ -103,6 +104,7 @@ public sealed partial class UyghurDictionary
         _scripts = new Scripts(grammar);
         _citation = new Arc(grammar.GetProperty("citation").GetString()!, []);
         _spellingStages = SpellingStages(grammar.GetProperty("oldSpellings"));
+        _leftOut = new Regex(grammar.GetProperty("leftOut").GetString()!);
         _slipStages = [.. grammar.GetProperty("slips").EnumerateArray().Select(stage => RulesOf(stage).ToArray())];
 
         _confused = Strings(grammar, "confused");
@@ -258,7 +260,8 @@ public sealed partial class UyghurDictionary
         });
     }
 
-    private IReadOnlyList<Reading> AnalyzeWord(string word)
+    // With standardOnly, no old spellings are tried.
+    private IReadOnlyList<Reading> AnalyzeWord(string word, bool standardOnly = false)
     {
         var parts = Hyphens().Split(Scripts.TrimWord(word));
         var pairs = parts.Length > 1 ? ReadSingle(string.Join(' ', parts)).Where(r => IsPair(r.Entry.Stem)).Concat(Together(parts)).ToList() : [];
@@ -267,7 +270,7 @@ public sealed partial class UyghurDictionary
         var before = string.Join('-', parts[..^1].Select(p => _scripts.Convert(p, "arabic", null)));
         // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
         var last = parts[^1];
-        return pairs.Concat((last.Length > 0 && char.IsAsciiDigit(last[0]) ? ReadNumber(last) : ReadSingle(last))
+        return pairs.Concat((last.Length > 0 && char.IsAsciiDigit(last[0]) ? ReadNumber(last) : ReadSingle(last, standardOnly))
             .Select(r => r with { Before = string.Join('-', new[] { before, r.Before }.Where(p => p.Length > 0)) })
             .OrderBy(r => parts.Length > 1 && r.Entry.Pos == "particle" ? 0 : 1))
             .ToList();
@@ -291,6 +294,10 @@ public sealed partial class UyghurDictionary
         var known = new Dictionary<string, IReadOnlyList<Reading>>();
         IReadOnlyList<Reading> Read(string words) =>
             known.TryGetValue(words, out var before) ? before : known[words] = ReadAnew(words);
+        // Pieces are only joined into a word in standard spelling.
+        var joins = new Dictionary<string, IReadOnlyList<Reading>>();
+        IReadOnlyList<Reading> Joined(string word) =>
+            joins.TryGetValue(word, out var before) ? before : joins[word] = AnalyzeWord(word, true);
         bool IsNumeral(Reading r) => r.Entry.Pos == "numeral" && _values.ContainsKey(r.Entry.Stem);
         // بىر يۈز is "one face" and ئىككى يۈزى "both sides of it", not 100 and 200.
         bool IsFace(Reading r) => r.Entry.Lemma == $"{_ones[1]} {_zeros["2"]}"
@@ -353,7 +360,7 @@ public sealed partial class UyghurDictionary
                 && char.IsWhiteSpace(text[next.Index - 1]) && next.Index + next.Length - word.Index > 4
                 && Arabic().IsMatch(word.Value) && Arabic().IsMatch(next.Value)
                 && (Read(word.Value).Count == 0 || Read(next.Value).Count == 0)
-                && Read(word.Value + next.Value) is { Count: > 0 } joined
+                && Joined(word.Value + next.Value) is { Count: > 0 } joined
                 && joined[0].Entry.Meanings.Count > 0 && !joined[0].Tags.Contains("old-spelling"))
             {
                 result.Add(new TextWord(text[word.Index..(next.Index + next.Length)], word.Index, joined));
@@ -549,11 +556,11 @@ public sealed partial class UyghurDictionary
 
     // A few old spellings are also a form of another word, but in the books seldom
     // that: پۇتكەن is پۈتكەن "finished", not "is a foot". Those come first.
-    private List<Reading> ReadSingle(string word) => _respelled.TryGetValue(word, out var standard)
-        ? [.. ReadSpelt(standard).Select(AsOldSpelling), .. ReadSpelt(word)]
-        : ReadSpelt(word);
+    private List<Reading> ReadSingle(string word, bool standardOnly = false) => _respelled.TryGetValue(word, out var standard)
+        ? [.. ReadSpelt(standard).Select(AsOldSpelling), .. ReadSpelt(word, standardOnly)]
+        : ReadSpelt(word, standardOnly);
 
-    private List<Reading> ReadSpelt(string word)
+    private List<Reading> ReadSpelt(string word, bool standardOnly = false)
     {
         foreach (var codes in _scripts.Candidates(word))
         {
@@ -565,7 +572,7 @@ public sealed partial class UyghurDictionary
                 : [];
             return [.. SimplestFirst(found), .. SimplestFirst(others)];
         }
-        return ReadOldSpelling(word);
+        return standardOnly ? [] : ReadOldSpelling(word);
     }
 
     // Each stage adds its rules to those of the stages before it.
@@ -587,7 +594,7 @@ public sealed partial class UyghurDictionary
     // Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ. If that does not
     // explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى, سورۇدۇم.
     // Last come single slips, each tried alone and only for words with a meaning:
-    // كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ.
+    // كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ; and a left-out ى: كىشلەر for كىشىلەر.
     private List<Reading> ReadOldSpelling(string word)
     {
         foreach (var (spellings, i) in _spellingStages.Concat(_slipStages).Select((stage, at) => (stage, at)))
@@ -598,6 +605,14 @@ public sealed partial class UyghurDictionary
                 .Where(pair => pair.modern != pair.code)
                 .Select(pair => pair.modern))
                 .Where(r => i < _spellingStages.Length || r.Entry.Meanings.Count > 0).ToList();
+            if (found.Count > 0)
+                return SimplestFirst(found).Select(AsOldSpelling).ToList();
+        }
+        foreach (var codes in _scripts.Candidates(word))
+        {
+            var found = ReadingsOf(codes.Where(code => code.Length <= Longest)
+                .SelectMany(code => _leftOut.Matches(code).Select(gap => code.Insert(gap.Index, "i"))))
+                .Where(r => r.Entry.Meanings.Count > 0).ToList();
             if (found.Count > 0)
                 return SimplestFirst(found).Select(AsOldSpelling).ToList();
         }

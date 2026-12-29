@@ -270,14 +270,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }));
   }
 
-  function analyzeWord(word) {
+  /** With `standardOnly`, no old spellings are tried. */
+  function analyzeWord(word, standardOnly = false) {
     const parts = trim(word).split(HYPHENS);
     const pairs = parts.length > 1 ? [...readWord(parts.join(" ")).filter(isPair).map((r) => ({ ...r, before: "" })), ...together(parts)] : [];
     if (pairs.some((r) => r.tags.includes("repeated"))) return pairs;
     const last = parts.pop();
     if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return pairs;
     const before = parts.map((part) => rewrite(part, "arabic")).join("-");
-    const readings = (/^[0-9]/.test(last) ? readNumber(last) : readWord(last))
+    const readings = (/^[0-9]/.test(last) ? readNumber(last) : readWord(last, standardOnly))
       .map((r) => ({ ...r, before: [before, r.before].filter(Boolean).join("-") }));
     // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
     const particle = (r) => parts.length > 0 && r.pos === "particle";
@@ -339,6 +340,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const readings = latin !== "latin" && /[a-z]/i.test(words) ? analyzeWord(rewrite(words, "arabic", latin)) : [];
       return readings.length ? readings : analyzeWord(words);
     };
+    // Pieces are only joined into a word in standard spelling.
+    const whole = new Map();
+    const joined = (word) => whole.get(word) ?? (whole.set(word, analyzeWord(word, true)), whole.get(word));
     const { ones, zeros, values } = grammar.numbers;
     const isNumeral = (r) => r.pos === "numeral" && Object.hasOwn(values, r.stem);
     const wordAt = (i) => text.slice(found[i].start, found[i].end);
@@ -389,7 +393,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
       if (next && next.start === end + 1 && /\s/.test(gap) && next.end - start > 4) {
         if (ARABIC.test(word) && ARABIC.test(rest) && !(read(word).length && read(rest).length)) {
-          const readings = read(word + rest);
+          const readings = joined(word + rest);
           if (readings[0]?.meanings.length && !readings[0].tags.includes("old-spelling")) {
             out.push({ text: text.slice(start, next.end), start, readings });
             i++;
@@ -512,18 +516,25 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     rulesOf(grammar.oldSpellings.slice(0, i + 1).flat()));
 
   const slipStages = grammar.slips.map(rulesOf);
+  const leftOut = new RegExp(grammar.leftOut, "gu");
 
   /**
    * Older books write باشلىغى and بولۇب for باشلىقى and بولۇپ. If that does not
    * explain a word, then spellings by ear: بولۇدۇغان, كىلىدۇ, بولمايتى, سورۇدۇم.
    * Last come single slips, each tried alone and only for words with a meaning:
-   * كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ.
+   * كۈتۈرۈپ for كۆتۈرۈپ, تىتىرەپ for تىترەپ; and a left-out ى: كىشلەر for كىشىلەر.
    */
   function readOldSpelling(word) {
     for (const [i, spellings] of [...spellingStages, ...slipStages].entries()) for (const codes of candidates(word)) {
       const modern = codes.map((code) => spellings.reduce((text, [find, put]) => text.replace(find, put), code));
       const found = readingsOf(modern.filter((code, at) => code !== codes[at]))
         .filter((r) => i < spellingStages.length || r.meanings.length);
+      if (found.length) return simplestFirst(found).map(asOldSpelling);
+    }
+    for (const codes of candidates(word)) {
+      const whole = codes.filter((code) => code.length <= LONGEST)
+        .flatMap((code) => [...code.matchAll(leftOut)].map(({ index }) => code.slice(0, index) + "i" + code.slice(index)));
+      const found = readingsOf(whole).filter((r) => r.meanings.length);
       if (found.length) return simplestFirst(found).map(asOldSpelling);
     }
     return [];
@@ -538,12 +549,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * A few old spellings are also a form of another word, but in the books seldom
    * that: پۇتكەن is پۈتكەن "finished", not "is a foot". Those come first.
    */
-  function readWord(word) {
+  function readWord(word, standardOnly = false) {
     const standard = Object.hasOwn(grammar.respelled, word) && grammar.respelled[word];
-    return standard ? [...readSpelt(standard).map(asOldSpelling), ...readSpelt(word)] : readSpelt(word);
+    return standard ? [...readSpelt(standard).map(asOldSpelling), ...readSpelt(word, standardOnly)] : readSpelt(word, standardOnly);
   }
 
-  function readSpelt(word) {
+  function readSpelt(word, standardOnly = false) {
     for (const codes of candidates(word)) {
       const found = readingsOf(codes);
       if (!found.length) continue;
@@ -551,7 +562,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const others = isPlain(word) ? readLoosely(word).filter((code) => !codes.includes(code)) : [];
       return [...simplestFirst(found), ...simplestFirst(readingsOf(others))];
     }
-    return readOldSpelling(word);
+    return standardOnly ? [] : readOldSpelling(word);
   }
 
   const LONGEST = 40; // letters: anything longer is no word, and would take too long to guess at

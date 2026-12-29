@@ -511,6 +511,7 @@ class UyghurDictionary {
         _slipStages = [
           for (final stage in grammar['slips'] as List) _rulesOf(stage as List),
         ],
+        _leftOut = RegExp(grammar['leftOut'] as String, unicode: true),
         _citation = _Arc({'form': grammar['citation'], 'tags': const []}) {
     final states = grammar['states'] as Map<String, dynamic>;
     List<_Arc> expand(String name) => _arcs[name] ??= [
@@ -725,6 +726,10 @@ class UyghurDictionary {
 
     final known = <String, List<Reading>>{};
     List<Reading> read(String words) => known[words] ??= readAnew(words);
+    // Pieces are only joined into a word in standard spelling.
+    final whole = <String, List<Reading>>{};
+    List<Reading> joined(String word) =>
+        whole[word] ??= _analyzeWord(word, standardOnly: true);
 
     final values = _numbers['values'] as Map;
     final one = (_numbers['ones'] as List)[1] as String;
@@ -837,7 +842,7 @@ class UyghurDictionary {
         if (_arabic.hasMatch(word) &&
             _arabic.hasMatch(rest) &&
             (read(word).isEmpty || read(rest).isEmpty)) {
-          final readings = read(word + rest);
+          final readings = joined(word + rest);
           if (readings.isNotEmpty &&
               readings.first.entry.meanings.isNotEmpty &&
               !readings.first.tags.contains('old-spelling')) {
@@ -960,7 +965,8 @@ class UyghurDictionary {
     ];
   }
 
-  List<Reading> _analyzeWord(String word) {
+  /// With [standardOnly], no old spellings are tried.
+  List<Reading> _analyzeWord(String word, {bool standardOnly = false}) {
     final parts = trimWord(word).split(_hyphens);
     final pairs = [
       if (parts.length > 1)
@@ -978,7 +984,7 @@ class UyghurDictionary {
     final readings = [
       for (final r in last.startsWith(RegExp('[0-9]'))
           ? _readNumber(last)
-          : _readWord(last))
+          : _readWord(last, standardOnly: standardOnly))
         Reading(r.entry, r.tags, r.steps, r.stepTags,
             before: [before, r.before].where((p) => p.isNotEmpty).join('-')),
     ];
@@ -992,6 +998,7 @@ class UyghurDictionary {
   }
 
   final List<List<(RegExp, String)>> _spellingStages, _slipStages;
+  final RegExp _leftOut;
   final Set<String> _rare, _settled, _nounEndings;
   final Map<String, String> _respelled, _afterHyphen;
   final Map<String, dynamic> _numbers;
@@ -1201,6 +1208,21 @@ class UyghurDictionary {
       final found = _readSpelling(word, rules, withMeaning: true);
       if (found != null) return found;
     }
+    // And a left-out ى: كىشلەر for كىشىلەر.
+    for (final codes in _scripts.candidates(word)) {
+      final found = [
+        for (final r in _readingsOf([
+          for (final code in codes)
+            if (code.length <= _longest)
+              for (final gap in _leftOut.allMatches(code))
+                '${code.substring(0, gap.start)}i${code.substring(gap.start)}',
+        ]))
+          if (r.entry.meanings.isNotEmpty) r,
+      ];
+      if (found.isNotEmpty) {
+        return [for (final r in _simplestFirst(found)) _asOldSpelling(r)];
+      }
+    }
     return [];
   }
 
@@ -1260,16 +1282,16 @@ class UyghurDictionary {
 
   /// A few old spellings are also a form of another word, but in the books seldom
   /// that: پۇتكەن is پۈتكەن "finished", not "is a foot". Those come first.
-  List<Reading> _readWord(String word) {
+  List<Reading> _readWord(String word, {bool standardOnly = false}) {
     final standard = _respelled[word];
     return [
       if (standard != null)
         for (final r in _readSpelt(standard)) _asOldSpelling(r),
-      ..._readSpelt(word),
+      ..._readSpelt(word, standardOnly: standardOnly),
     ];
   }
 
-  List<Reading> _readSpelt(String word) {
+  List<Reading> _readSpelt(String word, {bool standardOnly = false}) {
     for (final codes in _scripts.candidates(word)) {
       final found = _readingsOf(codes);
       if (found.isEmpty) continue;
@@ -1281,7 +1303,7 @@ class UyghurDictionary {
       ]);
       return [..._simplestFirst(found), ..._simplestFirst(others)];
     }
-    return _readOldSpelling(word);
+    return standardOnly ? [] : _readOldSpelling(word);
   }
 
   /// The readings of each spelling in turn. A word typed without accents has up to

@@ -483,7 +483,7 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'ئۇ چىقرىپ بەردى');
+    await tester.enterText(find.byType(TextField).first, 'ئۇ چىقېرىپ بەردى');
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.textContaining('Did you mean this?'), findsOneWidget);
