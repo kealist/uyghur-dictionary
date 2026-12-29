@@ -1556,9 +1556,9 @@ class UyghurDictionary {
       (r.tags.contains('future-possible') && r.tags.contains('dative')) ||
       (r.tags.contains('participle') && r.tags.contains('old-form')) ||
       (r.tags.contains('is') &&
-          const ['question', 'past', '1sg', '1pl']
+          const ['question', 'past', '1sg', '1pl', 'reported']
               .contains(r.tags.skip(r.tags.indexOf('is') + 1).firstOrNull)) ||
-      (r.entry.pos == 'adverb' &&
+      (const ['adverb', 'interjection'].contains(r.entry.pos) &&
           r.tags.any((tag) => tag == 'is' || _nounEndings.contains(tag)));
 
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".

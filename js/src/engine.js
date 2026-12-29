@@ -195,7 +195,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // بېرىمىز is "we give", seldom "our existing"; پەسلىدە is "in the season", not "do go down!".
   // بارمىكىن is "I wonder if there is", not "go!, I wonder"; بارمىش is "there is, they say", seldom the old "who went".
   // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
-  const isUnlikely = (r) => r.tags.includes("that") || (r.tags.includes("imperative") && ["emphasis", "wondering", "certainly-or-some"].some((tag) => r.tags.includes(tag))) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.tags.includes("participle") && r.tags.includes("old-form")) || (r.tags.includes("is") && ["question", "past", "1sg", "1pl"].includes(r.tags[r.tags.indexOf("is") + 1])) || (r.pos === "adverb" && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
+  // كېتىشكەن is "they left", not "it is leaving, they say"; ياقتا is "on the side", not "at no".
+  const isUnlikely = (r) => r.tags.includes("that") || (r.tags.includes("imperative") && ["emphasis", "wondering", "certainly-or-some"].some((tag) => r.tags.includes(tag))) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.tags.includes("participle") && r.tags.includes("old-form")) || (r.tags.includes("is") && ["question", "past", "1sg", "1pl", "reported"].includes(r.tags[r.tags.indexOf("is") + 1])) || (["adverb", "interjection"].includes(r.pos) && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
   // A few words whose reading the books settle, against the rules above: قىلدىكى is "did, that", not "on the hair",
   // and بېرىۋات- is "giving", not "going". What is built on such a word is settled with it.
   const settled = new Set(grammar.ranking.settled);

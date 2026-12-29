@@ -39,9 +39,9 @@ const grammarJson = r'''
   "loose": { "e": "eé", "o": "oö", "u": "uü" },
   "guess": ["plural", "genitive", "accusative", "dative", "locative", "ablative", "attributive", "also-or-question", "only"],
   "ranking": {
-    "settled": ["يۇ|particle|يۇ", "تارىنى|noun|تار", "تارىنىڭ|noun|تار", "بوشىنى|adjective|بوش", "ئىچكەن|verb|ئىچ", "ئەتكەن|verb|ئەت", "يۈرۈشكەن|verb|يۈرۈش", "ئۆتۈكىنى|noun|ئۆتۈك", "ئۆتۈكىنىڭ|noun|ئۆتۈك", "بېرىۋېتىپ|verb|بار", "بېرىشتىكى|noun|بېرىش", "بېرىۋات|verb|بەر", "بېرىڭ|verb|بەر", "بېرىڭلار|verb|بەر", "بېرىشتى|verb|بەر", "بېرىشىپ|verb|بەر", "بېرىشىدۇ|verb|بەر", "بېرىشمىدى|verb|بەر", "بېرىپتۇ|verb|بەر", "بېرىپتىكەن|verb|بەر", "بېرىپسەن|verb|بەر", "بېرىپسىز|verb|بەر", "قايغۇسى|noun|قايغۇ", "مۇزلار|noun|مۇز", "قىلدىكى|verb|قىل", "دېدىكى|verb|دە", "ئالمىسىلا|verb|ئال", "توسمىسىلا|verb|توس", "ئارىلاشمىسىلا|verb|ئارىلاش", "قايسىلا|pronoun|قايسى"],
+    "settled": ["كۈرىشىمىز|noun|كۈرەش", "ياقتىكى|noun|ياق", "ئادىمىكەن|noun|ئادەم", "يېتىپ|verb|يەت", "يېتىش|verb|يەت", "يېتىشى|verb|يەت", "يېتىش|verb|يېتىش", "يېتىشتۈر|verb|يېتىشتۈر", "يۇ|particle|يۇ", "تارىنى|noun|تار", "تارىنىڭ|noun|تار", "بوشىنى|adjective|بوش", "ئىچكەن|verb|ئىچ", "ئەتكەن|verb|ئەت", "يۈرۈشكەن|verb|يۈرۈش", "ئۆتۈكىنى|noun|ئۆتۈك", "ئۆتۈكىنىڭ|noun|ئۆتۈك", "بېرىۋېتىپ|verb|بار", "بېرىشتىكى|noun|بېرىش", "بېرىۋات|verb|بەر", "بېرىڭ|verb|بەر", "بېرىڭلار|verb|بەر", "بېرىشتى|verb|بەر", "بېرىشىپ|verb|بەر", "بېرىشىدۇ|verb|بەر", "بېرىشمىدى|verb|بەر", "بېرىپتۇ|verb|بەر", "بېرىپتىكەن|verb|بەر", "بېرىپسەن|verb|بەر", "بېرىپسىز|verb|بەر", "قايغۇسى|noun|قايغۇ", "مۇزلار|noun|مۇز", "قىلدىكى|verb|قىل", "دېدىكى|verb|دە", "ئالمىسىلا|verb|ئال", "توسمىسىلا|verb|توس", "ئارىلاشمىسىلا|verb|ئارىلاش", "قايسىلا|pronoun|قايسى"],
     "nounEndings": ["plural", "my", "your", "your-polite", "our", "your-plural", "his-her-its-their", "genitive", "accusative", "dative", "locative", "ablative"],
-    "rare": ["noun|تۇر", "noun|بۆسۈش", "noun|تاكتاك", "adjective|يازغى", "noun|نەزىرە", "noun|سالا", "adjective|قۇلا", "verb|ئاتىل", "noun|ئاتقۇچ", "noun|دېدەك", "noun|ناس", "adjective|ئىلمان", "noun|نېرىن", "noun|يوقلىما", "noun|جىغا", "verb|قوشۇمچىلا", "noun|قىرغۇچ", "verb|ئۇس", "verb|سوغ", "noun|ئوق", "verb|ئوقلا", "name|ئالىمان", "name|نۇرا", "noun|قالماق", "adjective|ئۆرە", "noun|يىن", "verb|بۇلغان", "name|ئىسا", "verb|مىجى", "noun|ۋاڭ", "adjective|دىمىق", "adjective|چىشى", "verb|كۆت", "noun|ئىتالىيان", "noun|كۈنلۈك", "noun|كورد", "noun|ئوغۇز", "noun|بەرگ", "noun|تۇرا", "noun|ھىل", "name|ئاستانا", "name|خۇنەن", "adjective|ئىراق", "verb|ئاغ", "verb|ئۇچقۇنلا", "verb|ئاقلا", "noun|ئىلان", "noun|ئىلمە", "verb|تىل", "verb|تان", "noun|ئالىمە", "verb|يەش", "verb|چۈشە", "noun|پولكا", "adjective|ئايان", "adjective|تېرەن", "noun|شەك", "noun|يام", "verb|ياشار", "noun|ئاڭ", "verb|ئىن", "noun|پۇتا", "verb|تەرگە", "noun|دەرىخا", "noun|يىلان", "verb|قەدەملە", "verb|قوللا", "noun|چۈشۈم", "name|شەرىپە", "noun|شەرىپە", "verb|ئالدا", "noun|بابا", "noun|روما", "noun|داد", "verb|ياي", "interjection|ئەينا", "noun|ئاسا", "noun|قاراس", "verb|ئەر", "adjective|ئالتۇن", "verb|يار", "noun|ئېتان", "verb|ئات", "verb|توش", "verb|زەخ", "noun|بۇرۇن", "noun|يەم", "verb|ئېرىن", "noun|چاڭغا", "name|لېۋىن", "noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "name|ئەزىزە", "noun|كۈيە", "noun|قاتلىما", "noun|باران", "noun|ئېرا", "noun|كۆكسە", "noun|ئىزا", "noun|ھۆكۈما", "noun|مۇنارە", "noun|مۇئەللىمە", "noun|خادىمە", "noun|قاشا", "noun|تەنە", "noun|چاقا", "noun|ئارى", "adjective|ئەلا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
+    "rare": ["noun|تۇر", "adjective|ئاتاق", "noun|بۆسۈش", "noun|تاكتاك", "adjective|يازغى", "noun|نەزىرە", "noun|سالا", "adjective|قۇلا", "verb|ئاتىل", "noun|ئاتقۇچ", "noun|دېدەك", "noun|ناس", "adjective|ئىلمان", "noun|نېرىن", "noun|يوقلىما", "noun|جىغا", "verb|قوشۇمچىلا", "noun|قىرغۇچ", "verb|ئۇس", "verb|سوغ", "noun|ئوق", "verb|ئوقلا", "name|ئالىمان", "name|نۇرا", "noun|قالماق", "adjective|ئۆرە", "noun|يىن", "verb|بۇلغان", "name|ئىسا", "verb|مىجى", "noun|ۋاڭ", "adjective|دىمىق", "adjective|چىشى", "verb|كۆت", "noun|ئىتالىيان", "noun|كۈنلۈك", "noun|كورد", "noun|ئوغۇز", "noun|بەرگ", "noun|تۇرا", "noun|ھىل", "name|ئاستانا", "name|خۇنەن", "adjective|ئىراق", "verb|ئاغ", "verb|ئۇچقۇنلا", "verb|ئاقلا", "noun|ئىلان", "noun|ئىلمە", "verb|تىل", "verb|تان", "noun|ئالىمە", "verb|يەش", "verb|چۈشە", "noun|پولكا", "adjective|ئايان", "adjective|تېرەن", "noun|شەك", "noun|يام", "verb|ياشار", "noun|ئاڭ", "verb|ئىن", "noun|پۇتا", "verb|تەرگە", "noun|دەرىخا", "noun|يىلان", "verb|قەدەملە", "verb|قوللا", "noun|چۈشۈم", "name|شەرىپە", "noun|شەرىپە", "verb|ئالدا", "noun|بابا", "noun|روما", "noun|داد", "verb|ياي", "interjection|ئەينا", "noun|ئاسا", "noun|قاراس", "verb|ئەر", "adjective|ئالتۇن", "verb|يار", "noun|ئېتان", "verb|ئات", "verb|توش", "verb|زەخ", "noun|بۇرۇن", "noun|يەم", "verb|ئېرىن", "noun|چاڭغا", "name|لېۋىن", "noun|ئىشەنچى", "noun|قورقۇنچى", "noun|يېشىم", "noun|كونا", "name|ئەزىزە", "noun|كۈيە", "noun|قاتلىما", "noun|باران", "noun|ئېرا", "noun|كۆكسە", "noun|ئىزا", "noun|ھۆكۈما", "noun|مۇنارە", "noun|مۇئەللىمە", "noun|خادىمە", "noun|قاشا", "noun|تەنە", "noun|چاقا", "noun|ئارى", "adjective|ئەلا", "adjective|ئۆلمەس", "noun|ئاچال", "adjective|ئېسەن", "name|توختا", "name|ئامان", "name|ئېلى", "name|تۇرسۇن", "name|تۇردى", "name|تېيىپ", "name|زوردۇن", "name|سالاي", "name|قەيۇم", "name|كېرىم", "name|مىجىت", "name|نۇرى", "name|نىزامىدىن", "name|نۇرىدىن", "name|پەخىردىن", "name|ئاينۇر", "name|پەرىدە", "name|غۇنچەم", "name|گۈلى", "verb|بۇل", "verb|كۈر", "verb|تۇل", "verb|تۇش", "verb|سۇق", "verb|سۇز", "verb|سۇلا", "verb|چۈچۈ", "noun|قالدۇق", "verb|ئېچى", "noun|تىلىم", "verb|ئورۇندا", "noun|ئىشەك", "noun|ئۇچا", "noun|ئار", "adjective|چېچەن", "adjective|لېۋەن", "noun|نامە", "noun|ئىن", "interjection|قېنى", "verb|تۇي", "noun|ئۆمرە", "verb|ئور", "adjective|بالا", "noun|قىل", "adjective|بەك", "verb|تولغان", "noun|قۇلان", "noun|ئوغلان", "adjective|دەريا", "noun|ياق", "noun|تەرىپ", "noun|يار", "name|چىرا", "verb|قۇرۇ", "noun|ئىشان", "noun|كېچا", "noun|قىزىل", "noun|ئېلىپ", "noun|تۇرۇپ", "noun|قېلىپ", "noun|ئۆزەن", "noun|ياساپ", "adjective|ياساپ", "adjective|يۈزە", "noun|يۈزە", "noun|يۈزى", "noun|كات", "noun|كېلەر", "noun|ئېرەن", "verb|بۇلا"]
   },
   "numbers": {
     "about": "The last spoken word of a number in digits, which its endings follow: by last digit, by last digit before one zero, then by how many zeros end it.",
@@ -143,7 +143,7 @@ const grammarJson = r'''
     "skip": ["a","an","the","i","you","he","she","it","we","they","me","him","her","us","them","my","your","his","its","our","their","am","is","are","was","were","be","been","do","does","did","have","has","had","will","would","can","could","should","shall","may","might","to","of","in","on","at","by","for","from","and","so","then","than","that","this","these","those","there","s","t","m","d","re","ve","ll","don","doesn","didn","isn","aren","wasn","weren","won","wouldn","couldn","shouldn","cannot","please","let","some","any","get","gets","got","getting","up"],
     "endings": [[" s$",""],["ves$","f"],["ves$","fe"],["ies$","y"],["(?<=s|x|z|ch|sh|o)es$",""],["(?<!s)s$",""],["ied$","y"],["(?<=...)ed$",""],["ed$","e"],["ing$",""],["ing$","e"],["ily$","y"],["ly$",""],["ie(r|st)$","y"],["(?<!^stapl|^trail)e(r|st)$",""],["(?<!^stapl|^pi)e(r|st)$","e"],["(?<=(.))\\1(ed|ing|er|est)$",""],["our$","or"],["or$","our"]]
   },
-  "respelled": {"ئاباد":"ئاۋات","ئۇگىنىڭ":"ئۆگىنىڭ","ئەستاخپۇرۇللا":"ئەستاغپۇرۇللا","ئۇيقا":"ئۇيقۇ","راسىت":"راست","ئوتتۇرغا":"ئوتتۇرىغا","ماركىسىزم":"ماركسىزم","قارڭغۇ":"قاراڭغۇ","يوقمىدۇر":"يوقمۇ","ئۇيقىنى":"ئۇيقۇنى","ئۇيقىغا":"ئۇيقۇغا","ئۇيقىدا":"ئۇيقۇدا","ئۇيقىدىن":"ئۇيقۇدىن","ئاللاھغا":"ئاللاھقا","يۆرگەن":"يۈرگەن","ئۈگۈتۈش":"ئۆگىتىش","ئۆرىتۆپە":"ئۆرە تۆپە","تۇراقتى":"تۇراتتى","گۇللار":"گۈللەر","مونتى كرىستو":"مونتې كرىستو","مونتي كرىستو":"مونتې كرىستو","ئىنسى جىن":"ئىنس جىن","ئىلىم ئېرپان":"ئىلىم ئىرپان","شۈكرى سانا":"شۈكۈر سانا","تېچ ئامان":"تىنچ ئامان","ھەش بەش":"ھەش پەش","خۇشال خورام":"خۇشال خۇرام","خوشال خورام":"خۇشال خۇرام","خوشال خۇرام":"خۇشال خۇرام","شات خورام":"شات خۇرام","شاد خورام":"شاد خۇرام","بەگ بىگات":"بەگ بېگات","كۈرىسەن":"كۆرىسەن","تەككەن":"تەگكەن","پۇتكەن":"پۈتكەن","توككەن":"تۆككەن","ئۈنىمىدى":"ئۇنىمىدى","بىرىمەن":"بېرىمەن","كىتىمەن":"كېتىمەن","نىمىكەن":"نېمىكەن","ئۇمىدى":"ئۈمىدى","ئۇزدى":"ئۈزدى","سۇردى":"سۈردى","تۇرمىدە":"تۈرمىدە","قىشىغا":"قېشىغا","يۇغان":"يوغان","يۇسۇن":"يوسۇن","بىلەت":"بېلەت","بىلەتلا":"بېلەتلا"},
+  "respelled": {"تەرپىدىن":"تەرىپىدىن","تەرپى":"تەرىپى","تەرپىگە":"تەرىپىگە","تەرپىدە":"تەرىپىدە","تەرپىنى":"تەرىپىنى","ئاباد":"ئاۋات","ئۇگىنىڭ":"ئۆگىنىڭ","ئەستاخپۇرۇللا":"ئەستاغپۇرۇللا","ئۇيقا":"ئۇيقۇ","راسىت":"راست","ئوتتۇرغا":"ئوتتۇرىغا","ماركىسىزم":"ماركسىزم","قارڭغۇ":"قاراڭغۇ","يوقمىدۇر":"يوقمۇ","ئۇيقىنى":"ئۇيقۇنى","ئۇيقىغا":"ئۇيقۇغا","ئۇيقىدا":"ئۇيقۇدا","ئۇيقىدىن":"ئۇيقۇدىن","ئاللاھغا":"ئاللاھقا","يۆرگەن":"يۈرگەن","ئۈگۈتۈش":"ئۆگىتىش","ئۆرىتۆپە":"ئۆرە تۆپە","تۇراقتى":"تۇراتتى","گۇللار":"گۈللەر","مونتى كرىستو":"مونتې كرىستو","مونتي كرىستو":"مونتې كرىستو","ئىنسى جىن":"ئىنس جىن","ئىلىم ئېرپان":"ئىلىم ئىرپان","شۈكرى سانا":"شۈكۈر سانا","تېچ ئامان":"تىنچ ئامان","ھەش بەش":"ھەش پەش","خۇشال خورام":"خۇشال خۇرام","خوشال خورام":"خۇشال خۇرام","خوشال خۇرام":"خۇشال خۇرام","شات خورام":"شات خۇرام","شاد خورام":"شاد خۇرام","بەگ بىگات":"بەگ بېگات","كۈرىسەن":"كۆرىسەن","تەككەن":"تەگكەن","پۇتكەن":"پۈتكەن","توككەن":"تۆككەن","ئۈنىمىدى":"ئۇنىمىدى","بىرىمەن":"بېرىمەن","كىتىمەن":"كېتىمەن","نىمىكەن":"نېمىكەن","ئۇمىدى":"ئۈمىدى","ئۇزدى":"ئۈزدى","سۇردى":"سۈردى","تۇرمىدە":"تۈرمىدە","قىشىغا":"قېشىغا","يۇغان":"يوغان","يۇسۇن":"يوسۇن","بىلەت":"بېلەت","بىلەتلا":"بېلەتلا"},
   "afterHyphen": {"دە": "emphasis", "يۇ": "but"},
   "oldSpellings": [
     [
@@ -4521,6 +4521,7 @@ const verbsJson = r'''
 {"stem":"قۇۋۋەتلەندۈر","harmony":"front","meanings":["to strengthen"],"start":"verb-guz"},
 {"stem":"قېتىرقان","harmony":"back"},
 {"stem":"قېتىرقىن","harmony":"back","meanings":["to try hard"]},
+{"stem":"قېتىل","harmony":"back","meanings":["to join, to be added, to mix in"]},
 {"stem":"قېرى","harmony":"back","meanings":["to grow old","to get old"],"common":4},
 {"stem":"قېرىمدا","harmony":"back"},
 {"stem":"قېلىنلا","harmony":"back","meanings":["to grow thicker"]},
@@ -4781,6 +4782,7 @@ const verbsJson = r'''
 {"stem":"كۈرسۈ","harmony":"front"},
 {"stem":"كۈرىلە","harmony":"front"},
 {"stem":"كۈرە","harmony":"front","meanings":["to shovel"],"common":3},
+{"stem":"كۈرەش","harmony":"front","meanings":["to struggle, to fight"]},
 {"stem":"كۈرەش قىل","harmony":"back","meanings":["to struggle","to fight"],"common":4},
 {"stem":"كۈزۈك","harmony":"front"},
 {"stem":"كۈزۈكدە","harmony":"front"},
@@ -7553,7 +7555,7 @@ const nounsJson = r'''
 {"stem":"ئاچچىقئوت","pos":"noun","harmony":"back"},
 {"stem":"ئاچچىقسۇ","pos":"noun","harmony":"back","meanings":["pickle, sour relish","vinegar"]},
 {"stem":"ئاچچىقچاي","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["strong tea"]},
-{"stem":"ئاڭ","pos":"noun","harmony":"back","meanings":["intellect","awareness, consciousness"],"common":5},
+{"stem":"ئاڭ","pos":"noun","harmony":"back","meanings":["consciousness, awareness","intellect"],"common":5},
 {"stem":"ئاڭقاۋ","pos":"adjective","harmony":"back","fixedGuessed":true,"meanings":["naive, gullible"]},
 {"stem":"ئاڭلاش","pos":"noun","harmony":"back","meanings":["listening","hearing"],"common":4},
 {"stem":"ئاڭلىغۇچى","pos":"noun","harmony":"back","meanings":["listener"]},
@@ -7806,7 +7808,7 @@ const nounsJson = r'''
 {"stem":"ئوفىتسر","pos":"noun","harmony":"back","meanings":["officer"],"lemma":"ئوفىتسېر","tags":["old-spelling"]},
 {"stem":"ئوفىتسىر","pos":"noun","harmony":"back","meanings":["officer"],"lemma":"ئوفىتسېر","tags":["old-spelling"]},
 {"stem":"ئوفىتسېر","pos":"noun","harmony":"back","meanings":["officer"],"common":6},
-{"stem":"ئوق","pos":"noun","harmony":"back","meanings":["arrow","bullet","axis","axle"],"common":8},
+{"stem":"ئوق","pos":"noun","harmony":"back","meanings":["bullet","arrow","axis","axle"],"common":8},
 {"stem":"ئوقدان","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["cartridge box","magazine"],"common":1},
 {"stem":"ئوقيا","pos":"noun","harmony":"back","fixed":true,"fixedGuessed":true,"meanings":["bow (for arrows)"],"common":1},
 {"stem":"ئوقيا ئېتىش","pos":"noun","harmony":"front","meanings":["archery"],"common":4},
@@ -10403,7 +10405,7 @@ const nounsJson = r'''
 {"stem":"بانگلادېش","pos":"name","harmony":"back","meanings":["Bangladesh"]},
 {"stem":"بانۇ","pos":"name","harmony":"back","meanings":["a female given name"]},
 {"stem":"باي","pos":"adjective","harmony":"back","fixedGuessed":true,"meanings":["rich, wealthy","abundant, full of"],"common":6},
-{"stem":"باي","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["honorific title placed after a name"],"common":6},
+{"stem":"باي","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["rich man","honorific title placed after a name"],"common":6},
 {"stem":"باياتىنقى","pos":"adjective","harmony":"back","meanings":["of a moment ago"]},
 {"stem":"باياز","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["anthology of verse, songbook"]},
 {"stem":"باياشات","pos":"adjective","harmony":"back","fixedGuessed":true,"meanings":["prosperity","prosperous"],"common":1},
@@ -11242,7 +11244,7 @@ const nounsJson = r'''
 {"stem":"بەدەخشان","pos":"name","harmony":"back","fixedGuessed":true,"meanings":["Badakhshan"]},
 {"stem":"بەدەر","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["(with \"run\") away, at a run"],"common":3},
 {"stem":"بەدەشقان","pos":"name","harmony":"back","fixedGuessed":true,"meanings":["Badakhshan"]},
-{"stem":"بەدەل","pos":"noun","harmony":"front","meanings":["dues, fee","price"],"common":4},
+{"stem":"بەدەل","pos":"noun","harmony":"front","meanings":["price, cost","dues, fee"],"common":4},
 {"stem":"بەدەن","pos":"noun","harmony":"front","meanings":["body, flesh and bone"],"common":6},
 {"stem":"بەدەۋى","pos":"noun","harmony":"front","meanings":["bedouin"]},
 {"stem":"بەربات","pos":"adjective","harmony":"back","fixedGuessed":true,"meanings":["ruined","destroyed"],"common":1},
@@ -17930,6 +17932,7 @@ const nounsJson = r'''
 {"stem":"قاغىتىرناق","pos":"noun","harmony":"back","fixedGuessed":true},
 {"stem":"قاغىتۇمشۇق","pos":"noun","harmony":"back"},
 {"stem":"قاغىقامغىقى","pos":"noun","harmony":"back"},
+{"stem":"قاغىلىق","pos":"name","harmony":"back","meanings":["Kargilik, Yecheng (a town and county near Kashgar)"]},
 {"stem":"قاق","pos":"adjective","harmony":"back","fixedGuessed":true,"meanings":["dry"],"common":3},
 {"stem":"قاقاس","pos":"adjective","harmony":"back","fixedGuessed":true,"meanings":["barren"],"common":2},
 {"stem":"قاقاسچىلىق","pos":"noun","harmony":"back","meanings":["barrenness"]},
