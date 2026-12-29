@@ -27,6 +27,8 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "ئوتمۇش": "ئۆتمۈش",
+    "بەزم": "بەزمە",
     "موھتاغ": "موھتاج",
     "سولياۋ": "سۇلياۋ",
     "بىگۇنا": "بىگۇناھ",
@@ -1482,6 +1484,9 @@
     ["زاراخەتمە","noun",["communal prayer and meal, held to ask for rain"]],
     ["كىمەرسە","pronoun",["someone, a person (old word)"]],
     ["سۇمبات","noun",["figure, shapeliness"]],
+    ["بايام","adverb",["just now, a moment ago"]],
+    ["داقا","noun",["gong"]],
+    ["يۈزمىڭ","adjective",["a hundred thousand; countless"]],
     ["نۆۋەتتىكى","adjective",["current, present"]],
     ["يۆتەل","noun",["cough"]],
     ["باغلىغۇچى","noun",["conjunction (in grammar)"]],

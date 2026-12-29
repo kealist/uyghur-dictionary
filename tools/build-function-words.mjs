@@ -118,6 +118,8 @@ for (const [pos, stem, lemma, meanings, tags = []] of [
   ["noun", "كىشلەر", "كىشى", ["person, human being"], ["plural"]],
   ["noun", "بەرگە", "يەر", ["land, ground", "place"], ["dative"]],
   ["numeral", "ئىكى", "ئىككى", ["two"]],
+  ["numeral", "ئالتى", "ئالتە", ["six"]],
+  ["determiner", "نېچە", "نەچچە", ["how many", "several"]],
   ["conjunction", "شۈكى", "شۇ", ["that is, namely"], ["that"]],
   ["postposition", "بۇيىچە", "بويىچە", ["according to", "along"]],
   ["adverb", "ئۆستىدە", "ئۈستىدە", ["on, top", "about, concerning"]],
@@ -306,6 +308,7 @@ add("copula", "ئېد", ["was", "were"], { ...was, lemma: "ئىدى", tags: ["ol
 add("copula", "ئېرد", ["was", "were"], { ...was, lemma: "ئىدى", tags: ["old-spelling", "past"] });
 // "Is" in older poems.
 add("copula", "ئېرۇر", ["is"], { start: "copula" });
+add("copula", "دۇرۇر", ["is"], { start: "copula" });
 for (const stem of ["ئىرۇر", "ئەرۇر"]) add("copula", stem, ["is"], { lemma: "ئېرۇر", tags: ["old-spelling"], start: "copula" });
 add("copula", "ئىكەن", ["is apparently", "turns out to be"], { start: "copula" });
 add("copula", "ئىكەنلىك", ["being", "the fact of being"], { lemma: "ئىكەن", tags: ["verbal-noun"], start: "nominal" });
