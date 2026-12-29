@@ -56,8 +56,9 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _ordinals;
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
-    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames;
-    private readonly Dictionary<string, string> _beforeAdjective, _beforeDoing, _comparedIrregular, _withEnding, _commands, _ownerTags;
+    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans;
+    private readonly Dictionary<string, string> _beforeAdjective, _beforeDoing, _comparedIrregular, _withEnding, _commands, _ownerTags, _whose;
+    private readonly Dictionary<string, Relation> _relations;
     private readonly string _most, _dayAfter;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
@@ -168,6 +169,10 @@ public sealed partial class UyghurDictionary
         _comparedIrregular = english.GetProperty("compared").GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         HashSet<string> Listed(string name) => english.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         (_pointers, _motion, _manyWords, _times) = (Listed("pointers"), Listed("motion"), Listed("plurals"), Listed("times"));
+        (_genitiveFirst, _measures, _spans) = (Listed("genitiveFirst"), Listed("measures"), Listed("spans"));
+        _whose = english.GetProperty("whose").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _relations = english.GetProperty("relations").EnumerateObject().ToDictionary(p => p.Name, p => new Relation(
+            Part(p.Value, "ending"), Part(p.Value, "word"), Part(p.Value, "place"), Part(p.Value, "placeEnding")));
         _dayNames = english.GetProperty("days").GetProperty("names").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _dayAfter = english.GetProperty("days").GetProperty("after").GetString()!;
         _ownerTags = english.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -1283,6 +1288,8 @@ public sealed partial class UyghurDictionary
     /// <summary>The noun that begins at this word, of up to three words, how many it takes, and whether it is a plural. With isStrict, only words that are nouns first.</summary>
     private (Entry Entry, int Size, bool IsPlural)? NounAt(string[] all, int at, bool isStrict)
     {
+        // "The end of the book" and "the middle of the city" are things, though "to end" and "middle" come first.
+        var isOwned = at + 2 < all.Length && all[at + 1] == "of" && _beforeThing.Contains(all[at + 2]);
         // "Friends" are more than one friend, but "parents" and "news" have entries of their own.
         bool IsMany(string asked, Entry entry) => _manyWords.Contains(asked) || (asked.EndsWith('s')
             && !entry.Meanings.Any(meaning => $" {Bare(meaning)} ".Contains($" {asked} ", StringComparison.Ordinal))
@@ -1292,8 +1299,8 @@ public sealed partial class UyghurDictionary
             var asked = string.Join(' ', all[at..(at + size)]);
             if (_smallWords.Contains(all[at]) || _smallWords.Contains(all[at + size - 1]) || (size > 1 && !IsKnown(asked))) continue;
             var first = SearchPhrase(asked, asked).FirstOrDefault();
-            if (size == 1 && first?.Pos == "adjective") return null;
-            var entry = first?.Pos is "noun" or "name" || size > 1 || isStrict ? first : SearchPhrase("a " + asked, asked).FirstOrDefault();
+            if (size == 1 && first?.Pos == "adjective" && !isOwned) return null;
+            var entry = first?.Pos is "noun" or "name" || size > 1 || (isStrict && !isOwned) ? first : SearchPhrase("a " + asked, asked).FirstOrDefault();
             if (entry?.Pos is "noun" or "name") return (entry, size, IsMany(asked, entry));
         }
         return null;
@@ -1303,13 +1310,20 @@ public sealed partial class UyghurDictionary
     /// A thing with the endings that English says in small words: "without sugar" (شېكەرسىز), "my book" (كىتابىم),
     /// "to the city" (شەھەرگە), "in my father's house" (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
     /// </summary>
-    private (int Size, List<Entry?> Entries)? Ended(string[] all, int at)
+    private (int Size, List<Entry?> Entries, int Over)? Ended(string[] all, int at)
     {
+        const string theirs = "his-her-its-their";
         var small = all[at];
-        var ending = _withEnding.GetValueOrDefault(small);
-        var next = at + (ending is null ? 0 : 1);
-        if (next == all.Length || (ending is null && !_ownerTags.ContainsKey(small) && !all.Contains("s"))) return null;
-        if (ending == "locative" && all[..at].Any(_motion.Contains)) ending = "dative";
+        // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
+        var over = new[] { 3, 2, 1 }.FirstOrDefault(size => at + size <= all.Length && _relations.ContainsKey(string.Join(' ', all[at..(at + size)])));
+        var relation = over > 0 ? _relations[string.Join(' ', all[at..(at + over)])] : null;
+        var ending = relation is null ? _withEnding.GetValueOrDefault(small) : relation.Ending;
+        var next = at + (over > 0 ? over : ending is null ? 0 : 1);
+        var isMarked = relation is not null || ending is not null;
+        if (next == all.Length || (!isMarked && !_ownerTags.ContainsKey(small) && !all.Contains("s") && !all.Contains("of"))) return null;
+        var moves = all[..at].Any(_motion.Contains);
+        if (ending == "locative" && moves) ending = "dative";
+        string Following(string tag) => relation is null ? "" : " " + (relation.Word ?? Decline(relation.Place!, tag, moves ? "dative" : relation.PlaceEnding!)[0]);
         var isPlain = small is "without" or "than";
         Entry? First(string word) => SearchPhrase(word, word).FirstOrDefault();
         Entry? Made(Entry entry, IEnumerable<string?> tags, int from, int to, string after = "")
@@ -1322,8 +1336,11 @@ public sealed partial class UyghurDictionary
             return InWords(lemma + after, meaning) with { Pos = small == "without" ? "adjective" : entry.Pos };
         }
         bool GoesOn(int place) => place < all.Length && !_smallWords.Contains(all[place]) && NounAt(all, place, true) is not null;
-        if (ending is not null && (isPlain || _splitIt.Contains(all[next])) && !((_ownerTags.ContainsKey(all[next]) || _pointers.Contains(all[next])) && GoesOn(next + 1))
-            && First(all[next]) is { Pos: "pronoun" } pronoun && Made(pronoun, [ending], at, next + 1) is { } whom) return (next + 1 - at, [whom]);
+        if (isMarked && (isPlain || _splitIt.Contains(all[next])) && !((_ownerTags.ContainsKey(all[next]) || _pointers.Contains(all[next])) && GoesOn(next + 1))
+            && First(all[next]) is { Pos: "pronoun" } pronoun && Made(pronoun, [ending ?? (_genitiveFirst.Contains(all[next]) ? "genitive" : null)], at, next + 1, Following(_whose.GetValueOrDefault(all[next]) ?? theirs)) is { } whom)
+            return (next + 1 - at, [whom], over);
+        // "For a week" is only how long.
+        if (small == "for" && all.Skip(next).Take(2).Any(_spans.Contains)) return null;
         var owner = small == "without" ? null : _ownerTags.GetValueOrDefault(all[next]);
         var entries = new List<Entry?>();
         var isNamed = owner is null && !_beforeThing.Contains(all[next]) && !_pointers.Contains(all[next]);
@@ -1332,10 +1349,10 @@ public sealed partial class UyghurDictionary
         // In "in the old city" and "in North Africa" the last word has the ending.
         var leading = next < all.Length ? Compared(all, next) : null;
         var from = entries.Count > 0 ? next : at;
-        var thing = leading is not null ? null : NounAt(all, next, (next > at && all[next - 1] == "her") || (ending is null && owner is null));
-        var isDay = small == "on" && next < all.Length && _dayNames.Contains(all[next]);
+        var thing = leading is not null ? null : NounAt(all, next, (next > at && all[next - 1] == "her") || (ending is null && owner is null) || (relation is not null && isNamed));
+        var isDay = small == "on" && relation is null && next < all.Length && _dayNames.Contains(all[next]);
         if (next < all.Length && !_smallWords.Contains(all[next])
-            && (thing is null || (ending is not null && !isDay && thing.Value.Size == 1 && !(next + 1 < all.Length && _times.Contains(all[next + 1])) && GoesOn(next + 1))))
+            && (thing is null || (isMarked && !isDay && thing.Value.Size == 1 && !(next + 1 < all.Length && _times.Contains(all[next + 1])) && GoesOn(next + 1))))
         {
             var itself = thing?.Entry ?? First(all[next]);
             var lead = leading ?? (thing is not null || itself?.Pos == "adjective" ? (1, itself!) : null);
@@ -1345,24 +1362,41 @@ public sealed partial class UyghurDictionary
             next += lead.Value.Size;
             from = next;
         }
-        if (thing is null) return small == "without" ? (next + 1 - at, [null]) : null;
+        if (thing is null) return small == "without" ? (next + 1 - at, [null], over) : null;
         // "To school" is a place, "to work" is a verb.
         if (small == "to" && isNamed && SearchPhrase("to " + all[next], all[next]).FirstOrDefault()?.Pos == "verb") return null;
         var (entry, size, isPlural) = thing.Value;
-        if (isDay) return (next + 1 - at, [Made(entry, [], at, next + 1, " " + _dayAfter)]);
+        if (isDay) return (next + 1 - at, [Made(entry, [], at, next + 1, " " + _dayAfter)], over);
         string?[] tags = [isPlural && small != "without" ? "plural" : null, owner];
         var end = next + size;
+        // "Between the house and the river" is about both.
+        if (small == "between" && end < all.Length && all[end] == "and") return null;
+        // "The end of the book" is كىتابنىڭ ئاخىرى, but "a cup of tea" has no owner.
+        if (end + 1 < all.Length && all[end] == "of" && owner is null && !_measures.Contains(all[end - 1]))
+        {
+            var master = _ownerTags.GetValueOrDefault(all[end + 1]);
+            var isKnownOne = master is not null || _beforeThing.Contains(all[end + 1]) || _pointers.Contains(all[end + 1]);
+            var start = end + (isKnownOne ? 2 : 1);
+            if (start < all.Length && NounAt(all, start, true) is { } who && (isKnownOne || who.Entry.Pos == "name")
+                && !(start + who.Size < all.Length && all[start + who.Size] is "s" or "of"))
+            {
+                var stop = start + who.Size;
+                entries.Add(Made(who.Entry, [who.IsPlural ? "plural" : null, master, "genitive"], end, stop));
+                entries.Add(Made(entry, [.. tags, theirs, ending], from, end, Following(theirs)));
+                return (stop - at, entries, stop - at - 1);
+            }
+        }
         if (end < all.Length && all[end] == "s" && NounAt(all, end + 1, true) is { } own)
         {
             var last = end + 1 + own.Size;
             entries.Add(Made(entry, [.. tags, "genitive"], from, end + 1));
-            entries.Add(Made(own.Entry, [own.IsPlural ? "plural" : null, "his-her-its-their", ending], end + 1, last));
-            return (last - at, entries);
+            entries.Add(Made(own.Entry, [own.IsPlural ? "plural" : null, theirs, ending], end + 1, last, Following(theirs)));
+            return (last - at, entries, over);
         }
-        if (ending is null && owner is null) return null;
-        if (Made(entry, [.. tags, ending], from, end) is not { } made) return null;
+        if (!isMarked && owner is null) return null;
+        if (Made(entry, [.. tags, ending], from, end, Following(theirs)) is not { } made) return null;
         entries.Add(made);
-        return (end - at, entries);
+        return (end - at, entries, over);
     }
 
     /// <summary>The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words.</summary>
@@ -1409,7 +1443,7 @@ public sealed partial class UyghurDictionary
                 if (found is not null) break;
             }
             // "In my house" is one answer, but "in the morning" and "at last" have their own.
-            if (Ended(all, at) is { } things && (found is null || (things.Size >= size && !IsKnown(string.Join(' ', all[at..(at + size)])))))
+            if (Ended(all, at) is { } things && (found is null || (things.Size >= size && (size <= things.Over || !IsKnown(string.Join(' ', all[at..(at + size)]))))))
             {
                 size = things.Size;
                 answers.AddRange(things.Entries);
@@ -1458,6 +1492,8 @@ public sealed partial class UyghurDictionary
     private static partial Regex ToDo();
 
     /// <summary>What an English helper does to a verb: the tags of its form, the word after it, how that reads in English, and the English for the helper alone.</summary>
+    private sealed record Relation(string? Ending, string? Word, string? Place, string? PlaceEnding);
+
     private sealed record Mode(string[]? Tags, string? After, string? English, string? Alone);
 
     /// <summary>A verb as an English helper makes it: كەلمەسلىك, not to come; كېلەلىمەك, to be able to come; كېلىش كېرەك, to have to come.</summary>

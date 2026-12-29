@@ -1020,7 +1020,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** The noun that begins at this word, of up to three words, how many it takes, and whether it is a plural. With isStrict, only words that are nouns first. */
   function nounAt(all, at, isStrict) {
-    const { skip, plurals } = grammar.english;
+    const { skip, plurals, beforeThing } = grammar.english;
+    // "The end of the book" and "the middle of the city" are things, though "to end" and "middle" come first.
+    const isOwned = all[at + 1] === "of" && beforeThing.includes(all[at + 2]);
     // "Friends" are more than one friend, but "parents" and "news" have entries of their own.
     const isMany = (asked, entry) => plurals.includes(asked) || (asked.endsWith("s")
       && !entry.meanings.some((meaning) => ` ${bare(meaning)} `.includes(` ${asked} `))
@@ -1029,8 +1031,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const words = all.slice(at, at + size), asked = words.join(" ");
       if (skip.includes(words[0]) || skip.includes(words.at(-1)) || (size > 1 && !isKnown(asked))) continue;
       const first = searchPhrase(asked, asked)[0], isNoun = (entry) => entry?.pos === "noun" || entry?.pos === "name";
-      if (size === 1 && first?.pos === "adjective") return undefined;
-      const entry = isNoun(first) || size > 1 || isStrict ? first : searchPhrase(`a ${asked}`, asked)[0];
+      if (size === 1 && first?.pos === "adjective" && !isOwned) return undefined;
+      const entry = isNoun(first) || size > 1 || (isStrict && !isOwned) ? first : searchPhrase(`a ${asked}`, asked)[0];
       if (isNoun(entry)) return { entry, size, isPlural: isMany(asked, entry) };
     }
     return undefined;
@@ -1041,29 +1043,38 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * "to the city" (شەھەرگە), "in my father's house" (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
    */
   function ended(all, at) {
-    const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times } = grammar.english, small = all[at];
-    let ending = Object.hasOwn(withEnding, small) ? withEnding[small] : undefined, next = at + (ending ? 1 : 0);
-    if (next === all.length || !(ending || Object.hasOwn(owners, small) || all.includes("s"))) return undefined;
-    if (ending === "locative" && all.slice(0, at).some((word) => motion.includes(word))) ending = "dative";
+    const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times, relations, whose, genitiveFirst, measures, spans } = grammar.english, small = all[at];
+    // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
+    const over = [3, 2, 1].find((size) => at + size <= all.length && Object.hasOwn(relations, all.slice(at, at + size).join(" "))) ?? 0;
+    const relation = over ? relations[all.slice(at, at + over).join(" ")] : undefined;
+    let ending = relation ? relation.ending : Object.hasOwn(withEnding, small) ? withEnding[small] : undefined, next = at + (over || (ending ? 1 : 0));
+    const isMarked = Boolean(relation || ending);
+    if (next === all.length || !(isMarked || Object.hasOwn(owners, small) || all.includes("s") || all.includes("of"))) return undefined;
+    const moves = all.slice(0, at).some((word) => motion.includes(word));
+    if (ending === "locative" && moves) ending = "dative";
+    const following = (owner) => !relation ? "" : ` ${relation.word ?? decline(relation.place, [owner, moves ? "dative" : relation.placeEnding])[0]}`;
     const isPlain = small === "without" || small === "than", first = (word) => searchPhrase(word, word)[0];
     const made = (entry, tags, from, to, after = "") => {
       const lemma = tags.length ? decline(entry.stem, tags)[0] : entry.lemma;
       return lemma && { ...inWords(lemma + after, all.slice(from, to).join(" ").replaceAll(" s ", "'s ").replace(/ s$/, "'s")), pos: small === "without" ? "adjective" : entry.pos };
     };
     const goesOn = (at) => at < all.length && !skip.includes(all[at]) && nounAt(all, at, true);
-    if (ending && (isPlain || split.it.includes(all[next])) && !((Object.hasOwn(owners, all[next]) || pointers.includes(all[next])) && goesOn(next + 1))) {
-      const itself = first(all[next]), entry = itself?.pos === "pronoun" && made(itself, [ending], at, next + 1);
-      if (entry) return { size: next + 1 - at, entries: [entry] };
+    if (isMarked && (isPlain || split.it.includes(all[next])) && !((Object.hasOwn(owners, all[next]) || pointers.includes(all[next])) && goesOn(next + 1))) {
+      const itself = first(all[next]), tag = ending ?? (genitiveFirst.includes(all[next]) ? "genitive" : undefined);
+      const entry = itself?.pos === "pronoun" && made(itself, tag ? [tag] : [], at, next + 1, following(whose[all[next]] ?? "his-her-its-their"));
+      if (entry) return { size: next + 1 - at, entries: [entry], over };
     }
+    // "For a week" is only how long.
+    if (small === "for" && all.slice(next, next + 2).some((word) => spans.includes(word))) return undefined;
     const owner = small !== "without" && Object.hasOwn(owners, all[next]) ? owners[all[next]] : undefined, entries = [];
     const isNamed = !owner && ![...beforeThing, ...pointers].includes(all[next]);
     if (pointers.includes(all[next])) entries.push(first(all[next]));
     if (owner || !isNamed || all[next] === "any") next++;
     // In "in the old city" and "in North Africa" the last word has the ending.
     const leading = next < all.length ? compared(all, next) : undefined;
-    let from = entries.length ? next : at, thing = leading ? undefined : nounAt(all, next, all[next - 1] === "her" || !(ending || owner));
-    const isDay = small === "on" && days.names.includes(all[next]);
-    if (next < all.length && !skip.includes(all[next]) && (!thing || (ending && !isDay && thing.size === 1 && !times.includes(all[next + 1]) && goesOn(next + 1)))) {
+    let from = entries.length ? next : at, thing = leading ? undefined : nounAt(all, next, all[next - 1] === "her" || !(ending || owner) || Boolean(relation && isNamed));
+    const isDay = small === "on" && !relation && days.names.includes(all[next]);
+    if (next < all.length && !skip.includes(all[next]) && (!thing || (isMarked && !isDay && thing.size === 1 && !times.includes(all[next + 1]) && goesOn(next + 1)))) {
       const itself = thing?.entry ?? first(all[next]), lead = leading ?? (thing || itself?.pos === "adjective" ? { size: 1, entry: itself } : undefined);
       thing = lead && nounAt(all, next + lead.size, true);
       if (!thing) return undefined;
@@ -1071,20 +1082,32 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       next += lead.size;
       from = next;
     }
-    if (!thing) return small === "without" ? { size: next + 1 - at, entries: [undefined] } : undefined;
+    if (!thing) return small === "without" ? { size: next + 1 - at, entries: [undefined], over } : undefined;
     // "To school" is a place, "to work" is a verb.
     if (small === "to" && isNamed && searchPhrase(`to ${all[next]}`, all[next])[0]?.pos === "verb") return undefined;
-    if (isDay) return { size: next + 1 - at, entries: [made(thing.entry, [], at, next + 1, ` ${days.after}`)] };
+    if (isDay) return { size: next + 1 - at, entries: [made(thing.entry, [], at, next + 1, ` ${days.after}`)], over };
     const tags = [thing.isPlural && small !== "without" && "plural", owner].filter(Boolean), end = next + thing.size;
+    // "Between the house and the river" is about both.
+    if (small === "between" && all[end] === "and") return undefined;
+    // "The end of the book" is كىتابنىڭ ئاخىرى, but "a cup of tea" has no owner.
+    if (all[end] === "of" && !owner && !measures.includes(all[end - 1])) {
+      const master = owners[all[end + 1]], isKnownOne = master || beforeThing.includes(all[end + 1]) || pointers.includes(all[end + 1]), start = end + (isKnownOne ? 2 : 1);
+      const who = start < all.length ? nounAt(all, start, true) : undefined, last = start + (who?.size ?? 0);
+      if (who && (isKnownOne || who.entry.pos === "name") && !["s", "of"].includes(all[last])) {
+        entries.push(made(who.entry, [who.isPlural && "plural", master, "genitive"].filter(Boolean), end, last),
+          made(thing.entry, [...tags, "his-her-its-their", ending].filter(Boolean), from, end, following("his-her-its-their")));
+        return { size: last - at, entries, over: last - at - 1 };
+      }
+    }
     const own = all[end] === "s" && nounAt(all, end + 1, true);
     if (own) {
       entries.push(made(thing.entry, [...tags, "genitive"], from, end + 1),
-        made(own.entry, [own.isPlural && "plural", "his-her-its-their", ending].filter(Boolean), end + 1, end + 1 + own.size));
-      return { size: end + 1 + own.size - at, entries };
+        made(own.entry, [own.isPlural && "plural", "his-her-its-their", ending].filter(Boolean), end + 1, end + 1 + own.size, following("his-her-its-their")));
+      return { size: end + 1 + own.size - at, entries, over };
     }
-    if (!ending && !owner) return undefined;
-    entries.push(made(thing.entry, [...tags, ending].filter(Boolean), from, end));
-    return entries.at(-1) && { size: end - at, entries };
+    if (!isMarked && !owner) return undefined;
+    entries.push(made(thing.entry, [...tags, ending].filter(Boolean), from, end, following("his-her-its-their")));
+    return entries.at(-1) && { size: end - at, entries, over };
   }
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
@@ -1123,7 +1146,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
       // "In my house" is one answer, but "in the morning" and "at last" have their own.
       const things = ended(all, at);
-      if (things && (!found || (things.size >= size && !isKnown(all.slice(at, at + size).join(" "))))) {
+      if (things && (!found || (things.size >= size && (size <= things.over || !isKnown(all.slice(at, at + size).join(" ")))))) {
         size = things.size;
         answers.push(...things.entries);
         continue;

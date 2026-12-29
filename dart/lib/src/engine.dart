@@ -2197,7 +2197,7 @@ class UyghurDictionary {
     }
     // "At home" is ئۆيدە before the entries that only mention it.
     if (parted.length == 1 || _isExact(wanted)) return found;
-    if (_ended(parted, 0) case (final size, final entries)
+    if (_ended(parted, 0) case (final size, final entries, _)
         when size == parted.length &&
             !entries.contains(null) &&
             (found.isEmpty || parted[0] == 'to' || !_isKnown(wanted))) {
@@ -2314,6 +2314,11 @@ class UyghurDictionary {
   /// whether it is a plural. With [isStrict], only words that are nouns first.
   (Entry, int, bool)? _nounAt(List<String> all, int at, bool isStrict) {
     final skip = _english['skip'] as List;
+    // "The end of the book" and "the middle of the city" are things, though "to end"
+    // and "middle" come first.
+    final isOwned = at + 2 < all.length &&
+        all[at + 1] == 'of' &&
+        (_english['beforeThing'] as List).contains(all[at + 2]);
     // "Friends" are more than one friend, but "parents" and "news" have entries of
     // their own.
     bool isMany(String asked, Entry entry) =>
@@ -2332,8 +2337,8 @@ class UyghurDictionary {
           skip.contains(all[at + size - 1]) ||
           size > 1 && !_isKnown(asked)) continue;
       final first = _searchPhrase(asked, asked).firstOrNull;
-      if (size == 1 && first?.pos == 'adjective') return null;
-      final entry = isNoun(first) || size > 1 || isStrict
+      if (size == 1 && first?.pos == 'adjective' && !isOwned) return null;
+      final entry = isNoun(first) || size > 1 || isStrict && !isOwned
           ? first
           : _searchPhrase('a $asked', asked).firstOrNull;
       if (isNoun(entry)) return (entry!, size, isMany(asked, entry));
@@ -2344,21 +2349,43 @@ class UyghurDictionary {
   /// A thing with the endings that English says in small words: "without sugar"
   /// (شېكەرسىز), "my book" (كىتابىم), "to the city" (شەھەرگە), "in my father's house"
   /// (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
-  (int, List<Entry?>)? _ended(List<String> all, int at) {
+  (int, List<Entry?>, int)? _ended(List<String> all, int at) {
     final small = all[at], withEnding = _english['withEnding'] as Map;
     final owners = _english['owners'] as Map, days = _english['days'] as Map;
     final pointers = _english['pointers'] as List;
     final skip = _english['skip'] as List, times = _english['times'] as List;
-    var ending = withEnding[small] as String?;
-    var next = at + (ending == null ? 0 : 1);
+    // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
+    final relations = _english['relations'] as Map;
+    var over = 0;
+    Map? relation;
+    for (var size = 3; size > 0 && relation == null; size--) {
+      if (at + size > all.length) continue;
+      relation = relations[all.sublist(at, at + size).join(' ')] as Map?;
+      if (relation != null) over = size;
+    }
+    var ending =
+        (relation == null ? withEnding[small] : relation['ending']) as String?;
+    var next = at + (over > 0 ? over : (ending == null ? 0 : 1));
+    final isMarked = relation != null || ending != null;
     if (next == all.length ||
-        ending == null && !owners.containsKey(small) && !all.contains('s')) {
+        !isMarked &&
+            !owners.containsKey(small) &&
+            !all.contains('s') &&
+            !all.contains('of')) {
       return null;
     }
-    if (ending == 'locative' &&
-        all.take(at).any((_english['motion'] as List).contains)) {
-      ending = 'dative';
+    final moves = all.take(at).any((_english['motion'] as List).contains);
+    if (ending == 'locative' && moves) ending = 'dative';
+    const theirs = 'his-her-its-their';
+    String following(String owner) {
+      if (relation == null) return '';
+      final end = moves ? 'dative' : relation['placeEnding'] as String?;
+      return ' ${relation['word'] ?? decline(relation['place'] as String, [
+                owner,
+                end!
+              ]).first}';
     }
+
     final isPlain = small == 'without' || small == 'than';
     Entry? first(String word) => _searchPhrase(word, word).firstOrNull;
     Entry? made(Entry entry, List<String> tags, int from, int to,
@@ -2379,16 +2406,27 @@ class UyghurDictionary {
         at < all.length &&
         !skip.contains(all[at]) &&
         _nounAt(all, at, true) != null;
-    if (ending != null &&
+    if (isMarked &&
         (isPlain ||
             ((_english['split'] as Map)['it'] as List).contains(all[next])) &&
         !((owners.containsKey(all[next]) || pointers.contains(all[next])) &&
             goesOn(next + 1))) {
       final itself = first(all[next]);
+      final tag = ending ??
+          ((_english['genitiveFirst'] as List).contains(all[next])
+              ? 'genitive'
+              : null);
+      final whose = (_english['whose'] as Map)[all[next]] as String?;
       final entry = itself?.pos == 'pronoun'
-          ? made(itself!, [ending], at, next + 1)
+          ? made(itself!, [if (tag != null) tag], at, next + 1,
+              following(whose ?? theirs))
           : null;
-      if (entry != null) return (next + 1 - at, [entry]);
+      if (entry != null) return (next + 1 - at, [entry], over);
+    }
+    // "For a week" is only how long.
+    if (small == 'for' &&
+        all.skip(next).take(2).any((_english['spans'] as List).contains)) {
+      return null;
     }
     final owner = small == 'without' ? null : owners[all[next]] as String?;
     final entries = <Entry?>[];
@@ -2406,14 +2444,16 @@ class UyghurDictionary {
             all,
             next,
             all[next - (next > 0 ? 1 : 0)] == 'her' && next > at ||
-                ending == null && owner == null);
+                ending == null && owner == null ||
+                relation != null && isNamed);
     final isDay = small == 'on' &&
+        relation == null &&
         next < all.length &&
         (days['names'] as List).contains(all[next]);
     if (next < all.length &&
         !skip.contains(all[next]) &&
         (thing == null ||
-            ending != null &&
+            isMarked &&
                 !isDay &&
                 thing.$2 == 1 &&
                 !(next + 1 < all.length && times.contains(all[next + 1])) &&
@@ -2428,7 +2468,7 @@ class UyghurDictionary {
       from = next;
     }
     if (thing == null) {
-      return small == 'without' ? (next + 1 - at, [null]) : null;
+      return small == 'without' ? (next + 1 - at, [null], over) : null;
     }
     // "To school" is a place, "to work" is a verb.
     if (small == 'to' &&
@@ -2441,7 +2481,8 @@ class UyghurDictionary {
     if (isDay) {
       return (
         next + 1 - at,
-        [made(entry, [], at, next + 1, ' ${days['after']}')]
+        [made(entry, [], at, next + 1, ' ${days['after']}')],
+        over
       );
     }
     final tags = [
@@ -2449,6 +2490,37 @@ class UyghurDictionary {
       if (owner != null) owner,
     ];
     final end = next + size;
+    // "Between the house and the river" is about both.
+    if (small == 'between' && end < all.length && all[end] == 'and') {
+      return null;
+    }
+    // "The end of the book" is كىتابنىڭ ئاخىرى, but "a cup of tea" has no owner.
+    if (end + 1 < all.length &&
+        all[end] == 'of' &&
+        owner == null &&
+        !(_english['measures'] as List).contains(all[end - 1])) {
+      final master = owners[all[end + 1]] as String?;
+      final isKnownOne = master != null ||
+          (_english['beforeThing'] as List).contains(all[end + 1]) ||
+          pointers.contains(all[end + 1]);
+      final start = end + (isKnownOne ? 2 : 1);
+      final who = start < all.length ? _nounAt(all, start, true) : null;
+      if (who != null) {
+        final last = start + who.$2;
+        if ((isKnownOne || who.$1.pos == 'name') &&
+            !(last < all.length && (all[last] == 's' || all[last] == 'of'))) {
+          entries
+            ..add(made(
+                who.$1,
+                [if (who.$3) 'plural', if (master != null) master, 'genitive'],
+                end,
+                last))
+            ..add(made(entry, [...tags, theirs, if (ending != null) ending],
+                from, end, following(theirs)));
+          return (last - at, entries, last - at - 1);
+        }
+      }
+    }
     final own = end < all.length && all[end] == 's'
         ? _nounAt(all, end + 1, true)
         : null;
@@ -2464,12 +2536,14 @@ class UyghurDictionary {
               if (ending != null) ending,
             ],
             end + 1,
-            last));
-      return (last - at, entries);
+            last,
+            following(theirs)));
+      return (last - at, entries, over);
     }
-    if (ending == null && owner == null) return null;
-    final whole = made(entry, [...tags, if (ending != null) ending], from, end);
-    return whole == null ? null : (end - at, entries..add(whole));
+    if (!isMarked && owner == null) return null;
+    final whole = made(entry, [...tags, if (ending != null) ending], from, end,
+        following(theirs));
+    return whole == null ? null : (end - at, entries..add(whole), over);
   }
 
   /// The first answer to each part of a sentence: the longest expressions that the
@@ -2568,10 +2642,11 @@ class UyghurDictionary {
       }
       // "In my house" is one answer, but "in the morning" and "at last" have their
       // own.
-      if (_ended(all, at) case (final words, final entries)
+      if (_ended(all, at) case (final words, final entries, final over)
           when found == null ||
               words >= size &&
-                  !_isKnown(all.sublist(at, at + size).join(' '))) {
+                  (size <= over ||
+                      !_isKnown(all.sublist(at, at + size).join(' ')))) {
         answers.addAll(entries);
         at += words;
         continue;
