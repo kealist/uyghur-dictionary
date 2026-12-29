@@ -172,6 +172,25 @@ add("adverb", "بۇڭغىچە", ["until now"], { lemma: "بۇنىڭغىچە", ta
 for (const [stem, lemma, meaning, tag] of [["مىنىڭ", "مەن", "I", "genitive"], ["سىنىڭ", "سەن", "you (singular, informal)", "genitive"], ["سىنى", "سەن", "you (singular, informal)", "accusative"]])
   add("pronoun", stem, [meaning], { lemma, tags: ["old-spelling", tag], start: "clitic" });
 add("pronoun", "سىلى", ["you (respectful, spoken)"], { start: "case" });
+// Common in books and speech, but not in the word lists.
+add("pronoun", "مەشە", ["this very place, right here"], { fixed: true });
+add("pronoun", "ئىككىلىمىز", ["both of us"], { start: "case" });
+add("pronoun", "ئىككىلىڭلار", ["both of you"], { start: "case" });
+add("pronoun", "ئۈچىلىسى", ["all three of them"], { start: "case" });
+add("pronoun", "ئۈچىلىمىز", ["all three of us"], { start: "case" });
+add("pronoun", "قاچانلار", ["what time, when exactly"], { start: "case" });
+add("noun", "ئالدىلىرى", ["in front of, before (someone, respectful)"], { lemma: "ئالد", tags: ["plural", "his-her-its-their"], start: "case" });
+add("adverb", "ئالدىغىراق", ["a little further forward"]);
+add("adverb", "كەينىگىرەك", ["a little further back"]);
+add("adverb", "ھەقاچان", ["surely, probably, I suppose"]);
+add("adverb", "ھەقىچان", ["surely, probably, I suppose"], { lemma: "ھەقاچان", tags: ["spoken"] });
+add("determiner", "بېزى", ["some"], { lemma: "بەزى", tags: ["old-spelling"], harmony: "back" });
+add("conjunction", "گوبا", ["as if"], { lemma: "گويا", tags: ["old-spelling"] });
+add("adverb", "ئەلھال", ["now, at present"]);
+add("interjection", "ياقەي", ["oh no, not at all"], { fixed: true });
+add("interjection", "ئىلاھا", ["O God"], { fixed: true });
+add("interjection", "دەيمىنا", ["I tell you!, so I say"], { fixed: true });
+add("interjection", "دەمسىنا", ["you mean...?, is that what you say?"], { fixed: true });
 add("adverb", "ئاڭغىچە", ["meanwhile, until then"], { lemma: "ئۇنىڭغىچە", tags: ["spoken"] });
 add("postposition", "كۆرە", ["rather than, than"]);
 add("postposition", "قېشىغا", ["to, over to (someone)"]);

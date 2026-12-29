@@ -27,6 +27,13 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "نېمىدىگەن": "نېمىدېگەن",
+    "يۇندا": "يۇندى",
+    "زايا": "زايە",
+    "تەمام": "تامام",
+    "بىتاپ": "بىتاب",
+    "تەرىز": "تەرز",
+    "ھەمىشەم": "ھەمىشە",
     "ئاپرىل": "ئاپرېل",
     "ئاتكىرىتكا": "ئاتكرىتكا",
     "يارەن": "ياران",
@@ -1353,6 +1360,13 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["بىتاب","adjective",["ill, unwell"]],
+    ["چىركىن","adjective",["ugly, filthy"]],
+    ["سەير","noun",["stroll, excursion"]],
+    ["ھاۋايى","adjective",["frivolous, fanciful"]],
+    ["نېرىراق","noun",["a place a little further off"]],
+    ["ئاغىچىخان","noun",["lady, mistress (title)"]],
+    ["سۈبەتەي","name",["Subutai (a Mongol general)"]],
     ["تەكشۈرۈش","noun",["inspection, investigation, survey"]],
     ["چەكلەنگەن","adjective",["forbidden, prohibited","taboo"]],
     ["چىگىش","adjective",["tangled, complicated, intricate"]],
