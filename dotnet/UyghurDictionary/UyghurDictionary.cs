@@ -771,6 +771,16 @@ public sealed partial class UyghurDictionary
         return exact.Any(r => r.Entry.Meanings.Count > 0) ? [.. exact, .. more] : [.. more, .. exact];
     }
 
+    /// <summary>Every spelling two easily made slips away.</summary>
+    private Dictionary<string, int> TwoSlips(Dictionary<string, int> once)
+    {
+        var result = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var text in once.Where(slip => slip.Value == 1).Select(slip => slip.Key))
+        foreach (var (further, cost) in Slips(text))
+            if (cost == 1 && !once.ContainsKey(further)) result[further] = 2;
+        return result;
+    }
+
     // Letters: anything longer is no word, and would take too long to guess at.
     private const int Longest = 40;
 
@@ -811,15 +821,20 @@ public sealed partial class UyghurDictionary
     {
         var code = _scripts.Candidates(word).SelectMany(codes => codes).FirstOrDefault() ?? "";
         if (code.Length < 3 || code.Length > Longest || Analyze(word).Count > 0) return [];
-        var costs = Slips(code);
+        var once = Slips(code);
         var scores = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var r in ReadingsOf(costs.Keys))
+        void Weigh(Dictionary<string, int> costs)
         {
-            if (r.Entry.Meanings.Count == 0 || r.Tags.Contains("old-spelling")) continue;
-            var text = r.Steps[^1];
-            var score = 4 * costs[_scripts.Encode(Open(text))!] + 2 * Distance(r) - _commonness.Value.GetValueOrDefault($"{r.Entry.Pos}|{r.Entry.Stem}");
-            if (score < scores.GetValueOrDefault(text, int.MaxValue)) scores[text] = score;
+            foreach (var r in ReadingsOf(costs.Keys))
+            {
+                if (r.Entry.Meanings.Count == 0 || r.Tags.Contains("old-spelling")) continue;
+                var text = r.Steps[^1];
+                var score = 4 * costs[_scripts.Encode(Open(text))!] + 2 * Distance(r) - _commonness.Value.GetValueOrDefault($"{r.Entry.Pos}|{r.Entry.Stem}");
+                if (score < scores.GetValueOrDefault(text, int.MaxValue)) scores[text] = score;
+            }
         }
+        Weigh(once);
+        if (scores.Count == 0 && code.Length is >= 6 and <= 20) Weigh(TwoSlips(once));
         return scores.OrderBy(s => s.Value).ThenBy(s => s.Key, StringComparer.Ordinal).Take(most).Select(s => s.Key).ToList();
     }
 

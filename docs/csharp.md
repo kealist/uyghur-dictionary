@@ -113,7 +113,8 @@ uyghur.Guess("كېپلېرنىڭ")!.Tags; // → ["genitive"]
 
 ## Suggest a spelling: `Suggest`
 
-For a word that cannot be read, returns known words one letter away, likeliest
+For a word that cannot be read, returns known words one letter away, or two when that
+finds nothing (both slips easily made, such as ئا for ئە), likeliest
 first, in Arabic script. The list is empty if the word can be read or nothing is close.
 
 ```csharp

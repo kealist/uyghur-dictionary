@@ -1615,6 +1615,15 @@ class UyghurDictionary {
     return out;
   }();
 
+  /// Every spelling two easily made slips away.
+  Map<String, int> _twoSlips(Map<String, int> once) => {
+        for (final MapEntry(key: text, value: cost) in once.entries)
+          if (cost == 1)
+            for (final MapEntry(key: further, value: more)
+                in _slips(text).entries)
+              if (more == 1 && !once.containsKey(further)) further: 2,
+      };
+
   /// Every spelling one letter away, with 1 for a slip that is easily made and 2
   /// for any other.
   Map<String, int> _slips(String code) {
@@ -1682,14 +1691,23 @@ class UyghurDictionary {
         _scripts.candidates(word).expand((codes) => codes).firstOrNull ?? '';
     if (code.length < 3 || code.length > _longest) return [];
     if (analyze(word).isNotEmpty) return [];
-    final costs = _slips(code), scores = <String, int>{};
-    for (final r in _readingsOf(costs.keys.toList())) {
-      if (r.entry.meanings.isEmpty || r.tags.contains('old-spelling')) continue;
-      final text = r.steps.last;
-      final score = 4 * costs[_encode(_open(text))]! +
-          2 * _distance(r) -
-          (_commonness['${r.entry.pos}|${r.entry.stem}'] ?? 0);
-      if (score < (scores[text] ?? score + 1)) scores[text] = score;
+    final once = _slips(code), scores = <String, int>{};
+    void weigh(Map<String, int> costs) {
+      for (final r in _readingsOf(costs.keys.toList())) {
+        if (r.entry.meanings.isEmpty || r.tags.contains('old-spelling')) {
+          continue;
+        }
+        final text = r.steps.last;
+        final score = 4 * costs[_encode(_open(text))]! +
+            2 * _distance(r) -
+            (_commonness['${r.entry.pos}|${r.entry.stem}'] ?? 0);
+        if (score < (scores[text] ?? score + 1)) scores[text] = score;
+      }
+    }
+
+    weigh(once);
+    if (scores.isEmpty && code.length >= 6 && code.length <= 20) {
+      weigh(_twoSlips(once));
     }
     final best = scores.keys.toList()
       ..sort((a, b) =>

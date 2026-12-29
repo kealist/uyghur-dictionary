@@ -339,6 +339,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return out;
   }
 
+  /** Every spelling two easily made slips away. */
+  function twoSlips(once) {
+    const out = new Map();
+    for (const [text, cost] of once) if (cost === 1) for (const [further, more] of slips(text)) if (more === 1 && !once.has(further)) out.set(further, 2);
+    return out;
+  }
+
   /**
    * Known words one letter away from a word that cannot be read, likeliest first:
    * for كامىر, كامېر. Nothing for a word that can be read.
@@ -346,13 +353,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function suggest(word, most = 5) {
     const code = [...candidates(word)].flat()[0] ?? "";
     if (code.length < 3 || code.length > LONGEST || analyze(word).length) return [];
-    const costs = slips(code), scores = new Map();
-    for (const r of readingsOf([...costs.keys()])) {
-      if (!r.meanings.length || r.tags.includes("old-spelling")) continue;
-      const text = r.steps.at(-1);
-      const score = 4 * costs.get(encode(open(text))) + 2 * distance(r) - (commonness.get(`${r.pos}|${r.stem}`) ?? 0);
-      if (!(scores.get(text) <= score)) scores.set(text, score);
-    }
+    const once = slips(code), scores = new Map();
+    const weigh = (costs) => {
+      for (const r of readingsOf([...costs.keys()])) {
+        if (!r.meanings.length || r.tags.includes("old-spelling")) continue;
+        const text = r.steps.at(-1);
+        const score = 4 * costs.get(encode(open(text))) + 2 * distance(r) - (commonness.get(`${r.pos}|${r.stem}`) ?? 0);
+        if (!(scores.get(text) <= score)) scores.set(text, score);
+      }
+    };
+    weigh(once);
+    if (!scores.size && code.length >= 6 && code.length <= 20) weigh(twoSlips(once));
     return [...scores].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).slice(0, most).map(([text]) => text);
   }
 
