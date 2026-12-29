@@ -73,6 +73,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Amount> _amountWords;
     private readonly Dictionary<string, string> _singular;
     private readonly HashSet<string> _mass;
+    private readonly HashSet<string> _states, _sourceVerbs;
+    private readonly Dictionary<string, string> _sources;
     private readonly (string Tag, HashSet<string> Verbs)[] _ruled;
     private readonly HashSet<string> _purposeVerbs, _wishVerbs;
     private readonly Dictionary<string, string[]> _ruledOwners;
@@ -226,6 +228,9 @@ public sealed partial class UyghurDictionary
         HashSet<string> Objects(string name) => objects.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         (_objectPointers, _objectVerbs, _goalVerbs, _givers) = (Objects("pointers"), Objects("verbs"), Objects("goalVerbs"), Objects("givers"));
         _objectPronouns = objects.GetProperty("pronouns").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _sourceVerbs = Objects("sourceVerbs");
+        _sources = objects.GetProperty("sources").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _states = english.GetProperty("told").GetProperty("states").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _goals = objects.GetProperty("goals").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         var having = english.GetProperty("having");
         _havingPatterns = [.. having.GetProperty("patterns").EnumerateArray().Select(p => new Regex(p.GetString()!, RegexOptions.CultureInvariant))];
@@ -1327,6 +1332,13 @@ public sealed partial class UyghurDictionary
     private string[] Rejoined(string[] words)
     {
         var all = words.ToList();
+        // "Are you going to come" is "will you come", but "are you going to the city" asks where.
+        for (var i = 0; i < 2 && i + 4 < all.Count; i++)
+        {
+            if (all[i] is not ("am" or "is" or "are") || !_persons.ContainsKey(all[i + 1]) || all[i + 2] != "going" || all[i + 3] != "to") continue;
+            if (!_smallWords.Contains(all[i + 4]) && SearchPhrase("to " + all[i + 4], all[i + 4]).FirstOrDefault()?.Pos == "verb") all = [.. all[..i], "will", all[i + 1], .. all[(i + 4)..]];
+            break;
+        }
         for (var i = 0; i + 2 < all.Count; i++)
         {
             if (_smallWords.Contains(all[i]) && !_splitVerbs.Contains(all[i])) continue;
@@ -1759,7 +1771,23 @@ public sealed partial class UyghurDictionary
         }
         var isPast = IsPastForm(verb);
         string[]? tags = null;
-        if (done is not null) tags = done;
+        // "He is afraid" is a state, and so is "not afraid".
+        var state = size > 1 && verb is ("am" or "is" or "are") ? words[Math.Min(at + 1, words.Length - 1)]
+            : entry.Meanings.Any(meaning => (" " + Bare(meaning)).Contains("be " + verb, StringComparison.Ordinal)) || (_states.Contains(verb) && !_objectVerbs.Contains(entry.Stem)) || verb == "gone" ? verb : null;
+        if (state is not null && (state != verb || Regex.IsMatch(helper, "^(am|is|are|was|were|m|s|re|isn|aren|wasn|weren)( not| t)?$")))
+        {
+            var (wasSo, isNot) = (helper.StartsWith('w'), helper.EndsWith('t'));
+            // "She is happy" is no more than خۇشال.
+            if (entry.Stem.EndsWith(" بول", StringComparison.Ordinal) && !wasSo)
+            {
+                if (person != "3" || isAsked || isNot || denied) return null;
+                var adjective = entry.Stem[..^4];
+                return (InWords(adjective, Spoken(isNoun ? start + 1 : start)) with { Pos = "adjective", Stem = adjective }, false, false);
+            }
+            var tense = wasSo || !_states.Contains(state) ? "past" : "present-future";
+            tags = isNot ? ["negative", tense] : [tense];
+        }
+        else if (done is not null) tags = done;
         else if (isDoing || helper != "") tags = (isDoing ? _doingTenses : _plainTenses).GetValueOrDefault(helper);
         else if (_sameInPast.Contains(verb)) tags = person == "3" && subject != "they" ? ["past"] : null;
         // "Traitor, rebel" are two nouns: after one thing, a verb has its -s.
@@ -1929,7 +1957,7 @@ public sealed partial class UyghurDictionary
                 && (all[at] is not ("you" or "it" or "her") || next is null or "and" || IsGiven(at + 1) || _withEnding.ContainsKey(next) || _relations.ContainsKey(next) || _clauses.ContainsKey(next) || _times.Contains(next)))
             {
                 var isGoal = takes == "dative" || ((gives || IsGiven(at + 1)) && all[at] != "it");
-                var whom = (isGoal ? _goals : _objectPronouns)[all[at]];
+                var whom = (takes == "ablative" ? _sources : isGoal ? _goals : _objectPronouns)[all[at]];
                 answers.Add(InWords(whom, all[at]) with { Pos = "pronoun", Stem = Analyze(whom).FirstOrDefault()?.Entry.Stem ?? whom });
                 ruler = ruler?.End == at ? new Ruler(ruler.Stem, at + 1, all[at], answers.Count - 1) : null;
                 (size, takes, gives, nounEnd) = (1, IsGiven(at + 1) ? "accusative" : null, false, -1);
@@ -1970,7 +1998,7 @@ public sealed partial class UyghurDictionary
                 }
                 if (_definite.Contains(all[at])) isDefinite = true;
                 if (_objectPointers.Contains(all[at])) isPointed = true;
-                else if (_smallWords.Contains(all[at]) && all[at] is not ("a" or "an" or "the")) (takes, gives) = (null, false);
+                else if (_smallWords.Contains(all[at]) && all[at] is not ("a" or "an" or "the") && !(takes == "ablative" && all[at] == "of")) (takes, gives) = (null, false);
                 if (ruler?.End == at && _ruledOwners.ContainsKey(all[at]) && at + 1 < all.Length && all[at + 1] == "to") ruler = new Ruler(ruler.Stem, at + 1, all[at]);
                 if (_smallWords.Contains(all[at]) || (all[at] == "being" && _being.Contains(before) && at + 1 < all.Length)) continue;
                 found = SearchPhrase(asked + all[at], Bare(all[at])).FirstOrDefault();
@@ -2032,14 +2060,14 @@ public sealed partial class UyghurDictionary
             if (_objectPointers.Contains(all[at])) isPointed = true;
             var given = IsGiven(at + size);
             var whole = string.Join(' ', all[at..(at + size)]);
-            if (found is not null && (takes is not null || (gives && given)) && ((isPointed && found.Pos == "noun") || found.Pos == "name" || _people.Contains(whole)) && EndsHere(at + size)) found = AsObject(found, at + size);
+            if (found is not null && (takes is not null || (gives && given)) && (((isPointed || (takes is not null && takes != "accusative")) && found.Pos == "noun") || found.Pos == "name" || _people.Contains(whole)) && EndsHere(at + size)) found = AsObject(found, at + size);
             if (found is not null && found.Pos != "adjective")
             {
                 // "Killed the" may have been found as one.
                 var last = size > 1 ? all[at + size - 1] : "";
                 (isDefinite, isPointed) = (_definite.Contains(last), _objectPointers.Contains(last));
                 var acts = found.Pos == "verb" && saying?.IsDone != true;
-                takes = !acts ? ((takes is not null || gives) && given ? "accusative" : null) : _objectVerbs.Contains(found.Stem) ? "accusative" : _goalVerbs.Contains(found.Stem) ? "dative" : null;
+                takes = !acts ? ((takes is not null || gives) && given ? "accusative" : null) : _objectVerbs.Contains(found.Stem) ? "accusative" : _goalVerbs.Contains(found.Stem) ? "dative" : _sourceVerbs.Contains(found.Stem) ? "ablative" : null;
                 gives = acts && _givers.Contains(found.Stem);
             }
             if (found?.Pos is "noun" or "name" || _someone.Contains(whole)) (nounFrom, nounEnd) = (at, at + size);

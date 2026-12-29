@@ -2256,6 +2256,22 @@ class UyghurDictionary {
     final last = split['last'] as List, skip = _english['skip'] as List;
     final beforeThing = _english['beforeThing'] as List;
     final all = [...words];
+    // "Are you going to come" is "will you come", but "are you going to the city" asks
+    // where.
+    final persons = (_english['told'] as Map)['persons'] as Map;
+    for (var i = 0; i < 2 && i + 4 < all.length; i++) {
+      if (const ['am', 'is', 'are'].contains(all[i]) &&
+          persons.containsKey(all[i + 1]) &&
+          all[i + 2] == 'going' &&
+          all[i + 3] == 'to') {
+        if (!skip.contains(all[i + 4]) &&
+            _searchPhrase('to ${all[i + 4]}', all[i + 4]).firstOrNull?.pos ==
+                'verb') {
+          all.replaceRange(i, i + 4, ['will', all[i + 1]]);
+        }
+        break;
+      }
+    }
     for (var i = 0; i + 2 < all.length; i++) {
       if (skip.contains(all[i]) && !(split['verbs'] as List).contains(all[i]))
         continue;
@@ -2937,6 +2953,8 @@ class UyghurDictionary {
   }
 
   static final _infinitive = RegExp(r'م[اە][قك]$');
+  static final _stateHelper =
+      RegExp(r'^(am|is|are|was|were|m|s|re|isn|aren|wasn|weren)( not| t)?$');
   static final _noOrder = RegExp(r'([aeiouy].*ing|[^s]s|ation)$');
 
   bool _isPastForm(String verb) =>
@@ -3216,7 +3234,34 @@ class UyghurDictionary {
     }
     final isPast = _isPastForm(verb);
     List<String>? tags;
-    if (done != null) {
+    // "He is afraid" is a state, and so is "not afraid".
+    final states = rules['states'] as List;
+    final state = size > 1 && const ['am', 'is', 'are'].contains(verb)
+        ? words[at + 1]
+        : entry.meanings.any(
+                    (meaning) => ' ${_bare(meaning)}'.contains('be $verb')) ||
+                states.contains(verb) && !_objectVerbs.contains(entry.stem) ||
+                verb == 'gone'
+            ? verb
+            : null;
+    if (state != null && (state != verb || _stateHelper.hasMatch(helper))) {
+      final isPast = helper.startsWith('w'), isNot = helper.endsWith('t');
+      // "She is happy" is no more than خۇشال.
+      if (entry.stem.endsWith(' بول') && !isPast) {
+        if (person != '3' || isAsked || isNot || denied) return null;
+        final adjective = entry.stem.substring(0, entry.stem.length - 4);
+        return (
+          _inWords(adjective, spoken(isNoun ? start + 1 : start), 'adjective',
+              adjective),
+          null,
+          false
+        );
+      }
+      tags = [
+        if (isNot) 'negative',
+        isPast || !states.contains(state) ? 'past' : 'present-future',
+      ];
+    } else if (done != null) {
       tags = done;
     } else if (isDoing || helper.isNotEmpty) {
       tags = ((rules[isDoing ? 'doing' : 'plain'] as Map)[helper] as List?)
@@ -3601,8 +3646,11 @@ class UyghurDictionary {
               (_english['times'] as List).contains(after))) {
         final isGoal =
             takes == 'dative' || (gives || isGiven(at + 1)) && all[at] != 'it';
-        final lemma =
-            (objects[isGoal ? 'goals' : 'pronouns'] as Map)[all[at]] as String;
+        final lemma = (objects[takes == 'ablative'
+            ? 'sources'
+            : isGoal
+                ? 'goals'
+                : 'pronouns'] as Map)[all[at]] as String;
         answers.add(_inWords(lemma, all[at], 'pronoun',
             analyze(lemma).firstOrNull?.entry.stem ?? lemma));
         ruler = ruler?.$2 == at
@@ -3687,7 +3735,8 @@ class UyghurDictionary {
         if (objectPointers.contains(all[at])) {
           isPointed = true;
         } else if (skip.contains(all[at]) &&
-            !const ['a', 'an', 'the'].contains(all[at])) {
+            !const ['a', 'an', 'the'].contains(all[at]) &&
+            !(takes == 'ablative' && all[at] == 'of')) {
           takes = null;
           gives = false;
         }
@@ -3854,7 +3903,8 @@ class UyghurDictionary {
       final whole = all.sublist(at, at + size).join(' ');
       if (found != null &&
           (takes != null || gives && given) &&
-          (isPointed && found.pos == 'noun' ||
+          ((isPointed || takes != null && takes != 'accusative') &&
+                  found.pos == 'noun' ||
               found.pos == 'name' ||
               (none['people'] as List).contains(whole)) &&
           endsHere(at + size)) {
@@ -3872,7 +3922,9 @@ class UyghurDictionary {
                 ? 'accusative'
                 : (objects['goalVerbs'] as List).contains(found.stem)
                     ? 'dative'
-                    : null;
+                    : (objects['sourceVerbs'] as List).contains(found.stem)
+                        ? 'ablative'
+                        : null;
         gives = acts && (objects['givers'] as List).contains(found.stem);
       }
       if (size == 1 && clauses.containsKey(all[at])) {
