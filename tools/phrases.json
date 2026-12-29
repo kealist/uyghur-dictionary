@@ -1,6 +1,8 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["پارچە","سات",["to retail, to sell by the piece"]],
+    ["گۆرۈگە","قوي",["to mortgage, to pawn"]],
     ["قايتا","قۇر",["to rebuild, to reconstruct"]],
     ["بۇزۇپ","چاچ",["to squander"]],
     ["كۆزىنى","قىس",["to squint, to wink"]],
@@ -1265,6 +1267,15 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["ئاشقازان ئاستى","بېزى",["pancreas"],"noun","front"],
+    ["يان","كۆرۈنۈش",["profile, side view"],"noun","front"],
+    ["قىسقا","يول",["shortcut"],"noun","back"],
+    ["ياردەم","پۇلى",["subsidy, relief money"],"noun","back"],
+    ["قەغەز","ياغلىق",["tissue, paper napkin"],"noun","back"],
+    ["يول","ھەققى",["fare, toll"],"noun","front"],
+    ["سۇ","ئۆتمەس",["waterproof"],"adjective","front"],
+    ["ھەسەل","كۆنىكى",["honeycomb"],"noun","front"],
+    ["يول","بەلگىسى",["road sign, landmark"],"noun","front"],
     ["دېڭىز","قاراقچىسى",["pirate"],"noun","front"],
     ["تىنىش","بەلگىسى",["punctuation mark, punctuation"],"noun","front"],
     ["خادا","تاش",["crag, rock","reef"],"noun","back"],
