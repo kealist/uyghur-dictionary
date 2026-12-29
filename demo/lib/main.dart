@@ -1153,10 +1153,12 @@ List<Widget> formTables(BuildContext context, String word, String script,
     for (final e in shown)
       if (e.pos == 'verb') tableVerb(e.meanings)
   ].nonNulls.firstOrNull;
+  // قىزىل is "red" before it is the township of Kizil.
   final nouns = [
-    for (final e in shown)
-      if (e.pos == 'noun' || e.pos == 'name')
-        if (tableNoun(e.meanings) case final noun?) (noun, e.pos == 'name')
+    for (final pos in ['noun', 'name'])
+      for (final e in shown)
+        if (e.pos == pos)
+          if (tableNoun(e.meanings) case final noun?) (noun, pos == 'name')
   ];
   String labelOf(String label, Object table) {
     if (table == verbTable) return verbLabel(label, verb ?? 'to come');

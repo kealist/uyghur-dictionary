@@ -277,7 +277,7 @@ String? tableNoun(List<String> meanings) {
 String nounLabel(String label, String noun, {bool name = false}) {
   if (!label.contains('plural')) {
     final filled = label.replaceFirst('…', noun);
-    return name ? filled.replaceFirst('the ', '') : filled;
+    return name ? filled.replaceFirst(RegExp('the |any '), '') : filled;
   }
   final cut = _afterNoun.firstMatch(noun)?.start ?? noun.length;
   final words = noun.substring(0, cut).split(' ');

@@ -183,6 +183,8 @@ void main() {
       expect(nounLabel(label, noun), form);
     }
     expect(nounLabel('to the …', 'Kashgar', name: true), 'to Kashgar');
+    expect(
+        nounLabel('without any …', 'Kashgar', name: true), 'without Kashgar');
     expect(tableNoun(['an outing (in spring)', 'stroll']), 'outing');
     expect(tableNoun(['on very close terms']), isNull);
   });
@@ -201,6 +203,15 @@ void main() {
       expect(find.text('Verb forms'), verb ? findsOneWidget : findsNothing,
           reason: word);
     }
+  });
+
+  testWidgets('a common noun comes before a place of the same name',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: WordDetails('قىزىل', 'arabic', forms: true))));
+    await tester.pumpAndSettle();
+    expect(find.text('from the red'), findsOneWidget);
+    expect(find.text('from Kizil'), findsNothing);
   });
 
   testWidgets('browses only common words when asked', (tester) async {
