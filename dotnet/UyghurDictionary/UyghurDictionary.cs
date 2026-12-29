@@ -989,7 +989,8 @@ public sealed partial class UyghurDictionary
                 var part = all[at..(at + size)];
                 if (part.All(_smallWords.Contains)) continue;
                 var phrase = string.Join(' ', part);
-                found = (_bestAnswers.ContainsKey(phrase) || whole.Contains(phrase) || paired.Contains(phrase)
+                var known = FormsOf(phrase).Exists(form => _bestAnswers.ContainsKey(form) || whole.Contains(form) || paired.Contains(form));
+                found = (known
                     ? SearchPhrase(phrase, phrase)
                     : _between.Contains(part[0]) || _between.Contains(part[^1]) ? [] : SearchLoosely(phrase)).FirstOrDefault();
                 if (found is not null) break;
@@ -998,6 +999,22 @@ public sealed partial class UyghurDictionary
             else if (!_smallWords.Contains(all[at])) answers.Add(SearchPhrase(all[at], Bare(all[at])).FirstOrDefault());
         }
         return answers;
+    }
+
+    /// <summary>
+    /// What a word may be a form of, itself first: "cities" of "city", "went" of "go".
+    /// In a phrase the first word may change as well: "made mistakes" is "make mistake".
+    /// </summary>
+    private List<string> FormsOf(string wanted)
+    {
+        IEnumerable<string> Simpler(string text) => (_irregular.TryGetValue(text, out var irregular) ? [Spelt(irregular)] : Array.Empty<string>())
+            .Concat(_englishEndings.Select(e => Spelt(e.Find.Replace(text, e.Put, 1))).Where(t => t.Length > 1));
+        var forms = Simpler(wanted).Prepend(wanted);
+        var space = wanted.IndexOf(' ');
+        if (space > 0)
+            forms = forms.Concat(Simpler(wanted[..space]).Distinct().Select(start => start + wanted[space..])
+                .SelectMany(phrase => Simpler(phrase).Prepend(phrase)));
+        return forms.Distinct().ToList();
     }
 
     /// <summary>A phrase without the small words inside it: "wash the dishes" is "wash dishes".</summary>
@@ -1019,11 +1036,7 @@ public sealed partial class UyghurDictionary
     /// <summary>Entries that mean a phrase but for its small words and the form of its first word.</summary>
     private List<Entry> SearchLoosely(string wanted)
     {
-        var words = Loosened(wanted).Split(' ');
-        var starts = new List<string> { words[0] };
-        if (_irregular.TryGetValue(words[0], out var irregular)) starts.Add(irregular);
-        starts.AddRange(_englishEndings.Select(e => e.Find.Replace(words[0], e.Put, 1)));
-        var places = starts.Select(first => _loosePlaces.Value.GetValueOrDefault(string.Join(' ', words.Skip(1).Prepend(Spelt(first)))))
+        var places = FormsOf(Loosened(wanted)).Select(form => _loosePlaces.Value.GetValueOrDefault(form))
             .FirstOrDefault(list => list is not null) ?? [];
         return places.Select(at => _meaningParts.Value[at].Word).OrderByDescending(word => word.Common)
             .Select(Describe).DistinctBy(entry => entry.Lemma).ToList();
@@ -1034,9 +1047,8 @@ public sealed partial class UyghurDictionary
 
     private List<Entry> SearchPhrase(string english, string wanted)
     {
-        var terms = new List<string> { wanted };
-        if (_irregular.TryGetValue(wanted, out var irregular)) terms.Add(Spelt(irregular));
-        terms.AddRange(_englishEndings.Select(e => Spelt(e.Find.Replace(wanted, e.Put, 1))).Where(t => t.Length > 1));
+        var terms = FormsOf(wanted);
+        var irregular = _irregular.GetValueOrDefault(wanted);
         var (places, whole, paired) = _meaningPlaces.Value;
         bool IsWhole(string t) => _bestAnswers.ContainsKey(t) || whole.Contains(t);
         // "Flowers" is first of all "flower"; the pair that means just "flowers" comes after.

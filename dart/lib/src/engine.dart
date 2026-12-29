@@ -1943,9 +1943,11 @@ class UyghurDictionary {
         final part = all.sublist(at, at + size);
         if (part.every(skip.contains)) continue;
         final phrase = part.join(' ');
-        found = (first.containsKey(phrase) ||
-                    _allParts.contains(phrase) ||
-                    _pairParts.contains(phrase)
+        final known = _formsOf(phrase).any((form) =>
+            first.containsKey(form) ||
+            _allParts.contains(form) ||
+            _pairParts.contains(form));
+        found = (known
                 ? _searchPhrase(phrase, phrase)
                 : _between.contains(part.first) || _between.contains(part.last)
                     ? const <Entry>[]
@@ -1961,6 +1963,33 @@ class UyghurDictionary {
       at += size;
     }
     return answers;
+  }
+
+  late final _endings = [
+    for (final [find as String, put as String] in _english['endings'] as List)
+      (RegExp(find, unicode: true), put),
+  ];
+
+  /// What a word may be a form of, itself first: "cities" of "city", "went" of "go".
+  /// In a phrase the first word may change as well: "made mistakes" is "make mistake".
+  List<String> _formsOf(String wanted) {
+    List<String> simpler(String text) => [
+          if ((_english['irregular'] as Map)[text] case final String irregular)
+            _spelt(irregular),
+          for (final (find, put) in _endings)
+            if (_spelt(text.replaceFirst(find, put)) case final term
+                when term.length > 1)
+              term,
+        ];
+    final forms = {wanted, ...simpler(wanted)};
+    final space = wanted.indexOf(' ');
+    if (space > 0) {
+      for (final start in {...simpler(wanted.substring(0, space))}) {
+        final phrase = start + wanted.substring(space);
+        forms.addAll([phrase, ...simpler(phrase)]);
+      }
+    }
+    return [...forms];
   }
 
   late final _between = {...(_english['between'] as List).cast<String>()};
@@ -1984,15 +2013,8 @@ class UyghurDictionary {
 
   /// Entries that mean a phrase but for its small words and the form of its first word.
   List<Entry> _searchLoosely(String wanted) {
-    final [start, ...rest] = _loosened(wanted).split(' ');
-    final irregular = (_english['irregular'] as Map)[start] as String?;
-    final places = [
-      start,
-      if (irregular != null) irregular,
-      for (final [find as String, put as String] in _english['endings'] as List)
-        start.replaceFirst(RegExp(find, unicode: true), put),
-    ]
-        .map((first) => _loosePlaces[[_spelt(first), ...rest].join(' ')])
+    final places = _formsOf(_loosened(wanted))
+        .map((form) => _loosePlaces[form])
         .nonNulls
         .firstOrNull;
     final found = [
@@ -2012,14 +2034,7 @@ class UyghurDictionary {
 
   List<Entry> _searchPhrase(String english, String wanted) {
     final irregular = (_english['irregular'] as Map)[wanted] as String?;
-    final terms = [
-      wanted,
-      if (irregular != null) _spelt(irregular),
-      for (final [find as String, put as String] in _english['endings'] as List)
-        if (_spelt(wanted.replaceFirst(RegExp(find, unicode: true), put))
-            case final term when term.length > 1)
-          term,
-    ];
+    final terms = _formsOf(wanted);
     final first = _english['first'] as Map;
     bool isWhole(String term) =>
         first.containsKey(term) || _allParts.contains(term);

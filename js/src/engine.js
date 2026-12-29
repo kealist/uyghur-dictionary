@@ -843,7 +843,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       for (size = Math.min(6, all.length - at); size > 1; size--) {
         const part = all.slice(at, at + size), phrase = part.join(" ");
         if (part.every((word) => skip.includes(word))) continue;
-        found = Object.hasOwn(first, phrase) || whole.has(phrase) || paired.has(phrase) ? searchPhrase(phrase, phrase)[0]
+        const known = formsOf(phrase).some((form) => Object.hasOwn(first, form) || whole.has(form) || paired.has(form));
+        found = known ? searchPhrase(phrase, phrase)[0]
           : without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
         if (found) break;
       }
@@ -851,6 +852,22 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       else if (!skip.includes(all[at])) answers.push(searchPhrase(all[at], bare(all[at]))[0]);
     }
     return answers;
+  }
+
+  /**
+   * What a word may be a form of, itself first: "cities" of "city", "went" of "go".
+   * In a phrase the first word may change as well: "made mistakes" is "make mistake".
+   */
+  function formsOf(wanted) {
+    const { irregular } = grammar.english;
+    const simpler = (text) => [...(Object.hasOwn(irregular, text) ? [spelt(irregular[text])] : []),
+      ...englishEndings.map(([find, put]) => spelt(text.replace(find, put))).filter((term) => term.length > 1)];
+    const forms = [wanted, ...simpler(wanted)], space = wanted.indexOf(" ");
+    if (space > 0) for (const start of new Set(simpler(wanted.slice(0, space)))) {
+      const phrase = start + wanted.slice(space);
+      forms.push(phrase, ...simpler(phrase));
+    }
+    return [...new Set(forms)];
   }
 
   const without = new Set(grammar.english.between);
@@ -870,9 +887,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         }
       });
     }
-    const [start, ...rest] = loosened(wanted).split(" "), { irregular } = grammar.english;
-    const starts = [start, ...(Object.hasOwn(irregular, start) ? [irregular[start]] : []), ...englishEndings.map(([find, put]) => start.replace(find, put))];
-    const places = starts.map((first) => loosePlaces.get([spelt(first), ...rest].join(" "))).find(Boolean) ?? [];
+    const places = formsOf(loosened(wanted)).map((form) => loosePlaces.get(form)).find(Boolean) ?? [];
     const found = places.map((at) => meaningParts[at].word).sort((a, b) => (b.common ?? 0) - (a.common ?? 0)).map(describe);
     return found.filter((a, i) => found.findIndex((b) => b.lemma === a.lemma) === i);
   }
@@ -880,8 +895,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function searchPhrase(english, wanted) {
     if (!meaningParts) readMeanings();
     const { irregular } = grammar.english;
-    const terms = [wanted, ...(Object.hasOwn(irregular, wanted) ? [spelt(irregular[wanted])] : []),
-      ...englishEndings.map(([find, put]) => spelt(wanted.replace(find, put))).filter((term) => term.length > 1)];
+    const terms = formsOf(wanted);
     const { first } = grammar.english;
     // "Flowers" is first of all "flower"; the pair that means just "flowers" comes after.
     const known = terms.filter((t) => Object.hasOwn(first, t) || whole.has(t) || paired.has(t));
