@@ -27,6 +27,10 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "تۇركۈم": "تۈركۈم",
+    "تۈركۇم": "تۈركۈم",
+    "تۇركى": "تۈركىي",
+    "تۈركى": "تۈركىي",
     "ھۇرۇنلۇق": "ھورۇنلۇق",
     "پەرۋاي": "پەرۋا",
     "سەۋىر": "سەۋر",
@@ -1367,6 +1371,7 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["سادىقى","name",["a surname or pen name (Sadiqi)"]],
     ["پاپىرۇس","noun",["cigarette"]],
     ["نۇقتىلىق","adjective",["key, main (receiving special attention)"]],
     ["مۇداپىئەسىز","adjective",["undefended, defenceless"]],

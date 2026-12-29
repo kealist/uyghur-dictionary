@@ -1080,7 +1080,7 @@
     "ئەك": ["to take along", "to plant"],
     "بېسىل": ["to be pressed", "to subside"],
     "ئۆرۈل": ["to turn over", "to collapse"],
-    "ئاتىل": ["to be fired", "to be called"],
+    "ئاتىل": ["to be fired"],
     "تۇتۇل": ["to be caught", "to be eclipsed"],
     "تېپىل": ["to be found"],
     "قارات": ["to direct at"],
@@ -10023,6 +10023,7 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|ئاتالغۇ": ["expression"],
     "noun|ئالەم كېمىسى": ["spacecraft"],
     "adjective|ھەر تەرەپلىمە": ["versatile"],
     "verb|پەرەز قىل": ["to presume, to speculate"],

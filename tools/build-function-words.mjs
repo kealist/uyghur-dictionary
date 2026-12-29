@@ -188,6 +188,11 @@ add("postposition", "بىرلەن", ["with", "and", "by"], { lemma: "بىلەن"
 add("pronoun", "قايەر", ["where, what place"], { lemma: "قەيەر", tags: ["spoken"], start: "case", harmony: "front" });
 add("determiner", "ھېلىق", ["that (just mentioned)"], { lemma: "ھېلىقى", tags: ["spoken"], harmony: "back" });
 add("pronoun", "قىسمىسى", ["part of it, the rest of it"], { lemma: "قىسىم", tags: ["spoken", "his-her-its-their"], start: "case" });
+for (const [who, meaning] of [["بىز", "us"], ["سىز", "you (polite)"], ["سىلەر", "you (plural)"], ["ئۇلار", "them"], ["بۇلار", "these"], ["شۇلار", "those"]])
+  add("pronoun", `${who}سىز`, [`without ${meaning}`], { lemma: who, tags: ["without"], start: "clitic" });
+// Without endings, so that ئاسمىنى is only "its sky".
+add("adjective", "ئاسما", ["hanging", "suspended"], { start: "clitic" });
+for (const [ending, tag] of [["غا", "dative"], ["دا", "locative"], ["سى", "his-her-its-their"]]) add("adjective", `ئاسمى${ending}`, ["hanging"], { lemma: "ئاسما", tags: [tag], start: "clitic" });
 add("determiner", "قىسما", ["sort, kind (in ھەر قىسما, بىر قىسما)"], { fixed: true });
 add("adverb", "ئانچىۋالا", ["that much, so very"]);
 add("determiner", "بېزى", ["some"], { lemma: "بەزى", tags: ["old-spelling"], harmony: "back" });
