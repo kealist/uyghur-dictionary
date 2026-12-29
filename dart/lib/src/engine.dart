@@ -2643,6 +2643,26 @@ class UyghurDictionary {
       return null;
     }
     var next = at + match[0]!.trim().split(' ').length;
+    if (who == 'there' && have != null && not == null && how.isEmpty) {
+      final there = (_english['none'] as Map)['there'] as Map;
+      for (var size = 2; size > 0; size--) {
+        if (next + size > words.length) continue;
+        final none = there[words.sublist(next, next + size).join(' ')];
+        if (none == null) continue;
+        final end = next + size;
+        return (
+          end - at,
+          _inWords(
+              [
+                none,
+                having[isIf ? 'ifNot' : 'no'],
+                if ((have == 'was' || have == 'were') && !isIf) having['past'],
+              ].join(' '),
+              _asSaid(words.sublist(at, end)),
+              'pronoun')
+        );
+      }
+    }
     if (next >= words.length ||
         skip.contains(words[next]) ||
         (having['notOwned'] as List).contains(words[next])) {
@@ -2842,6 +2862,7 @@ class UyghurDictionary {
     final pointer = (_saysWhat['pointers'] as Map)[who] as String?;
     final uyghur = [
       if (pointer != null) pointer,
+      if (not == 'never') _saysWhat['never'] as String,
       ...lead,
       said,
       if (isPast && not != null && !isIf) notWord,
@@ -2868,11 +2889,21 @@ class UyghurDictionary {
             .lastOrNull ==
         'if';
     final added = [if (isIf) 'if', if (asks) words[0], 'it'];
-    final start = isIf ? 1 : 0, asked = [...added, ...words.sublist(at)];
+    // "Nobody has a car" is as "nobody does not have a car".
+    final verb = words[at];
+    final isNot = !_isDenied(words, at)
+        ? [verb]
+        : verb == 'had'
+            ? ['did', 'not', 'have']
+            : verb == 'has' || verb == 'have' && !asks
+                ? ['does', 'not', 'have']
+                : [verb, if (being.contains(verb)) 'not'];
+    final start = isIf ? 1 : 0;
+    final asked = [...added, ...isNot, ...words.sublist(at + 1)];
     final has = _hasThing(asked, start);
     final found = has ?? _isThing(asked, start, afterNoun: true);
     if (found == null) return null;
-    final size = found.$1 + start - added.length;
+    final size = found.$1 + start - added.length - isNot.length + 1;
     if (size <= 0) return null;
     return (
       size,
@@ -2880,6 +2911,25 @@ class UyghurDictionary {
           found.$2.pos, found.$2.stem),
       has != null
     );
+  }
+
+  /// Whether "nobody", "nothing" or "never" makes the verb here negative, in the same
+  /// part of the sentence. With [isNot], a "not" does too.
+  bool _isDenied(List<String> words, int at, {bool isNot = false}) {
+    final none = _english['none'] as Map, stops = none['stops'] as List;
+    bool denies(int i) =>
+        (none['words'] as List).contains(words[i]) ||
+        words[i] == 'no' &&
+            i + 1 < words.length &&
+            !(_english['skip'] as List).contains(words[i + 1]) ||
+        isNot && (none['not'] as List).contains(words[i]);
+    for (var i = at; i >= 0 && (i == at || !stops.contains(words[i])); i--) {
+      if (denies(i)) return true;
+    }
+    for (var i = at + 1; i < words.length && !stops.contains(words[i]); i++) {
+      if (denies(i)) return true;
+    }
+    return false;
   }
 
   /// A verb as its subject says it: "I went" is باردىم and "she is sleeping"
@@ -2894,14 +2944,29 @@ class UyghurDictionary {
     final notAfter = rules['notAfter'] as List;
     final clauses = rules['clauses'] as Map;
     final verb = words[at];
-    String spoken(int from) => _asSaid(words.sublist(from, at + size));
+    final denied = _isDenied(words, at);
+    // The verb of "nobody came" is negative, though "came" is not.
+    String spoken(int from) {
+      final part = words.sublist(from, at + size);
+      return _asSaid(part) +
+          (denied && !part.any(const ['never', 'not', 't', 'cannot'].contains)
+              ? ' (negative)'
+              : '');
+    }
+
     Map? clauseOf(int at) => at >= 0 ? clauses[words[at]] as Map? : null;
     (Entry, String?, bool)? inClause(Map clause, int from, List<String> before,
         [String? who, String? subject]) {
       final tags = (clause['tags'] as List).cast<String>();
       final hasPerson = clause['person'] == true;
       final lemma = conjugate(entry.stem, [
-        for (final tag in before)
+        for (final tag in [
+          ...before,
+          if (denied &&
+              !before.contains('negative') &&
+              !tags.contains('negative'))
+            'negative',
+        ])
           if (!['present-future', 'past', 'past-habitual'].contains(tag) &&
               !tags.contains(tag))
             tag,
@@ -3039,6 +3104,9 @@ class UyghurDictionary {
       tags = [isPast ? 'past' : 'present-future'];
     }
     if (tags == null) return null;
+    if (denied && !tags.contains('negative')) {
+      tags = [...tags.take(tags.length - 1), 'negative', tags.last];
+    }
     if (person != '3' && _isOwnNoun(entry)) return null;
     final isPresent = tags.last == 'present-future';
     final lemma = conjugate(entry.stem, [
@@ -3083,6 +3151,7 @@ class UyghurDictionary {
     final objectPointers = objects['pointers'] as List;
     // The ending that the verb before this gives its object, whether it can give, and
     // whether a "the" came after it.
+    final none = _english['none'] as Map;
     String? takes;
     var gives = false, isPointed = false;
     final followsThe = article != null;
@@ -3256,6 +3325,13 @@ class UyghurDictionary {
             helpers.containsKey(phrase) ||
             cutsHelper(at + 1, at + size) ||
             _hidesCompared(all, at + size - 1, phrase)) continue;
+        // "I know nobody" is no "I know".
+        if (persons.containsKey(all[at]) &&
+            _isDenied(all, at) &&
+            !_isExact(all.join(' ')) &&
+            !part.any((none['words'] as List).contains)) {
+          continue;
+        }
         // Nor is "is being built" about being.
         if (part[1] == 'being' && being.contains(part[0])) continue;
         // "The king's son" is not about "king's".
@@ -3295,6 +3371,24 @@ class UyghurDictionary {
         size--;
       }
       final after = at + 1 < all.length ? all[at + 1] : null;
+      if (!(found != null && size > 1)) {
+        if ((none['any'] as Map)[all[at]] case final List any) {
+          final isDenied = _isDenied(all, at, isNot: true);
+          final isQuestion = asking.containsKey(all[0]) && !isDenied;
+          if (isQuestion || isDenied) {
+            found =
+                _inWords(any[isQuestion ? 1 : 0] as String, all[at], 'pronoun');
+            size = 1;
+          }
+        }
+        if (all[at] == 'no' &&
+            after != null &&
+            _nounAt(all, at + 1, false) != null) {
+          answers.add(_inWords(none['no'] as String, 'no', 'determiner'));
+          at++;
+          continue;
+        }
+      }
       if ((takes != null || gives) &&
           !(found != null && size > 1) &&
           (objects['pronouns'] as Map).containsKey(all[at]) &&
@@ -3385,7 +3479,8 @@ class UyghurDictionary {
         found = _searchPhrase(asked + all[at], _bare(all[at])).firstOrNull;
         // In "the train leaves", the first verb after a noun is no noun.
         final isAfterNoun = found?.pos == 'noun' &&
-            answers.lastOrNull?.pos == 'noun' &&
+            (answers.lastOrNull?.pos == 'noun' ||
+                nounEnd == at && answers.lastOrNull?.pos == 'pronoun') &&
             !answers.any((answer) => answer?.pos == 'verb') &&
             !skip.contains(before) &&
             !first.containsKey(all[at]) &&
@@ -3434,7 +3529,13 @@ class UyghurDictionary {
           answers.removeAt(clausePlace);
         }
         clausePlace = -1;
-      } else if (mode != null && found?.pos != 'adverb') {
+      } else if ((mode != null ||
+              found?.pos == 'verb' &&
+                  (at == 0 || all[at - 1] != 'to') &&
+                  _isDenied(all, at)) &&
+          found?.pos != 'adverb') {
+        // "Never forget" is ئۇنتۇماڭ.
+        mode ??= at == 1 && all[0] == 'never' ? "don't" : 'do';
         final verb = found == null
             ? null
             : _helped(found, modes[mode] as Map,
@@ -3460,9 +3561,12 @@ class UyghurDictionary {
       }
       if (objectPointers.contains(all[at])) isPointed = true;
       final given = isGiven(at + size);
+      final whole = all.sublist(at, at + size).join(' ');
       if (found != null &&
           (takes != null || gives && given) &&
-          (isPointed && found.pos == 'noun' || found.pos == 'name') &&
+          (isPointed && found.pos == 'noun' ||
+              found.pos == 'name' ||
+              (none['people'] as List).contains(whole)) &&
           endsHere(at + size)) {
         found = asObject(found, at + size);
       }
@@ -3486,7 +3590,9 @@ class UyghurDictionary {
       }
       answers.add(found);
       at += size;
-      if (found?.pos == 'noun' || found?.pos == 'name') {
+      if (found?.pos == 'noun' ||
+          found?.pos == 'name' ||
+          (none['subjects'] as List).contains(whole)) {
         nounFrom = at - size;
         nounEnd = at;
       }
