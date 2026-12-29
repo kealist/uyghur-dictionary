@@ -1319,6 +1319,57 @@ class UyghurDictionary {
     return [_inWords(said, '$number${ordinal ? end : ''}')];
   }
 
+  /// An English time, share or percentage: five o'clock, half past three, two
+  /// thirds, 10%.
+  List<Entry> _searchAmount(String english) {
+    final values = _numbers['english'] as Map;
+    final amounts = _numbers['amounts'] as Map;
+    final text = _bare(english.replaceFirst(RegExp(r'%\s*$'), ' percent'))
+        .replaceFirst(RegExp('^at '), '');
+    int count(String said) => RegExp(r'^[0-9]{1,9}$').hasMatch(said)
+        ? int.parse(said)
+        : _worth([
+            for (final name in said.split(' '))
+              if (name != 'and') name,
+          ], values);
+    final clock =
+        RegExp(r'^(?:(half past) (.+)|(.+) o clock)$').firstMatch(text);
+    if (clock != null) {
+      final half = clock[1] != null, hour = count(clock[2] ?? clock[3]!);
+      if (hour == 0 || hour > (half ? 12 : 24)) return [];
+      final said = '${amounts['hour']} ${_spell(hour)}';
+      return [
+        half
+            ? _inWords('$said ${amounts['half']}', 'half past $hour')
+            : _inWords(said, "$hour o'clock"),
+      ];
+    }
+    final share = RegExp(r'^(.+) (percent|per cent)$').firstMatch(text);
+    if (share != null) {
+      final number = count(share[1]!);
+      return [
+        if (number > 0)
+          _inWords('${_spell(number)} ${amounts['percent']}', '$number%'),
+      ];
+    }
+    final parts = RegExp(r'^(.+) ([a-z]+)$').firstMatch(text);
+    if (parts == null) return [];
+    final top = count(parts[1]!), under = parts[2]!;
+    if (top == 0 || (top > 1) != under.endsWith('s')) return [];
+    final part = top > 1 ? under.substring(0, under.length - 1) : under;
+    final name = part == 'quarter'
+        ? 'four'
+        : (_numbers['ordinals'] as Map)[part] as String? ??
+            part
+                .replaceFirst(RegExp(r'ieth$'), 'y')
+                .replaceFirst(RegExp(r'th$'), '');
+    final bottom = name == part ? 0 : _worth([name], values);
+    if (bottom < 3 || top >= bottom) return [];
+    final names = _spell(bottom).split(' ');
+    names.add(decline(names.removeLast(), ['ablative']).first);
+    return [_inWords('${names.join(' ')} ${_spell(top)}', '$top/$bottom')];
+  }
+
   /// A number in digits with an ending (40تىن) or stuck to a word (1934يىلى).
   List<Reading> _readNumber(String word) {
     final match = RegExp(r'^([0-9]+(?:[.,][0-9]+)*)(.*)$', dotAll: true)
@@ -2183,7 +2234,8 @@ class UyghurDictionary {
           b.$4.common - a.$4.common,
           a.$3 - b.$3,
         ].firstWhere((difference) => difference != 0, orElse: () => 0));
-    final numbers = _searchNumber(english);
+    var numbers = _searchNumber(english);
+    if (numbers.isEmpty) numbers = _searchAmount(english);
     // A word that is both adjective and noun, as white is, is listed once.
     final byLemma = {for (final entry in numbers) entry.lemma: entry};
     for (final (_, _, _, word) in found) {

@@ -584,6 +584,35 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return [inWords(said, number + (ordinal ? end : ""))];
   }
 
+  /** An English time, share or percentage: five o'clock, half past three, two thirds, 10%. */
+  function searchAmount(english) {
+    const { english: values, ordinals, amounts } = grammar.numbers;
+    const text = bare(english.replace(/%\s*$/, " percent")).replace(/^at /, "");
+    const count = (said) => (/^[0-9]{1,9}$/.test(said) ? Number(said) : worth(said.split(" ").filter((name) => name !== "and"), values));
+    const clock = text.match(/^(?:(half past) (.+)|(.+) o clock)$/);
+    if (clock) {
+      const hour = count(clock[2] ?? clock[3]);
+      if (!hour || hour > (clock[1] ? 12 : 24)) return [];
+      const said = `${amounts.hour} ${spell(hour)}`;
+      return [clock[1] ? inWords(`${said} ${amounts.half}`, `half past ${hour}`) : inWords(said, `${hour} o'clock`)];
+    }
+    const share = text.match(/^(.+) (percent|per cent)$/);
+    if (share) {
+      const number = count(share[1]);
+      return number ? [inWords(`${spell(number)} ${amounts.percent}`, `${number}%`)] : [];
+    }
+    const [, over, under] = text.match(/^(.+) ([a-z]+)$/) ?? [];
+    const top = under ? count(over) : 0;
+    if (!top || (top > 1) !== under.endsWith("s")) return [];
+    const part = top > 1 ? under.slice(0, -1) : under;
+    const name = part === "quarter" ? "four" : Object.hasOwn(ordinals, part) ? ordinals[part] : part.replace(/ieth$/, "y").replace(/th$/, "");
+    const bottom = name === part ? 0 : worth([name], values);
+    if (bottom < 3 || top >= bottom) return [];
+    const names = spell(bottom).split(" ");
+    names.push(decline(names.pop(), ["ablative"])[0]);
+    return [inWords(`${names.join(" ")} ${spell(top)}`, `${top}/${bottom}`)];
+  }
+
   /** A number in digits with an ending (40تىن) or stuck to a word (1934يىلى). */
   function readNumber(word) {
     const [, number, rest] = word.match(/^([0-9]+(?:[.,][0-9]+)*)(.*)$/su);
@@ -960,6 +989,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
     }
     const numbers = searchNumber(english);
+    if (!numbers.length) numbers.push(...searchAmount(english));
     const found = groups.flatMap((group) => group.sort((a, b) => b.score - a.score || b.common - a.common));
     // A word that is both adjective and noun, as white is, is listed once.
     const byLemma = new Map(numbers.map((entry) => [entry.lemma, entry]));

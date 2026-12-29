@@ -54,6 +54,7 @@ public sealed partial class UyghurDictionary
     private readonly string[] _ones, _tens;
     private readonly Dictionary<string, int> _values, _englishValues;
     private readonly Dictionary<string, string> _ordinals;
+    private readonly Dictionary<string, string> _amounts;
     private readonly string[] _confused;
     private readonly char[] _alphabet;
     private readonly Lazy<Dictionary<string, int>> _commonness;
@@ -142,6 +143,7 @@ public sealed partial class UyghurDictionary
         _values = numbers.GetProperty("values").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
         _englishValues = numbers.GetProperty("english").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
         _ordinals = numbers.GetProperty("ordinals").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _amounts = numbers.GetProperty("amounts").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _zeros = numbers.GetProperty("zeros").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
 
         var english = grammar.GetProperty("english");
@@ -579,6 +581,56 @@ public sealed partial class UyghurDictionary
         var code = Encode(lemma)!;
         return new Entry("numeral", lemma, _scripts.Write(code, "latin"), _scripts.Write(code, "ipa"), lemma, [meaning], false);
     }
+
+    /// <summary>An English time, share or percentage: five o'clock, half past three, two thirds, 10%.</summary>
+    private List<Entry> SearchAmount(string english)
+    {
+        var text = Bare(PercentSign().Replace(english, " percent"));
+        if (text.StartsWith("at ", StringComparison.Ordinal)) text = text[3..];
+        int Count(string said) => said.Length is > 0 and < 10 && said.All(char.IsAsciiDigit)
+            ? int.Parse(said, CultureInfo.InvariantCulture)
+            : Worth(said.Split(' ').Where(name => name != "and").ToList(), _englishValues);
+        static string Digits(int number) => number.ToString(CultureInfo.InvariantCulture);
+        if (Clock().Match(text) is { Success: true } clock)
+        {
+            var half = clock.Groups[1].Success;
+            var hour = Count(clock.Groups[half ? 2 : 3].Value);
+            if (hour == 0 || hour > (half ? 12 : 24)) return [];
+            var said = $"{_amounts["hour"]} {Spell(hour)}";
+            return [half ? InWords($"{said} {_amounts["half"]}", $"half past {Digits(hour)}") : InWords(said, $"{Digits(hour)} o'clock")];
+        }
+        if (Share().Match(text) is { Success: true } share)
+        {
+            var number = Count(share.Groups[1].Value);
+            return number > 0 ? [InWords($"{Spell(number)} {_amounts["percent"]}", $"{Digits(number)}%")] : [];
+        }
+        if (Fraction().Match(text) is not { Success: true } parts) return [];
+        var top = Count(parts.Groups[1].Value);
+        var under = parts.Groups[2].Value;
+        if (top == 0 || (top > 1) != under.EndsWith('s')) return [];
+        var part = top > 1 ? under[..^1] : under;
+        var name = part == "quarter" ? "four"
+            : _ordinals.TryGetValue(part, out var irregular) ? irregular
+            : part.EndsWith("ieth", StringComparison.Ordinal) ? part[..^4] + "y"
+            : part.EndsWith("th", StringComparison.Ordinal) ? part[..^2] : part;
+        var bottom = name == part ? 0 : Worth([name], _englishValues);
+        if (bottom < 3 || top >= bottom) return [];
+        var names = Spell(bottom).Split(' ');
+        names[^1] = Decline(names[^1], "ablative")[0];
+        return [InWords($"{string.Join(' ', names)} {Spell(top)}", $"{Digits(top)}/{Digits(bottom)}")];
+    }
+
+    [GeneratedRegex(@"%\s*\z")]
+    private static partial Regex PercentSign();
+
+    [GeneratedRegex(@"^(?:(half past) (.+)|(.+) o clock)\z")]
+    private static partial Regex Clock();
+
+    [GeneratedRegex(@"^(.+) (percent|per cent)\z")]
+    private static partial Regex Share();
+
+    [GeneratedRegex(@"^(.+) ([a-z]+)\z")]
+    private static partial Regex Fraction();
 
     [GeneratedRegex(@"^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(st|nd|rd|th)?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Digits();
@@ -1143,6 +1195,7 @@ public sealed partial class UyghurDictionary
             }
         }
         var numbers = SearchNumber(english);
+        if (numbers.Count == 0) numbers = SearchAmount(english);
         // A word that is both adjective and noun, as white is, is listed once.
         return numbers.Concat(found.OrderBy(f => f.Group).ThenByDescending(f => f.Score).ThenByDescending(f => f.Word.Common)
             .Select(f => Describe(f.Word))).DistinctBy(e => e.Lemma).ToList();
