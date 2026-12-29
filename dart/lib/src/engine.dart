@@ -2186,23 +2186,36 @@ class UyghurDictionary {
   /// dictionary has, then single words.
   List<Entry?> _partsKnown(List<String> all) {
     final skip = _english['skip'] as List;
-    final denials = _english['denials'] as Map;
+    final helpers = _english['helpers'] as Map;
+    final modes = _english['modes'] as Map;
     final answers = <Entry?>[];
-    // What a "not" before this may deny, and where it stood.
-    String? denied;
+    // What a "not", "can" or "must" before this does to the next verb, and where
+    // it stood.
+    String? mode;
     var place = 0;
-    void isNot() => answers.insert(
-        place,
-        switch (denied) {
-          'can' => null,
-          'have' => _searchPhrase('absent', 'absent').firstOrNull,
-          _ => _searchPhrase('not', 'not').firstOrNull,
-        });
+    String? helperAt(int start) => [
+          for (final words in [4, 3, 2, 1])
+            if (start + words <= all.length)
+              all.sublist(start, start + words).join(' '),
+        ].where(helpers.containsKey).firstOrNull;
+    // Whether a helper that begins in this part goes on after it, as "need to"
+    // does after "I need".
+    bool cutsHelper(int from, int to) => [
+          for (var i = from; i < to; i++)
+            i + (helperAt(i)?.split(' ').length ?? 0),
+        ].any((end) => end > to);
+    void standsAlone() {
+      final alone = (modes[mode] as Map)['alone'] as String?;
+      if (alone != null) {
+        answers.insert(place, _searchPhrase(alone, alone).firstOrNull);
+      }
+    }
+
     for (var at = 0; at < all.length;) {
       Entry? found;
-      final asked = denied != null &&
-              denied != 'have' &&
-              (denied != 'be' ||
+      final asked = mode != null &&
+              mode != 'have' &&
+              (mode != 'be' ||
                   all[at].endsWith('ing') &&
                       !(at > 0 && _article.hasMatch(all[at - 1])))
           ? 'to '
@@ -2210,7 +2223,9 @@ class UyghurDictionary {
       var size = all.length - at < 6 ? all.length - at : 6;
       for (; size > 1; size--) {
         final part = all.sublist(at, at + size), phrase = part.join(' ');
-        if (part.every(skip.contains) || denials.containsKey(phrase)) continue;
+        if (part.every(skip.contains) ||
+            helpers.containsKey(phrase) ||
+            cutsHelper(at + 1, at + size)) continue;
         found = _isKnown(phrase)
             ? _searchPhrase(asked + phrase, phrase).firstOrNull
             : _searchNumber(phrase).firstOrNull ??
@@ -2226,14 +2241,14 @@ class UyghurDictionary {
         if (found != null) break;
       }
       if (found == null) {
-        final no = [
-          for (final words in [3, 2, 1]) all.skip(at).take(words).join(' '),
-        ].where(denials.containsKey).firstOrNull;
-        if (no != null) {
-          if (denied != null) isNot();
-          denied = denials[no] as String;
+        // "A can" is no helper.
+        final helper =
+            at > 0 && _article.hasMatch(all[at - 1]) ? null : helperAt(at);
+        if (helper != null) {
+          if (mode != null) standsAlone();
+          mode = helpers[helper] as String;
           place = answers.length;
-          at += no.split(' ').length;
+          at += helper.split(' ').length;
           continue;
         }
         if (skip.contains(all[at])) {
@@ -2252,35 +2267,41 @@ class UyghurDictionary {
               found;
         }
       }
-      if (denied != null && found?.pos != 'adverb') {
-        final verb = found != null && denied != 'have'
-            ? _deny(found, denied == 'can')
-            : null;
-        if (verb == null) isNot();
+      if (mode != null && found?.pos != 'adverb') {
+        final verb = found == null
+            ? null
+            : _helped(found, modes[mode] as Map,
+                all.sublist(at, at + size).join(' '));
+        if (verb == null) standsAlone();
         found = verb ?? found;
-        denied = null;
+        mode = null;
       }
       answers.add(found);
       at += size;
     }
-    if (denied != null) isNot();
+    if (mode != null) standsAlone();
     return answers;
   }
 
-  /// A verb as an English "not" makes it: كەلمەسلىك, not to come; كېلەلمەسلىك, not
-  /// to be able to come.
-  Entry? _deny(Entry entry, bool ability) {
-    if (entry.pos != 'verb') return null;
-    final lemma = conjugate(entry.stem, [
-      if (ability) 'ability',
-      'negative',
-      'verbal-noun',
-    ]).firstOrNull;
+  static final _toDo = RegExp(r'(?:^|[,;] )to ([^,;(]*[^,;( ])');
+
+  /// A verb as an English helper makes it: كەلمەسلىك, not to come; كېلەلىمەك, to be
+  /// able to come; كېلىش كېرەك, to have to come.
+  Entry? _helped(Entry entry, Map mode, String asked) {
+    final tags = mode['tags'] as List?, after = mode['after'] as String?;
+    if (entry.pos != 'verb' || tags == null) return null;
+    final lemma = conjugate(entry.stem, tags.cast<String>()).firstOrNull;
+    final forms = _formsOf(asked);
+    // The meaning asked for, or else the first.
+    final meanings = [
+      for (final meaning in entry.meanings)
+        for (final match in _toDo.allMatches(meaning)) match[1]!,
+    ];
     final meaning =
-        RegExp(r'^to ([^,;(]*[^,;( ])').firstMatch(entry.meanings.first)?[1];
+        meanings.where(forms.contains).firstOrNull ?? meanings.firstOrNull;
     if (lemma == null || meaning == null) return null;
-    return _inWords(
-        lemma, 'not to ${ability ? 'be able to ' : ''}$meaning', 'verb');
+    return _inWords(after == null ? lemma : '$lemma $after',
+        '${mode['english']} $meaning', 'verb');
   }
 
   late final _endings = [

@@ -956,12 +956,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.stem === a.stem) === i);
   }
 
-  /** A verb as an English "not" makes it: كەلمەسلىك, not to come; كېلەلمەسلىك, not to be able to come. */
-  function deny(entry, ability) {
-    if (entry.pos !== "verb") return undefined;
-    const lemma = conjugate(entry.stem, [...(ability ? ["ability"] : []), "negative", "verbal-noun"])[0];
-    const meaning = entry.meanings[0].match(/^to ([^,;(]*[^,;( ])/)?.[1];
-    return lemma && meaning && { ...inWords(lemma, `not to ${ability ? "be able to " : ""}${meaning}`), pos: "verb" };
+  /** A verb as an English helper makes it: كەلمەسلىك, not to come; كېلەلىمەك, to be able to come; كېلىش كېرەك, to have to come. */
+  function helped(entry, { tags, after, english }, asked) {
+    if (entry.pos !== "verb" || !tags) return undefined;
+    const lemma = conjugate(entry.stem, tags)[0], forms = formsOf(asked);
+    // The meaning asked for, or else the first.
+    const meanings = entry.meanings.flatMap((meaning) => [...meaning.matchAll(/(?:^|[,;] )to ([^,;(]*[^,;( ])/g)].map((match) => match[1]));
+    const meaning = meanings.find((one) => forms.includes(one)) ?? meanings[0];
+    return lemma && meaning && { ...inWords(after ? `${lemma} ${after}` : lemma, `${english} ${meaning}`), pos: "verb" };
   }
 
   /** Whether some entry means just this English word or phrase, in some form. */
@@ -969,27 +971,34 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
   function partsKnown(all) {
-    const { skip, denials } = grammar.english, answers = [];
+    const { skip, helpers, modes } = grammar.english, answers = [];
     const articles = ["a", "an", "the"];
-    let denied, place; // what a "not" before this may deny, and where it stood
-    const isNot = () => answers.splice(place, 0, denied === "can" ? undefined
-      : denied === "have" ? searchPhrase("absent", "absent")[0] : searchPhrase("not", "not")[0]);
+    let mode, place; // what a "not", "can" or "must" before this does to the next verb, and where it stood
+    const helperAt = (start) => [4, 3, 2, 1].filter((words) => start + words <= all.length)
+      .map((words) => all.slice(start, start + words).join(" ")).find((words) => Object.hasOwn(helpers, words));
+    /** Whether a helper that begins in this part goes on after it, as "need to" does after "I need". */
+    const cutsHelper = (from, to) => all.slice(from, to).some((_, i) => from + i + (helperAt(from + i)?.split(" ").length ?? 0) > to);
+    const standsAlone = () => {
+      const { alone } = modes[mode];
+      if (alone !== undefined) answers.splice(place, 0, searchPhrase(alone, alone)[0]);
+    };
     for (let at = 0, size; at < all.length; at += size) {
       let found;
-      const asked = denied && denied !== "have" && (denied !== "be" || (all[at].endsWith("ing") && !articles.includes(all[at - 1]))) ? "to " : "";
+      const asked = mode && mode !== "have" && (mode !== "be" || (all[at].endsWith("ing") && !articles.includes(all[at - 1]))) ? "to " : "";
       for (size = Math.min(6, all.length - at); size > 1; size--) {
         const part = all.slice(at, at + size), phrase = part.join(" ");
-        if (part.every((word) => skip.includes(word)) || Object.hasOwn(denials, phrase)) continue;
+        if (part.every((word) => skip.includes(word)) || Object.hasOwn(helpers, phrase) || cutsHelper(at + 1, at + size)) continue;
         found = isKnown(phrase) ? searchPhrase(asked + phrase, phrase)[0]
           : searchNumber(phrase)[0] ?? (all[at - 1] === "from" ? undefined : searchAmount(phrase)[0]) ?? searchCounted(phrase);
         found ??= without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
         if (found) break;
       }
       if (!found) {
-        const no = [3, 2, 1].map((words) => all.slice(at, at + words).join(" ")).find((words) => Object.hasOwn(denials, words));
-        if (no) {
-          if (denied) isNot();
-          [denied, place, size] = [denials[no], answers.length, no.split(" ").length];
+        // "A can" is no helper.
+        const helper = articles.includes(all[at - 1]) ? undefined : helperAt(at);
+        if (helper) {
+          if (mode) standsAlone();
+          [mode, place, size] = [helpers[helper], answers.length, helper.split(" ").length];
           continue;
         }
         if (skip.includes(all[at])) continue;
@@ -998,14 +1007,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (asked && all[at].endsWith("ing") && found?.pos !== "verb")
           found = formsOf(all[at]).map((form) => searchPhrase(asked + form, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
       }
-      if (denied && found?.pos !== "adverb") {
-        const verb = found && denied !== "have" ? deny(found, denied === "can") : undefined;
-        if (!verb) isNot();
-        [found, denied] = [verb ?? found, undefined];
+      if (mode && found?.pos !== "adverb") {
+        const verb = found && helped(found, modes[mode], all.slice(at, at + size).join(" "));
+        if (!verb) standsAlone();
+        [found, mode] = [verb ?? found, undefined];
       }
       answers.push(found);
     }
-    if (denied) isNot();
+    if (mode) standsAlone();
     return answers;
   }
 

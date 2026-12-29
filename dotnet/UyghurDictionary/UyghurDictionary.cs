@@ -54,7 +54,8 @@ public sealed partial class UyghurDictionary
     private readonly string[] _ones, _tens;
     private readonly Dictionary<string, int> _values, _englishValues;
     private readonly Dictionary<string, string> _ordinals;
-    private readonly Dictionary<string, string> _amounts, _counted, _denials;
+    private readonly Dictionary<string, string> _amounts, _counted, _helpers;
+    private readonly Dictionary<string, Mode> _modes;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
     private readonly char[] _alphabet;
@@ -152,7 +153,11 @@ public sealed partial class UyghurDictionary
         var english = grammar.GetProperty("english");
         _irregular = english.GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _spellings = english.GetProperty("spellings").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
-        _denials = english.GetProperty("denials").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _helpers = english.GetProperty("helpers").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        static string? Part(JsonElement mode, string name) => mode.TryGetProperty(name, out var part) ? part.GetString() : null;
+        _modes = english.GetProperty("modes").EnumerateObject().ToDictionary(p => p.Name, p => new Mode(
+            p.Value.TryGetProperty("tags", out var tags) ? [.. tags.EnumerateArray().Select(tag => tag.GetString()!)] : null,
+            Part(p.Value, "after"), Part(p.Value, "english"), Part(p.Value, "alone")));
         _smallWords = english.GetProperty("skip").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _bestAnswers = english.GetProperty("first").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(word => word.GetString()!).ToList());
@@ -1181,21 +1186,27 @@ public sealed partial class UyghurDictionary
     private List<Entry?> PartsKnown(string[] all)
     {
         var answers = new List<Entry?>();
-        // What a "not" before this may deny, and where it stood.
-        string? denied = null;
+        // What a "not", "can" or "must" before this does to the next verb, and where it stood.
+        string? mode = null;
         var place = 0;
-        void IsNot() => answers.Insert(place, denied == "can" ? null
-            : denied == "have" ? SearchPhrase("absent", "absent").FirstOrDefault() : SearchPhrase("not", "not").FirstOrDefault());
+        string? HelperAt(int start) => new[] { 4, 3, 2, 1 }.Where(words => start + words <= all.Length)
+            .Select(words => string.Join(' ', all[start..(start + words)])).FirstOrDefault(_helpers.ContainsKey);
+        // Whether a helper that begins in this part goes on after it, as "need to" does after "I need".
+        bool CutsHelper(int from, int to) => Enumerable.Range(from, to - from).Any(i => i + (HelperAt(i)?.Split(' ').Length ?? 0) > to);
+        void StandsAlone()
+        {
+            if (_modes[mode!].Alone is { } alone) answers.Insert(place, SearchPhrase(alone, alone).FirstOrDefault());
+        }
         for (int at = 0, size; at < all.Length; at += size)
         {
             Entry? found = null;
-            var asked = denied is not null and not "have" && (denied != "be"
+            var asked = mode is not null and not "have" && (mode != "be"
                 || (all[at].EndsWith("ing", StringComparison.Ordinal) && (at == 0 || all[at - 1] is not ("a" or "an" or "the")))) ? "to " : "";
             for (size = Math.Min(6, all.Length - at); size > 1; size--)
             {
                 var part = all[at..(at + size)];
                 var phrase = string.Join(' ', part);
-                if (part.All(_smallWords.Contains) || _denials.ContainsKey(phrase)) continue;
+                if (part.All(_smallWords.Contains) || _helpers.ContainsKey(phrase) || CutsHelper(at + 1, at + size)) continue;
                 found = IsKnown(phrase) ? SearchPhrase(asked + phrase, phrase).FirstOrDefault()
                     : SearchNumber(phrase).FirstOrDefault() ?? (at > 0 && all[at - 1] == "from" ? null : SearchAmount(phrase).FirstOrDefault()) ?? SearchCounted(phrase);
                 if (found is null && !_between.Contains(part[0]) && !_between.Contains(part[^1])) found = SearchLoosely(phrase).FirstOrDefault();
@@ -1203,11 +1214,12 @@ public sealed partial class UyghurDictionary
             }
             if (found is null)
             {
-                var no = new[] { 3, 2, 1 }.Select(words => string.Join(' ', all.Skip(at).Take(words))).FirstOrDefault(_denials.ContainsKey);
-                if (no is not null)
+                // "A can" is no helper.
+                var helper = at > 0 && all[at - 1] is "a" or "an" or "the" ? null : HelperAt(at);
+                if (helper is not null)
                 {
-                    if (denied is not null) IsNot();
-                    (denied, place, size) = (_denials[no], answers.Count, no.Split(' ').Length);
+                    if (mode is not null) StandsAlone();
+                    (mode, place, size) = (_helpers[helper], answers.Count, helper.Split(' ').Length);
                     continue;
                 }
                 if (_smallWords.Contains(all[at])) continue;
@@ -1217,29 +1229,35 @@ public sealed partial class UyghurDictionary
                     found = FormsOf(all[at]).Select(form => SearchPhrase(asked + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }
-            if (denied is not null && found?.Pos != "adverb")
+            if (mode is not null && found?.Pos != "adverb")
             {
-                var verb = found is not null && denied != "have" ? Deny(found, denied == "can") : null;
-                if (verb is null) IsNot();
-                (found, denied) = (verb ?? found, null);
+                var verb = found is null ? null : Helped(found, _modes[mode], string.Join(' ', all[at..(at + size)]));
+                if (verb is null) StandsAlone();
+                (found, mode) = (verb ?? found, null);
             }
             answers.Add(found);
         }
-        if (denied is not null) IsNot();
+        if (mode is not null) StandsAlone();
         return answers;
     }
 
-    [GeneratedRegex(@"^to ([^,;(]*[^,;( ])")]
-    private static partial Regex FirstMeaning();
+    [GeneratedRegex(@"(?:^|[,;] )to ([^,;(]*[^,;( ])")]
+    private static partial Regex ToDo();
 
-    /// <summary>A verb as an English "not" makes it: كەلمەسلىك, not to come; كېلەلمەسلىك, not to be able to come.</summary>
-    private Entry? Deny(Entry entry, bool ability)
+    /// <summary>What an English helper does to a verb: the tags of its form, the word after it, how that reads in English, and the English for the helper alone.</summary>
+    private sealed record Mode(string[]? Tags, string? After, string? English, string? Alone);
+
+    /// <summary>A verb as an English helper makes it: كەلمەسلىك, not to come; كېلەلىمەك, to be able to come; كېلىش كېرەك, to have to come.</summary>
+    private Entry? Helped(Entry entry, Mode mode, string asked)
     {
-        if (entry.Pos != "verb") return null;
-        var lemma = Conjugate(entry.Stem, ability ? ["ability", "negative", "verbal-noun"] : ["negative", "verbal-noun"]).FirstOrDefault();
-        var meaning = FirstMeaning().Match(entry.Meanings[0]);
-        return lemma is null || !meaning.Success ? null
-            : InWords(lemma, $"not to {(ability ? "be able to " : "")}{meaning.Groups[1].Value}") with { Pos = "verb" };
+        if (entry.Pos != "verb" || mode.Tags is null) return null;
+        var lemma = Conjugate(entry.Stem, mode.Tags).FirstOrDefault();
+        var forms = FormsOf(asked);
+        // The meaning asked for, or else the first.
+        var meanings = entry.Meanings.SelectMany(meaning => ToDo().Matches(meaning).Select(match => match.Groups[1].Value)).ToList();
+        var meaning = meanings.Find(forms.Contains) ?? meanings.FirstOrDefault();
+        return lemma is null || meaning is null ? null
+            : InWords(mode.After is null ? lemma : $"{lemma} {mode.After}", $"{mode.English} {meaning}") with { Pos = "verb" };
     }
 
     /// <summary>
