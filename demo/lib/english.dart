@@ -5,7 +5,8 @@ library;
 /// Verbs whose past is not made with -ed: the past, then the form after "has"
 /// when it differs.
 const _irregular = {
-  'arise': 'arose arisen', 'awake': 'awoke awoken', 'bear': 'bore borne', //
+  'be': 'was been', 'arise': 'arose arisen', 'awake': 'awoke awoken',
+  'bear': 'bore borne', //
   'beat': 'beat beaten', 'become': 'became become', 'begin': 'began begun',
   'bend': 'bent', 'bet': 'bet', 'bind': 'bound', 'bite': 'bit bitten',
   'bleed': 'bled', 'blow': 'blew blown', 'break': 'broke broken',
@@ -93,6 +94,7 @@ String _ing(String verb) {
 }
 
 String _present(String verb) {
+  if (verb == 'be') return 'is';
   if (verb == 'have') return 'has';
   if (_consonantY.hasMatch(verb)) {
     return '${verb.substring(0, verb.length - 1)}ies';
@@ -127,27 +129,33 @@ String? tableVerb(List<String> meanings) {
         .trim();
     if (RegExp(r'^to [a-z]').hasMatch(plain) &&
         !RegExp(r'^to (almost|not)\b|each other|one another').hasMatch(plain)) {
-      return plain;
+      // "I went", not "I went to"; but "I got used to".
+      return plain.replaceFirstMapped(
+          RegExp(r'^(to \S+) (to|at)$'), (m) => m[1]!);
     }
   }
   return null;
 }
 
+/// What "one's" and "oneself" become after the subject of [label].
+(String, String) _reflexive(String label) => label.startsWith('I ')
+    ? ('my', 'myself')
+    : RegExp(r"^(we|if we|let's) ").hasMatch(label)
+        ? ('our', 'ourselves')
+        : label.startsWith('please')
+            ? ('your', 'yourself')
+            : label.startsWith('[')
+                ? ("one's", 'oneself')
+                : ('their', 'themselves');
+
 /// A label of the verb table, such as "I [past]", with [verb], such as
-/// "to lose one's way": "I lost my way".
-String verbLabel(String label, String verb) {
+/// "to lose one's way": "I lost my way". The rest of [verb] goes where the label has
+/// a "~", or else at its end; [reflexive] is what "one's" and "oneself" become.
+String verbLabel(String label, String verb, {(String, String)? reflexive}) {
   final words = verb.split(' ').skip(1).toList();
   final first = words.removeAt(0);
   var rest = words.isEmpty ? '' : ' ${words.join(' ')}';
-  final (own, self) = label.startsWith('I ')
-      ? ('my', 'myself')
-      : RegExp(r"^(we|if we|let's) ").hasMatch(label)
-          ? ('our', 'ourselves')
-          : label.startsWith('please')
-              ? ('your', 'yourself')
-              : label.startsWith('[')
-                  ? ("one's", 'oneself')
-                  : ('their', 'themselves');
+  final (own, self) = reflexive ?? _reflexive(label);
   rest = rest
       .replaceAll(RegExp(r"\bone's\b"), own)
       .replaceAll(RegExp(r'\boneself\b'), self);
@@ -162,9 +170,10 @@ String verbLabel(String label, String verb) {
   final template = first == 'be' ? _be[label] ?? label : label;
   final filled = template.replaceAllMapped(slot, (m) => form(m[1]!, first));
   // "to puff and pant": both verbs change.
-  final kind = slot.allMatches(label).last[1]!;
+  final kind = slot.allMatches(label).lastOrNull?[1] ?? 'past';
   rest = rest.replaceFirstMapped(RegExp(r' (and|or) (act|dance|pant|cry)\b'),
       (m) => ' ${m[1]} ${form(kind, m[2]!)}');
+  if (filled.contains('~')) return filled.replaceFirst('~', rest);
   // The rest of the phrase follows the verb, before a note: "writing (noun)".
   final note = RegExp(r' \([a-z]+\)$').firstMatch(filled);
   return note == null
@@ -283,7 +292,10 @@ const _pronouns = {
   switch (pos) {
     case 'noun' || 'name' || 'numeral':
       final noun = tableNoun(meanings);
-      return noun == null || noun.length < 2 ? null : (noun, pos == 'name');
+      // Of many names only "a man's name" is known.
+      return noun == null || noun.length < 2 || noun.endsWith(' name')
+          ? null
+          : (noun, pos == 'name' || noun == 'God');
     case 'adjective':
       for (final meaning in meanings) {
         final plain = tableNoun([meaning]);

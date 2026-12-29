@@ -165,6 +165,29 @@ void main() {
     expect(tableVerb(['to lie', 'to tell lies']), 'to tell lies');
   });
 
+  test('says in English what a form means', () {
+    for (final (word, meaning) in [
+      ('يازدىم', 'I wrote'),
+      ('يېزىۋاتىدۇ', 'he/she/it is writing'),
+      ('يازمايمەن', 'I do not, will not write'),
+      ('يازالمىدى', 'he/she/it could not write'),
+      ('يازسىڭىز', 'if you write'),
+      ('يېزىلدى', 'he/she/it was written'),
+      ('كەلسۇن', 'let him/her/it come'),
+      ('بولدۇڭلار', 'you were'),
+      ('بولمىسا', 'if he/she/it is not'),
+      ('بارامسەن', 'will you go?'),
+      ('شەھەرلىرىمىزگە', 'to our cities'),
+      ('ئۇلاردىن', 'from them'),
+      ('قەشقەردە', 'in/at Kashgar'),
+      // "who wrote" as well as "that was written".
+      ('يازغان', null),
+      ('يازماق', null),
+    ]) {
+      expect(matchesFor(word).first.gloss, meaning, reason: word);
+    }
+  });
+
   test('the noun table has the meaning of the word in it', () {
     for (final (noun, label, form) in [
       ('city', 'from the …', 'from the city'),

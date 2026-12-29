@@ -11,6 +11,7 @@ import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 import 'browse.dart';
 import 'endings.g.dart';
 import 'english.dart';
+import 'gloss.dart';
 import 'labels.dart';
 import 'random.dart';
 import 'selectable.dart';
@@ -454,6 +455,11 @@ class WordMatch {
   final senses = <Entry>[];
 
   bool get _explained => senses.any((e) => e.meanings.isNotEmpty);
+
+  /// What the whole form means, "he/she/it wrote", when that can be said shortly.
+  String? get gloss => [
+        for (final e in senses) glossOf(e.pos, e.meanings, tags)
+      ].nonNulls.firstOrNull;
 }
 
 final _read = <String, List<Reading>>{};
@@ -809,6 +815,11 @@ class _MatchTileState extends State<_MatchTile> {
                 semanticLabel: _open ? 'Hide details' : 'Show details',
                 color: theme.colorScheme.onSurfaceVariant),
           ]),
+          if (match.gloss case final gloss?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('“$gloss”', style: theme.textTheme.titleMedium),
+            ),
           if (match.tags.isNotEmpty && !(_open && match.steps.length > 1))
             Padding(
               padding: const EdgeInsets.only(top: 10),
