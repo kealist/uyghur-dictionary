@@ -143,6 +143,7 @@ const grammarJson = r'''
     "skip": ["a","an","the","i","you","he","she","it","we","they","me","him","her","us","them","my","your","his","its","our","their","am","is","are","was","were","be","been","do","does","did","have","has","had","will","would","can","could","should","shall","may","might","to","of","in","on","at","by","for","from","and","so","then","than","that","this","these","those","there","s","t","m","d","re","ve","ll","don","doesn","didn","isn","aren","wasn","weren","won","wouldn","couldn","shouldn","cannot","please","let","some","any","get","gets","got","getting","up"],
     "endings": [[" s$",""],["ves$","f"],["ves$","fe"],["ies$","y"],["(?<=s|x|z|ch|sh|o)es$",""],["(?<!s)s$",""],["ied$","y"],["(?<=...)ed$",""],["ed$","e"],["ing$",""],["ing$","e"],["ily$","y"],["ly$",""],["ie(r|st)$","y"],["(?<!^stapl|^trail)e(r|st)$",""],["(?<!^stapl|^pi)e(r|st)$","e"],["(?<=(.))\\1(ed|ing|er|est)$",""],["our$","or"],["or$","our"]]
   },
+  "respelled": {"كۈرىسەن":"كۆرىسەن","تەككەن":"تەگكەن","پۇتكەن":"پۈتكەن","توككەن":"تۆككەن","ئۈنىمىدى":"ئۇنىمىدى","بىرىمەن":"بېرىمەن","كىتىمەن":"كېتىمەن","نىمىكەن":"نېمىكەن","ئۇمىدى":"ئۈمىدى","ئۇزدى":"ئۈزدى","سۇردى":"سۈردى","تۇرمىدە":"تۈرمىدە","قىشىغا":"قېشىغا","يۇغان":"يوغان","يۇسۇن":"يوسۇن","بىلەت":"بېلەت","بىلەتلا":"بېلەتلا"},
   "oldSpellings": [
     [
       ["(?<=[aeouöüéi])ğ(?=[iu])", "q"],
@@ -12140,6 +12141,7 @@ const nounsJson = r'''
 {"stem":"تۇتۇرۇقسىز","pos":"adjective","harmony":"back","meanings":["unreliable","groundless"]},
 {"stem":"تۇتۇش بۇيرۇقى","pos":"noun","harmony":"back","meanings":["arrest warrant"],"common":4},
 {"stem":"تۇتۇق","pos":"adjective","harmony":"back","meanings":["overcast","gloomy"]},
+{"stem":"تۇتۇن","pos":"noun","harmony":"front","meanings":["smoke","household"],"lemma":"تۈتۈن","tags":["old-spelling"]},
 {"stem":"تۇجا","pos":"noun","harmony":"back","fixedGuessed":true},
 {"stem":"تۇجاچە","pos":"noun","harmony":"front","fixedGuessed":true},
 {"stem":"تۇججار","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["merchant (old word)"]},
@@ -16985,6 +16987,7 @@ const nounsJson = r'''
 {"stem":"شۈك","pos":"adjective","harmony":"front","meanings":["silent","quiet"],"common":3},
 {"stem":"شۈكرانە","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["gratitude","thanksgiving"]},
 {"stem":"شۈكۈر","pos":"noun","harmony":"front","short":"شۈكر","meanings":["gratitude, thankfulness"],"common":4},
+{"stem":"شۈم","pos":"adjective","harmony":"front","meanings":["ominous","evil"],"lemma":"شۇم","tags":["old-spelling"]},
 {"stem":"شۈپتۈر","pos":"noun","harmony":"front"},
 {"stem":"شۈڭگەنلىك","pos":"noun","harmony":"front"},
 {"stem":"شۋېتسارىيە","pos":"name","harmony":"front","fixed":true,"fixedGuessed":true,"meanings":["Switzerland"]},
@@ -19647,6 +19650,7 @@ const nounsJson = r'''
 {"stem":"كۈرمىڭ","pos":"adjective","harmony":"front","meanings":["countless"]},
 {"stem":"كۈرپە","pos":"noun","harmony":"front","fixedGuessed":true},
 {"stem":"كۈرۈك","pos":"adjective","harmony":"front","meanings":["broody (of a hen)"]},
+{"stem":"كۈرە","pos":"noun","harmony":"front","fixed":true,"fixedGuessed":true,"meanings":["küre (an old measure of grain)"]},
 {"stem":"كۈرەش","pos":"noun","harmony":"front","meanings":["battle, combat, struggle, war"],"common":6},
 {"stem":"كۈرەشچان","pos":"adjective","harmony":"back","fixedGuessed":true,"meanings":["militant, ready to struggle"]},
 {"stem":"كۈرەشچى","pos":"noun","harmony":"front","meanings":["fighter, one who struggles"],"common":1},

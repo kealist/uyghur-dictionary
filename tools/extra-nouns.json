@@ -27,6 +27,8 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "تۇتۇن": "تۈتۈن",
+    "شۈم": "شۇم",
     "ئوتكەن": "ئۆتكەن",
     "ئۇتكەن": "ئۆتكەن",
     "تۇركۈم": "تۈركۈم",
@@ -1373,6 +1375,7 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["كۈرە","noun",["küre (an old measure of grain)"]],
     ["تۈركەن","name",["Terken (a title of queens, as in تۈركەن خاتۇن)"]],
     ["ئۆتۈكەن","name",["Ötüken (the sacred land of the old Turks)"]],
     ["سادىقى","name",["a surname or pen name (Sadiqi)"]],

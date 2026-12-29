@@ -141,6 +141,7 @@
     "skip": ["a","an","the","i","you","he","she","it","we","they","me","him","her","us","them","my","your","his","its","our","their","am","is","are","was","were","be","been","do","does","did","have","has","had","will","would","can","could","should","shall","may","might","to","of","in","on","at","by","for","from","and","so","then","than","that","this","these","those","there","s","t","m","d","re","ve","ll","don","doesn","didn","isn","aren","wasn","weren","won","wouldn","couldn","shouldn","cannot","please","let","some","any","get","gets","got","getting","up"],
     "endings": [[" s$",""],["ves$","f"],["ves$","fe"],["ies$","y"],["(?<=s|x|z|ch|sh|o)es$",""],["(?<!s)s$",""],["ied$","y"],["(?<=...)ed$",""],["ed$","e"],["ing$",""],["ing$","e"],["ily$","y"],["ly$",""],["ie(r|st)$","y"],["(?<!^stapl|^trail)e(r|st)$",""],["(?<!^stapl|^pi)e(r|st)$","e"],["(?<=(.))\\1(ed|ing|er|est)$",""],["our$","or"],["or$","our"]]
   },
+  "respelled": {"كۈرىسەن":"كۆرىسەن","تەككەن":"تەگكەن","پۇتكەن":"پۈتكەن","توككەن":"تۆككەن","ئۈنىمىدى":"ئۇنىمىدى","بىرىمەن":"بېرىمەن","كىتىمەن":"كېتىمەن","نىمىكەن":"نېمىكەن","ئۇمىدى":"ئۈمىدى","ئۇزدى":"ئۈزدى","سۇردى":"سۈردى","تۇرمىدە":"تۈرمىدە","قىشىغا":"قېشىغا","يۇغان":"يوغان","يۇسۇن":"يوسۇن","بىلەت":"بېلەت","بىلەتلا":"بېلەتلا"},
   "oldSpellings": [
     [
       ["(?<=[aeouöüéi])ğ(?=[iu])", "q"],

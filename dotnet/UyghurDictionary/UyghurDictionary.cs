@@ -58,6 +58,7 @@ public sealed partial class UyghurDictionary
     /// <summary>Every word with its letters, in the order of the alphabet. Made by the first browse.</summary>
     private readonly Lazy<List<(Word Word, string Code)>> _inOrder;
     private readonly HashSet<string> _rare, _settled, _nounEndings;
+    private readonly Dictionary<string, string> _respelled;
     private readonly Dictionary<string, int> _phraseLength; // how many words the longest entry has that begins with a word
     private readonly HashSet<string> _guess; // the endings that a word not in the dictionary may carry
     private readonly Dictionary<string, string> _zeros;
@@ -116,6 +117,7 @@ public sealed partial class UyghurDictionary
         var ranking = grammar.GetProperty("ranking");
         _rare = [.. Strings(ranking, "rare")];
         _settled = [.. Strings(ranking, "settled")];
+        _respelled = grammar.GetProperty("respelled").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         _nounEndings = [.. Strings(ranking, "nounEndings")];
         _guess = [.. Strings(grammar, "guess")];
         var numbers = grammar.GetProperty("numbers");
@@ -480,7 +482,19 @@ public sealed partial class UyghurDictionary
         return ReadSingle(rest).ConvertAll(r => r with { Before = number });
     }
 
-    private List<Reading> ReadSingle(string word)
+    private static Reading AsOldSpelling(Reading r) => r.Tags.Contains("old-spelling") ? r : r with
+    {
+        Tags = ["old-spelling", .. r.Tags],
+        StepTags = [["old-spelling", .. r.StepTags[0]], .. r.StepTags.Skip(1)],
+    };
+
+    // A few old spellings are also a form of another word, but in the books seldom
+    // that: پۇتكەن is پۈتكەن "finished", not "is a foot". Those come first.
+    private List<Reading> ReadSingle(string word) => _respelled.TryGetValue(word, out var standard)
+        ? [.. ReadSpelt(standard).Select(AsOldSpelling), .. ReadSpelt(word)]
+        : ReadSpelt(word);
+
+    private List<Reading> ReadSpelt(string word)
     {
         foreach (var codes in _scripts.Candidates(word))
         {
@@ -526,11 +540,7 @@ public sealed partial class UyghurDictionary
                 .Select(pair => pair.modern))
                 .Where(r => i < _spellingStages.Length || r.Entry.Meanings.Count > 0).ToList();
             if (found.Count > 0)
-                return SimplestFirst(found).Select(r => r.Tags.Contains("old-spelling") ? r : r with
-                {
-                    Tags = ["old-spelling", .. r.Tags],
-                    StepTags = [["old-spelling", .. r.StepTags[0]], .. r.StepTags.Skip(1)],
-                }).ToList();
+                return SimplestFirst(found).Select(AsOldSpelling).ToList();
         }
         return [];
     }

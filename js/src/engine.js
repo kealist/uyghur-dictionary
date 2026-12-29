@@ -482,15 +482,26 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const modern = codes.map((code) => spellings.reduce((text, [find, put]) => text.replace(find, put), code));
       const found = readingsOf(modern.filter((code, at) => code !== codes[at]))
         .filter((r) => i < spellingStages.length || r.meanings.length);
-      if (found.length) return simplestFirst(found).map((r) => r.tags.includes("old-spelling") ? r : ({
-        ...r, tags: ["old-spelling", ...r.tags],
-        stepTags: [["old-spelling", ...r.stepTags[0]], ...r.stepTags.slice(1)],
-      }));
+      if (found.length) return simplestFirst(found).map(asOldSpelling);
     }
     return [];
   }
 
+  const asOldSpelling = (r) => r.tags.includes("old-spelling") ? r : ({
+    ...r, tags: ["old-spelling", ...r.tags],
+    stepTags: [["old-spelling", ...r.stepTags[0]], ...r.stepTags.slice(1)],
+  });
+
+  /**
+   * A few old spellings are also a form of another word, but in the books seldom
+   * that: پۇتكەن is پۈتكەن "finished", not "is a foot". Those come first.
+   */
   function readWord(word) {
+    const standard = Object.hasOwn(grammar.respelled, word) && grammar.respelled[word];
+    return standard ? [...readSpelt(standard).map(asOldSpelling), ...readSpelt(word)] : readSpelt(word);
+  }
+
+  function readSpelt(word) {
     for (const codes of candidates(word)) {
       const found = readingsOf(codes);
       if (!found.length) continue;

@@ -501,6 +501,7 @@ class UyghurDictionary {
         }.toList(),
         _rare = _ranking(grammar, 'rare'),
         _settled = _ranking(grammar, 'settled'),
+        _respelled = (grammar['respelled'] as Map).cast<String, String>(),
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _guess = (grammar['guess'] as List).cast<String>().toSet(),
         _english = grammar['english'] as Map<String, dynamic>,
@@ -885,6 +886,7 @@ class UyghurDictionary {
 
   final List<List<(RegExp, String)>> _spellingStages, _slipStages;
   final Set<String> _rare, _settled, _nounEndings;
+  final Map<String, String> _respelled;
   final Map<String, dynamic> _numbers;
 
   /// The last spoken word of a number: 40 → قىرىق, 1200 → يۈز.
@@ -1131,25 +1133,36 @@ class UyghurDictionary {
       ];
       if (found.isNotEmpty) {
         return [
-          for (final r in _simplestFirst(found))
-            if (r.tags.contains('old-spelling'))
-              r
-            else
-              Reading(
-                  r.entry,
-                  ['old-spelling', ...r.tags],
-                  r.steps,
-                  [
-                    ['old-spelling', ...r.stepTags.first],
-                    ...r.stepTags.skip(1),
-                  ]),
+          for (final r in _simplestFirst(found)) _asOldSpelling(r),
         ];
       }
     }
     return null;
   }
 
+  static Reading _asOldSpelling(Reading r) => r.tags.contains('old-spelling')
+      ? r
+      : Reading(
+          r.entry,
+          ['old-spelling', ...r.tags],
+          r.steps,
+          [
+            ['old-spelling', ...r.stepTags.first],
+            ...r.stepTags.skip(1),
+          ]);
+
+  /// A few old spellings are also a form of another word, but in the books seldom
+  /// that: پۇتكەن is پۈتكەن "finished", not "is a foot". Those come first.
   List<Reading> _readWord(String word) {
+    final standard = _respelled[word];
+    return [
+      if (standard != null)
+        for (final r in _readSpelt(standard)) _asOldSpelling(r),
+      ..._readSpelt(word),
+    ];
+  }
+
+  List<Reading> _readSpelt(String word) {
     for (final codes in _scripts.candidates(word)) {
       final found = _readingsOf(codes);
       if (found.isEmpty) continue;
