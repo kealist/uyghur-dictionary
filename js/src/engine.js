@@ -597,29 +597,59 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const number = count(all.slice(0, size).join(" ")), rest = all.slice(size).join(" "), meaning = `${number} ${rest}`;
     if (/^years? old$/.test(rest)) return inWords(`${spell(number)} ${amounts.old}`, meaning);
     const [, thing, when] = rest.match(/^(.+?)(?: (ago|later))?$/);
-    let lemma = Object.hasOwn(counted, thing) ? counted[thing] : undefined;
-    if (!lemma) {
-      const last = thing.split(" ").at(-1);
-      if (number > 1 && !last.endsWith("s") && !plurals.includes(last)) return undefined;
-      const noun = isKnown(thing) ? searchPhrase(`the ${thing}`, thing)[0] : undefined;
-      if (noun?.pos !== "noun" || !encode(noun.lemma)) return undefined;
-      lemma = noun.lemma;
+    const last = thing.split(" ").at(-1);
+    if (number > 1 && !Object.hasOwn(counted, last) && !last.endsWith("s") && !plurals.includes(last)) return undefined;
+    // "Cars", then "fast cars" and "big red cars".
+    let lemma, names = [], head = thing;
+    while (!lemma) {
+      const noun = isKnown(head) && !Object.hasOwn(counted, head) ? searchPhrase(`the ${head}`, head)[0] : undefined;
+      lemma = Object.hasOwn(counted, head) ? counted[head] : noun?.pos === "noun" && encode(noun.lemma) ? noun.lemma : undefined;
+      if (lemma) break;
+      const space = head.indexOf(" "), word = head.slice(0, Math.max(space, 0));
+      const quality = space > 0 && names.length < 2 && isKnown(word) ? searchPhrase(word, word)[0] : undefined;
+      if (quality?.pos !== "adjective") return undefined;
+      names.push(quality.lemma);
+      head = head.slice(space + 1);
     }
     const said = when === "later" ? decline(lemma, ["ablative"])[0] : lemma;
-    return said && inWords([spell(number), said, ...(when ? [amounts[when]] : [])].join(" "), meaning);
+    return said && inWords([spell(number), ...names, said, ...(when ? [amounts[when]] : [])].join(" "), meaning);
+  }
+
+  /** An English time: five o'clock, 5:30, half past three, quarter to five, at ten past six, 5 pm. */
+  function searchTime(text) {
+    const { amounts } = grammar.numbers;
+    const [, at, rest, half] = text.match(/^(at )?(.+?)(?: (am|a m|pm|p m))?$/) ?? [];
+    if (!rest) return undefined;
+    const day = half ? `${amounts[half.replace(" ", "")]} ` : "", tail = half ? ` ${half.replace(" ", "")}` : "";
+    const [, before, side, after] = rest.match(/^(.+) (past|to) (.+)$/) ?? [];
+    const [, exact, left] = rest.match(/^([0-9]{1,2}) ([0-5][0-9])$/) ?? rest.match(/^(.+) (thirty|o clock)$/) ?? [];
+    const plain = before ?? exact ?? (half && rest);
+    if (!plain) return undefined;
+    const hour = count(after ?? plain), way = side ?? "past";
+    let minutes = 0;
+    if (before) {
+      const spoken = before.replace(/ minutes?$/, "");
+      minutes = before === "half" ? 30 : /^(a )?quarter$/.test(before) ? 15 : count(spoken);
+      // "Two to three" is not a time.
+      if (!minutes || minutes > (side === "to" ? 29 : 30) || (spoken === before && minutes % 5)) return undefined;
+    } else if (left && left !== "o clock") minutes = left === "thirty" ? 30 : Number(left);
+    if (!hour || hour > (half || before || left === "thirty" ? 12 : 24)) return undefined;
+    const clock = `${day}${amounts.hour} `, digits = String(minutes).padStart(2, "0");
+    if (!minutes) return inWords(clock + spell(hour), half ? hour + tail : `${hour} o'clock`);
+    if (minutes === 30) return inWords(`${clock}${spell(hour)} ${amounts.half}`, before ? `half past ${hour}${tail}` : `${hour}:30${tail}`);
+    const names = spell(hour).split(" ");
+    names.push(decline(names.pop(), [way === "to" ? "dative" : "ablative"])[0]);
+    const said = minutes === 15 ? amounts.quarter : `${spell(minutes)} ${amounts.minutes}`;
+    const meaning = before ? `${minutes === 15 ? "quarter" : minutes} ${way} ${hour}` : `${hour}:${digits}`;
+    return inWords(`${clock}${names.join(" ")} ${said} ${amounts[(at ?? "") + way]}`, (at ?? "") + meaning + tail);
   }
 
   /** An English time, share or percentage: five o'clock, half past three, two thirds, 10%. */
   function searchAmount(english) {
     const { english: values, ordinals, amounts } = grammar.numbers;
-    const text = bare(english.replace(/%\s*$/, " percent")).replace(/^at /, "");
-    const clock = text.match(/^(?:(half past) (.+)|(.+) o clock)$/);
-    if (clock) {
-      const hour = count(clock[2] ?? clock[3]);
-      if (!hour || hour > (clock[1] ? 12 : 24)) return [];
-      const said = `${amounts.hour} ${spell(hour)}`;
-      return [clock[1] ? inWords(`${said} ${amounts.half}`, `half past ${hour}`) : inWords(said, `${hour} o'clock`)];
-    }
+    const text = bare(english.replace(/%\s*$/, " percent"));
+    const time = searchTime(text);
+    if (time) return [time];
     const share = text.match(/^(.+) (percent|per cent)$/);
     if (share) {
       const number = count(share[1]);
@@ -937,7 +967,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const part = all.slice(at, at + size), phrase = part.join(" ");
         if (part.every((word) => skip.includes(word))) continue;
         found = isKnown(phrase) ? searchPhrase(phrase, phrase)[0]
-          : searchNumber(phrase)[0] ?? searchAmount(phrase)[0] ?? searchCounted(phrase);
+          : searchNumber(phrase)[0] ?? (all[at - 1] === "from" ? undefined : searchAmount(phrase)[0]) ?? searchCounted(phrase);
         found ??= without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
         if (found) break;
       }

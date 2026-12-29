@@ -603,32 +603,83 @@ public sealed partial class UyghurDictionary
         if (rest is "year old" or "years old") return InWords($"{Spell(number)} {_amounts["old"]}", meaning);
         var when = rest.EndsWith(" ago", StringComparison.Ordinal) ? "ago" : rest.EndsWith(" later", StringComparison.Ordinal) ? "later" : null;
         var thing = when is null ? rest : rest[..^(when.Length + 1)];
-        if (!_counted.TryGetValue(thing, out var lemma))
+        var last = thing.Split(' ')[^1];
+        if (number > 1 && !_counted.ContainsKey(last) && !last.EndsWith('s') && !_plurals.Contains(last)) return null;
+        // "Cars", then "fast cars" and "big red cars".
+        string? lemma;
+        var names = new List<string>();
+        for (var head = thing; ;)
         {
-            var last = thing.Split(' ')[^1];
-            if (number > 1 && !last.EndsWith('s') && !_plurals.Contains(last)) return null;
-            var noun = IsKnown(thing) ? SearchPhrase("the " + thing, thing).FirstOrDefault() : null;
-            if (noun is not { Pos: "noun" } || Encode(noun.Lemma) is null) return null;
-            lemma = noun.Lemma;
+            if (!_counted.TryGetValue(head, out lemma) && IsKnown(head)
+                && SearchPhrase("the " + head, head).FirstOrDefault() is { Pos: "noun" } noun && Encode(noun.Lemma) is not null) lemma = noun.Lemma;
+            if (lemma is not null) break;
+            var space = head.IndexOf(' ');
+            if (space < 1 || names.Count > 1) return null;
+            var word = head[..space];
+            if (!IsKnown(word) || SearchPhrase(word, word).FirstOrDefault() is not { Pos: "adjective" } quality) return null;
+            names.Add(quality.Lemma);
+            head = head[(space + 1)..];
         }
         var said = when == "later" ? Decline(lemma, "ablative").FirstOrDefault() : lemma;
-        return said is null ? null : InWords($"{Spell(number)} {said}{(when is null ? "" : " " + _amounts[when])}", meaning);
+        return said is null ? null : InWords($"{string.Join(' ', [Spell(number), .. names, said])}{(when is null ? "" : " " + _amounts[when])}", meaning);
+    }
+
+    [GeneratedRegex(@"^(at )?(.+?)(?: (am|a m|pm|p m))?\z")]
+    private static partial Regex TimeParts();
+
+    [GeneratedRegex(@"^(.+) (past|to) (.+)\z")]
+    private static partial Regex PastOrTo();
+
+    [GeneratedRegex(@"^([0-9]{1,2}) ([0-5][0-9])\z")]
+    private static partial Regex DigitalTime();
+
+    [GeneratedRegex(@"^(.+) (thirty|o clock)\z")]
+    private static partial Regex PlainTime();
+
+    /// <summary>An English time: five o'clock, 5:30, half past three, quarter to five, at ten past six, 5 pm.</summary>
+    private Entry? SearchTime(string text)
+    {
+        if (TimeParts().Match(text) is not { Success: true } parts) return null;
+        var at = parts.Groups[1].Value;
+        var rest = parts.Groups[2].Value;
+        var half = parts.Groups[3].Success ? parts.Groups[3].Value.Replace(" ", "") : null;
+        var day = half is null ? "" : _amounts[half] + " ";
+        var tail = half is null ? "" : " " + half;
+        var sided = PastOrTo().Match(rest);
+        var before = sided.Success ? sided.Groups[1].Value : null;
+        var way = sided.Success ? sided.Groups[2].Value : "past";
+        var exact = DigitalTime().Match(rest) is { Success: true } digital ? digital : PlainTime().Match(rest);
+        var left = exact.Success ? exact.Groups[2].Value : null;
+        var plain = before ?? (exact.Success ? exact.Groups[1].Value : half is null ? null : rest);
+        if (plain is null) return null;
+        int hour = CountOf(sided.Success ? sided.Groups[3].Value : plain), minutes = 0;
+        if (before is not null)
+        {
+            var spoken = before.EndsWith(" minutes", StringComparison.Ordinal) ? before[..^8]
+                : before.EndsWith(" minute", StringComparison.Ordinal) ? before[..^7] : before;
+            minutes = before == "half" ? 30 : before is "quarter" or "a quarter" ? 15 : CountOf(spoken);
+            // "Two to three" is not a time.
+            if (minutes == 0 || minutes > (way == "to" ? 29 : 30) || (spoken == before && minutes % 5 != 0)) return null;
+        }
+        else if (left is not null and not "o clock") minutes = left == "thirty" ? 30 : int.Parse(left, CultureInfo.InvariantCulture);
+        if (hour == 0 || hour > (half is not null || before is not null || left == "thirty" ? 12 : 24)) return null;
+        static string Digits(int number) => number.ToString(CultureInfo.InvariantCulture);
+        var clock = $"{day}{_amounts["hour"]} ";
+        if (minutes == 0) return InWords(clock + Spell(hour), half is null ? $"{Digits(hour)} o'clock" : Digits(hour) + tail);
+        if (minutes == 30) return InWords($"{clock}{Spell(hour)} {_amounts["half"]}", before is null ? $"{Digits(hour)}:30{tail}" : $"half past {Digits(hour)}{tail}");
+        var names = Spell(hour).Split(' ');
+        names[^1] = Decline(names[^1], way == "to" ? "dative" : "ablative")[0];
+        var said = minutes == 15 ? _amounts["quarter"] : $"{Spell(minutes)} {_amounts["minutes"]}";
+        var meaning = before is null ? $"{Digits(hour)}:{Digits(minutes).PadLeft(2, '0')}" : $"{(minutes == 15 ? "quarter" : Digits(minutes))} {way} {Digits(hour)}";
+        return InWords($"{clock}{string.Join(' ', names)} {said} {_amounts[at + way]}", at + meaning + tail);
     }
 
     /// <summary>An English time, share or percentage: five o'clock, half past three, two thirds, 10%.</summary>
     private List<Entry> SearchAmount(string english)
     {
         var text = Bare(PercentSign().Replace(english, " percent"));
-        if (text.StartsWith("at ", StringComparison.Ordinal)) text = text[3..];
         static string Digits(int number) => number.ToString(CultureInfo.InvariantCulture);
-        if (Clock().Match(text) is { Success: true } clock)
-        {
-            var half = clock.Groups[1].Success;
-            var hour = CountOf(clock.Groups[half ? 2 : 3].Value);
-            if (hour == 0 || hour > (half ? 12 : 24)) return [];
-            var said = $"{_amounts["hour"]} {Spell(hour)}";
-            return [half ? InWords($"{said} {_amounts["half"]}", $"half past {Digits(hour)}") : InWords(said, $"{Digits(hour)} o'clock")];
-        }
+        if (SearchTime(text) is { } time) return [time];
         if (Share().Match(text) is { Success: true } share)
         {
             var number = CountOf(share.Groups[1].Value);
@@ -652,9 +703,6 @@ public sealed partial class UyghurDictionary
 
     [GeneratedRegex(@"%\s*\z")]
     private static partial Regex PercentSign();
-
-    [GeneratedRegex(@"^(?:(half past) (.+)|(.+) o clock)\z")]
-    private static partial Regex Clock();
 
     [GeneratedRegex(@"^(.+) (percent|per cent)\z")]
     private static partial Regex Share();
@@ -1139,7 +1187,7 @@ public sealed partial class UyghurDictionary
                 if (part.All(_smallWords.Contains)) continue;
                 var phrase = string.Join(' ', part);
                 found = IsKnown(phrase) ? SearchPhrase(phrase, phrase).FirstOrDefault()
-                    : SearchNumber(phrase).FirstOrDefault() ?? SearchAmount(phrase).FirstOrDefault() ?? SearchCounted(phrase);
+                    : SearchNumber(phrase).FirstOrDefault() ?? (at > 0 && all[at - 1] == "from" ? null : SearchAmount(phrase).FirstOrDefault()) ?? SearchCounted(phrase);
                 if (found is null && !_between.Contains(part[0]) && !_between.Contains(part[^1])) found = SearchLoosely(phrase).FirstOrDefault();
                 if (found is not null) break;
             }

@@ -57,7 +57,8 @@ const grammarJson = r'''
     "aboutValues": "What each number word is worth, in Uyghur and in English, and the English ordinals that do not just add -th.",
     "values": {"بىر":1,"ئىككى":2,"ئۈچ":3,"تۆت":4,"بەش":5,"ئالتە":6,"يەتتە":7,"سەككىز":8,"توققۇز":9,"ئون":10,"يىگىرمە":20,"ئوتتۇز":30,"قىرىق":40,"ئەللىك":50,"ئاتمىش":60,"يەتمىش":70,"سەكسەن":80,"توقسان":90,"يۈز":100,"مىڭ":1000,"مىليون":1000000},
     "english": {"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9,"ten":10,"eleven":11,"twelve":12,"thirteen":13,"fourteen":14,"fifteen":15,"sixteen":16,"seventeen":17,"eighteen":18,"nineteen":19,"twenty":20,"thirty":30,"forty":40,"fifty":50,"sixty":60,"seventy":70,"eighty":80,"ninety":90,"hundred":100,"thousand":1000,"million":1000000},
-    "amounts": {"hour": "سائەت", "half": "يېرىم", "percent": "پىرسەنت", "ago": "بۇرۇن", "later": "كېيىن", "old": "ياش"},
+    "amounts": {"hour": "سائەت", "half": "يېرىم", "percent": "پىرسەنت", "ago": "بۇرۇن", "later": "كېيىن", "old": "ياش", "quarter": "چارەك", "minutes": "مىنۇت",
+      "past": "ئۆتتى", "at past": "ئۆتكەندە", "to": "قالدى", "at to": "قالغاندا", "am": "چۈشتىن بۇرۇن", "pm": "چۈشتىن كېيىن"},
     "plurals": ["children","grandchildren","men","women","policemen","fishermen","feet","teeth","mice","geese","oxen","sheep","fish","deer"],
     "counted": {"year": "يىل", "years": "يىل", "people": "ئادەم", "time": "قېتىم", "times": "قېتىم"},
     "ordinals": {"first":"one","second":"two","third":"three","fifth":"five","eighth":"eight","ninth":"nine","twelfth":"twelve"}

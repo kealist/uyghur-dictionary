@@ -1346,27 +1346,105 @@ class UyghurDictionary {
     }
     final match = RegExp(r'^(.+?)(?: (ago|later))?$').firstMatch(rest)!;
     final thing = match[1]!, when = match[2];
-    var lemma = (_numbers['counted'] as Map)[thing] as String?;
-    if (lemma == null) {
-      final last = thing.split(' ').last;
-      if (number > 1 &&
-          !last.endsWith('s') &&
-          !(_numbers['plurals'] as List).contains(last)) {
-        return null;
+    final counted = _numbers['counted'] as Map, last = thing.split(' ').last;
+    if (number > 1 &&
+        !counted.containsKey(last) &&
+        !last.endsWith('s') &&
+        !(_numbers['plurals'] as List).contains(last)) {
+      return null;
+    }
+    // "Cars", then "fast cars" and "big red cars".
+    String? lemma;
+    final names = <String>[];
+    for (var head = thing;;) {
+      lemma = counted[head] as String?;
+      if (lemma == null && _isKnown(head)) {
+        final noun = _searchPhrase('the $head', head).firstOrNull;
+        if (noun?.pos == 'noun' && _encode(noun!.lemma) != null) {
+          lemma = noun.lemma;
+        }
       }
-      final noun =
-          _isKnown(thing) ? _searchPhrase('the $thing', thing).firstOrNull : null;
-      if (noun == null || noun.pos != 'noun' || _encode(noun.lemma) == null) {
-        return null;
-      }
-      lemma = noun.lemma;
+      if (lemma != null) break;
+      final space = head.indexOf(' ');
+      if (space < 1 || names.length > 1) return null;
+      final word = head.substring(0, space);
+      final quality =
+          _isKnown(word) ? _searchPhrase(word, word).firstOrNull : null;
+      if (quality == null || quality.pos != 'adjective') return null;
+      names.add(quality.lemma);
+      head = head.substring(space + 1);
     }
     final said =
         when == 'later' ? decline(lemma, ['ablative']).firstOrNull : lemma;
     if (said == null) return null;
     return _inWords(
-        [_spell(number), said, if (when != null) amounts[when]].join(' '),
+        [_spell(number), ...names, said, if (when != null) amounts[when]]
+            .join(' '),
         meaning);
+  }
+
+  static final _timeParts = RegExp(r'^(at )?(.+?)(?: (am|a m|pm|p m))?$');
+  static final _pastOrTo = RegExp(r'^(.+) (past|to) (.+)$');
+  static final _digitalTime = RegExp(r'^([0-9]{1,2}) ([0-5][0-9])$');
+  static final _plainTime = RegExp(r'^(.+) (thirty|o clock)$');
+
+  /// An English time: five o'clock, 5:30, half past three, quarter to five, at
+  /// ten past six, 5 pm.
+  Entry? _searchTime(String text) {
+    final amounts = _numbers['amounts'] as Map;
+    final parts = _timeParts.firstMatch(text);
+    if (parts == null) return null;
+    final at = parts[1] ?? '', rest = parts[2]!;
+    final half = parts[3]?.replaceFirst(' ', '');
+    final day = half == null ? '' : '${amounts[half]} ';
+    final tail = half == null ? '' : ' $half';
+    final sided = _pastOrTo.firstMatch(rest);
+    final before = sided?[1], side = sided?[2];
+    final exact = _digitalTime.firstMatch(rest) ?? _plainTime.firstMatch(rest);
+    final left = exact?[2];
+    final plain = before ?? exact?[1] ?? (half == null ? null : rest);
+    if (plain == null) return null;
+    final hour = _count(sided?[3] ?? plain), way = side ?? 'past';
+    var minutes = 0;
+    if (before != null) {
+      final spoken = before.replaceFirst(RegExp(r' minutes?$'), '');
+      minutes = before == 'half'
+          ? 30
+          : before == 'quarter' || before == 'a quarter'
+              ? 15
+              : _count(spoken);
+      // "Two to three" is not a time.
+      if (minutes == 0 ||
+          minutes > (side == 'to' ? 29 : 30) ||
+          (spoken == before && minutes % 5 != 0)) {
+        return null;
+      }
+    } else if (left != null && left != 'o clock') {
+      minutes = left == 'thirty' ? 30 : int.parse(left);
+    }
+    final most = half != null || before != null || left == 'thirty' ? 12 : 24;
+    if (hour == 0 || hour > most) return null;
+    final clock = '$day${amounts['hour']} ';
+    final digits = '$minutes'.padLeft(2, '0');
+    if (minutes == 0) {
+      return _inWords(
+          clock + _spell(hour), half != null ? '$hour$tail' : "$hour o'clock");
+    }
+    if (minutes == 30) {
+      return _inWords('$clock${_spell(hour)} ${amounts['half']}',
+          before != null ? 'half past $hour$tail' : '$hour:30$tail');
+    }
+    final names = _spell(hour).split(' ');
+    names.add(decline(names.removeLast(), [way == 'to' ? 'dative' : 'ablative'])
+        .first);
+    final said = minutes == 15
+        ? amounts['quarter']
+        : '${_spell(minutes)} ${amounts['minutes']}';
+    final meaning = before != null
+        ? '${minutes == 15 ? 'quarter' : minutes} $way $hour'
+        : '$hour:$digits';
+    return _inWords('$clock${names.join(' ')} $said ${amounts['$at$way']}',
+        '$at$meaning$tail');
   }
 
   /// An English time, share or percentage: five o'clock, half past three, two
@@ -1374,20 +1452,8 @@ class UyghurDictionary {
   List<Entry> _searchAmount(String english) {
     final values = _numbers['english'] as Map;
     final amounts = _numbers['amounts'] as Map;
-    final text = _bare(english.replaceFirst(RegExp(r'%\s*$'), ' percent'))
-        .replaceFirst(RegExp('^at '), '');
-    final clock =
-        RegExp(r'^(?:(half past) (.+)|(.+) o clock)$').firstMatch(text);
-    if (clock != null) {
-      final half = clock[1] != null, hour = _count(clock[2] ?? clock[3]!);
-      if (hour == 0 || hour > (half ? 12 : 24)) return [];
-      final said = '${amounts['hour']} ${_spell(hour)}';
-      return [
-        half
-            ? _inWords('$said ${amounts['half']}', 'half past $hour')
-            : _inWords(said, "$hour o'clock"),
-      ];
-    }
+    final text = _bare(english.replaceFirst(RegExp(r'%\s*$'), ' percent'));
+    if (_searchTime(text) case final time?) return [time];
     final share = RegExp(r'^(.+) (percent|per cent)$').firstMatch(text);
     if (share != null) {
       final number = _count(share[1]!);
@@ -2129,7 +2195,9 @@ class UyghurDictionary {
         found = _isKnown(phrase)
             ? _searchPhrase(phrase, phrase).firstOrNull
             : _searchNumber(phrase).firstOrNull ??
-                _searchAmount(phrase).firstOrNull ??
+                (at > 0 && all[at - 1] == 'from'
+                    ? null
+                    : _searchAmount(phrase).firstOrNull) ??
                 _searchCounted(phrase);
         if (found == null &&
             !_between.contains(part.first) &&

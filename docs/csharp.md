@@ -142,8 +142,8 @@ uyghur.SuggestEnglish("recieve")[0]; // → "receive"
 ```
 
 Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.
-So are times, fractions and percentages: `five o'clock`, `half past three`, `two thirds`, `10%`,
-and counted things: `ten minutes`, `two hours ago`, `three days later`, `twenty years old`.
+So are times, fractions and percentages: `five o'clock`, `quarter to five`, `5:30 pm`, `two thirds`, `10%`,
+and counted things: `ten minutes`, `two hours ago`, `three days later`, `two big houses`.
 
 Small words and verb endings may differ: "brushing my teeth" finds "to brush one's
 teeth". A phrase that no entry has is answered part by part, if there is an answer to
