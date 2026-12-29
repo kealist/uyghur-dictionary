@@ -187,8 +187,9 @@ add("adverb", "ھەقىچان", ["surely, probably, I suppose"], { lemma: "ھە�
 add("postposition", "بىرلەن", ["with", "and", "by"], { lemma: "بىلەن", tags: ["old-form"], fixed: true });
 add("pronoun", "قايەر", ["where, what place"], { lemma: "قەيەر", tags: ["spoken"], start: "case", harmony: "front" });
 add("determiner", "ھېلىق", ["that (just mentioned)"], { lemma: "ھېلىقى", tags: ["spoken"], harmony: "back" });
+add("pronoun", "قىسمىسى", ["part of it, the rest of it"], { lemma: "قىسىم", tags: ["spoken", "his-her-its-their"], start: "case" });
 add("determiner", "قىسما", ["sort, kind (in ھەر قىسما, بىر قىسما)"], { fixed: true });
-add("adverb", "ئانچىۋالا", ["that much, so very"], { start: "clitic" });
+add("adverb", "ئانچىۋالا", ["that much, so very"]);
 add("determiner", "بېزى", ["some"], { lemma: "بەزى", tags: ["old-spelling"], harmony: "back" });
 add("conjunction", "گوبا", ["as if"], { lemma: "گويا", tags: ["old-spelling"] });
 add("adverb", "ھېلىتىن", ["already, so soon"]);
@@ -323,6 +324,9 @@ for (const [stem, classes] of Object.entries(JSON.parse(readFileSync(new URL("wo
 for (const [code, { pos, glosses }] of found) if (glosses.length || !verbForms.has(decode(code))) add(pos, decode(code), glosses.length ? glosses : handMeanings.others[decode(code)] ?? []);
 
 // Further meanings written by hand. A key that matches no word is a mistake.
+// These keep their last vowel before an ending: شۇنچىۋالامۇ, ئىچرەدۇر.
+const KEEPS = ["ئىچرە", "بىرلە", "مەرھابا"];
+for (const w of words) if (w.stem.endsWith("چىۋالا") || KEEPS.includes(w.stem)) w.fixed = true;
 // Nouns, adjectives, names and verbs get theirs in the other builders.
 const elsewhere = ["noun", "adjective", "name", "verb"];
 for (const [key, meanings] of Object.entries(handMeanings.also)) {
