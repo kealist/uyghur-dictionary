@@ -513,6 +513,7 @@ class UyghurDictionary {
         _settled = _ranking(grammar, 'settled'),
         _respellings = (grammar['respelled'] as Map).cast<String, String>(),
         _afterHyphen = (grammar['afterHyphen'] as Map).cast<String, String>(),
+        _owners = grammar['owners'] as Map<String, dynamic>,
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _guess = (grammar['guess'] as List).cast<String>().toSet(),
         _english = grammar['english'] as Map<String, dynamic>,
@@ -734,6 +735,46 @@ class UyghurDictionary {
     return lengths;
   }();
 
+  // An idiom listed with "his" is said of anyone: كۆزۈم يەتتى "I was convinced" is كۆزى يەتمەك.
+  late final _owned = RegExp(_owners['find'] as String);
+
+  /// The word with "his" for "my" or "your", if an entry of several words begins so.
+  String? _asHis(String code) {
+    final match = _owned.firstMatch(code);
+    if (match == null) return null;
+    final his = '${code.substring(0, match.start)}i${match[2] ?? ''}';
+    return _phraseLength.containsKey(his) ? his : null;
+  }
+
+  List<Reading> _readOwned(String said) {
+    for (final code in _scripts.candidates(said).expand((codes) => codes)) {
+      final first = code.split(' ').first;
+      final his = first == code ? null : _asHis(first);
+      if (his == null) continue;
+      final typed = _scripts.decode(first), listed = _scripts.decode(his);
+      final owner =
+          (_owners['tags'] as Map)[_owned.firstMatch(first)![1]] as String;
+      final readings = [
+        for (final r in _readWord(
+            listed + _scripts.decode(code.substring(first.length))))
+          if (r.entry.pos == 'verb' &&
+              r.entry.stem.startsWith('$listed ') &&
+              !r.tags.contains('old-spelling'))
+            Reading(r.entry, [
+              owner,
+              ...r.tags
+            ], [
+              for (final s in r.steps) typed + s.substring(listed.length)
+            ], [
+              [owner, ...r.stepTags.first],
+              ...r.stepTags.skip(1),
+            ]),
+      ];
+      if (readings.isNotEmpty) return readings;
+    }
+    return [];
+  }
+
   /// The words of a text in order, each with its place and its readings. Words that
   /// are one entry together, such as ياردەم بەردى, come as one. So do the pieces of a word
   /// split at the end of a line, كىتاب-⏎لار, or by a stray space, such as قالغا ن, if one
@@ -805,7 +846,8 @@ class UyghurDictionary {
       var most = 1;
       for (final codes in _scripts.candidates(found[i][0]!)) {
         for (final code in codes) {
-          most = max(most, _phraseLength[code] ?? 1);
+          most = max(
+              most, _phraseLength[code] ?? _phraseLength[_asHis(code)] ?? 1);
         }
       }
       var last = i;
@@ -818,7 +860,12 @@ class UyghurDictionary {
       }
       for (; last > i; last--) {
         final said = text.substring(found[i].start, found[last].end);
-        final readings = read(said);
+        final entry = read(said);
+        final readings = entry.isNotEmpty
+            ? entry
+            : _readOwned(latin != 'latin'
+                ? _scripts.convert(said, 'arabic', from: latin)
+                : said);
         if (readings.isNotEmpty) {
           return (last, TextWord(said, found[i].start, readings));
         }
@@ -892,7 +939,9 @@ class UyghurDictionary {
   /// of its own, such as ئاتا-ئانا "parents", comes first, as one word.
   List<Reading> analyze(String word) {
     final readings = _analyzeWord(word);
-    return readings.isNotEmpty ? readings : _readSpokenNumber(word);
+    if (readings.isNotEmpty) return readings;
+    final its = _readOwned(word);
+    return its.isNotEmpty ? its : _readSpokenNumber(word);
   }
 
   /// A word said twice: چوڭ-چوڭ "many big ones", قاراپ-قاراپ "looking again and again".
@@ -1029,6 +1078,7 @@ class UyghurDictionary {
   final RegExp _leftOut, _putIn;
   final Set<String> _rare, _settled, _nounEndings;
   final Map<String, String> _respellings, _afterHyphen;
+  final Map<String, dynamic> _owners;
 
   /// By code, so that it does not matter which ى or ك a word was typed with.
   late final Map<String?, String> _respelled = {

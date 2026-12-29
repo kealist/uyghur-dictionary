@@ -242,7 +242,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    */
   function analyze(word) {
     const readings = analyzeWord(word);
-    return readings.length ? readings : readSpokenNumber(word);
+    if (readings.length) return readings;
+    const its = readOwned(word);
+    return its.length ? its : readSpokenNumber(word);
   }
 
   // A word said twice: چوڭ-چوڭ "many big ones", قاراپ-قاراپ "looking again and again".
@@ -339,6 +341,28 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   for (const parts of words.map((w) => w.code.split(" ")).filter((parts) => parts.length > 1))
     phraseLength.set(parts[0], Math.max(parts.length, phraseLength.get(parts[0]) ?? 0));
 
+  // An idiom listed with "his" is said of anyone: كۆزۈم يەتتى "I was convinced" is كۆزى يەتمەك.
+  const owned = new RegExp(grammar.owners.find);
+  /** The word with "his" for "my" or "your", if an entry of several words begins so. */
+  const asHis = (code) => {
+    const his = code.replace(owned, (_, owner, ending = "") => "i" + ending);
+    return his !== code && phraseLength.has(his) ? his : null;
+  };
+  function readOwned(said) {
+    for (const code of [...candidates(said)].flat()) {
+      const first = code.split(" ")[0], his = first !== code && asHis(first);
+      if (!his) continue;
+      const typed = decode(first), listed = decode(his), owner = grammar.owners.tags[first.match(owned)[1]];
+      const readings = readWord(listed + decode(code.slice(first.length)))
+        .filter((r) => r.pos === "verb" && r.stem.startsWith(listed + " ") && !r.tags.includes("old-spelling"));
+      if (readings.length) return readings.map((r) => ({
+        ...r, before: "", tags: [owner, ...r.tags], steps: r.steps.map((step) => typed + step.slice(listed.length)),
+        stepTags: [[owner, ...r.stepTags[0]], ...r.stepTags.slice(1)],
+      }));
+    }
+    return [];
+  }
+
   /**
    * The words of a text in order, each with its place and its readings. Words that
    * are one entry together, such as ياردەم بەردى, come as one. So do the pieces of a word
@@ -379,11 +403,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     };
     /** The longest entry of several words that begins with this one. */
     const phraseAt = (i) => {
-      const most = Math.max(...[...candidates(wordAt(i))].flat().map((code) => phraseLength.get(code) ?? 1), 1);
+      const most = Math.max(...[...candidates(wordAt(i))].flat().map((code) => phraseLength.get(code) ?? phraseLength.get(asHis(code)) ?? 1), 1);
       let last = i;
       while (last + 1 < Math.min(found.length, i + most) && !text.slice(found[last].end, found[last + 1].start).trim()) last++;
       for (; last > i; last--) {
-        const said = text.slice(found[i].start, found[last].end), readings = read(said);
+        const said = text.slice(found[i].start, found[last].end), entry = read(said);
+        const readings = entry.length ? entry : readOwned(latin !== "latin" ? rewrite(said, "arabic", latin) : said);
         if (readings.length) return { last, text: said, readings };
       }
     };

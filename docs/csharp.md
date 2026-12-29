@@ -55,6 +55,14 @@ uyghur.AnalyzeText("ئۇ ياردەم بەردى.").Select(word => word.Text); /
 uyghur.AnalyzeText("ئۇ ياردەم بەردى.")[1].Start; // → 3
 ```
 
+An idiom listed with "his", such as كۆزى يەتمەك "to be convinced", is found for any owner,
+with the owner as its first tag:
+
+```csharp
+uyghur.AnalyzeText("كۆزۈم يەتتى")[0].Readings[0].Entry.Lemma; // → "كۆزى يەتمەك"
+uyghur.AnalyzeText("كۆزۈم يەتتى")[0].Readings[0].Tags; // → ["my","past","3"]
+```
+
 The order is by simplicity, not by the sentence, so show the other readings too
 when it matters. Pass one word at a time; punctuation around it is ignored.
 

@@ -51,6 +51,14 @@ analyzeText("ئۇ ياردەم بەردى.").map((word) => word.text); // → ["
 analyzeText("ئۇ ياردەم بەردى.")[1].start; // → 3
 ```
 
+An idiom listed with "his", such as كۆزى يەتمەك "to be convinced", is found for any owner,
+with the owner as its first tag:
+
+```js
+analyzeText("كۆزۈم يەتتى")[0].readings[0].lemma; // → "كۆزى يەتمەك"
+analyzeText("كۆزۈم يەتتى")[0].readings[0].tags; // → ["my","past","3"]
+```
+
 The order is by simplicity, not by the sentence, so show the other readings too
 when it matters. Pass one word at a time; punctuation around it is ignored.
 
