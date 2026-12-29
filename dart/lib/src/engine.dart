@@ -1258,12 +1258,16 @@ class UyghurDictionary {
   }
 
   Entry _inWords(String lemma, String meaning, [String pos = 'numeral']) {
-    final code = _encode(lemma)!;
+    // A pair such as ئاتا-ئانا is written one part at a time.
+    String written(String script) => lemma
+        .split('-')
+        .map((part) => _scripts.write(_encode(part)!, script))
+        .join('-');
     return Entry(
       pos: pos,
       lemma: lemma,
-      latin: _scripts.write(code, 'latin'),
-      ipa: _scripts.write(code, 'ipa'),
+      latin: written('latin'),
+      ipa: written('ipa'),
       stem: lemma,
       meanings: [meaning],
       uncertain: false,
@@ -2185,13 +2189,27 @@ class UyghurDictionary {
         return [entry, ...found];
       }
     }
-    if (found.isNotEmpty || !wanted.contains(' ')) return found;
+    // "To the city" and "to me" have lost their "to", as "to go" does.
+    if (RegExp('^ *to ', caseSensitive: false).hasMatch(english) &&
+        ((_english['beforeThing'] as List).contains(parted[0]) ||
+            ((_english['split'] as Map)['it'] as List).contains(parted[0]))) {
+      parted.insert(0, 'to');
+    }
+    // "At home" is ئۆيدە before the entries that only mention it.
+    if (parted.length == 1 || _isExact(wanted)) return found;
+    if (_ended(parted, 0) case (final size, final entries)
+        when size == parted.length &&
+            !entries.contains(null) &&
+            (found.isEmpty || parted[0] == 'to' || !_isKnown(wanted))) {
+      return [...entries.nonNulls, ...found];
+    }
+    if (found.isNotEmpty) return found;
     final counted = _searchCounted(wanted);
     if (counted != null) return [counted];
     final loosely = _searchLoosely(wanted);
     if (loosely.isNotEmpty || each.length > 40) return loosely;
     final answers = <Entry>[];
-    final parts = _partsKnown(_rejoined(wanted.split(' ')),
+    final parts = _partsKnown(_rejoined(parted),
         followsThe:
             RegExp('^ *(an?|the) ', caseSensitive: false).hasMatch(english));
     // An unknown word or two is left out, but most of the sentence must be known.
@@ -2286,32 +2304,172 @@ class UyghurDictionary {
               _allParts.contains(form) ||
               _pairParts.contains(form)));
 
-  /// "Without sugar" (شېكەرسىز) and "than sugar" (شېكەردىن) are one word: how many
-  /// English words it takes, and its entry if there is one.
-  (int, Entry?)? _lacking(List<String> all, int at) {
-    final skips = at + 1 < all.length &&
-        (all[at + 1] == 'any' ||
-            (_english['beforeThing'] as List).contains(all[at + 1]));
-    final next = at + (skips ? 2 : 1);
-    final ending = (_english['withEnding'] as Map)[all[at]] as String?;
-    final isThan = all[at] == 'than';
-    if (ending == null || next >= all.length) return null;
-    final word = all[next];
-    final itself = _searchPhrase(word, word).firstOrNull;
-    final thing = itself?.pos == 'pronoun'
-        ? itself
-        : _searchPhrase('a $word', word).firstOrNull;
-    final lemma = thing?.pos == 'noun' || thing?.pos == 'pronoun'
-        ? decline(thing!.stem, [ending]).firstOrNull
+  /// Whether an entry means just this English word or phrase, as it stands.
+  bool _isExact(String phrase) =>
+      (_english['first'] as Map).containsKey(phrase) ||
+      _allParts.contains(phrase) ||
+      _pairParts.contains(phrase);
+
+  /// The noun that begins at this word, of up to three words, how many it takes, and
+  /// whether it is a plural. With [isStrict], only words that are nouns first.
+  (Entry, int, bool)? _nounAt(List<String> all, int at, bool isStrict) {
+    final skip = _english['skip'] as List;
+    // "Friends" are more than one friend, but "parents" and "news" have entries of
+    // their own.
+    bool isMany(String asked, Entry entry) =>
+        (_english['plurals'] as List).contains(asked) ||
+        asked.endsWith('s') &&
+            !entry.meanings
+                .any((meaning) => ' ${_bare(meaning)} '.contains(' $asked ')) &&
+            _formsOf(asked).skip(1).any((form) =>
+                _searchPhrase(form, form).firstOrNull?.stem == entry.stem);
+    bool isNoun(Entry? entry) => entry?.pos == 'noun' || entry?.pos == 'name';
+    for (var size = all.length - at < 3 ? all.length - at : 3;
+        size > 0;
+        size--) {
+      final asked = all.sublist(at, at + size).join(' ');
+      if (skip.contains(all[at]) ||
+          skip.contains(all[at + size - 1]) ||
+          size > 1 && !_isKnown(asked)) continue;
+      final first = _searchPhrase(asked, asked).firstOrNull;
+      if (size == 1 && first?.pos == 'adjective') return null;
+      final entry = isNoun(first) || size > 1 || isStrict
+          ? first
+          : _searchPhrase('a $asked', asked).firstOrNull;
+      if (isNoun(entry)) return (entry!, size, isMany(asked, entry));
+    }
+    return null;
+  }
+
+  /// A thing with the endings that English says in small words: "without sugar"
+  /// (شېكەرسىز), "my book" (كىتابىم), "to the city" (شەھەرگە), "in my father's house"
+  /// (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
+  (int, List<Entry?>)? _ended(List<String> all, int at) {
+    final small = all[at], withEnding = _english['withEnding'] as Map;
+    final owners = _english['owners'] as Map, days = _english['days'] as Map;
+    final pointers = _english['pointers'] as List;
+    final skip = _english['skip'] as List, times = _english['times'] as List;
+    var ending = withEnding[small] as String?;
+    var next = at + (ending == null ? 0 : 1);
+    if (next == all.length ||
+        ending == null && !owners.containsKey(small) && !all.contains('s')) {
+      return null;
+    }
+    if (ending == 'locative' &&
+        all.take(at).any((_english['motion'] as List).contains)) {
+      ending = 'dative';
+    }
+    final isPlain = small == 'without' || small == 'than';
+    Entry? first(String word) => _searchPhrase(word, word).firstOrNull;
+    Entry? made(Entry entry, List<String> tags, int from, int to,
+        [String after = '']) {
+      final lemma =
+          tags.isEmpty ? entry.lemma : decline(entry.stem, tags).firstOrNull;
+      if (lemma == null) return null;
+      final meaning = all
+          .sublist(from, to)
+          .join(' ')
+          .replaceAll(' s ', "'s ")
+          .replaceFirst(RegExp(r' s$'), "'s");
+      return _inWords(
+          lemma + after, meaning, small == 'without' ? 'adjective' : entry.pos);
+    }
+
+    bool goesOn(int at) =>
+        at < all.length &&
+        !skip.contains(all[at]) &&
+        _nounAt(all, at, true) != null;
+    if (ending != null &&
+        (isPlain ||
+            ((_english['split'] as Map)['it'] as List).contains(all[next])) &&
+        !((owners.containsKey(all[next]) || pointers.contains(all[next])) &&
+            goesOn(next + 1))) {
+      final itself = first(all[next]);
+      final entry = itself?.pos == 'pronoun'
+          ? made(itself!, [ending], at, next + 1)
+          : null;
+      if (entry != null) return (next + 1 - at, [entry]);
+    }
+    final owner = small == 'without' ? null : owners[all[next]] as String?;
+    final entries = <Entry?>[];
+    final isNamed = owner == null &&
+        !(_english['beforeThing'] as List).contains(all[next]) &&
+        !pointers.contains(all[next]);
+    if (pointers.contains(all[next])) entries.add(first(all[next]));
+    if (!isNamed || all[next] == 'any') next++;
+    // In "in the old city" and "in North Africa" the last word has the ending.
+    final leading = next < all.length ? _compared(all, next) : null;
+    var from = entries.isEmpty ? at : next;
+    var thing = leading != null
+        ? null
+        : _nounAt(
+            all,
+            next,
+            all[next - (next > 0 ? 1 : 0)] == 'her' && next > at ||
+                ending == null && owner == null);
+    final isDay = small == 'on' &&
+        next < all.length &&
+        (days['names'] as List).contains(all[next]);
+    if (next < all.length &&
+        !skip.contains(all[next]) &&
+        (thing == null ||
+            ending != null &&
+                !isDay &&
+                thing.$2 == 1 &&
+                !(next + 1 < all.length && times.contains(all[next + 1])) &&
+                goesOn(next + 1))) {
+      final itself = thing?.$1 ?? first(all[next]);
+      final lead = leading ??
+          (thing != null || itself?.pos == 'adjective' ? (1, itself!) : null);
+      thing = lead == null ? null : _nounAt(all, next + lead.$1, true);
+      if (thing == null) return null;
+      entries.add(lead!.$2);
+      next += lead.$1;
+      from = next;
+    }
+    if (thing == null) {
+      return small == 'without' ? (next + 1 - at, [null]) : null;
+    }
+    // "To school" is a place, "to work" is a verb.
+    if (small == 'to' &&
+        isNamed &&
+        _searchPhrase('to ${all[next]}', all[next]).firstOrNull?.pos ==
+            'verb') {
+      return null;
+    }
+    final (entry, size, isPlural) = thing;
+    if (isDay) {
+      return (
+        next + 1 - at,
+        [made(entry, [], at, next + 1, ' ${days['after']}')]
+      );
+    }
+    final tags = [
+      if (isPlural && small != 'without') 'plural',
+      if (owner != null) owner,
+    ];
+    final end = next + size;
+    final own = end < all.length && all[end] == 's'
+        ? _nounAt(all, end + 1, true)
         : null;
-    if (isThan && lemma == null) return null;
-    return (
-      next - at + 1,
-      lemma == null
-          ? null
-          : _inWords(
-              lemma, '${all[at]} $word', isThan ? thing!.pos : 'adjective'),
-    );
+    if (own != null) {
+      final last = end + 1 + own.$2;
+      entries
+        ..add(made(entry, [...tags, 'genitive'], from, end + 1))
+        ..add(made(
+            own.$1,
+            [
+              if (own.$3) 'plural',
+              'his-her-its-their',
+              if (ending != null) ending,
+            ],
+            end + 1,
+            last));
+      return (last - at, entries);
+    }
+    if (ending == null && owner == null) return null;
+    final whole = made(entry, [...tags, if (ending != null) ending], from, end);
+    return whole == null ? null : (end - at, entries..add(whole));
   }
 
   /// The first answer to each part of a sentence: the longest expressions that the
@@ -2408,6 +2566,16 @@ class UyghurDictionary {
         }
         if (found != null) break;
       }
+      // "In my house" is one answer, but "in the morning" and "at last" have their
+      // own.
+      if (_ended(all, at) case (final words, final entries)
+          when found == null ||
+              words >= size &&
+                  !_isKnown(all.sublist(at, at + size).join(' '))) {
+        answers.addAll(entries);
+        at += words;
+        continue;
+      }
       if (_compared(all, at) case (final words, final entry)
           when found == null || size <= words) {
         size = words;
@@ -2427,11 +2595,6 @@ class UyghurDictionary {
           mode = (isOrder ? (_english['commands'] as Map)[helper] : null) ??
               helpers[helper] as String;
           at = next;
-          continue;
-        }
-        if (_lacking(all, at) case (final words, final entry)) {
-          answers.add(entry);
-          at += words;
           continue;
         }
         if (skip.contains(all[at])) {

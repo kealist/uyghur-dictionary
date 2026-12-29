@@ -560,8 +560,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   const inWords = (lemma, meaning) => {
-    const code = encode(lemma);
-    return { pos: "numeral", lemma, latin: write(code, "latin"), ipa: write(code, "ipa"), stem: lemma, meanings: [meaning], uncertain: false };
+    // A pair such as ئاتا-ئانا is written one part at a time.
+    const written = (script) => lemma.split("-").map((part) => write(encode(part), script)).join("-");
+    return { pos: "numeral", lemma, latin: written("latin"), ipa: written("ipa"), stem: lemma, meanings: [meaning], uncertain: false };
   };
 
   /** The entry for an English number, in digits (21, 21st) or in several words. */
@@ -953,12 +954,19 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const each = [...new Set(wanted.split(" "))].filter((word) => !grammar.english.skip.includes(word));
     const parted = wanted.split(" "), more = wanted && !/^ *to /i.test(english) && compared(parted, 0);
     if (more && more.size === parted.length) return [more.entry, ...found];
-    if (found.length || !wanted.includes(" ")) return found;
+    // "To the city" and "to me" have lost their "to", as "to go" does.
+    const { beforeThing, split } = grammar.english;
+    if (/^ *to /i.test(english) && (beforeThing.includes(parted[0]) || split.it.includes(parted[0]))) parted.unshift("to");
+    // "At home" is ئۆيدە before the entries that only mention it.
+    if (parted.length === 1 || isExact(wanted)) return found;
+    const things = ended(parted, 0);
+    if (things?.size === parted.length && things.entries.every(Boolean) && (!found.length || parted[0] === "to" || !isKnown(wanted))) return [...things.entries, ...found];
+    if (found.length) return found;
     const counted = searchCounted(wanted);
     if (counted) return [counted];
     const loosely = searchLoosely(wanted);
     if (loosely.length || each.length > 40) return loosely;
-    const parts = partsKnown(rejoined(wanted.split(" ")), /^ *(an?|the) /i.test(english)), answers = parts.filter(Boolean);
+    const parts = partsKnown(rejoined(parted), /^ *(an?|the) /i.test(english)), answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (answers.length * 2 <= parts.length) return [];
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.stem === a.stem) === i);
@@ -1007,15 +1015,76 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const hidesCompared = (all, last, phrase) => Boolean(compared(all, last))
     && !formsOf(phrase).some((form) => form.endsWith(` ${all[last]}`) && (Object.hasOwn(grammar.english.first, form) || whole.has(form) || paired.has(form)));
 
-  /** "Without sugar" (شېكەرسىز) and "than sugar" (شېكەردىن) are one word: how many English words it takes, and its entry if there is one. */
-  function lacking(all, at) {
-    const next = at + (["any", ...grammar.english.beforeThing].includes(all[at + 1]) ? 2 : 1), word = all[next];
-    const { withEnding } = grammar.english, isThan = all[at] === "than";
-    if (!Object.hasOwn(withEnding, all[at]) || !word) return undefined;
-    const itself = searchPhrase(word, word)[0], thing = itself?.pos === "pronoun" ? itself : searchPhrase(`a ${word}`, word)[0];
-    const lemma = ["noun", "pronoun"].includes(thing?.pos) && decline(thing.stem, [withEnding[all[at]]])[0];
-    if (isThan && !lemma) return undefined;
-    return { size: next - at + 1, entry: lemma ? { ...inWords(lemma, `${all[at]} ${word}`), pos: isThan ? thing.pos : "adjective" } : undefined };
+  /** Whether an entry means just this English word or phrase, as it stands. */
+  const isExact = (phrase) => Object.hasOwn(grammar.english.first, phrase) || whole.has(phrase) || paired.has(phrase);
+
+  /** The noun that begins at this word, of up to three words, how many it takes, and whether it is a plural. With isStrict, only words that are nouns first. */
+  function nounAt(all, at, isStrict) {
+    const { skip, plurals } = grammar.english;
+    // "Friends" are more than one friend, but "parents" and "news" have entries of their own.
+    const isMany = (asked, entry) => plurals.includes(asked) || (asked.endsWith("s")
+      && !entry.meanings.some((meaning) => ` ${bare(meaning)} `.includes(` ${asked} `))
+      && formsOf(asked).slice(1).some((form) => searchPhrase(form, form)[0]?.stem === entry.stem));
+    for (let size = Math.min(3, all.length - at); size > 0; size--) {
+      const words = all.slice(at, at + size), asked = words.join(" ");
+      if (skip.includes(words[0]) || skip.includes(words.at(-1)) || (size > 1 && !isKnown(asked))) continue;
+      const first = searchPhrase(asked, asked)[0], isNoun = (entry) => entry?.pos === "noun" || entry?.pos === "name";
+      if (size === 1 && first?.pos === "adjective") return undefined;
+      const entry = isNoun(first) || size > 1 || isStrict ? first : searchPhrase(`a ${asked}`, asked)[0];
+      if (isNoun(entry)) return { entry, size, isPlural: isMany(asked, entry) };
+    }
+    return undefined;
+  }
+
+  /**
+   * A thing with the endings that English says in small words: "without sugar" (شېكەرسىز), "my book" (كىتابىم),
+   * "to the city" (شەھەرگە), "in my father's house" (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
+   */
+  function ended(all, at) {
+    const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times } = grammar.english, small = all[at];
+    let ending = Object.hasOwn(withEnding, small) ? withEnding[small] : undefined, next = at + (ending ? 1 : 0);
+    if (next === all.length || !(ending || Object.hasOwn(owners, small) || all.includes("s"))) return undefined;
+    if (ending === "locative" && all.slice(0, at).some((word) => motion.includes(word))) ending = "dative";
+    const isPlain = small === "without" || small === "than", first = (word) => searchPhrase(word, word)[0];
+    const made = (entry, tags, from, to, after = "") => {
+      const lemma = tags.length ? decline(entry.stem, tags)[0] : entry.lemma;
+      return lemma && { ...inWords(lemma + after, all.slice(from, to).join(" ").replaceAll(" s ", "'s ").replace(/ s$/, "'s")), pos: small === "without" ? "adjective" : entry.pos };
+    };
+    const goesOn = (at) => at < all.length && !skip.includes(all[at]) && nounAt(all, at, true);
+    if (ending && (isPlain || split.it.includes(all[next])) && !((Object.hasOwn(owners, all[next]) || pointers.includes(all[next])) && goesOn(next + 1))) {
+      const itself = first(all[next]), entry = itself?.pos === "pronoun" && made(itself, [ending], at, next + 1);
+      if (entry) return { size: next + 1 - at, entries: [entry] };
+    }
+    const owner = small !== "without" && Object.hasOwn(owners, all[next]) ? owners[all[next]] : undefined, entries = [];
+    const isNamed = !owner && ![...beforeThing, ...pointers].includes(all[next]);
+    if (pointers.includes(all[next])) entries.push(first(all[next]));
+    if (owner || !isNamed || all[next] === "any") next++;
+    // In "in the old city" and "in North Africa" the last word has the ending.
+    const leading = next < all.length ? compared(all, next) : undefined;
+    let from = entries.length ? next : at, thing = leading ? undefined : nounAt(all, next, all[next - 1] === "her" || !(ending || owner));
+    const isDay = small === "on" && days.names.includes(all[next]);
+    if (next < all.length && !skip.includes(all[next]) && (!thing || (ending && !isDay && thing.size === 1 && !times.includes(all[next + 1]) && goesOn(next + 1)))) {
+      const itself = thing?.entry ?? first(all[next]), lead = leading ?? (thing || itself?.pos === "adjective" ? { size: 1, entry: itself } : undefined);
+      thing = lead && nounAt(all, next + lead.size, true);
+      if (!thing) return undefined;
+      entries.push(lead.entry);
+      next += lead.size;
+      from = next;
+    }
+    if (!thing) return small === "without" ? { size: next + 1 - at, entries: [undefined] } : undefined;
+    // "To school" is a place, "to work" is a verb.
+    if (small === "to" && isNamed && searchPhrase(`to ${all[next]}`, all[next])[0]?.pos === "verb") return undefined;
+    if (isDay) return { size: next + 1 - at, entries: [made(thing.entry, [], at, next + 1, ` ${days.after}`)] };
+    const tags = [thing.isPlural && small !== "without" && "plural", owner].filter(Boolean), end = next + thing.size;
+    const own = all[end] === "s" && nounAt(all, end + 1, true);
+    if (own) {
+      entries.push(made(thing.entry, [...tags, "genitive"], from, end + 1),
+        made(own.entry, [own.isPlural && "plural", "his-her-its-their", ending].filter(Boolean), end + 1, end + 1 + own.size));
+      return { size: end + 1 + own.size - at, entries };
+    }
+    if (!ending && !owner) return undefined;
+    entries.push(made(thing.entry, [...tags, ending].filter(Boolean), from, end));
+    return entries.at(-1) && { size: end - at, entries };
   }
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
@@ -1052,6 +1121,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         found ??= without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
         if (found) break;
       }
+      // "In my house" is one answer, but "in the morning" and "at last" have their own.
+      const things = ended(all, at);
+      if (things && (!found || (things.size >= size && !isKnown(all.slice(at, at + size).join(" "))))) {
+        size = things.size;
+        answers.push(...things.entries);
+        continue;
+      }
       const more = compared(all, at);
       if (more && (!found || size <= more.size)) ({ size, entry: found } = more);
       if (!found) {
@@ -1062,12 +1138,6 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           [place, size] = [answers.length, helper.split(" ").length];
           const isOrder = all.slice(0, at).every((word) => word === "please") && !notBefore.includes(all[at + size]);
           mode = (isOrder && commands[helper]) || helpers[helper];
-          continue;
-        }
-        const lacks = lacking(all, at);
-        if (lacks) {
-          size = lacks.size;
-          answers.push(lacks.entry);
           continue;
         }
         if (skip.includes(all[at])) continue;
