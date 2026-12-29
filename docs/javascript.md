@@ -141,7 +141,7 @@ there are in all. You can ask for one word class, for words that begin with cert
 letters, for only the words that have a meaning, and for only the more common ones. The
 options are `pos`, `start`, `explained`, `common`, `from` and `count` (100 unless you say
 otherwise). `common` goes from 1, for words seen now and then in books, to 8, for the most
-frequent; 3 leaves some 5,000 useful words. Entries of two words or more count as 4.
+frequent; 3 leaves some 5,800 words. Entries of two words or more count as 4.
 
 ```js
 browse({ pos: "verb", start: "ياز", count: 2 }).entries.map((e) => e.lemma); // → ["يازغۇرماق","يازلىماق"]

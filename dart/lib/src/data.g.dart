@@ -22255,7 +22255,7 @@ const nounsJson = r'''
 {"stem":"يادايچا","pos":"noun","harmony":"back","fixedGuessed":true},
 {"stem":"ياداچى","pos":"noun","harmony":"back","meanings":["rain-maker"],"common":1},
 {"stem":"ياداڭ","pos":"adjective","harmony":"back","fixedGuessed":true,"meanings":["emaciated"]},
-{"stem":"ياداڭغۇ","pos":"adjective","harmony":"back","meanings":["synonym of ياداڭ (yadang)"],"common":1},
+{"stem":"ياداڭغۇ","pos":"adjective","harmony":"back","meanings":["emaciated, very thin"],"common":1},
 {"stem":"يادرو","pos":"noun","harmony":"back","meanings":["nucleus"],"start":"noun-long","common":1},
 {"stem":"يادرو قورالى","pos":"noun","harmony":"back","meanings":["nuclear weapon"],"common":4},
 {"stem":"يادنامە","pos":"noun","harmony":"front","meanings":["memoir","writing in memory of someone"]},
