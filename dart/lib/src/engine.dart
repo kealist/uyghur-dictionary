@@ -2198,6 +2198,10 @@ class UyghurDictionary {
     }
     // "At home" is ئۆيدە before the entries that only mention it.
     if (parted.length == 1 || _isExact(wanted)) return found;
+    if (_hasThing(parted, 0) case (final size, final entry)
+        when size == parted.length) {
+      return [entry, ...found];
+    }
     if (_ended(parted, 0) case (final size, final entries, _, _)
         when size == parted.length &&
             !entries.contains(null) &&
@@ -2591,6 +2595,131 @@ class UyghurDictionary {
         : (end - at, entries..add(whole), over, !isMarked);
   }
 
+  /// Words as they were typed, with "don t" as "don't" again.
+  String _asSaid(List<String> words) {
+    final short = (_english['told'] as Map)['short'] as List;
+    return words
+        .map((word) => short.contains(word)
+            ? "'$word"
+            : word == 'i'
+                ? ' I'
+                : ' $word')
+        .join()
+        .trim();
+  }
+
+  late final _havingPatterns = [
+    for (final pattern in (_english['having'] as Map)['patterns'] as List)
+      RegExp(pattern as String),
+  ];
+
+  /// What someone has, or what there is: "I have a book" is كىتابىم بار and "is there
+  /// water" سۇ بارمۇ. "I have eaten", "I have to go" and "I have a cold" are none of
+  /// these.
+  (int, Entry)? _hasThing(List<String> words, int at) {
+    final having = _english['having'] as Map, told = _english['told'] as Map;
+    final skip = _english['skip'] as List;
+    final text = words.sublist(at).join(' ');
+    final match = _havingPatterns
+        .map((pattern) => pattern.firstMatch(text))
+        .nonNulls
+        .firstOrNull;
+    if (match == null) return null;
+    final before = at > 0 ? words[at - 1] : '';
+    final ask = match.namedGroup('ask'), who = match.namedGroup('who')!;
+    final not = match.namedGroup('not'), have = match.namedGroup('have');
+    final how = match.namedGroup('how') ?? '', isIf = before == 'if';
+    final isMany = RegExp('lot|m[au]').hasMatch(how);
+    if (ask == null && have == null ||
+        not != null && isMany ||
+        !isIf && (told['notAfter'] as List).contains(before) ||
+        (told['asking'] as Map).containsKey(before) ||
+        before == 't' ||
+        who == 'i' && before == 'and') {
+      return null;
+    }
+    var next = at + match[0]!.trim().split(' ').length;
+    if (next >= words.length ||
+        skip.contains(words[next]) ||
+        (having['notOwned'] as List).contains(words[next])) {
+      return null;
+    }
+    final word = words[next];
+    if (who != 'there') {
+      if (how.isEmpty &&
+          !(_english['plurals'] as List).contains(word) &&
+          (word.endsWith('ed') ||
+              word.endsWith('ing') ||
+              (told['sameInPast'] as List).contains(word) ||
+              (_english['irregular'] as Map).containsKey(word))) {
+        return null;
+      }
+      // "To have a cold" and "to have lunch" are verbs.
+      for (var size = 1; size <= 3 && next + size <= words.length; size++) {
+        final article = how == 'a' || how == 'an' ? '$how ' : '';
+        final phrase =
+            'have $article${words.sublist(next, next + size).join(' ')}';
+        if (_isKnown(phrase) &&
+            _searchPhrase('to $phrase', phrase).firstOrNull?.pos == 'verb') {
+          return null;
+        }
+      }
+    }
+    var thing = _nounAt(words, next, false);
+    var lead = isMany ? having['many'] as String : '';
+    if (thing == null) {
+      final first = _searchPhrase(word, word).firstOrNull;
+      if (first == null || !['adjective', 'numeral'].contains(first.pos)) {
+        return null;
+      }
+      thing = _nounAt(words, next + 1, true);
+      if (thing == null) return null;
+      lead = '$lead ${first.lemma}'.trim();
+      next++;
+    }
+    final (entry, size, isPlural) = thing;
+    final end = next + size;
+    // "I have a school bag" is about the bag, and "a cup of tea" about the tea.
+    if (end < words.length) {
+      final after = words[end];
+      if (after == 's' ||
+          after == 'of' ||
+          !skip.contains(after) &&
+              ['noun', 'name']
+                  .contains(_searchPhrase(after, after).firstOrNull?.pos) &&
+              !(_english['times'] as List).contains(after)) {
+        return null;
+      }
+    }
+    final isNo = not != null || how == 'no', isAsked = ask != null && !isIf;
+    final owner = (having['owners'] as Map)[who] as String?;
+    final tags = [
+      if (isPlural && lead.isEmpty && !isNo && !isAsked && !isIf) 'plural',
+      if (owner != null) owner,
+    ];
+    final lemma =
+        tags.isEmpty ? entry.lemma : decline(entry.stem, tags).firstOrNull;
+    if (lemma == null || isAsked && isNo) return null;
+    final isPast = RegExp(r'\b(did|had|was|were)')
+        .hasMatch('${ask ?? ''} ${not ?? ''} ${have ?? ''}');
+    final uyghur = [
+      if (lead.isNotEmpty) lead,
+      lemma,
+      having[isIf
+          ? (isNo ? 'ifNot' : 'if')
+          : isNo
+              ? 'no'
+              : isAsked
+                  ? (isPast ? 'askedPast' : 'asked')
+                  : 'yes'],
+      if (isPast && !isIf && !isAsked) having['past'],
+    ].join(' ');
+    return (
+      end - at,
+      _inWords(uyghur, _asSaid(words.sublist(at, end)), entry.pos, entry.stem)
+    );
+  }
+
   /// A verb as its subject says it: "I went" is باردىم and "she is sleeping"
   /// ئۇخلاۋاتىدۇ. The verb begins at this word; [nounEnd] is where a noun that may be
   /// its subject ended. Without a sure subject and tense there is no answer. "When he
@@ -2600,18 +2729,10 @@ class UyghurDictionary {
     final rules = _english['told'] as Map, persons = rules['persons'] as Map;
     final between = rules['between'] as List;
     final adverbs = rules['adverbs'] as List, asking = rules['asking'] as Map;
-    final notAfter = rules['notAfter'] as List, short = rules['short'] as List;
+    final notAfter = rules['notAfter'] as List;
     final clauses = rules['clauses'] as Map;
     final verb = words[at];
-    String spoken(int from) => words
-        .sublist(from, at + size)
-        .map((word) => short.contains(word)
-            ? "'$word"
-            : word == 'i'
-                ? ' I'
-                : ' $word')
-        .join()
-        .trim();
+    String spoken(int from) => _asSaid(words.sublist(from, at + size));
     Map? clauseOf(int at) => at >= 0 ? clauses[words[at]] as Map? : null;
     (Entry, String?)? inClause(Map clause, int from, List<String> before,
         [String? who, String? subject]) {
@@ -2836,6 +2957,14 @@ class UyghurDictionary {
 
     for (var at = 0; at < all.length;) {
       Entry? found;
+      if (mode == null) {
+        if (_hasThing(words, at) case (final size, final entry)) {
+          answers.add(entry);
+          at += size;
+          nounEnd = clausePlace = -1;
+          continue;
+        }
+      }
       // "He works", "is cooking" and "can work" ask for a verb.
       final before = at > 0 ? all[at - 1] : '';
       final isDoing = all[at].endsWith('ing') &&

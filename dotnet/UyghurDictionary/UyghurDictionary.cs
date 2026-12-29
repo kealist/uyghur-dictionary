@@ -49,6 +49,9 @@ public sealed partial class UyghurDictionary
     private readonly Arc _citation;
     private readonly (Regex Find, string Put)[][] _spellingStages, _slipStages;
     private readonly Regex _leftOut, _putIn, _owned;
+    private readonly Regex[] _havingPatterns;
+    private readonly HashSet<string> _notOwned;
+    private readonly Dictionary<string, string> _havers, _having;
     private readonly Dictionary<string, string> _owners;
     private readonly (string Particle, string Tag)[] _particles;
     private readonly string[] _ones, _tens;
@@ -172,6 +175,11 @@ public sealed partial class UyghurDictionary
         _comparedIrregular = english.GetProperty("compared").GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         HashSet<string> Listed(string name) => english.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         (_pointers, _motion, _manyWords, _times) = (Listed("pointers"), Listed("motion"), Listed("plurals"), Listed("times"));
+        var having = english.GetProperty("having");
+        _havingPatterns = [.. having.GetProperty("patterns").EnumerateArray().Select(p => new Regex(p.GetString()!, RegexOptions.CultureInvariant))];
+        _notOwned = having.GetProperty("notOwned").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _havers = having.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _having = having.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.String).ToDictionary(p => p.Name, p => p.Value.GetString()!);
         var told = english.GetProperty("told");
         HashSet<string> Words(string name) => told.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         Dictionary<string, string[]> Tenses(string name) => told.GetProperty(name).EnumerateObject().ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
@@ -1222,6 +1230,7 @@ public sealed partial class UyghurDictionary
         if (Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && (_beforeThing.Contains(parted[0]) || _splitIt.Contains(parted[0]))) parted = ["to", .. parted];
         // "At home" is ئۆيدە before the entries that only mention it.
         if (parted.Length == 1 || IsExact(wanted)) return found;
+        if (HasThing(parted, 0) is { } has && has.Size == parted.Length) return [has.Entry, .. found];
         if (Ended(parted, 0) is { } things && things.Size == parted.Length && !things.Entries.Contains(null) && (found.Count == 0 || parted[0] == "to" || !IsKnown(wanted)))
             return [.. things.Entries.OfType<Entry>(), .. found];
         if (found.Count > 0) return found;
@@ -1425,6 +1434,59 @@ public sealed partial class UyghurDictionary
         return (end - at, entries, over, !isMarked);
     }
 
+    /// <summary>Words as they were typed, with "don t" as "don't" again.</summary>
+    private string AsSaid(string[] words) => string.Concat(words.Select(word => _short.Contains(word) ? "'" + word : word == "i" ? " I" : " " + word)).Trim();
+
+    /// <summary>
+    /// What someone has, or what there is: "I have a book" is كىتابىم بار and "is there water" سۇ بارمۇ. "I have eaten", "I have to go" and
+    /// "I have a cold" are none of these.
+    /// </summary>
+    private (int Size, Entry Entry)? HasThing(string[] words, int at)
+    {
+        var text = string.Join(' ', words[at..]);
+        if (_havingPatterns.Select(pattern => pattern.Match(text)).FirstOrDefault(m => m.Success) is not { } match) return null;
+        string Group(string name) => match.Groups[name].Value;
+        string ask = Group("ask"), who = Group("who"), not = Group("not"), have = Group("have"), how = Group("how"), before = at > 0 ? words[at - 1] : "";
+        bool isIf = before == "if", isMany = Regex.IsMatch(how, "lot|m[au]");
+        if ((ask == "" && have == "") || (not != "" && isMany) || (!isIf && _notAfter.Contains(before)) || _asking.ContainsKey(before) || before == "t" || (who == "i" && before == "and")) return null;
+        var next = at + match.Value.Trim().Split(' ').Length;
+        if (next >= words.Length || _smallWords.Contains(words[next]) || _notOwned.Contains(words[next])) return null;
+        var word = words[next];
+        if (who != "there")
+        {
+            if (how == "" && !_manyWords.Contains(word) && (word.EndsWith("ed", StringComparison.Ordinal) || word.EndsWith("ing", StringComparison.Ordinal)
+                || _sameInPast.Contains(word) || _irregular.ContainsKey(word))) return null;
+            // "To have a cold" and "to have lunch" are verbs.
+            for (var size = 1; size <= 3 && next + size <= words.Length; size++)
+            {
+                var phrase = "have " + (how is "a" or "an" ? how + " " : "") + string.Join(' ', words[next..(next + size)]);
+                if (IsKnown(phrase) && SearchPhrase("to " + phrase, phrase).FirstOrDefault()?.Pos == "verb") return null;
+            }
+        }
+        var found = NounAt(words, next, false);
+        var lead = isMany ? _having["many"] : "";
+        if (found is null)
+        {
+            if (SearchPhrase(word, word).FirstOrDefault() is not { Pos: "adjective" or "numeral" } first) return null;
+            found = NounAt(words, next + 1, true);
+            lead = (lead + " " + first.Lemma).Trim();
+            next++;
+        }
+        if (found is not { } thing) return null;
+        var end = next + thing.Size;
+        // "I have a school bag" is about the bag, and "a cup of tea" about the tea.
+        if (end < words.Length && (words[end] is "s" or "of" || (!_smallWords.Contains(words[end]) && !_times.Contains(words[end])
+            && SearchPhrase(words[end], words[end]).FirstOrDefault()?.Pos is "noun" or "name"))) return null;
+        bool isNo = not != "" || how == "no", isAsked = ask != "" && !isIf, isPast = Regex.IsMatch($"{ask} {not} {have}", @"\b(did|had|was|were)");
+        List<string> tags = thing.IsPlural && lead == "" && !isNo && !isAsked && !isIf ? ["plural"] : [];
+        if (_havers.TryGetValue(who, out var owner)) tags.Add(owner);
+        var lemma = tags.Count == 0 ? thing.Entry.Lemma : Decline(thing.Entry.Stem, [.. tags]).FirstOrDefault();
+        if (lemma is null || (isAsked && isNo)) return null;
+        var uyghur = $"{lead} {lemma} {_having[isIf ? (isNo ? "ifNot" : "if") : isNo ? "no" : isAsked ? (isPast ? "askedPast" : "asked") : "yes"]}".Trim();
+        if (isPast && !isIf && !isAsked) uyghur += " " + _having["past"];
+        return (end - at, InWords(uyghur, AsSaid(words[at..end])) with { Pos = thing.Entry.Pos, Stem = thing.Entry.Stem });
+    }
+
     /// <summary>
     /// A verb as its subject says it: "I went" is باردىم and "she is sleeping" ئۇخلاۋاتىدۇ. The verb begins at this word; nounEnd is where
     /// a noun that may be its subject ended. Without a sure subject and tense there is no answer. "When he came" is ئۇ كەلگەندە, and drops its "when".
@@ -1432,7 +1494,7 @@ public sealed partial class UyghurDictionary
     private (Entry Said, bool Drops)? Told(Entry entry, string[] words, int at, int size, int nounEnd, bool hadVerb)
     {
         var verb = words[at];
-        string Spoken(int from) => string.Concat(words[from..(at + size)].Select(word => _short.Contains(word) ? "'" + word : word == "i" ? " I" : " " + word)).Trim();
+        string Spoken(int from) => AsSaid(words[from..(at + size)]);
         Clause? ClauseOf(int place) => place >= 0 ? _clauses.GetValueOrDefault(words[place]) : null;
         (Entry, bool)? InClause(Clause clause, int from, string[] before, string? who = null, string? subject = null)
         {
@@ -1521,6 +1583,13 @@ public sealed partial class UyghurDictionary
         for (int at = 0, size; at < all.Length; at += size)
         {
             Entry? found = null;
+            if (mode is null && HasThing(words, at) is { } has)
+            {
+                size = has.Size;
+                answers.Add(has.Entry);
+                nounEnd = clausePlace = -1;
+                continue;
+            }
             // "He works", "is cooking" and "can work" ask for a verb.
             var before = at > 0 ? all[at - 1] : "";
             var isDoing = all[at].EndsWith("ing", StringComparison.Ordinal)

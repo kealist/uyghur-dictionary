@@ -262,6 +262,16 @@
     "beforeThing": ["a","an","the","my","your","his","our","their"],
     "afterAction": ["a","an","the","my","your","his","her","our","their","me","him","us","them","some"],
     "degrees": ["very","so","really","too","quite"],
+    "having": {
+      "about": "'I have a book' is كىتابىم بار, my book exists, and 'there is no water' سۇ يوق.",
+      "patterns": [
+        "^(?:(?<ask>do|does|did) )?(?<who>i|you|he|she|it|we|they) (?:(?<not>(?:do|does|did) not|(?:don|doesn|didn) t) )?(?<have>have|has|had) (?:(?<how>a lot of|lots of|many|much|no|any|some|an?) )?",
+        "^(?:(?<ask>is|are|was|were) )?(?<who>there) (?:(?<have>isn|aren|wasn|weren|is|are|was|were|s)(?<not> not| t)? )?(?:(?<how>a lot of|lots of|many|much|no|any|some|an?) )?"
+      ],
+      "owners": {"i":"my","you":"your-polite","he":"his-her-its-their","she":"his-her-its-their","it":"his-her-its-their","they":"his-her-its-their","we":"our"},
+      "yes": "بار", "no": "يوق", "asked": "بارمۇ", "askedPast": "بارمىدى", "past": "ئىدى", "if": "بولسا", "ifNot": "بولمىسا", "many": "نۇرغۇن",
+      "notOwned": ["look","dream","rest","shower","party","bath","nap","try","fun","go","drink","meal","walk","swim","chat","talk","word","seat","come","become","run"]
+    },
     "being": ["am","is","are","was","were","been","m","re"],
     "wishes": ["want","wants","wanted","like","likes","liked","love","loves","loved","hate","hates","hated","hope","hopes","hoped","begin","begins","began","start","starts","started","try","tries","tried","trying","learn","learned","learning","decided","forget","forgot"],
     "commandsAbout": "Helpers that give an order when they open the sentence and none of the words of notBefore follows, as in 'don't forget' but not in 'don't you know'.",
