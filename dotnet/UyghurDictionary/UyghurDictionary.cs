@@ -23,7 +23,7 @@ public sealed record Entry(
 /// <param name="Tags">What the suffixes mean, in order.</param>
 /// <param name="Steps">The word as it grows, one suffix at a time, from the stem.</param>
 /// <param name="StepTags">What each step adds: the tags of its suffix, with one list for every step.</param>
-/// <param name="Before">In a hyphenated word such as قاش-كۆزلىرى, the parts before the last (قاش).</param>
+/// <param name="Before">In a hyphenated word such as قەلەم-دەپتەرلىرى, the parts before the last (قەلەم).</param>
 public sealed record Reading(
     Entry Entry, IReadOnlyList<string> Tags, IReadOnlyList<string> Steps,
     IReadOnlyList<IReadOnlyList<string>> StepTags, string Before = "");
@@ -201,7 +201,7 @@ public sealed partial class UyghurDictionary
 
     /// <summary>
     /// Every reading of a conjugated or declined word in any script, simplest first.
-    /// In a word such as قاش-كۆزلىرى the last part carries the endings, so that is
+    /// In a word such as قەلەم-دەپتەرلىرى the last part carries the endings, so that is
     /// the part described; <see cref="Reading.Before"/> holds the rest (قاش).
     /// A pair that is an entry of its own, such as ئاتا-ئانا "parents", comes first, as one word.
     /// </summary>

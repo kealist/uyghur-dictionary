@@ -444,7 +444,7 @@ class Reading {
   /// What each step adds: the tags of its ending, with one list for every step.
   final List<List<String>> stepTags;
 
-  /// In a hyphenated word such as قاش-كۆزلىرى, the parts before the last (قاش).
+  /// In a hyphenated word such as قەلەم-دەپتەرلىرى, the parts before the last (قەلەم).
   final String before;
 }
 
@@ -887,7 +887,7 @@ class UyghurDictionary {
   }
 
   /// Every reading of a conjugated or declined word in any script, simplest first.
-  /// In a word such as قاش-كۆزلىرى the last part carries the endings, so that is
+  /// In a word such as قەلەم-دەپتەرلىرى the last part carries the endings, so that is
   /// the part described; [Reading.before] holds the rest (قاش). A pair that is an entry
   /// of its own, such as ئاتا-ئانا "parents", comes first, as one word.
   List<Reading> analyze(String word) {

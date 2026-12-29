@@ -34,7 +34,7 @@ A word it does not know gives an empty array.
 analyze("ئوقۇيالمايمەن")[0].tags; // → ["ability","negative","present-future","1sg"]
 analyze("بالىلىرىمىز")[0].steps; // → ["بالا","بالىلار","بالىلىرىمىز"]
 analyze("بالىلىرىمىز")[0].stepTags; // → [[],["plural"],["our"]]
-analyze("قاش-كۆزلىرى")[0].before; // → "قاش"
+analyze("قەلەم-دەپتەرلىرى")[0].before; // → "قەلەم"
 analyze("ئاتا-ئانىسى")[0].lemma; // → "ئاتا-ئانا"
 analyze("ياردەم بەردى")[0].lemma; // → "ياردەم بەرمەك"
 analyze("zzz").length; // → 0

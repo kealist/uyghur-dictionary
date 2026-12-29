@@ -32,7 +32,7 @@ export interface Reading extends Entry {
   steps: string[];
   /** What each step adds: the tags of its ending, with one list for every step. */
   stepTags: string[][];
-  /** In a hyphenated word such as قاش-كۆزلىرى, the parts before the last (قاش). */
+  /** In a hyphenated word such as قەلەم-دەپتەرلىرى, the parts before the last (قەلەم). */
   before: string;
 }
 
