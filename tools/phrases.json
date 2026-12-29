@@ -1,6 +1,7 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["قاڭغىر","قاقشا",["to lament bitterly"]],
     ["گول","قىل",["to fool, to trick"]],
     ["گول","بول",["to be fooled, to be taken in"]],
     ["سالا","قىل",["to mediate, to try to make peace"]],
@@ -2324,6 +2325,7 @@
     ["تۆت","كوچا",["crossroads"]]
   ],
   "pair": [
+    ["ئۆرە","تۆپە",["in commotion, topsy-turvy"],"adverb"],
     ["تەقى","تۇرق",["looks, bearing"]],
     ["شىڭ","شىسەي",["Sheng Shicai (warlord of Xinjiang, 1933–1944)"],"name"],
     ["ھە","ھۇ",["mumbled agreement, uh-huh"]],

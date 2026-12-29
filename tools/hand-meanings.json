@@ -1,5 +1,11 @@
 {
   "verbs": {
+    "پورۇقلا": ["to bubble, to boil noisily"],
+    "سىغدا": ["to squeeze in, to press close"],
+    "ئالچاڭلا": ["to stride along, to swagger"],
+    "سىمىلدا": ["to drizzle, to rain finely"],
+    "چېنە": ["to aim (at), to raise (a fist or stick) at"],
+    "خۇيلا": ["(خۇيلانماق) to sulk, to be moody"],
     "نايناقلا": ["to act coquettishly"],
     "پالىلدا": ["to flash, to gleam"],
     "بۇژۇلدا": ["to bubble, to ooze"],
@@ -1952,6 +1958,21 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "مولۇن": ["wildcat, manul"],
+    "نەزىرە": ["a poem written in answer to another poet's"],
+    "لاۋزا": ["insipid, tasteless","cloying (of words)"],
+    "ئۈشكە": ["drill, gimlet"],
+    "بەقەم": ["sappanwood, a red dye"],
+    "قوقاق": ["blister, crust (round the mouth)"],
+    "كاپام": ["handful, mouthful (of food)"],
+    "بېلىجان": ["little fish"],
+    "كۆجە": ["porridge of husked wheat"],
+    "پىننە": ["mint"],
+    "كەسلەم": ["page size (of a book), as in 32 كەسلەم, 32mo"],
+    "تۈزۈلمە": ["structure, system"],
+    "تورقا": ["silk cloth"],
+    "خادانى": ["a kind of cloth"],
+    "ئالغۇر": ["good at catching prey (of a hunting bird)"],
     "سالا": ["mediation, an attempt to make peace"],
     "قۇلا": ["dun (colour of a horse)"],
     "پېرە": ["a shaman's healing dance"],

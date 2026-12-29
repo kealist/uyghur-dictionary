@@ -27,6 +27,7 @@
     "مىسكىن": "adjective"
   },
   "standard": {
+    "قۇياغ": "قۇياق",
     "تەگىن": "تېگىن",
     "تۇتۇن": "تۈتۈن",
     "شۈم": "شۇم",
@@ -1376,6 +1377,9 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["تاشمىلىق","name",["Tashmiliq (a town near Kashgar)"]],
+    ["چىڭگىل","name",["Qinggil (Qinghe, a county in Altay)"]],
+    ["ئوغۇلچاق","name",["Oghulchaq (a Karakhanid khan)"]],
     ["تۇراق","noun",["pause, caesura (in a line of verse)"]],
     ["جون","name",["John"]],
     ["تاراس","name",["Taras (a man's name; also the town of Taraz)"]],
