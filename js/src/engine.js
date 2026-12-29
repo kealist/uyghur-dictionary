@@ -1238,6 +1238,31 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   /**
+   * "I have to go" is كېتىشىم كېرەك, my going is needed. The helper stands from one place to another in the
+   * words, before the verb; its subject stands before it, or after it in "should I go".
+   */
+  function needed(entry, words, at, size, mode, from, to, nounEnd) {
+    const { needs, told } = grammar.english, isSmall = (word) => told.adverbs.includes(word);
+    if (entry.pos !== "verb" || !Object.hasOwn(needs.said, mode)) return undefined;
+    const isTurned = to - from === 1 && to < at && Object.hasOwn(told.persons, words[to]);
+    if (!words.slice(isTurned ? to + 1 : to, at).every(isSmall)) return undefined;
+    let start = isTurned ? to : from - 1;
+    while (!isTurned && start >= 0 && isSmall(words[start])) start--;
+    const isNoun = !isTurned && start >= 0 && nounEnd === start + 1;
+    const person = isNoun ? "3" : start >= 0 && Object.hasOwn(told.persons, words[start]) ? told.persons[words[start]] : undefined;
+    if (!person || (person !== "3" && isOwnNoun(entry))) return undefined;
+    // "Do I have to go" and "does my father have to work".
+    const asks = isTurned ? from : isNoun ? [0, 1].findIndex((i) => i < start && Object.hasOwn(told.asking, words[i])) : start > 0 && Object.hasOwn(told.asking, words[start - 1]) ? start - 1 : -1;
+    const helper = words.slice(from, to).join(" "), isPast = needs.past.includes(helper) || (asks >= 0 && words[asks] === "did");
+    // Nobody has to: there is no need. Nobody should: it is needed not to.
+    if (mode === "must" && isDenied(words, at)) mode = needs.forced.includes(helper) ? "need not" : "must not";
+    const [first, ...rest] = mode === "must" ? ["verbal-noun"] : mode === "must not" ? ["negative", "verbal-noun"] : ["verbal-noun", "genitive"];
+    const tags = mode === "need not" ? [first, needs.owners[person], ...rest] : [first, ...rest, needs.owners[person]];
+    const lemma = conjugate(entry.stem, tags)[0];
+    return lemma && { ...inWords(`${lemma} ${needs.said[mode][(isPast ? 1 : 0) + (asks === 0 ? 2 : 0)]}`, asSaid(words.slice(isNoun ? from : asks >= 0 ? asks : start, at + size))), pos: "verb", stem: entry.stem };
+  }
+
+  /**
    * A verb as its subject says it: "I went" is باردىم and "she is sleeping" ئۇخلاۋاتىدۇ. The verb begins at this word; nounEnd is where
    * a noun that may be its subject ended. Without a sure subject and tense there is no answer. "When he came" is ئۇ كەلگەندە, and drops
    * its "when".
@@ -1319,6 +1344,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const articles = ["a", "an", "the"];
     let wasDone = false; // whether a passive came before, so that "by" says who did it
     const { objects } = grammar.english;
+    let helpFrom = 0, helpTo = 0; // where the last helper stands
     let takes, gives = false, isPointed = false; // the ending that the verb before this gives its object, whether it can give, and whether a "the" came after it
     /** "I saw the man" is about him; in "I know the man came", he came. */
     const endsHere = (at) => at >= all.length || !(being.includes(all[at]) || (all[at] !== "to" && grammar.english.told.between.includes(all[at])) || Object.hasOwn(grammar.english.irregular, all[at]) || /(ed|s)$/.test(all[at]));
@@ -1399,7 +1425,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         [size, takes, gives, nounEnd] = [1, isGiven(at + 1) ? "accusative" : undefined, false, -1];
         continue;
       }
-      const things = ended(all, at, wasDone && all[at] === "by" ? grammar.english.doneBy : undefined);
+      const things = ended(all, at, all[at] !== "by" ? undefined : grammar.english.means.includes(all[at + 1]) ? { ending: "locative" } : wasDone ? grammar.english.doneBy : undefined);
       if (things && (!found || (things.size >= size && (size <= things.over || !isKnown(all.slice(at, at + size).join(" ")))))) {
         size = things.size;
         if ((takes || (gives && isGiven(at + size))) && things.isPlain && things.entries.at(-1) && endsHere(at + size)) things.entries.push(asObject(things.entries.pop(), at + size));
@@ -1416,6 +1442,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (helper) {
           if (mode) standsAlone();
           [place, size] = [answers.length, helper.split(" ").length];
+          [helpFrom, helpTo] = [at, at + size];
           const isOrder = all.slice(0, at).every((word) => word === "please") && !notBefore.includes(all[at + size]);
           mode = (isOrder && commands[helper]) || helpers[helper];
           continue;
@@ -1437,8 +1464,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (((asked || isAfterNoun || isAction) && found?.pos === "noun") || (asked && (mode || isPerson(at - 1)) && found?.pos === "adjective" && Object.hasOwn(grammar.english.irregular, all[at])))
           found = (found.pos === "adjective" ? [spelt(grammar.english.irregular[all[at]])] : formsOf(all[at]).slice(asked || isAction ? 0 : 1)).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
       }
-      const hadVerb = answers.some((answer) => answer?.pos === "verb"), saying = found?.pos === "verb" && told(found, words, at, size, nounEnd, hadVerb);
-      if (saying) {
+      const hadVerb = answers.some((answer) => answer?.pos === "verb"), need = mode && found && needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd), saying = !need && found?.pos === "verb" && told(found, words, at, size, nounEnd, hadVerb);
+      if (need) [found, mode] = [need, undefined];
+      else if (saying) {
         [found, mode, wasDone] = [saying.said, undefined, saying.isDone];
         if (saying.drops && clausePlace >= 0) answers.splice(clausePlace, 1);
         clausePlace = -1;

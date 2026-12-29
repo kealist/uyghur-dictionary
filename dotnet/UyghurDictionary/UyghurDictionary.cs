@@ -70,6 +70,9 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Clause> _clauses;
     private readonly Dictionary<string, Relation> _relations;
     private readonly Relation _doneBy;
+    private readonly HashSet<string> _means, _needPast, _needForced;
+    private readonly Dictionary<string, string> _needOwners;
+    private readonly Dictionary<string, string[]> _needSaid;
     private readonly HashSet<string> _none, _nots, _stops, _someone, _people;
     private readonly Dictionary<string, string[]> _any;
     private readonly Dictionary<string, string> _nobodyThere;
@@ -188,6 +191,12 @@ public sealed partial class UyghurDictionary
         _comparedIrregular = english.GetProperty("compared").GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         HashSet<string> Listed(string name) => english.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         (_pointers, _motion, _manyWords, _times) = (Listed("pointers"), Listed("motion"), Listed("plurals"), Listed("times"));
+        var needs = english.GetProperty("needs");
+        _means = english.GetProperty("means").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _needPast = needs.GetProperty("past").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _needForced = needs.GetProperty("forced").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _needOwners = needs.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _needSaid = needs.GetProperty("said").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
         var none = english.GetProperty("none");
         HashSet<string> None(string name) => none.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         (_none, _nots, _stops, _someone, _people) = (None("words"), None("not"), None("stops"), None("subjects"), None("people"));
@@ -1707,6 +1716,7 @@ public sealed partial class UyghurDictionary
         // Whether a passive came before, so that "by" says who did it, and whether a "the" did, perhaps with an adjective between.
         bool wasDone = false, isDefinite = article == "the";
         // The ending that the verb before this gives its object, whether it can give, and whether a "the" came after it.
+        int helpFrom = 0, helpTo = 0; // where the last helper stands
         string? takes = null;
         bool gives = false, isPointed = false;
         // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
@@ -1817,7 +1827,7 @@ public sealed partial class UyghurDictionary
                 (size, takes, gives, nounEnd) = (1, IsGiven(at + 1) ? "accusative" : null, false, -1);
                 continue;
             }
-            if (Ended(all, at, wasDone && all[at] == "by" ? _doneBy : null) is { } things && (found is null || (things.Size >= size && (size <= things.Over || !IsKnown(string.Join(' ', all[at..(at + size)]))))))
+            if (Ended(all, at, all[at] != "by" ? null : at + 1 < all.Length && _means.Contains(all[at + 1]) ? new Relation("locative", null, null, null) : wasDone ? _doneBy : null) is { } things && (found is null || (things.Size >= size && (size <= things.Over || !IsKnown(string.Join(' ', all[at..(at + size)]))))))
             {
                 size = things.Size;
                 var isNext = IsGiven(at + size);
@@ -1836,6 +1846,7 @@ public sealed partial class UyghurDictionary
                 {
                     if (mode is not null) StandsAlone();
                     (place, size) = (answers.Count, helper.Split(' ').Length);
+                    (helpFrom, helpTo) = (at, at + size);
                     var isOrder = all[..at].All(word => word == "please") && (at + size == all.Length || !_notBefore.Contains(all[at + size]));
                     mode = isOrder && _commands.TryGetValue(helper, out var command) ? command : _helpers[helper];
                     continue;
@@ -1857,8 +1868,10 @@ public sealed partial class UyghurDictionary
                     found = (found.Pos == "adjective" ? [Spelt(_irregular[all[at]])] : FormsOf(all[at]).Skip(asked.Length > 0 || isAction ? 0 : 1)).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }
-            var saying = found?.Pos == "verb" ? Told(found, words, at, size, nounEnd, answers.Exists(answer => answer?.Pos == "verb")) : null;
-            if (saying is { } said)
+            var need = mode is not null && found is not null ? Needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd) : null;
+            var saying = need is null && found?.Pos == "verb" ? Told(found, words, at, size, nounEnd, answers.Exists(answer => answer?.Pos == "verb")) : null;
+            if (need is not null) (found, mode) = (need, null);
+            else if (saying is { } said)
             {
                 (found, mode, wasDone) = (said.Said, null, said.IsDone);
                 if (said.Drops && clausePlace >= 0) answers.RemoveAt(clausePlace);
@@ -1908,6 +1921,33 @@ public sealed partial class UyghurDictionary
     private sealed record Relation(string? Ending, string? Word, string? Place, string? PlaceEnding);
 
     private sealed record Mode(string[]? Tags, string? After, string? English, string? Alone);
+
+    /// <summary>
+    /// "I have to go" is كېتىشىم كېرەك, my going is needed. The helper stands from one place to another in the
+    /// words, before the verb; its subject stands before it, or after it in "should I go".
+    /// </summary>
+    private Entry? Needed(Entry entry, string[] words, int at, int size, string mode, int from, int to, int nounEnd)
+    {
+        if (entry.Pos != "verb" || !_needSaid.ContainsKey(mode)) return null;
+        var isTurned = to - from == 1 && to < at && _persons.ContainsKey(words[to]);
+        if (!words[(isTurned ? to + 1 : to)..at].All(_saidAdverbs.Contains)) return null;
+        var start = isTurned ? to : from - 1;
+        while (!isTurned && start >= 0 && _saidAdverbs.Contains(words[start])) start--;
+        var isNoun = !isTurned && start >= 0 && nounEnd == start + 1;
+        var person = isNoun ? "3" : start >= 0 ? _persons.GetValueOrDefault(words[start]) : null;
+        if (person is null || (person != "3" && IsOwnNoun(entry))) return null;
+        // "Do I have to go" and "does my father have to work".
+        var asks = isTurned ? from : isNoun ? Array.FindIndex(words, 0, Math.Min(2, start), _asking.ContainsKey) : start > 0 && _asking.ContainsKey(words[start - 1]) ? start - 1 : -1;
+        var helper = string.Join(' ', words[from..to]);
+        var isPast = _needPast.Contains(helper) || (asks >= 0 && words[asks] == "did");
+        // Nobody has to: there is no need. Nobody should: it is needed not to.
+        if (mode == "must" && IsDenied(words, at)) mode = _needForced.Contains(helper) ? "need not" : "must not";
+        var owner = _needOwners[person];
+        string[] tags = mode switch { "must" => ["verbal-noun", owner], "must not" => ["negative", "verbal-noun", owner], _ => ["verbal-noun", owner, "genitive"] };
+        return Conjugate(entry.Stem, tags).FirstOrDefault() is { } lemma
+            ? InWords($"{lemma} {_needSaid[mode][(isPast ? 1 : 0) + (asks == 0 ? 2 : 0)]}", AsSaid(words[(isNoun ? from : asks >= 0 ? asks : start)..(at + size)])) with { Pos = "verb", Stem = entry.Stem }
+            : null;
+    }
 
     /// <summary>A verb as an English helper makes it: كەلمەسلىك, not to come; كېلەلىمەك, to be able to come; كېلىش كېرەك, to have to come.</summary>
     private Entry? Helped(Entry entry, Mode mode, string asked)

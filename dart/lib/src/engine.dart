@@ -3192,7 +3192,7 @@ class UyghurDictionary {
     // What a "not", "can" or "must" before this does to the next verb, and where
     // it stood.
     String? mode;
-    var place = 0;
+    var place = 0, helpFrom = 0, helpTo = 0;
     // "Going to sleep" is about to do so, but "going to school" and "going to the
     // city" go there.
     bool isGoingToDo(int at) =>
@@ -3416,8 +3416,14 @@ class UyghurDictionary {
         continue;
       }
       if (_ended(all, at,
-              doneBy:
-                  wasDone && all[at] == 'by' ? _english['doneBy'] as Map : null)
+              doneBy: all[at] != 'by'
+                  ? null
+                  : at + 1 < all.length &&
+                          (_english['means'] as List).contains(all[at + 1])
+                      ? const {'ending': 'locative'}
+                      : wasDone
+                          ? _english['doneBy'] as Map
+                          : null)
           case (final words, final entries, final over, final isPlain)
           when found == null ||
               words >= size &&
@@ -3457,6 +3463,8 @@ class UyghurDictionary {
                   !(_english['notBefore'] as List).contains(all[next]));
           mode = (isOrder ? (_english['commands'] as Map)[helper] : null) ??
               helpers[helper] as String;
+          helpFrom = at;
+          helpTo = next;
           at = next;
           continue;
         }
@@ -3517,11 +3525,17 @@ class UyghurDictionary {
               found;
         }
       }
-      final saying = found?.pos == 'verb'
+      final need = mode != null && found != null
+          ? _needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd)
+          : null;
+      final saying = need == null && found?.pos == 'verb'
           ? _told(found!, words, at, size, nounEnd,
               answers.any((answer) => answer?.pos == 'verb'))
           : null;
-      if (saying != null) {
+      if (need != null) {
+        found = need;
+        mode = null;
+      } else if (saying != null) {
         found = saying.$1;
         wasDone = saying.$3;
         mode = null;
@@ -3602,6 +3616,66 @@ class UyghurDictionary {
   }
 
   static final _toDo = RegExp(r'(?:^|[,;] )to ([^,;(]*[^,;( ])');
+
+  /// "I have to go" is كېتىشىم كېرەك, my going is needed. The helper stands from one
+  /// place to another in the words, before the verb; its subject stands before it, or
+  /// after it in "should I go".
+  Entry? _needed(Entry entry, List<String> words, int at, int size, String mode,
+      int from, int to, int nounEnd) {
+    final needs = _english['needs'] as Map, told = _english['told'] as Map;
+    final said = needs['said'] as Map, owners = needs['owners'] as Map;
+    final persons = told['persons'] as Map, asking = told['asking'] as Map;
+    bool isSmall(String word) => (told['adverbs'] as List).contains(word);
+    if (entry.pos != 'verb' || !said.containsKey(mode)) return null;
+    final isTurned =
+        to - from == 1 && to < at && persons.containsKey(words[to]);
+    if (!words.sublist(isTurned ? to + 1 : to, at).every(isSmall)) return null;
+    var start = isTurned ? to : from - 1;
+    while (!isTurned && start >= 0 && isSmall(words[start])) {
+      start--;
+    }
+    final isNoun = !isTurned && start >= 0 && nounEnd == start + 1;
+    final person = isNoun
+        ? '3'
+        : start >= 0
+            ? persons[words[start]] as String?
+            : null;
+    if (person == null || person != '3' && _isOwnNoun(entry)) return null;
+    // "Do I have to go" and "does my father have to work".
+    final asks = isTurned
+        ? from
+        : isNoun
+            ? [0, 1].firstWhere(
+                (i) => i < start && asking.containsKey(words[i]),
+                orElse: () => -1)
+            : start > 0 && asking.containsKey(words[start - 1])
+                ? start - 1
+                : -1;
+    final helper = words.sublist(from, to).join(' ');
+    final isPast = (needs['past'] as List).contains(helper) ||
+        asks >= 0 && words[asks] == 'did';
+    // Nobody has to: there is no need. Nobody should: it is needed not to.
+    var kind = mode;
+    if (mode == 'must' && _isDenied(words, at)) {
+      kind =
+          (needs['forced'] as List).contains(helper) ? 'need not' : 'must not';
+    }
+    final lemma = conjugate(entry.stem, [
+      if (kind == 'must not') 'negative',
+      'verbal-noun',
+      owners[person] as String,
+      if (kind == 'need not') 'genitive',
+    ]).firstOrNull;
+    if (lemma == null) return null;
+    final after = (said[kind] as List)[(isPast ? 1 : 0) + (asks == 0 ? 2 : 0)];
+    final first = isNoun
+        ? from
+        : asks >= 0
+            ? asks
+            : start;
+    return _inWords('$lemma $after', _asSaid(words.sublist(first, at + size)),
+        'verb', entry.stem);
+  }
 
   /// A verb as an English helper makes it: كەلمەسلىك, not to come; كېلەلىمەك, to be
   /// able to come; كېلىش كېرەك, to have to come.
