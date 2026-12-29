@@ -520,6 +520,7 @@
 {"stem":"ئىلداملا","harmony":"back","meanings":["to accelerate, quicken, speed up, fasten"]},
 {"stem":"ئىلداملات","harmony":"back","meanings":["to accelerate, fasten, speed up, quicken"],"start":"verb-guz"},
 {"stem":"ئىلغا","harmony":"back","meanings":["to pick out, to select","to distinguish"],"common":1},
+{"stem":"ئىلغا قىل","harmony":"back","meanings":["to make out, to discern"],"common":4},
 {"stem":"ئىلغار","harmony":"back","start":"verb-guz"},
 {"stem":"ئىلغارلاش","harmony":"back","meanings":["to become advanced"]},
 {"stem":"ئىلغان","harmony":"back"},

@@ -1,6 +1,7 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["ئىلغا","قىل",["to make out, to discern"]],
     ["رېتسېپ","ياز",["to prescribe (medicine)"]],
     ["پۇتى","قايرىل",["to sprain one's foot"]],
     ["جەسەتنى","كۆيدۈر",["to cremate a body"]],
@@ -1271,6 +1272,7 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["يۈرەك","تارى",["heartstrings"],"noun","back"],
     ["ھەر","قىسما",["all sorts of"],"adjective","back"],
     ["بىر","قىسما",["strange, odd"],"adjective","back"],
     ["چىڭقى","چۈش",["high noon, midday"],"noun","front"],
@@ -2317,6 +2319,8 @@
     ["تۆت","كوچا",["crossroads"]]
   ],
   "pair": [
+    ["ئاز","نولا",["a little, a bit"]],
+    ["قارا","قۇرا",["dim, shadowy (of shapes)"]],
     ["غەللە","پاراق",["grain tax, levies"]],
     ["غىدىڭ","پىدىڭ",["grumbling, objections"]],
     ["مىش","مىش",["rumour, hearsay"]],
