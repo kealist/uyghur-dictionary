@@ -2342,6 +2342,9 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["جىددىي","ئەھۋال",["emergency, urgent situation"]],
+    ["ھەرقانداق","نەرسە",["anything, any thing"]],
+    ["ھەرقانداق","يەر",["anywhere, any place"]],
     ["چوڭ","بوۋا",["great-grandfather"]],
     ["ئۆگەي","ئاكا",["stepbrother (older)"]],
     ["ئۆگەي","ئىنى",["stepbrother (younger)"]],
@@ -4634,6 +4637,12 @@
     ["گال","ئاغرىقى",["sore throat"]],
     ["كۈن","پېتىش",["sunset"]],
     ["چىش","پاستىسى",["toothpaste"]],
+    ["ھەل قىلىش","چارىسى",["solution, way to solve something"]],
+    ["زىيانكەشلىككە","ئۇچرىغۇچى",["victim"]],
+    ["بىر تەرەپلىمە","قاراش",["prejudice, biased view"]],
+    ["مەن","بىلمەيمەن",["I don't know"],"interjection","front"],
+    ["مەن","چۈشەنمىدىم",["I don't understand"],"interjection","front"],
+    ["خەيرلىك","چۈش",["good afternoon"]],
     ["خەيرلىك","كېچە",["good night"]],
     ["خەيرلىك","كەچ",["good evening"]],
     ["خەيرلىك","ئەتىگەن",["good morning"]],
