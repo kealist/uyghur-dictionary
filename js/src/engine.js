@@ -229,9 +229,26 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return readings.length ? readings : readSpokenNumber(word);
   }
 
+  // Two parts that make one form: كەلدى-يۇ is كەلدىيۇ "came, but", and كىرە-كىرمەيلا,
+  // the verb and then its negative, is "had hardly entered".
+  function together(parts) {
+    if (parts.length !== 2) return [];
+    const [first, last] = parts.map((part) => rewrite(part, "arabic"));
+    if (Object.hasOwn(grammar.afterHyphen, last)) return readWord(first + last)
+      .filter((r) => r.tags.at(-1) === grammar.afterHyphen[last] && !r.tags.includes("imperative"));
+    if (!first || !last.startsWith(first.slice(0, -1))) return [];
+    return readWord(last).filter((r) => {
+      const at = r.stepTags.findIndex((tags) => tags.includes("negative"));
+      return at > 0 && r.tags.includes("converb") && ["", "ا", "ە"].some((vowel) => r.steps[at - 1] + vowel === first);
+    }).map((r) => ({
+      ...r, before: first, tags: [...r.tags, "no-sooner"],
+      stepTags: [...r.stepTags.slice(0, -1), [...r.stepTags.at(-1), "no-sooner"]],
+    }));
+  }
+
   function analyzeWord(word) {
     const parts = trim(word).split(HYPHENS);
-    const pairs = parts.length > 1 ? readWord(parts.join(" ")).filter(isPair).map((r) => ({ ...r, before: "" })) : [];
+    const pairs = parts.length > 1 ? [...readWord(parts.join(" ")).filter(isPair).map((r) => ({ ...r, before: "" })), ...together(parts)] : [];
     const last = parts.pop();
     if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return pairs;
     const before = parts.map((part) => rewrite(part, "arabic")).join("-");
@@ -337,7 +354,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const gap = next ? text.slice(end, next.start) : "", rest = next && wordAt(i + 1);
       if (LINE_END.test(gap) || HALVED.test(gap) || SPACED.test(gap)) {
         const pair = read(`${word}-${rest}`); // چوڭ-⏎كىچىك and چوڭ - كىچىك keep the hyphen
-        const readings = pair[0]?.lemma.includes("-") ? pair
+        const readings = pair.length && (!pair[0].before || pair[0].tags.includes("no-sooner")) ? pair
           : LINE_END.test(gap) || (HALVED.test(gap) && !(read(word).length && read(rest).length)) ? read(word + rest) : [];
         if (readings[0]?.meanings.length && !readings[0].tags.includes("old-spelling")) {
           out.push({ text: text.slice(start, next.end), start, readings });

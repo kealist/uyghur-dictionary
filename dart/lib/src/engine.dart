@@ -503,6 +503,7 @@ class UyghurDictionary {
         _rare = _ranking(grammar, 'rare'),
         _settled = _ranking(grammar, 'settled'),
         _respelled = (grammar['respelled'] as Map).cast<String, String>(),
+        _afterHyphen = (grammar['afterHyphen'] as Map).cast<String, String>(),
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _guess = (grammar['guess'] as List).cast<String>().toSet(),
         _english = grammar['english'] as Map<String, dynamic>,
@@ -808,14 +809,15 @@ class UyghurDictionary {
             _spaced.hasMatch(gap)) {
           // چوڭ-⏎كىچىك and چوڭ - كىچىك keep the hyphen.
           final pair = read('$word-$rest');
-          final readings =
-              pair.isNotEmpty && pair.first.entry.lemma.contains('-')
-                  ? pair
-                  : _lineEnd.hasMatch(gap) ||
-                          _halved.hasMatch(gap) &&
-                              (read(word).isEmpty || read(rest).isEmpty)
-                      ? read(word + rest)
-                      : const <Reading>[];
+          final readings = pair.isNotEmpty &&
+                  (pair.first.before.isEmpty ||
+                      pair.first.tags.contains('no-sooner'))
+              ? pair
+              : _lineEnd.hasMatch(gap) ||
+                      _halved.hasMatch(gap) &&
+                          (read(word).isEmpty || read(rest).isEmpty)
+                  ? read(word + rest)
+                  : const <Reading>[];
           if (readings.isNotEmpty &&
               readings.first.entry.meanings.isNotEmpty &&
               !readings.first.tags.contains('old-spelling')) {
@@ -859,12 +861,54 @@ class UyghurDictionary {
     return readings.isNotEmpty ? readings : _readSpokenNumber(word);
   }
 
+  /// Two parts that make one form: كەلدى-يۇ is كەلدىيۇ "came, but", and كىرە-كىرمەيلا,
+  /// the verb and then its negative, is "had hardly entered".
+  List<Reading> _together(List<String> parts) {
+    if (parts.length != 2) return [];
+    final [
+      first,
+      last
+    ] = [for (final p in parts) _scripts.convert(p, 'arabic')];
+    if (_afterHyphen[last] case final tag?) {
+      return [
+        for (final r in _readWord(first + last))
+          if (r.tags.isNotEmpty &&
+              r.tags.last == tag &&
+              !r.tags.contains('imperative'))
+            r,
+      ];
+    }
+    if (first.isEmpty || !last.startsWith(first.substring(0, first.length - 1)))
+      return [];
+    bool matches(Reading r) {
+      final at = r.stepTags.indexWhere((tags) => tags.contains('negative'));
+      return at > 0 &&
+          r.tags.contains('converb') &&
+          ['', 'ا', 'ە'].any((vowel) => r.steps[at - 1] + vowel == first);
+    }
+
+    return [
+      for (final r in _readWord(last))
+        if (matches(r))
+          Reading(
+              r.entry,
+              [...r.tags, 'no-sooner'],
+              r.steps,
+              [
+                ...r.stepTags.take(r.stepTags.length - 1),
+                [...r.stepTags.last, 'no-sooner'],
+              ],
+              before: first),
+    ];
+  }
+
   List<Reading> _analyzeWord(String word) {
     final parts = trimWord(word).split(_hyphens);
     final pairs = [
       if (parts.length > 1)
         for (final r in _readWord(parts.join(' ')))
           if (r.entry.stem.contains('-')) r,
+      ..._together(parts),
     ];
     final last = parts.removeLast();
     final number = RegExp(r'^\p{N}+$', unicode: true);
@@ -890,7 +934,7 @@ class UyghurDictionary {
 
   final List<List<(RegExp, String)>> _spellingStages, _slipStages;
   final Set<String> _rare, _settled, _nounEndings;
-  final Map<String, String> _respelled;
+  final Map<String, String> _respelled, _afterHyphen;
   final Map<String, dynamic> _numbers;
 
   /// The last spoken word of a number: 40 → قىرىق, 1200 → يۈز.

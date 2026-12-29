@@ -53,6 +53,17 @@ String? glossOf(String pos, List<String> meanings, List<String> tags) {
   if (endings.isEmpty) return null;
   // Endings that add a word of English to the whole.
   final whole = endings.sublist(0, endings.length - 1);
+  if (endings.last == 'no-sooner') {
+    final verb = tableVerb(meanings);
+    return verb == null || endings.first != 'negative'
+        ? null
+        : verbLabel('had hardly [perfect]', verb);
+  }
+  if (const {'but': 'but', 'emphasis': 'and'}[endings.last] case final next?
+      when pos == 'verb' && whole.isNotEmpty) {
+    final rest = glossOf(pos, meanings, whole);
+    return rest == null || rest.contains('…') ? null : '$rest, $next …';
+  }
   if (endings.last == 'only' &&
       (pos != 'verb' || endings.contains('ability'))) {
     final rest = _formOrWord(pos, meanings, whole);

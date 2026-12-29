@@ -195,6 +195,8 @@ void main() {
       ('مەنمۇ', 'also I'),
       ('شەھەردىكى', 'that is in/at the city'),
       ('چوڭراق', 'larger'),
+      ('كەلدى-يۇ', 'he/she/it came, but …'),
+      ('كىرە-كىرمەيلا', 'had hardly entered'),
       ('يازماق', null),
     ]) {
       expect(matchesFor(word).first.gloss, meaning, reason: word);

@@ -58,7 +58,7 @@ public sealed partial class UyghurDictionary
     /// <summary>Every word with its letters, in the order of the alphabet. Made by the first browse.</summary>
     private readonly Lazy<List<(Word Word, string Code)>> _inOrder;
     private readonly HashSet<string> _rare, _settled, _nounEndings;
-    private readonly Dictionary<string, string> _respelled;
+    private readonly Dictionary<string, string> _respelled, _afterHyphen;
     private readonly Dictionary<string, int> _phraseLength; // how many words the longest entry has that begins with a word
     private readonly HashSet<string> _guess; // the endings that a word not in the dictionary may carry
     private readonly Dictionary<string, string> _zeros;
@@ -117,6 +117,7 @@ public sealed partial class UyghurDictionary
         var ranking = grammar.GetProperty("ranking");
         _rare = [.. Strings(ranking, "rare")];
         _settled = [.. Strings(ranking, "settled")];
+        _afterHyphen = grammar.GetProperty("afterHyphen").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         _respelled = grammar.GetProperty("respelled").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         _nounEndings = [.. Strings(ranking, "nounEndings")];
         _guess = [.. Strings(grammar, "guess")];
@@ -203,10 +204,33 @@ public sealed partial class UyghurDictionary
     public IReadOnlyList<Reading> Analyze(string word) =>
         AnalyzeWord(word) is { Count: > 0 } readings ? readings : ReadSpokenNumber(word);
 
+    // Two parts that make one form: كەلدى-يۇ is كەلدىيۇ "came, but", and كىرە-كىرمەيلا,
+    // the verb and then its negative, is "had hardly entered".
+    private IEnumerable<Reading> Together(string[] parts)
+    {
+        if (parts.Length != 2) return [];
+        var first = _scripts.Convert(parts[0], "arabic", null);
+        var last = _scripts.Convert(parts[1], "arabic", null);
+        if (_afterHyphen.TryGetValue(last, out var tag))
+            return ReadSingle(first + last).Where(r => r.Tags.LastOrDefault() == tag && !r.Tags.Contains("imperative"));
+        if (first.Length == 0 || !last.StartsWith(first[..^1], StringComparison.Ordinal)) return [];
+        bool Matches(Reading r)
+        {
+            var at = r.StepTags.ToList().FindIndex(tags => tags.Contains("negative"));
+            return at > 0 && r.Tags.Contains("converb") && new[] { "", "ا", "ە" }.Any(vowel => r.Steps[at - 1] + vowel == first);
+        }
+        return ReadSingle(last).Where(Matches).Select(r => r with
+        {
+            Before = first,
+            Tags = [.. r.Tags, "no-sooner"],
+            StepTags = [.. r.StepTags.Take(r.StepTags.Count - 1), [.. r.StepTags[^1], "no-sooner"]],
+        });
+    }
+
     private IReadOnlyList<Reading> AnalyzeWord(string word)
     {
         var parts = Hyphens().Split(Scripts.TrimWord(word));
-        var pairs = parts.Length > 1 ? ReadSingle(string.Join(' ', parts)).Where(r => IsPair(r.Entry.Stem)) : [];
+        var pairs = parts.Length > 1 ? ReadSingle(string.Join(' ', parts)).Where(r => IsPair(r.Entry.Stem)).Concat(Together(parts)).ToList() : [];
         if (!parts[..^1].All(p => Number().IsMatch(p) || ReadSingle(p).Count > 0)) return [.. pairs];
         var before = string.Join('-', parts[..^1].Select(p => _scripts.Convert(p, "arabic", null)));
         // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
@@ -284,7 +308,7 @@ public sealed partial class UyghurDictionary
                 && (LineEnd().IsMatch(gap) || Halved().IsMatch(gap) || Spaced().IsMatch(gap)))
             {
                 var pair = Read($"{word.Value}-{second.Value}"); // چوڭ-⏎كىچىك and چوڭ - كىچىك keep the hyphen
-                var whole = pair.Count > 0 && pair[0].Entry.Lemma.Contains('-') ? pair
+                var whole = pair.Count > 0 && (pair[0].Before.Length == 0 || pair[0].Tags.Contains("no-sooner")) ? pair
                     : LineEnd().IsMatch(gap) || (Halved().IsMatch(gap) && (Read(word.Value).Count == 0 || Read(second.Value).Count == 0)) ? Read(word.Value + second.Value) : [];
                 if (whole.Count > 0 && whole[0].Entry.Meanings.Count > 0 && !whole[0].Tags.Contains("old-spelling"))
                 {

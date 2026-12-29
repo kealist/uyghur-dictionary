@@ -29,6 +29,7 @@ const tagLabels = {
   'agent-noun': 'the one who does',
   'converb': 'linked to the next verb',
   'and-then': 'and then',
+  'no-sooner': 'hardly, no sooner',
   'reported': 'apparently',
   'plural': 'plural',
   'accusative': 'object (-ni)',

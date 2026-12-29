@@ -258,6 +258,7 @@ table("adverb", "باياتىن=a while ago/just now, ئەگىپ=around (going a
 table("interjection", "ھەببەللى=well done/exactly, ھىم=hmm/I see, ئەستاغپۇرۇللا=God forgive me, ئەستا=good heavens/oh dear, ئەينا=there!/you see, يوقسۇ=not at all/no indeed, ۋەسسالام=and that is all, بەللى=well done/bravo, ۋاييەي=ouch/oh dear, ئەسسالام=peace (be upon you), ۋەئەلەيكۇم=and upon you");
 add("noun", "سىڭلىسى", ["younger sister"], { lemma: "سىڭىل", tags: ["his-her-its-their"], start: "case", harmony: "back" });
 add("particle", "دە", ["and then", "(adds emphasis)"]);
+add("particle", "يۇ", ["but, and yet (after a verb)"]);
 table("determiner", "ھەر=every, ھېچ=no/any, بەزى=some, بىرنەچچە=several, بىرقانچە=several, بىرمۇنچە=quite a few, نەچچە=how many/several, قانچە=how many/how much, قانچىلىك=how much, شۇنچە=so much, بۇنچە=this much, مۇنچە=this much, ئۇنچە=that much, شۇنچىلىك=so much, ھەرقانداق=any, قانداق=how/what kind of, قانداقتۇر=some kind of, مۇنداق=like this, بۇنداق=like this, ئۇنداق=like that, شۇنداق=like that/yes, مۇشۇنداق=like this, ئاشۇنداق=like that, ھېچقانداق=no kind of");
 
 // Numbers. A few ordinals weaken the final vowel, which the rules do not cover.

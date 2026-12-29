@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { browse, conjugate, decline } from "../js/src/index.js";
+import { analyze, browse, conjugate, decline } from "../js/src/index.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
@@ -79,7 +79,10 @@ for (const label of used) if (!described.has(label)) fail(`label ${label} is not
 const words = ["ئالىم", "كەلمەك", "يازماق", "بالا", "كىتاب", "ياخشى", "ئۈچ", "يۈز"];
 for (const [, label, , tags, example] of labels.filter((cells) => cells.length > 5)) {
   const list = tags.replaceAll("`", "").split(" ");
-  if (!words.some((word) => [...conjugate(word, list), ...decline(word, list)].includes(example))) fail(`${label}: ${example} is not a form with ${list}`);
+  // A label that is in no table of endings, such as no-sooner, is only ever read.
+  const holds = used.has(label) ? words.some((word) => [...conjugate(word, list), ...decline(word, list)].includes(example))
+    : analyze(example).some((r) => r.tags.join(" ") === list.join(" "));
+  if (!holds) fail(`${label}: ${example} is not a form with ${list}`);
 }
 const entries = browse({ count: 1e6 }).entries;
 const [, bare, all] = read("README.md").match(/Some ([\d,]+) of the ([\d,]+) entries have no English/) ?? [];

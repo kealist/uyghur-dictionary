@@ -862,6 +862,7 @@
 {"stem":"يىنى","pos":"noun","harmony":"back","lemma":"يان","tags":["old-spelling","his-her-its-their"],"start":"case","meanings":["side, edge"]},
 {"stem":"يىگىرمىنچى","pos":"numeral","harmony":"front","lemma":"يىگىرمە","tags":["ordinal"],"start":"nominal","meanings":["twenty"]},
 {"stem":"يىگىرمە","pos":"numeral","harmony":"front","meanings":["twenty"],"common":4},
+{"stem":"يۇ","pos":"particle","harmony":"back","meanings":["but, and yet (after a verb)"]},
 {"stem":"يۇقۇرى","pos":"adverb","harmony":"back","meanings":["above, upwards"]},
 {"stem":"يۈز","pos":"numeral","harmony":"front","meanings":["hundred"]},
 {"stem":"يۈزتۇرا","pos":"adverb","harmony":"back","meanings":["openly","to one's face"]},
