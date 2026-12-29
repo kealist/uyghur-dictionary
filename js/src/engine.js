@@ -998,9 +998,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
   function partsKnown(words, followsThe) {
-    const { skip, helpers, modes, subjects, being, wishes, beforeAdjective, beforeThing, afterAction, degrees, first } = grammar.english, answers = [];
+    const { skip, helpers, modes, subjects, being, wishes, beforeAdjective, beforeDoing, beforeThing, afterAction, degrees, first } = grammar.english, answers = [];
     // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
     const all = words.map((word, i) => {
+      if (Object.hasOwn(beforeDoing, word) && words[i + 1]?.endsWith("ing") && !isKnown(`${word} ${words[i + 1]}`)) return beforeDoing[word];
       if (!Object.hasOwn(beforeAdjective, word) || i + 1 === words.length || isKnown(`${word} ${words[i + 1]}`)) return word;
       const next = degrees.includes(words[i + 1]) && words[i + 2] || words[i + 1];
       return searchPhrase(next, next)[0]?.pos === "adjective" ? beforeAdjective[word] : word;
@@ -1018,7 +1019,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (let at = 0, size; at < all.length; at += size) {
       let found;
       // "He works", "is cooking" and "can work" ask for a verb.
-      const isDoing = all[at].endsWith("ing") && (mode === "be" ? !articles.includes(all[at - 1]) : being.includes(all[at - 1]));
+      const isDoing = all[at].endsWith("ing") && (mode === "be" ? !articles.includes(all[at - 1]) : being.includes(all[at - 1]) || Object.hasOwn(beforeDoing, all[at - 1] ?? ""));
       const isWished = all[at - 1] === "to" && wishes.includes(all[at - 2]);
       const asked = isDoing || isWished || (mode ? !["be", "have"].includes(mode) : subjects.includes(all[at - 1])) ? "to " : "";
       for (size = Math.min(6, all.length - at); size > 1; size--) {
@@ -1055,7 +1056,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           if (thing?.pos === "noun") found = thing;
         }
         if (((asked || isAfterNoun || isAction) && found?.pos === "noun") || (asked && mode && found?.pos === "adjective" && Object.hasOwn(grammar.english.irregular, all[at])))
-          found = formsOf(all[at]).slice(asked || isAction ? 0 : 1).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
+          found = (found.pos === "adjective" ? [spelt(grammar.english.irregular[all[at]])] : formsOf(all[at]).slice(asked || isAction ? 0 : 1)).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
       }
       if (mode && found?.pos !== "adverb") {
         const verb = found && helped(found, modes[mode], all.slice(at, at + size).join(" "));

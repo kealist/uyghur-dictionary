@@ -2261,8 +2261,14 @@ class UyghurDictionary {
     // "also" but for "too salty".
     final others = _english['beforeAdjective'] as Map;
     final degrees = _english['degrees'] as List;
+    final beforeDoing = _english['beforeDoing'] as Map;
     String meant(int i) {
       final word = words[i];
+      if (beforeDoing.containsKey(word) &&
+          i + 1 < words.length &&
+          words[i + 1].endsWith('ing') &&
+          !_isKnown('$word ${words[i + 1]}'))
+        return beforeDoing[word] as String;
       if (!others.containsKey(word) ||
           i + 1 == words.length ||
           _isKnown('$word ${words[i + 1]}')) return word;
@@ -2309,7 +2315,9 @@ class UyghurDictionary {
       // "He works", "is cooking" and "can work" ask for a verb.
       final before = at > 0 ? all[at - 1] : '';
       final isDoing = all[at].endsWith('ing') &&
-          (mode == 'be' ? !_article.hasMatch(before) : being.contains(before));
+          (mode == 'be'
+              ? !_article.hasMatch(before)
+              : being.contains(before) || beforeDoing.containsKey(before));
       final isWished = before == 'to' &&
           at > 1 &&
           (_english['wishes'] as List).contains(all[at - 2]);
@@ -2387,8 +2395,12 @@ class UyghurDictionary {
                 mode != null &&
                 found?.pos == 'adjective' &&
                 (_english['irregular'] as Map).containsKey(all[at])) {
-          found = _formsOf(all[at])
-                  .skip(asksVerb || isAction ? 0 : 1)
+          found = (found?.pos == 'adjective'
+                      ? [
+                          _spelt(
+                              (_english['irregular'] as Map)[all[at]] as String)
+                        ]
+                      : _formsOf(all[at]).skip(asksVerb || isAction ? 0 : 1))
                   .map((form) => _searchPhrase('to $form', form).firstOrNull)
                   .where((entry) => entry?.pos == 'verb')
                   .firstOrNull ??

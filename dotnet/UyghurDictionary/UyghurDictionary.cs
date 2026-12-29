@@ -57,7 +57,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose;
-    private readonly Dictionary<string, string> _beforeAdjective;
+    private readonly Dictionary<string, string> _beforeAdjective, _beforeDoing;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
     private readonly char[] _alphabet;
@@ -163,6 +163,7 @@ public sealed partial class UyghurDictionary
         _beforeThing = english.GetProperty("beforeThing").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _afterAction = english.GetProperty("afterAction").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _degrees = english.GetProperty("degrees").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _beforeDoing = english.GetProperty("beforeDoing").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _beforeAdjective = english.GetProperty("beforeAdjective").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _wishes = english.GetProperty("wishes").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _being = english.GetProperty("being").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1241,6 +1242,7 @@ public sealed partial class UyghurDictionary
         // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
         string Meant(string word, int i)
         {
+            if (_beforeDoing.TryGetValue(word, out var doing) && i + 1 < words.Length && words[i + 1].EndsWith("ing", StringComparison.Ordinal) && !IsKnown($"{word} {words[i + 1]}")) return doing;
             if (!_beforeAdjective.TryGetValue(word, out var other) || i + 1 == words.Length || IsKnown($"{word} {words[i + 1]}")) return word;
             var next = _degrees.Contains(words[i + 1]) && i + 2 < words.Length ? words[i + 2] : words[i + 1];
             return SearchPhrase(next, next).FirstOrDefault()?.Pos == "adjective" ? other : word;
@@ -1264,7 +1266,7 @@ public sealed partial class UyghurDictionary
             // "He works", "is cooking" and "can work" ask for a verb.
             var before = at > 0 ? all[at - 1] : "";
             var isDoing = all[at].EndsWith("ing", StringComparison.Ordinal)
-                && (mode == "be" ? before is not ("a" or "an" or "the") : _being.Contains(before));
+                && (mode == "be" ? before is not ("a" or "an" or "the") : _being.Contains(before) || _beforeDoing.ContainsKey(before));
             var isWished = before == "to" && at > 1 && _wishes.Contains(all[at - 2]);
             var asked = isDoing || isWished || (mode is null ? _subjects.Contains(before) : mode is not ("be" or "have")) ? "to " : "";
             for (size = Math.Min(6, all.Length - at); size > 1; size--)
@@ -1304,7 +1306,7 @@ public sealed partial class UyghurDictionary
                 if (found?.Pos == "verb" && asked == "" && (at == 0 ? followsThe : _beforeThing.Contains(before))
                     && SearchPhrase("the " + all[at], all[at]).FirstOrDefault() is { Pos: "noun" } thing) found = thing;
                 if (((asked.Length > 0 || isAfterNoun || isAction) && found?.Pos == "noun") || (asked.Length > 0 && mode is not null && found?.Pos == "adjective" && _irregular.ContainsKey(all[at])))
-                    found = FormsOf(all[at]).Skip(asked.Length > 0 || isAction ? 0 : 1).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
+                    found = (found.Pos == "adjective" ? [Spelt(_irregular[all[at]])] : FormsOf(all[at]).Skip(asked.Length > 0 || isAction ? 0 : 1)).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }
             if (mode is not null && found?.Pos != "adverb")
