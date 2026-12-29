@@ -1410,7 +1410,7 @@
     "قىس": ["to squeeze", "to press"],
     "بۇز": ["to break", "to spoil", "to violate"],
     "كىرىش": ["to set about", "to begin"],
-    "قات": ["to freeze", "to harden"],
+    "قات": ["to freeze", "to harden, to go stale (of bread)"],
     "تونۇش": ["to get to know each other"],
     "بېرىل": ["to be given", "to devote oneself"],
     "چىدا": ["to endure", "to bear"],
@@ -10233,6 +10233,9 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "name|رەيھان": ["basil (the plant)"],
+    "noun|ئۈچەي": ["bowel"],
+    "verb|مۇراجىئەت قىل": ["to refer to, to consult"],
     "adjective|ئۇدۇل": ["straight ahead"],
     "adjective|رەزىل": ["wicked, vile"],
     "noun|قايغۇ": ["woe"],
@@ -10536,7 +10539,7 @@
     "verb|داۋاملاشتۇر": ["to proceed with","to sustain"],
     "verb|ئۇزارت": ["to prolong"],
     "verb|قوبۇل قىل": ["to recruit"],
-    "verb|يېڭىلا": ["to refresh","to renovate"],
+    "verb|يېڭىلا": ["to refresh, to update","to renovate"],
     "verb|تەڭشە": ["to regulate"],
     "verb|مەشىق قىل": ["to rehearse"],
     "verb|كۆپەي": ["to reproduce"],
