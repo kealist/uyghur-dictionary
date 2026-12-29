@@ -125,7 +125,7 @@ uyghur.suggest('كامىر'); // → ["كامىل","كامېر","كامار","ك
 ## Search in English: `search`
 
 Takes an English word or phrase and returns the entries with that meaning, closest
-and most common first. Forms such as "went", "cities" and "refusal" work
+and most common first. Forms such as "went", "cities", "refusal" and "tidiness" work
 too, and so do both "color" and "colour".
 A form that is also a word of its own gives both: "felt" gives the fabric, then to feel.
 Verbs come first after "to", as in "to help", and nouns after "a" or "the".
