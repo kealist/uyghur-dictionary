@@ -1319,6 +1319,56 @@ class UyghurDictionary {
     return [_inWords(said, '$number${ordinal ? end : ''}')];
   }
 
+  /// What an English number is worth, in digits or words; 0 if it is none.
+  int _count(String said) => RegExp(r'^[0-9]{1,9}$').hasMatch(said)
+      ? int.parse(said)
+      : _worth([
+          for (final name in said.split(' '))
+            if (name != 'and') name,
+        ], _numbers['english'] as Map);
+
+  /// So many of something: ten minutes, two hours ago, three days later, twenty
+  /// years old.
+  Entry? _searchCounted(String phrase) {
+    final amounts = _numbers['amounts'] as Map;
+    final all = phrase.split(' ');
+    var size = all.length - 1;
+    while (size > 0 &&
+        (all[size - 1] == 'and' ||
+            _count(all.sublist(0, size).join(' ')) == 0)) {
+      size--;
+    }
+    if (size == 0) return null;
+    final number = _count(all.sublist(0, size).join(' '));
+    final rest = all.sublist(size).join(' '), meaning = '$number $rest';
+    if (RegExp(r'^years? old$').hasMatch(rest)) {
+      return _inWords('${_spell(number)} ${amounts['old']}', meaning);
+    }
+    final match = RegExp(r'^(.+?)(?: (ago|later))?$').firstMatch(rest)!;
+    final thing = match[1]!, when = match[2];
+    var lemma = (_numbers['counted'] as Map)[thing] as String?;
+    if (lemma == null) {
+      final last = thing.split(' ').last;
+      if (number > 1 &&
+          !last.endsWith('s') &&
+          !(_numbers['plurals'] as List).contains(last)) {
+        return null;
+      }
+      final noun =
+          _isKnown(thing) ? _searchPhrase('the $thing', thing).firstOrNull : null;
+      if (noun == null || noun.pos != 'noun' || _encode(noun.lemma) == null) {
+        return null;
+      }
+      lemma = noun.lemma;
+    }
+    final said =
+        when == 'later' ? decline(lemma, ['ablative']).firstOrNull : lemma;
+    if (said == null) return null;
+    return _inWords(
+        [_spell(number), said, if (when != null) amounts[when]].join(' '),
+        meaning);
+  }
+
   /// An English time, share or percentage: five o'clock, half past three, two
   /// thirds, 10%.
   List<Entry> _searchAmount(String english) {
@@ -1326,16 +1376,10 @@ class UyghurDictionary {
     final amounts = _numbers['amounts'] as Map;
     final text = _bare(english.replaceFirst(RegExp(r'%\s*$'), ' percent'))
         .replaceFirst(RegExp('^at '), '');
-    int count(String said) => RegExp(r'^[0-9]{1,9}$').hasMatch(said)
-        ? int.parse(said)
-        : _worth([
-            for (final name in said.split(' '))
-              if (name != 'and') name,
-          ], values);
     final clock =
         RegExp(r'^(?:(half past) (.+)|(.+) o clock)$').firstMatch(text);
     if (clock != null) {
-      final half = clock[1] != null, hour = count(clock[2] ?? clock[3]!);
+      final half = clock[1] != null, hour = _count(clock[2] ?? clock[3]!);
       if (hour == 0 || hour > (half ? 12 : 24)) return [];
       final said = '${amounts['hour']} ${_spell(hour)}';
       return [
@@ -1346,7 +1390,7 @@ class UyghurDictionary {
     }
     final share = RegExp(r'^(.+) (percent|per cent)$').firstMatch(text);
     if (share != null) {
-      final number = count(share[1]!);
+      final number = _count(share[1]!);
       return [
         if (number > 0)
           _inWords('${_spell(number)} ${amounts['percent']}', '$number%'),
@@ -1354,7 +1398,7 @@ class UyghurDictionary {
     }
     final parts = RegExp(r'^(.+) ([a-z]+)$').firstMatch(text);
     if (parts == null) return [];
-    final top = count(parts[1]!), under = parts[2]!;
+    final top = _count(parts[1]!), under = parts[2]!;
     if (top == 0 || (top > 1) != under.endsWith('s')) return [];
     final part = top > 1 ? under.substring(0, under.length - 1) : under;
     final name = part == 'quarter'
@@ -2050,6 +2094,8 @@ class UyghurDictionary {
     final skip = _english['skip'] as List;
     final each = {...wanted.split(' ')}.where((word) => !skip.contains(word));
     if (found.isNotEmpty || !wanted.contains(' ')) return found;
+    final counted = _searchCounted(wanted);
+    if (counted != null) return [counted];
     final loosely = _searchLoosely(wanted);
     if (loosely.isNotEmpty || each.length > 12) return loosely;
     final answers = <Entry>[];
@@ -2062,10 +2108,15 @@ class UyghurDictionary {
     return answers;
   }
 
+  /// Whether some entry means just this English word or phrase, in some form.
+  bool _isKnown(String phrase) => _formsOf(phrase).any((form) =>
+      (_english['first'] as Map).containsKey(form) ||
+      _allParts.contains(form) ||
+      _pairParts.contains(form));
+
   /// The first answer to each part of a sentence: the longest expressions that the
   /// dictionary has, then single words.
   List<Entry?> _partsKnown(List<String> all) {
-    final first = _english['first'] as Map;
     final skip = _english['skip'] as List;
     final answers = <Entry?>[];
     for (var at = 0; at < all.length;) {
@@ -2075,16 +2126,16 @@ class UyghurDictionary {
         final part = all.sublist(at, at + size);
         if (part.every(skip.contains)) continue;
         final phrase = part.join(' ');
-        final known = _formsOf(phrase).any((form) =>
-            first.containsKey(form) ||
-            _allParts.contains(form) ||
-            _pairParts.contains(form));
-        found = (known
-                ? _searchPhrase(phrase, phrase)
-                : _between.contains(part.first) || _between.contains(part.last)
-                    ? const <Entry>[]
-                    : _searchLoosely(phrase))
-            .firstOrNull;
+        found = _isKnown(phrase)
+            ? _searchPhrase(phrase, phrase).firstOrNull
+            : _searchNumber(phrase).firstOrNull ??
+                _searchAmount(phrase).firstOrNull ??
+                _searchCounted(phrase);
+        if (found == null &&
+            !_between.contains(part.first) &&
+            !_between.contains(part.last)) {
+          found = _searchLoosely(phrase).firstOrNull;
+        }
         if (found != null) break;
       }
       if (found != null) {

@@ -584,11 +584,35 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return [inWords(said, number + (ordinal ? end : ""))];
   }
 
+  /** What an English number is worth, in digits or words; 0 if it is none. */
+  const count = (said) => /^[0-9]{1,9}$/.test(said) ? Number(said)
+    : worth(said.split(" ").filter((name) => name !== "and"), grammar.numbers.english);
+
+  /** So many of something: ten minutes, two hours ago, three days later, twenty years old. */
+  function searchCounted(phrase) {
+    const { amounts, counted, plurals } = grammar.numbers, all = phrase.split(" ");
+    let size = all.length - 1;
+    while (size && (all[size - 1] === "and" || !count(all.slice(0, size).join(" ")))) size--;
+    if (!size) return undefined;
+    const number = count(all.slice(0, size).join(" ")), rest = all.slice(size).join(" "), meaning = `${number} ${rest}`;
+    if (/^years? old$/.test(rest)) return inWords(`${spell(number)} ${amounts.old}`, meaning);
+    const [, thing, when] = rest.match(/^(.+?)(?: (ago|later))?$/);
+    let lemma = Object.hasOwn(counted, thing) ? counted[thing] : undefined;
+    if (!lemma) {
+      const last = thing.split(" ").at(-1);
+      if (number > 1 && !last.endsWith("s") && !plurals.includes(last)) return undefined;
+      const noun = isKnown(thing) ? searchPhrase(`the ${thing}`, thing)[0] : undefined;
+      if (noun?.pos !== "noun" || !encode(noun.lemma)) return undefined;
+      lemma = noun.lemma;
+    }
+    const said = when === "later" ? decline(lemma, ["ablative"])[0] : lemma;
+    return said && inWords([spell(number), said, ...(when ? [amounts[when]] : [])].join(" "), meaning);
+  }
+
   /** An English time, share or percentage: five o'clock, half past three, two thirds, 10%. */
   function searchAmount(english) {
     const { english: values, ordinals, amounts } = grammar.numbers;
     const text = bare(english.replace(/%\s*$/, " percent")).replace(/^at /, "");
-    const count = (said) => (/^[0-9]{1,9}$/.test(said) ? Number(said) : worth(said.split(" ").filter((name) => name !== "and"), values));
     const clock = text.match(/^(?:(half past) (.+)|(.+) o clock)$/);
     if (clock) {
       const hour = count(clock[2] ?? clock[3]);
@@ -892,6 +916,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const found = wanted ? searchPhrase(english, wanted) : [];
     const each = [...new Set(wanted.split(" "))].filter((word) => !grammar.english.skip.includes(word));
     if (found.length || !wanted.includes(" ")) return found;
+    const counted = searchCounted(wanted);
+    if (counted) return [counted];
     const loosely = searchLoosely(wanted);
     if (loosely.length || each.length > 12) return loosely;
     const answers = partsKnown(wanted.split(" "));
@@ -899,17 +925,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.stem === a.stem) === i);
   }
 
+  /** Whether some entry means just this English word or phrase, in some form. */
+  const isKnown = (phrase) => formsOf(phrase).some((form) => Object.hasOwn(grammar.english.first, form) || whole.has(form) || paired.has(form));
+
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
   function partsKnown(all) {
-    const { first, skip } = grammar.english, answers = [];
+    const { skip } = grammar.english, answers = [];
     for (let at = 0, size; at < all.length; at += size) {
       let found;
       for (size = Math.min(6, all.length - at); size > 1; size--) {
         const part = all.slice(at, at + size), phrase = part.join(" ");
         if (part.every((word) => skip.includes(word))) continue;
-        const known = formsOf(phrase).some((form) => Object.hasOwn(first, form) || whole.has(form) || paired.has(form));
-        found = known ? searchPhrase(phrase, phrase)[0]
-          : without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
+        found = isKnown(phrase) ? searchPhrase(phrase, phrase)[0]
+          : searchNumber(phrase)[0] ?? searchAmount(phrase)[0] ?? searchCounted(phrase);
+        found ??= without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
         if (found) break;
       }
       if (found) answers.push(found);

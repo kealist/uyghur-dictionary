@@ -54,7 +54,8 @@ public sealed partial class UyghurDictionary
     private readonly string[] _ones, _tens;
     private readonly Dictionary<string, int> _values, _englishValues;
     private readonly Dictionary<string, string> _ordinals;
-    private readonly Dictionary<string, string> _amounts;
+    private readonly Dictionary<string, string> _amounts, _counted;
+    private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
     private readonly char[] _alphabet;
     private readonly Lazy<Dictionary<string, int>> _commonness;
@@ -143,6 +144,8 @@ public sealed partial class UyghurDictionary
         _values = numbers.GetProperty("values").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
         _englishValues = numbers.GetProperty("english").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
         _ordinals = numbers.GetProperty("ordinals").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _counted = numbers.GetProperty("counted").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _plurals = numbers.GetProperty("plurals").EnumerateArray().Select(p => p.GetString()!).ToHashSet();
         _amounts = numbers.GetProperty("amounts").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _zeros = numbers.GetProperty("zeros").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
 
@@ -582,30 +585,57 @@ public sealed partial class UyghurDictionary
         return new Entry("numeral", lemma, _scripts.Write(code, "latin"), _scripts.Write(code, "ipa"), lemma, [meaning], false);
     }
 
+    /// <summary>What an English number is worth, in digits or words; 0 if it is none.</summary>
+    private int CountOf(string said) => said.Length is > 0 and < 10 && said.All(char.IsAsciiDigit)
+        ? int.Parse(said, CultureInfo.InvariantCulture)
+        : Worth(said.Split(' ').Where(name => name != "and").ToList(), _englishValues);
+
+    /// <summary>So many of something: ten minutes, two hours ago, three days later, twenty years old.</summary>
+    private Entry? SearchCounted(string phrase)
+    {
+        var all = phrase.Split(' ');
+        var size = all.Length - 1;
+        while (size > 0 && (all[size - 1] == "and" || CountOf(string.Join(' ', all[..size])) == 0)) size--;
+        if (size == 0) return null;
+        var number = CountOf(string.Join(' ', all[..size]));
+        var rest = string.Join(' ', all[size..]);
+        var meaning = number.ToString(CultureInfo.InvariantCulture) + " " + rest;
+        if (rest is "year old" or "years old") return InWords($"{Spell(number)} {_amounts["old"]}", meaning);
+        var when = rest.EndsWith(" ago", StringComparison.Ordinal) ? "ago" : rest.EndsWith(" later", StringComparison.Ordinal) ? "later" : null;
+        var thing = when is null ? rest : rest[..^(when.Length + 1)];
+        if (!_counted.TryGetValue(thing, out var lemma))
+        {
+            var last = thing.Split(' ')[^1];
+            if (number > 1 && !last.EndsWith('s') && !_plurals.Contains(last)) return null;
+            var noun = IsKnown(thing) ? SearchPhrase("the " + thing, thing).FirstOrDefault() : null;
+            if (noun is not { Pos: "noun" } || Encode(noun.Lemma) is null) return null;
+            lemma = noun.Lemma;
+        }
+        var said = when == "later" ? Decline(lemma, "ablative").FirstOrDefault() : lemma;
+        return said is null ? null : InWords($"{Spell(number)} {said}{(when is null ? "" : " " + _amounts[when])}", meaning);
+    }
+
     /// <summary>An English time, share or percentage: five o'clock, half past three, two thirds, 10%.</summary>
     private List<Entry> SearchAmount(string english)
     {
         var text = Bare(PercentSign().Replace(english, " percent"));
         if (text.StartsWith("at ", StringComparison.Ordinal)) text = text[3..];
-        int Count(string said) => said.Length is > 0 and < 10 && said.All(char.IsAsciiDigit)
-            ? int.Parse(said, CultureInfo.InvariantCulture)
-            : Worth(said.Split(' ').Where(name => name != "and").ToList(), _englishValues);
         static string Digits(int number) => number.ToString(CultureInfo.InvariantCulture);
         if (Clock().Match(text) is { Success: true } clock)
         {
             var half = clock.Groups[1].Success;
-            var hour = Count(clock.Groups[half ? 2 : 3].Value);
+            var hour = CountOf(clock.Groups[half ? 2 : 3].Value);
             if (hour == 0 || hour > (half ? 12 : 24)) return [];
             var said = $"{_amounts["hour"]} {Spell(hour)}";
             return [half ? InWords($"{said} {_amounts["half"]}", $"half past {Digits(hour)}") : InWords(said, $"{Digits(hour)} o'clock")];
         }
         if (Share().Match(text) is { Success: true } share)
         {
-            var number = Count(share.Groups[1].Value);
+            var number = CountOf(share.Groups[1].Value);
             return number > 0 ? [InWords($"{Spell(number)} {_amounts["percent"]}", $"{Digits(number)}%")] : [];
         }
         if (Fraction().Match(text) is not { Success: true } parts) return [];
-        var top = Count(parts.Groups[1].Value);
+        var top = CountOf(parts.Groups[1].Value);
         var under = parts.Groups[2].Value;
         if (top == 0 || (top > 1) != under.EndsWith('s')) return [];
         var part = top > 1 ? under[..^1] : under;
@@ -1077,6 +1107,7 @@ public sealed partial class UyghurDictionary
         List<Entry> found = wanted.Length == 0 ? [] : SearchPhrase(english, wanted);
         var each = wanted.Split(' ').Distinct().Where(word => !_smallWords.Contains(word)).ToList();
         if (found.Count > 0 || !wanted.Contains(' ')) return found;
+        if (SearchCounted(wanted) is { } counted) return [counted];
         var loosely = SearchLoosely(wanted);
         if (loosely.Count > 0 || each.Count > 12) return loosely;
         var answers = new List<Entry>();
@@ -1088,10 +1119,16 @@ public sealed partial class UyghurDictionary
         return answers;
     }
 
+    /// <summary>Whether some entry means just this English word or phrase, in some form.</summary>
+    private bool IsKnown(string phrase)
+    {
+        var (_, whole, paired) = _meaningPlaces.Value;
+        return FormsOf(phrase).Exists(form => _bestAnswers.ContainsKey(form) || whole.Contains(form) || paired.Contains(form));
+    }
+
     /// <summary>The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words.</summary>
     private List<Entry?> PartsKnown(string[] all)
     {
-        var (_, whole, paired) = _meaningPlaces.Value;
         var answers = new List<Entry?>();
         for (int at = 0, size; at < all.Length; at += size)
         {
@@ -1101,10 +1138,9 @@ public sealed partial class UyghurDictionary
                 var part = all[at..(at + size)];
                 if (part.All(_smallWords.Contains)) continue;
                 var phrase = string.Join(' ', part);
-                var known = FormsOf(phrase).Exists(form => _bestAnswers.ContainsKey(form) || whole.Contains(form) || paired.Contains(form));
-                found = (known
-                    ? SearchPhrase(phrase, phrase)
-                    : _between.Contains(part[0]) || _between.Contains(part[^1]) ? [] : SearchLoosely(phrase)).FirstOrDefault();
+                found = IsKnown(phrase) ? SearchPhrase(phrase, phrase).FirstOrDefault()
+                    : SearchNumber(phrase).FirstOrDefault() ?? SearchAmount(phrase).FirstOrDefault() ?? SearchCounted(phrase);
+                if (found is null && !_between.Contains(part[0]) && !_between.Contains(part[^1])) found = SearchLoosely(phrase).FirstOrDefault();
                 if (found is not null) break;
             }
             if (found is not null) answers.Add(found);
