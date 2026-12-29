@@ -2035,6 +2035,8 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "پولەك": ["a Pole; Polish"],
+    "كېدىر": ["cedar"],
     "لوككا": ["hump (of a camel)"],
     "ئەسۋە": ["rash (on the skin)"],
     "تاكامۇل": ["perfection, full development"],
@@ -10349,6 +10351,7 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|تاشيول": ["motorway"],
     "verb|ئوتلا": ["to sip"],
     "verb|قىرقى": ["to trim, to clip"],
     "noun|كاۋاك": ["hollow"],
