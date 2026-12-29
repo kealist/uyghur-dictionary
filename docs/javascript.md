@@ -145,7 +145,7 @@ otherwise). `common` goes from 1, for words seen now and then in books, to 8, fo
 frequent; 3 leaves some 5,800 words. Entries of two words or more count as 4.
 
 ```js
-browse({ pos: "verb", start: "ياز", count: 2 }).entries.map((e) => e.lemma); // → ["يازغۇرماق","يازلىماق"]
+browse({ pos: "verb", start: "ياز", count: 2 }).entries.map((e) => e.lemma); // → ["يازدۇرماق","يازغۇرماق"]
 browse({ pos: "verb", start: "ئۆت", common: 6 }).entries.map((e) => e.lemma); // → ["ئۆتكۈزمەك","ئۆتمەك"]
 ```
 

@@ -151,7 +151,7 @@ otherwise). `common` goes from 1, for words seen now and then in books, to 8, fo
 frequent; 3 leaves some 5,800 words. Entries of two words or more count as 4.
 
 ```dart
-uyghur.browse(pos: 'verb', start: 'ياز', count: 2).entries.map((e) => e.lemma).toList(); // → ["يازغۇرماق","يازلىماق"]
+uyghur.browse(pos: 'verb', start: 'ياز', count: 2).entries.map((e) => e.lemma).toList(); // → ["يازدۇرماق","يازغۇرماق"]
 uyghur.browse(pos: 'verb', start: 'ئۆت', common: 6).entries.map((e) => e.lemma).toList(); // → ["ئۆتكۈزمەك","ئۆتمەك"]
 ```
 

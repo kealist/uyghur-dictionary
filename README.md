@@ -27,7 +27,7 @@ search("house")[0].lemma; // → "ئۆي"
 suggest("بولىشى")[0]; // → "بولۇشى"
 
 // Page through the words in alphabetical order
-browse({ pos: "verb", start: "ياز", count: 2 }).entries.map((e) => e.lemma); // → ["يازغۇرماق","يازلىماق"]
+browse({ pos: "verb", start: "ياز", count: 2 }).entries.map((e) => e.lemma); // → ["يازدۇرماق","يازغۇرماق"]
 ```
 
 ```dart

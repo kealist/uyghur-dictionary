@@ -149,7 +149,7 @@ otherwise). `common` goes from 1, for words seen now and then in books, to 8, fo
 frequent; 3 leaves some 5,800 words. Entries of two words or more count as 4.
 
 ```csharp
-uyghur.Browse(pos: "verb", start: "ياز", count: 2).Entries.Select(e => e.Lemma); // → ["يازغۇرماق","يازلىماق"]
+uyghur.Browse(pos: "verb", start: "ياز", count: 2).Entries.Select(e => e.Lemma); // → ["يازدۇرماق","يازغۇرماق"]
 uyghur.Browse(pos: "verb", start: "ئۆت", common: 6).Entries.Select(e => e.Lemma); // → ["ئۆتكۈزمەك","ئۆتمەك"]
 ```
 

@@ -54,6 +54,8 @@
   "english": {
     "firstAbout": "The best answers to common English words, chosen by hand, shown before the rest.",
     "first": {
+      "interested": ["verb|قىزىق"],
+      "dressed": ["verb|كىيىن"],
       "injustice": ["noun|ئادالەتسىزلىك"],
       "women": ["noun|ئايال","noun|خوتۇن-قىز"],
       "gossip": ["noun|ئۆسەك","noun|گەپ-سۆز"],

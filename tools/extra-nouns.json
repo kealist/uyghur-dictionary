@@ -1456,6 +1456,8 @@
     "مەنەۋىي": "مەنىۋى"
   },
   "words": [
+    ["كۈتۈلمىگەن","adjective",["unexpected"]],
+    ["كۈتۈلمىگەندە","adverb",["unexpectedly"]],
     ["ئەتىگەنلىك","noun",["breakfast","morning"]],
     ["قەۋەتلىك","adjective",["storeyed, layered"]],
     ["شەكىللىك","adjective",["shaped, in the form of"]],
