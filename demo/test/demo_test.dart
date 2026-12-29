@@ -95,7 +95,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('ي'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Common words'));
+    await tester.tap(find.text('Common'));
     await tester.pumpAndSettle();
     final common = uyghur.browse(start: 'ي', explained: true, common: 3);
     expect(common.total, lessThan(uyghur.browse(start: 'ي', explained: true).total ~/ 2));

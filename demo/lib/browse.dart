@@ -99,20 +99,20 @@ class _BrowsePageState extends State<BrowsePage> {
                 ],
               ),
             ),
+            ActionChip(
+              avatar: const Icon(Icons.casino_outlined, size: 18),
+              label: const Text('Random word'),
+              onPressed: _total == 0 ? null : _anyWord,
+            ),
             FilterChip(
               label: const Text('With a meaning'),
               selected: _explained,
               onSelected: (value) => _choose(() => _explained = value),
             ),
             FilterChip(
-              label: const Text('Common words'),
+              label: const Text('Common'),
               selected: _common,
               onSelected: (value) => _choose(() => _common = value),
-            ),
-            ActionChip(
-              avatar: const Icon(Icons.casino_outlined, size: 18),
-              label: const Text('Random word'),
-              onPressed: _total == 0 ? null : _anyWord,
             ),
           ]),
       const SizedBox(height: 12),
