@@ -272,6 +272,35 @@ String? tableNoun(List<String> meanings) {
   return null;
 }
 
+const _pronouns = {
+  'who': 'whom', 'I': 'me', 'he': 'him, her, it', 'she': 'her', 'we': 'us',
+  'they': 'them', //
+};
+
+/// What stands for a word of class [pos] in the noun table, and whether it goes
+/// without an article: "city", but "red one" for an adjective and "me" for "I".
+(String, bool)? tableWord(String pos, List<String> meanings) {
+  switch (pos) {
+    case 'noun' || 'name' || 'numeral':
+      final noun = tableNoun(meanings);
+      return noun == null || noun.length < 2 ? null : (noun, pos == 'name');
+    case 'adjective':
+      for (final meaning in meanings) {
+        final plain = tableNoun([meaning]);
+        if (plain != null &&
+            !_afterNoun.hasMatch(plain) &&
+            !RegExp(r'^(be|too|mutually)\b| (one|then|of)$').hasMatch(plain) &&
+            plain.split(' ').length < 4) {
+          return ('$plain one', false);
+        }
+      }
+    case 'pronoun' when meanings.isNotEmpty:
+      final plain = meanings.first.split(RegExp('[,;(]')).first.trim();
+      if (!plain.endsWith(' of')) return (_pronouns[plain] ?? plain, true);
+  }
+  return null;
+}
+
 /// A label of the noun table, such as "from the …", with [noun] in it: "from the
 /// city". With [name] there is no article: "from Kashgar".
 String nounLabel(String label, String noun, {bool name = false}) {
@@ -283,7 +312,7 @@ String nounLabel(String label, String noun, {bool name = false}) {
   final words = noun.substring(0, cut).split(' ');
   // "person who gives nicknames" would need its verb changed too.
   if (RegExp(r' (who|that|which) | of$').hasMatch(noun) ||
-      words.length > 2 && !words.contains('and')) {
+      words.length > 2 && !words.contains('and') && words.last != 'one') {
     return label;
   }
   // "gardens and orchards"

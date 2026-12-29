@@ -205,6 +205,35 @@ void main() {
     }
   });
 
+  testWidgets('only words that take noun endings get their table',
+      (tester) async {
+    for (final (word, label) in [
+      ('ئابستراكت', 'from the abstract one'),
+      ('مەن', 'from me'),
+      ('ئون', 'from the ten'),
+      ('ئاخىرى', null),
+      ('بىلەن', null),
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: WordDetails(word, 'arabic',
+                  key: ValueKey(word), forms: true))));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('noun endings'),
+          label == null ? findsNothing : findsOneWidget,
+          reason: word);
+      if (label != null) expect(find.text(label), findsOneWidget);
+    }
+  });
+
+  testWidgets('the forms page says when a word has no forms', (tester) async {
+    await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: FormsPage(script: 'arabic'))));
+    await tester.enterText(find.byType(TextField), 'بىلەن');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('has no table of forms'), findsOneWidget);
+  });
+
   testWidgets('a common noun comes before a place of the same name',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(

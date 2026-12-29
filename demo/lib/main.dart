@@ -1138,6 +1138,17 @@ class _LookupPageState extends State<LookupPage> {
       );
 }
 
+/// The classes shown with noun endings, the likeliest to be meant first. An adverb
+/// or "with" can take a few, but a table of them says nothing.
+const _declined = [
+  'noun',
+  'name',
+  'adjective',
+  'pronoun',
+  'numeral',
+  'determiner'
+];
+
 /// The forms of a dictionary word, one table for each way it changes.
 /// The noun سەيلە "outing" is also the stem of a verb. With [entry], the word is
 /// the entry itself, so only its own forms are shown; without it, also those of a
@@ -1155,10 +1166,10 @@ List<Widget> formTables(BuildContext context, String word, String script,
   ].nonNulls.firstOrNull;
   // قىزىل is "red" before it is the township of Kizil.
   final nouns = [
-    for (final pos in ['noun', 'name'])
+    for (final pos in _declined)
       for (final e in shown)
         if (e.pos == pos)
-          if (tableNoun(e.meanings) case final noun?) (noun, pos == 'name')
+          if (tableWord(pos, e.meanings) case final word?) word
   ];
   String labelOf(String label, Object table) {
     if (table == verbTable) return verbLabel(label, verb ?? 'to come');
@@ -1177,8 +1188,15 @@ List<Widget> formTables(BuildContext context, String word, String script,
         verbTable,
         uyghur.conjugate
       ),
-    if (shown.any((e) => e.pos != 'verb'))
-      ('Noun forms', null, nounTable, uyghur.decline),
+    if (shown.any((e) => _declined.contains(e.pos)))
+      (
+        shown.any((e) => e.pos == 'noun' || e.pos == 'name')
+            ? 'Noun forms'
+            : 'Forms with noun endings',
+        null,
+        nounTable,
+        uyghur.decline
+      ),
   ];
   final children = <Widget>[];
   for (final (title, note, table, make) in tables) {
@@ -1251,8 +1269,11 @@ class _FormsPageState extends State<FormsPage> {
     final forms = formTables(context, word, widget.script);
     children.addAll(forms);
     if (word.isNotEmpty && forms.isEmpty) {
-      children.add(Text('“$word” is not a dictionary word here. '
-          'Try the form without endings, or a verb ending in ‑maq or ‑mek.'));
+      children.add(Text(entries.isNotEmpty
+          ? '“$word” (${entries.first.meanings.take(3).join('; ')}) '
+              'has no table of forms.'
+          : '“$word” is not a dictionary word here. '
+              'Try the form without endings, or a verb ending in ‑maq or ‑mek.'));
     } else if (entries.isNotEmpty && entries.first.meanings.isNotEmpty) {
       children.insert(
           2,
