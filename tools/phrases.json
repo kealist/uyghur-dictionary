@@ -1,6 +1,8 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["خور","قىل",["to humiliate, to treat badly"]],
+    ["خور","بول",["to be humiliated, to be wretched"]],
     ["لاياقەتلىك","بول",["to qualify, to be eligible"]],
     ["ھۆڭگۈرەك","ئەت",["to sob loudly"]],
     ["قاڭغىر","قاقشا",["to lament bitterly"]],
@@ -2334,6 +2336,7 @@
     ["تۆت","كوچا",["crossroads"]]
   ],
   "pair": [
+    ["خور","خور",["with a snore, snoring"],"adverb"],
     ["تۇشمۇ","تۇش",["all sides, every direction"]],
     ["خېيىم","خەتەر",["dangers and risks"]],
     ["بىر","بىرلەپ",["one by one"],"adverb"],
