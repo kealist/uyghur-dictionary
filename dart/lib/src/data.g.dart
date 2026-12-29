@@ -274,6 +274,15 @@ const grammarJson = r'''
       "yes": "بار", "no": "يوق", "asked": "بارمۇ", "askedPast": "بارمىدى", "past": "ئىدى", "if": "بولسا", "ifNot": "بولمىسا", "many": "نۇرغۇن",
       "notOwned": ["look","dream","rest","shower","party","bath","nap","try","fun","go","drink","meal","walk","swim","chat","talk","word","seat","come","become","run"]
     },
+    "saysWhat": {
+      "about": "'I am a student' is ئوقۇغۇچىمەن and 'he is not tired' ھارغىن ئەمەس. 'She is beautiful' is just the adjective. 'I am cold' has a verb of its own.",
+      "pattern": "^(?:(?<ask>am|is|are|was|were) )?(?<who>i|you|he|she|it|we|they|this|that) (?:(?<be>am|is|are|was|were|m|re|s) )?(?:(?<not>not|(?:isn|aren|wasn|weren) t) )?(?:(?<how>an?|the|my|your|his|her|its|our|their) )?(?:(?<much>very|really|so|quite) )?",
+      "persons": {"i":"1sg","you":"2sg-polite","we":"1pl"},
+      "pointers": {"this":"بۇ","that":"ئۇ"},
+      "much": {"very":"بەك","really":"بەك","so":"بەك","quite":"خېلى"},
+      "not": "ئەمەس", "past": "ئىدى", "become": "بول",
+      "notSo": ["cold","hot","warm","right","wrong","sorry","welcome","able","sure","late","about","thirsty","full","single","like","well","fine","ok","okay","worth","used"]
+    },
     "being": ["am","is","are","was","were","been","m","re"],
     "wishes": ["want","wants","wanted","like","likes","liked","love","loves","loved","hate","hates","hated","hope","hopes","hoped","begin","begins","began","start","starts","started","try","tries","tried","trying","learn","learned","learning","decided","forget","forgot"],
     "commandsAbout": "Helpers that give an order when they open the sentence and none of the words of notBefore follows, as in 'don't forget' but not in 'don't you know'.",

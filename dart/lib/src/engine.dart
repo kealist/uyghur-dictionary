@@ -2198,8 +2198,8 @@ class UyghurDictionary {
     }
     // "At home" is ئۆيدە before the entries that only mention it.
     if (parted.length == 1 || _isExact(wanted)) return found;
-    if (_hasThing(parted, 0) case (final size, final entry)
-        when size == parted.length) {
+    if (_hasThing(parted, 0) ?? _isThing(parted, 0)
+        case (final size, final entry) when size == parted.length) {
       return [entry, ...found];
     }
     if (_ended(parted, 0) case (final size, final entries, _, _)
@@ -2720,6 +2720,119 @@ class UyghurDictionary {
     );
   }
 
+  late final _saysWhat = _english['saysWhat'] as Map;
+  late final _saysWhatPattern = RegExp(_saysWhat['pattern'] as String);
+
+  /// What someone is: "I am a student" is ئوقۇغۇچىمەن, "are you ready" تەييارمۇسىز and
+  /// "he is not tired" ھارغىن ئەمەس. For "she is beautiful" the adjective is enough.
+  (int, Entry)? _isThing(List<String> words, int at) {
+    final match = _saysWhatPattern.firstMatch(words.sublist(at).join(' '));
+    if (match == null) return null;
+    final told = _english['told'] as Map, skip = _english['skip'] as List;
+    final before = at > 0 ? words[at - 1] : '', isIf = before == 'if';
+    final ask = match.namedGroup('ask'), who = match.namedGroup('who')!;
+    final be = match.namedGroup('be'), not = match.namedGroup('not');
+    final how = match.namedGroup('how'), much = match.namedGroup('much');
+    final person = (_saysWhat['persons'] as Map)[who] as String? ?? '3';
+    if (ask != null && be != null ||
+        ask == null && be == null && !(not?.endsWith(' t') ?? false) ||
+        !isIf && (told['notAfter'] as List).contains(before) ||
+        (told['asking'] as Map).containsKey(before) ||
+        before == 't' ||
+        who == 'i' && before == 'and') {
+      return null;
+    }
+    final isPast = RegExp('^was|^were').hasMatch(ask ?? be ?? not!);
+    final isAsked = ask != null;
+    if (person == '3' && not == null && !isAsked && !isPast && !isIf) {
+      return null;
+    }
+    var next = at + match[0]!.trim().split(' ').length;
+    if (next >= words.length || skip.contains(words[next])) return null;
+    final word = words[next];
+    if (!['it', 'this', 'that'].contains(who) &&
+        (_saysWhat['notSo'] as List).contains(word)) {
+      return null;
+    }
+    final quality = _searchPhrase(word, word).firstOrNull;
+    final isQuality = quality?.pos == 'adjective' &&
+        !(_english['irregular'] as Map).containsKey(word);
+    final lead = [
+      if (much != null) (_saysWhat['much'] as Map)[much] as String,
+    ];
+    var thing = _nounAt(words, isQuality ? next + 1 : next, true);
+    if (thing case (final entry, _, final isPlural)
+        when how == null &&
+            !isPlural &&
+            !RegExp('^[A-Z](?!.*language)')
+                .hasMatch(entry.meanings.firstOrNull ?? '')) {
+      thing = null;
+    }
+    if (isQuality && (thing != null || how == null)) {
+      next++;
+      if (thing != null) {
+        lead.add(quality!.lemma);
+      } else {
+        thing = (quality!, 0, false);
+      }
+    } else if (thing == null || much != null || isQuality) {
+      return null;
+    }
+    final (entry, size, isPlural) = thing;
+    final end = next + size;
+    if (end < words.length) {
+      final after = words[end];
+      if (after == 's' ||
+          after == 'of' ||
+          !skip.contains(after) &&
+              ['noun', 'name']
+                  .contains(_searchPhrase(after, after).firstOrNull?.pos) &&
+              !(_english['times'] as List).contains(after)) {
+        return null;
+      }
+    }
+    if (_isKnown(words.sublist(at, end).join(' '))) return null;
+    final owner = (_english['owners'] as Map)[how] as String?;
+    final question = isAsked && !isIf;
+    final tags = [
+      if (isPlural && person == '3') 'plural',
+      if (owner != null) owner,
+      if (!isIf && not == null && !isPast)
+        if (person == '3')
+          'also-or-question'
+        else ...['is', if (question) 'question', person],
+    ];
+    final said =
+        tags.isEmpty ? entry.lemma : decline(entry.stem, tags).firstOrNull;
+    final asks = [if (question) 'also-or-question'];
+    final notWord = _saysWhat['not'] as String;
+    final copula = isIf
+        ? conjugate(_saysWhat['become'] as String, [
+            if (not != null) 'negative',
+            'conditional',
+            person,
+          ]).firstOrNull
+        : isPast
+            ? decline(_saysWhat['past'] as String, ['past', person, ...asks])
+                .firstOrNull
+            : not != null
+                ? decline(notWord, [person, ...asks]).firstOrNull
+                : '';
+    if (said == null || copula == null) return null;
+    final pointer = (_saysWhat['pointers'] as Map)[who] as String?;
+    final uyghur = [
+      if (pointer != null) pointer,
+      ...lead,
+      said,
+      if (isPast && not != null && !isIf) notWord,
+      if (copula.isNotEmpty) copula,
+    ].join(' ');
+    return (
+      end - at,
+      _inWords(uyghur, _asSaid(words.sublist(at, end)), entry.pos, entry.stem)
+    );
+  }
+
   /// A verb as its subject says it: "I went" is باردىم and "she is sleeping"
   /// ئۇخلاۋاتىدۇ. The verb begins at this word; [nounEnd] is where a noun that may be
   /// its subject ended. Without a sure subject and tense there is no answer. "When he
@@ -2958,7 +3071,8 @@ class UyghurDictionary {
     for (var at = 0; at < all.length;) {
       Entry? found;
       if (mode == null) {
-        if (_hasThing(words, at) case (final size, final entry)) {
+        if (_hasThing(words, at) ?? _isThing(words, at)
+            case (final size, final entry)) {
           answers.add(entry);
           at += size;
           nounEnd = clausePlace = -1;

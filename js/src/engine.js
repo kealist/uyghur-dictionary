@@ -959,7 +959,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (/^ *to /i.test(english) && (beforeThing.includes(parted[0]) || split.it.includes(parted[0]))) parted.unshift("to");
     // "At home" is ئۆيدە before the entries that only mention it.
     if (parted.length === 1 || isExact(wanted)) return found;
-    const has = hasThing(parted, 0);
+    const has = hasThing(parted, 0) ?? isThing(parted, 0);
     if (has?.size === parted.length) return [has.entry, ...found];
     const things = ended(parted, 0);
     if (things?.size === parted.length && things.entries.every(Boolean) && (!found.length || parted[0] === "to" || !isKnown(wanted))) return [...things.entries, ...found];
@@ -1167,6 +1167,42 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   /**
+   * What someone is: "I am a student" is ئوقۇغۇچىمەن, "are you ready" تەييارمۇسىز and "he is not tired" ھارغىن ئەمەس. For "she is beautiful"
+   * the adjective is enough.
+   */
+  function isThing(words, at) {
+    const { saysWhat, skip, irregular, owners, times, told: { notAfter, asking } } = grammar.english, before = words[at - 1] ?? "";
+    const match = words.slice(at).join(" ").match(new RegExp(saysWhat.pattern));
+    if (!match) return undefined;
+    const { ask, who, be, not, how = "", much } = match.groups, isIf = before === "if", person = saysWhat.persons[who] ?? "3";
+    if ((ask && be) || !(ask || be || not?.endsWith(" t")) || (!isIf && notAfter.includes(before)) || Object.hasOwn(asking, before) || before === "t" || (who === "i" && before === "and")) return undefined;
+    const isPast = /^was|^were/.test(ask ?? be ?? not), isAsked = Boolean(ask);
+    if (person === "3" && !not && !isAsked && !isPast && !isIf) return undefined;
+    let next = at + match[0].trim().split(" ").length;
+    const word = words[next];
+    if (next >= words.length || skip.includes(word) || (!["it", "this", "that"].includes(who) && saysWhat.notSo.includes(word))) return undefined;
+    const quality = searchPhrase(word, word)[0], isQuality = quality?.pos === "adjective" && !Object.hasOwn(irregular, word), lead = much ? [saysWhat.much[much]] : [];
+    let thing = nounAt(words, isQuality ? next + 1 : next, true);
+    if (thing && !(how || thing.isPlural || /^[A-Z](?!.*language)/.test(thing.entry.meanings[0] ?? ""))) thing = undefined;
+    if (isQuality && (thing || !how)) {
+      next++;
+      if (thing) lead.push(quality.lemma);
+      else thing = { entry: quality, size: 0 };
+    } else if (!thing || much || isQuality) return undefined;
+    const end = next + thing.size, after = words[end];
+    if (["s", "of"].includes(after) || (after && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !times.includes(after))) return undefined;
+    if (isKnown(words.slice(at, end).join(" "))) return undefined;
+    const { entry } = thing, tags = [thing.isPlural && person === "3" && "plural", owners[how]].filter(Boolean), question = isAsked && !isIf;
+    const isBare = isIf || not || isPast, ending = isBare ? [] : person === "3" ? ["also-or-question"] : ["is", ...(question ? ["question"] : []), person];
+    const said = tags.length + ending.length ? decline(entry.stem, [...tags, ...ending])[0] : entry.lemma, asks = question ? ["also-or-question"] : [];
+    const copula = isIf ? conjugate(saysWhat.become, [...(not ? ["negative"] : []), "conditional", person])[0]
+      : isPast ? decline(saysWhat.past, ["past", person, ...asks])[0] : not ? decline(saysWhat.not, [person, ...asks])[0] : "";
+    if (!said || copula === undefined) return undefined;
+    const uyghur = [saysWhat.pointers[who], ...lead, said, isPast && not && !isIf && saysWhat.not, copula].filter(Boolean).join(" ");
+    return { size: end - at, entry: { ...inWords(uyghur, asSaid(words.slice(at, end))), pos: entry.pos, stem: entry.stem } };
+  }
+
+  /**
    * A verb as its subject says it: "I went" is باردىم and "she is sleeping" ئۇخلاۋاتىدۇ. The verb begins at this word; nounEnd is where
    * a noun that may be its subject ended. Without a sure subject and tense there is no answer. "When he came" is ئۇ كەلگەندە, and drops
    * its "when".
@@ -1248,7 +1284,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     };
     for (let at = 0, size; at < all.length; at += size) {
       let found;
-      const has = mode ? undefined : hasThing(words, at);
+      const has = mode ? undefined : hasThing(words, at) ?? isThing(words, at);
       if (has) {
         size = has.size;
         answers.push(has.entry);

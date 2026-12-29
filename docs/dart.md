@@ -155,6 +155,7 @@ there is an answer to most of them. The parts have the endings that English says
 |---|---|
 | I went, she is sleeping, did you see | باردىم، ئۇخلاۋاتىدۇ، كۆردىڭىزمۇ |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
+| I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |
 | I have a book, is there water, I don't have time | كىتابىم بار، سۇ بارمۇ، ۋاقتىم يوق |
 | don't forget, let's eat | ئۇنتۇماڭ، يەيلى |
 | my book, to the city, without sugar | كىتابىم، شەھەرگە، شېكەرسىز |
@@ -166,7 +167,7 @@ the polite سىز. For an answer with endings, `stem` is that of the dictionary 
 it up. The parts come in the order of the English. It is not a translation.
 
 ```dart
-uyghur.search('I am very tired')[1].lemma; // → "ھارغىن"
+uyghur.search('I am very tired').first.lemma; // → "بەك ھارغىنمەن"
 uyghur.search('I went to school').first.lemma; // → "مەكتەپكە باردىم"
 uyghur.search('to the city').first.lemma; // → "شەھەرگە"
 uyghur.search('to the city').first.stem; // → "شەھەر"
