@@ -1,6 +1,10 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["قايتا","قۇر",["to rebuild, to reconstruct"]],
+    ["بۇزۇپ","چاچ",["to squander"]],
+    ["كۆزىنى","قىس",["to squint, to wink"]],
+    ["ھاۋا","ئالماشتۇر",["to ventilate, to air"]],
     ["كۆرگەزمە","قىل",["to exhibit"]],
     ["مۆھلىتى","توش",["to expire (of a time limit)"]],
     ["تۆمۈر","سوق",["to forge iron, to forge"]],
@@ -1261,6 +1265,15 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["دېڭىز","قاراقچىسى",["pirate"],"noun","front"],
+    ["تىنىش","بەلگىسى",["punctuation mark, punctuation"],"noun","front"],
+    ["خادا","تاش",["crag, rock","reef"],"noun","back"],
+    ["ئويغىنىش","دەۋرى",["the Renaissance"],"noun","front"],
+    ["قۇم","بورىنى",["sandstorm"],"noun","front"],
+    ["دۆلەت","ئەربابى",["statesman"],"noun","front"],
+    ["ئۆگەي","ئوغۇل",["stepson"],"noun","back"],
+    ["ئۆگەي","قىز",["stepdaughter"],"noun","back"],
+    ["مەنىداش","سۆز",["synonym"],"noun","front"],
     ["ھاك","تاش",["limestone"],"noun","back"],
     ["ناخشا","تېكىستى",["song lyrics, lyrics"],"noun","front"],
     ["ھېكمەتلىك","سۆز",["wise saying, maxim"],"noun","front"],
