@@ -655,6 +655,29 @@ void main() {
     expect(find.text('Uyghur for “post office”'), findsOneWidget);
   });
 
+  testWidgets('An answer with endings names its dictionary word',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'to the city');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('شەھەرگە'), findsOneWidget);
+    expect(find.text('from'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'city');
+    await tester.pumpAndSettle();
+    expect(find.text('from'), findsNothing);
+  });
+
+  test('finds the dictionary word behind an English answer', () {
+    String? behind(String english) =>
+        wordBehind(uyghur.search(english).first)?.lemma;
+    expect(behind('I went to school'), 'مەكتەپكە بارماق');
+    expect(behind('my book'), 'كىتاب');
+    expect(behind('twenty one'), null);
+    expect(behind('house'), null);
+  });
+
   testWidgets('a tap on a proverb still explains the word', (tester) async {
     await tester.runAsync(() async {
       await tester.pumpWidget(const DemoApp());

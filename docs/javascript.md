@@ -144,12 +144,25 @@ and counted things: `ten minutes`, `two hours ago`, `three days later`, `two big
 
 Small words and verb endings may differ: "brushing my teeth" finds "to brush one's
 teeth". A phrase that no entry has is answered part by part, if
-there is an answer to most of them: "I want to take a picture" gives "to want" and "to take a picture". "Not",
-"can" and "must" are kept: "I can't come" gives كېلەلمەسلىك, "not to be able to come". Small words
-such as "I" and "the" are left out. It is not a translation.
+there is an answer to most of them. The parts have the endings that English says in small words:
+
+| English | Uyghur |
+|---|---|
+| I went, she is sleeping, did you see | باردىم، ئۇخلاۋاتىدۇ، كۆردىڭىزمۇ |
+| don't forget, let's eat | ئۇنتۇماڭ، يەيلى |
+| my book, to the city, without sugar | كىتابىم، شەھەرگە، شېكەرسىز |
+| under the table, with my friend | ئۈستەلنىڭ ئاستىدا، دوستۇم بىلەن |
+| taller, the tallest | ئېگىزرەك، ئەڭ ئېگىز |
+
+A verb stays an infinitive when its subject or tense is not clear, as in "if you come". "You" is
+the polite سىز. For an answer with endings, `stem` is that of the dictionary word, so you can look
+it up. The parts come in the order of the English. It is not a translation.
 
 ```js
 search("I am very tired")[1].lemma; // → "ھارغىن"
+search("I went to school")[0].lemma; // → "مەكتەپكە باردىم"
+search("to the city")[0].lemma; // → "شەھەرگە"
+search("to the city")[0].stem; // → "شەھەر"
 ```
 
 ## Browse the words: `browse`
