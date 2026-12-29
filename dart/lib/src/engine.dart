@@ -2358,7 +2358,7 @@ class UyghurDictionary {
     final relations = _english['relations'] as Map;
     var over = 0;
     Map? relation;
-    for (var size = 3; size > 0 && relation == null; size--) {
+    for (var size = 4; size > 0 && relation == null; size--) {
       if (at + size > all.length) continue;
       relation = relations[all.sublist(at, at + size).join(' ')] as Map?;
       if (relation != null) over = size;
@@ -2378,9 +2378,9 @@ class UyghurDictionary {
     if (ending == 'locative' && moves) ending = 'dative';
     const theirs = 'his-her-its-their';
     String following(String owner) {
-      if (relation == null) return '';
-      final end = moves ? 'dative' : relation['placeEnding'] as String?;
-      return ' ${relation['word'] ?? decline(relation['place'] as String, [
+      if (relation?['word'] == null && relation?['place'] == null) return '';
+      final end = moves ? 'dative' : relation!['placeEnding'] as String?;
+      return ' ${relation!['word'] ?? decline(relation['place'] as String, [
                 owner,
                 end!
               ]).first}';

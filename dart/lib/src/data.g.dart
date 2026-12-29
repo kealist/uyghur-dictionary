@@ -194,6 +194,9 @@ const grammarJson = r'''
     "withEnding": {"without":"without","than":"ablative","from":"ablative","to":"dative","in":"locative","at":"locative","on":"locative"},
     "relationsAbout": "Small words that follow the noun in Uyghur, with the ending they ask for: 'after the war' is ئۇرۇشتىن كېيىن. A place belongs to the noun: 'under the table' is ئۈستەلنىڭ ئاستىدا and 'behind me' مېنىڭ كەينىمدە.",
     "relations": {
+      "in the middle of": {"ending":"genitive","place":"ئوتتۇرا","placeEnding":"locative"},
+      "at the beginning of": {"ending":"genitive","place":"باش","placeEnding":"locative"},
+      "out of": {"ending":"ablative"},
       "with": {"word":"بىلەن"},
       "for": {"word":"ئۈچۈن"},
       "about": {"word":"ھەققىدە"},

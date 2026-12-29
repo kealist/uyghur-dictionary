@@ -1045,14 +1045,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function ended(all, at) {
     const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times, relations, whose, genitiveFirst, measures, spans } = grammar.english, small = all[at];
     // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
-    const over = [3, 2, 1].find((size) => at + size <= all.length && Object.hasOwn(relations, all.slice(at, at + size).join(" "))) ?? 0;
+    const over = [4, 3, 2, 1].find((size) => at + size <= all.length && Object.hasOwn(relations, all.slice(at, at + size).join(" "))) ?? 0;
     const relation = over ? relations[all.slice(at, at + over).join(" ")] : undefined;
     let ending = relation ? relation.ending : Object.hasOwn(withEnding, small) ? withEnding[small] : undefined, next = at + (over || (ending ? 1 : 0));
     const isMarked = Boolean(relation || ending);
     if (next === all.length || !(isMarked || Object.hasOwn(owners, small) || all.includes("s") || all.includes("of"))) return undefined;
     const moves = all.slice(0, at).some((word) => motion.includes(word));
     if (ending === "locative" && moves) ending = "dative";
-    const following = (owner) => !relation ? "" : ` ${relation.word ?? decline(relation.place, [owner, moves ? "dative" : relation.placeEnding])[0]}`;
+    const following = (owner) => !relation?.word && !relation?.place ? "" : ` ${relation.word ?? decline(relation.place, [owner, moves ? "dative" : relation.placeEnding])[0]}`;
     const isPlain = small === "without" || small === "than", first = (word) => searchPhrase(word, word)[0];
     const made = (entry, tags, from, to, after = "") => {
       const lemma = tags.length ? decline(entry.stem, tags)[0] : entry.lemma;

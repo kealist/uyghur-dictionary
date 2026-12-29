@@ -1315,7 +1315,7 @@ public sealed partial class UyghurDictionary
         const string theirs = "his-her-its-their";
         var small = all[at];
         // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
-        var over = new[] { 3, 2, 1 }.FirstOrDefault(size => at + size <= all.Length && _relations.ContainsKey(string.Join(' ', all[at..(at + size)])));
+        var over = new[] { 4, 3, 2, 1 }.FirstOrDefault(size => at + size <= all.Length && _relations.ContainsKey(string.Join(' ', all[at..(at + size)])));
         var relation = over > 0 ? _relations[string.Join(' ', all[at..(at + over)])] : null;
         var ending = relation is null ? _withEnding.GetValueOrDefault(small) : relation.Ending;
         var next = at + (over > 0 ? over : ending is null ? 0 : 1);
@@ -1323,7 +1323,7 @@ public sealed partial class UyghurDictionary
         if (next == all.Length || (!isMarked && !_ownerTags.ContainsKey(small) && !all.Contains("s") && !all.Contains("of"))) return null;
         var moves = all[..at].Any(_motion.Contains);
         if (ending == "locative" && moves) ending = "dative";
-        string Following(string tag) => relation is null ? "" : " " + (relation.Word ?? Decline(relation.Place!, tag, moves ? "dative" : relation.PlaceEnding!)[0]);
+        string Following(string tag) => relation is null or { Word: null, Place: null } ? "" : " " + (relation.Word ?? Decline(relation.Place!, tag, moves ? "dative" : relation.PlaceEnding!)[0]);
         var isPlain = small is "without" or "than";
         Entry? First(string word) => SearchPhrase(word, word).FirstOrDefault();
         Entry? Made(Entry entry, IEnumerable<string?> tags, int from, int to, string after = "")
