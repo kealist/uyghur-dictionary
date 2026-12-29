@@ -1041,7 +1041,7 @@ class _LookupPageState extends State<LookupPage> {
     if (text.isEmpty ||
         read(text).isNotEmpty ||
         endingsFor(text).isNotEmpty ||
-        uyghur.search(text).isNotEmpty) {
+        uyghur.search(text).isNotEmpty && _missing(text).isEmpty) {
       show();
     } else {
       setState(() {});
@@ -1077,13 +1077,65 @@ class _LookupPageState extends State<LookupPage> {
         ..._results(_shown),
       ]);
 
+  /// The words of an English phrase that the dictionary has nothing for.
+  List<String> _missing(String text) => [
+        if (text.trim().contains(' '))
+          for (final word in {...text.split(RegExp(r'[^A-Za-z\u2019\x27]+'))})
+            if (word.length > 2 &&
+                word.toLowerCase() != 'cannot' &&
+                !word.contains(RegExp(r'[\u2019\x27]')) &&
+                uyghur.search(word).isEmpty)
+              word,
+      ];
+
+  String? _likely(String word) =>
+      uyghur.suggestEnglish(word, most: 1).firstOrNull;
+
+  String _corrected(String text, Iterable<String> missing) =>
+      missing.fold(text, (text, word) {
+        final likely = _likely(word);
+        return likely == null
+            ? text
+            : text.replaceAll(RegExp('\\b$word\\b'), likely);
+      });
+
+  /// What an English sentence is missing below, with the likely spelling to tap.
+  Widget _notFound(String text, List<String> missing) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('Nothing for ${missing.map((w) => '“$w”').join(', ')}'),
+            for (final word in missing.take(3))
+              if (_likely(word) case final likely?)
+                ActionChip(
+                  label: Text('Try “$likely”'),
+                  onPressed: () {
+                    _word.text = _corrected(text, [word]);
+                    _changed();
+                  },
+                ),
+          ],
+        ),
+      );
+
   List<Widget> _results(String text) {
     if (text.isEmpty) return const [];
     var asked = text, english = uyghur.search(text);
     final matches = matchesFor(text), endings = endingsFor(text);
     // For "recieve", which is no Uyghur either, the answers for "receive".
     if (english.isEmpty && matches.isEmpty && endings.isEmpty) {
-      if (uyghur.suggestEnglish(text, most: 1).firstOrNull case final meant?) {
+      final words = uyghur.analyzeText(text);
+      final isUyghur =
+          words.where((w) => w.readings.isNotEmpty).length * 2 >= words.length;
+      final meant = text.contains(' ')
+          ? isUyghur
+              ? text
+              : _corrected(text, _missing(text))
+          : _likely(text) ?? text;
+      if (meant != text) {
         asked = meant;
         english = uyghur.search(meant);
       }
@@ -1103,11 +1155,13 @@ class _LookupPageState extends State<LookupPage> {
       ...isWord ? [...asWord, ...explained] : [...explained, ...asWord],
       if (english.isNotEmpty) _english(asked, english, meant: asked != text),
     ];
+    final missing = english.isEmpty ? const <String>[] : _missing(asked);
     return [
       for (final (i, section) in sections.indexed) ...[
         if (i > 0) const SizedBox(height: 28),
         section,
       ],
+      if (missing.isNotEmpty) _notFound(asked, missing),
     ];
   }
 

@@ -1157,11 +1157,13 @@ public sealed partial class UyghurDictionary
         if (found.Count > 0 || !wanted.Contains(' ')) return found;
         if (SearchCounted(wanted) is { } counted) return [counted];
         var loosely = SearchLoosely(wanted);
-        if (loosely.Count > 0 || each.Count > 12) return loosely;
+        if (loosely.Count > 0 || each.Count > 40) return loosely;
         var answers = new List<Entry>();
-        foreach (var part in PartsKnown(wanted.Split(' ')))
+        var parts = PartsKnown(wanted.Split(' '));
+        // An unknown word or two is left out, but most of the sentence must be known.
+        if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
+        foreach (var answer in parts.OfType<Entry>())
         {
-            if (part is not { } answer) return [];
             if (!answers.Exists(a => a.Pos == answer.Pos && a.Stem == answer.Stem)) answers.Add(answer);
         }
         return answers;

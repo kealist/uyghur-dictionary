@@ -54,7 +54,9 @@ String? glossOf(String pos, List<String> meanings, List<String> tags) {
   if (endings.first == 'and-such') {
     final rest = _formOrWord(pos, meanings, endings.sublist(1));
     if (rest == null || rest.contains('…')) return null;
-    final said = rest.startsWith('the ') && endings.length == 1 ? rest.substring(4) : rest;
+    final said = rest.startsWith('the ') && endings.length == 1
+        ? rest.substring(4)
+        : rest;
     return said.endsWith(' (object)')
         ? '${said.substring(0, said.length - 9)} and such (object)'
         : '$said and such';

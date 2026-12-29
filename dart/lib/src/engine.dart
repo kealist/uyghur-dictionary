@@ -2163,10 +2163,12 @@ class UyghurDictionary {
     final counted = _searchCounted(wanted);
     if (counted != null) return [counted];
     final loosely = _searchLoosely(wanted);
-    if (loosely.isNotEmpty || each.length > 12) return loosely;
+    if (loosely.isNotEmpty || each.length > 40) return loosely;
     final answers = <Entry>[];
-    for (final answer in _partsKnown(wanted.split(' '))) {
-      if (answer == null) return [];
+    final parts = _partsKnown(wanted.split(' '));
+    // An unknown word or two is left out, but most of the sentence must be known.
+    if (parts.nonNulls.length * 2 <= parts.length) return [];
+    for (final answer in parts.nonNulls) {
       if (!answers.any((a) => a.pos == answer.pos && a.stem == answer.stem)) {
         answers.add(answer);
       }

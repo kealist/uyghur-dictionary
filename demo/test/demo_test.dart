@@ -616,6 +616,31 @@ void main() {
     expect(copied, startsWith('ئۆي  öy  [ʔøj]\nnoun  house'));
   });
 
+  testWidgets('An English sentence says which words are missing',
+      (tester) async {
+    Future<void> type(String text) async {
+      await tester.enterText(find.byType(TextField).first, text);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await type('My freind bought red apples');
+    expect(find.text('Nothing for “freind”'), findsOneWidget);
+    await tester.ensureVisible(find.text('Try “friend”'));
+    await tester.tap(find.text('Try “friend”'));
+    await tester.pumpAndSettle();
+    expect(find.text('My friend bought red apples'), findsOneWidget);
+    expect(find.textContaining('Nothing for'), findsNothing);
+    await type('my freind');
+    expect(find.textContaining('If you meant “my friend”'), findsOneWidget);
+    await type('men bazardin alma aldim');
+    expect(find.textContaining('If you meant'), findsNothing);
+    expect(find.textContaining('Nothing for'), findsNothing);
+  });
+
   testWidgets('An English sentence is answered word by word', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));

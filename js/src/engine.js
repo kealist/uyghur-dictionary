@@ -949,9 +949,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const counted = searchCounted(wanted);
     if (counted) return [counted];
     const loosely = searchLoosely(wanted);
-    if (loosely.length || each.length > 12) return loosely;
-    const answers = partsKnown(wanted.split(" "));
-    if (!answers.every(Boolean)) return [];
+    if (loosely.length || each.length > 40) return loosely;
+    const parts = partsKnown(wanted.split(" ")), answers = parts.filter(Boolean);
+    // An unknown word or two is left out, but most of the sentence must be known.
+    if (answers.length * 2 <= parts.length) return [];
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.stem === a.stem) === i);
   }
 
