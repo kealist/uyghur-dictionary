@@ -883,10 +883,25 @@ public sealed partial class UyghurDictionary
     /// The script it is in is worked out from its letters unless you name it;
     /// words that do not fit are left alone. Where the letters fit several Latin
     /// alphabets, the one that gives the most known words is taken: yahxi is ياخشى, not ياھخى.
+    /// A word that is none by its letters, but is one when typed on another keyboard,
+    /// is written as that: bolgan is بولغان. Not so in a text that has special
+    /// letters of its alphabet, such as ö or қ.
     /// </summary>
     public string Convert(string text, string to, string? from = null)
     {
-        if (from is not null || _scripts.LatinOf(text) != "latin") return _scripts.Convert(text, to, from);
+        if (from is not null) return _scripts.Convert(text, to, from);
+        var spelt = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var hasSpecial = SpecialLetter().IsMatch(text.ToLowerInvariant());
+        string? Spell(string word, string script)
+        {
+            if (hasSpecial) return null;
+            if (spelt.TryGetValue(word, out var known)) return known;
+            var byLetters = Analyze(_scripts.Convert(word, "arabic", script))
+                .Any(r => r.Entry.Meanings.Count > 0 && !r.Tags.Contains("old-spelling"));
+            return spelt[word] = byLetters ? null : Analyze(word)
+                .FirstOrDefault(r => r.Entry.Meanings.Count > 0 && r.Before.Length == 0 && !r.Tags.Contains("old-spelling"))?.Steps[^1];
+        }
+        if (_scripts.LatinOf(text) != "latin") return _scripts.Convert(text, to, null, Spell);
         var words = LatinWord().Matches(text).Take(40).Select(m => m.Value).ToList();
         string? best = null;
         var most = 0;
@@ -896,8 +911,12 @@ public sealed partial class UyghurDictionary
                 && Analyze(arabic).Any(r => r.Entry.Meanings.Count > 0 && !r.Tags.Contains("old-spelling")));
             if (known > most) (best, most) = (script, known);
         }
-        return _scripts.Convert(text, to, best == "latin" ? null : best);
+        return _scripts.Convert(text, to, best == "latin" ? null : best, Spell);
     }
+
+    // A letter that English, Russian and Arabic-script keyboards do not have.
+    [GeneratedRegex(@"[\p{L}-[a-zа-яё\u0600-\u06ff\ufb50-\ufefe]]")]
+    private static partial Regex SpecialLetter();
 
     [GeneratedRegex(@"[a-z\u00c0-\u024f\u0259'’ʼ‘`]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LatinWord();

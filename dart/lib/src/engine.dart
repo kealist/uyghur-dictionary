@@ -1131,12 +1131,11 @@ class UyghurDictionary {
   List<Reading> _analyzeWord(String word, {bool standardOnly = false}) {
     final parts = trimWord(word).split(_hyphens);
     final pairs = [
-      if (parts.length > 1)
-        ..._readWord(parts.join(' ')),
+      if (parts.length > 1) ..._readWord(parts.join(' ')),
       ..._together(parts),
     ];
-    if (pairs.any((r) =>
-        r.tags.contains('repeated') || r.tags.contains('and-such'))) {
+    if (pairs.any(
+        (r) => r.tags.contains('repeated') || r.tags.contains('and-such'))) {
       return pairs;
     }
     final last = parts.removeLast();
@@ -1853,9 +1852,35 @@ class UyghurDictionary {
   /// name it with [from]; words that do not fit are left alone. Where the letters
   /// fit several Latin alphabets, the one that gives the most known words is
   /// taken: yahxi is ياخشى, not ياھخى.
+  ///
+  /// A word that is none by its letters, but is one when typed on another
+  /// keyboard, is written as that: bolgan is بولغان. Not so in a text that has
+  /// special letters of its alphabet, such as ö or қ.
   String convert(String text, String to, {String? from}) {
-    if (from != null || _scripts.latinOf(text) != 'latin') {
-      return _scripts.convert(text, to, from: from);
+    if (from != null) return _scripts.convert(text, to, from: from);
+    final spelt = <String, String?>{};
+    final hasSpecial = _specialLetter.hasMatch(text.toLowerCase());
+    String? spell(String word, String script) {
+      if (hasSpecial) return null;
+      return spelt.putIfAbsent(word, () {
+        final byLetters =
+            analyze(_scripts.convert(word, 'arabic', from: script)).any((r) =>
+                r.entry.meanings.isNotEmpty &&
+                !r.tags.contains('old-spelling'));
+        if (byLetters) return null;
+        return analyze(word)
+            .where((r) =>
+                r.entry.meanings.isNotEmpty &&
+                r.before.isEmpty &&
+                !r.tags.contains('old-spelling'))
+            .firstOrNull
+            ?.steps
+            .last;
+      });
+    }
+
+    if (_scripts.latinOf(text) != 'latin') {
+      return _scripts.convert(text, to, spell: spell);
     }
     final words = [
       for (final m in _latinWord.allMatches(text).take(40)) m[0]!,
@@ -1872,8 +1897,13 @@ class UyghurDictionary {
       }).length;
       if (known > most) (best, most) = (script, known);
     }
-    return _scripts.convert(text, to, from: best == 'latin' ? null : best);
+    return _scripts.convert(text, to,
+        from: best == 'latin' ? null : best, spell: spell);
   }
+
+  /// A letter that English, Russian and Arabic-script keyboards do not have.
+  static final _specialLetter =
+      RegExp(r'[^\P{L}a-zа-яё\u0600-\u06ff\ufb50-\ufefe]', unicode: true);
 
   static final _latinWord =
       RegExp("[a-z\u00c0-\u024f\u0259'’ʼ‘`]+", caseSensitive: false);
@@ -2052,9 +2082,8 @@ class UyghurDictionary {
         .firstOrNull;
     final found = [
       for (final at in places ?? const <int>[]) (at, _meaningParts[at].$1)
-    ]..sort((a, b) => a.$2.common != b.$2.common
-        ? b.$2.common - a.$2.common
-        : a.$1 - b.$1);
+    ]..sort((a, b) =>
+        a.$2.common != b.$2.common ? b.$2.common - a.$2.common : a.$1 - b.$1);
     final byLemma = <String, Entry>{};
     for (final (_, word) in found) {
       final entry = _describe(word);

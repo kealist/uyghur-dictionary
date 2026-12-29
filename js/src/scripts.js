@@ -154,15 +154,17 @@ export function createScripts(grammar) {
   /**
    * Rewrites a text in another script. The script it is in is worked out from
    * its letters unless you name it; words that do not fit are left alone.
+   * `spell` may give the Arabic spelling of a word, or null to go by its letters.
    */
-  function convert(text, to, from) {
+  function convert(text, to, from, spell) {
     if (to !== "arabic" && !scripts[to]?.write) throw new Error(`unknown script: ${to}`);
     if (from && from !== "arabic" && !scripts[from]?.read) throw new Error(`unknown script: ${from}`);
     const latin = latinOf(text);
     const out = text.replace(WORD, (word) => {
       const script = from ??
         (/[\u0600-\u06ff\ufb50-\ufefe]/.test(word) ? "arabic" : /[\u0400-\u052f]/.test(word) ? "cyrillic" : latin);
-      const code = script === "arabic" ? encode(word) : read(lower(word), script)[0];
+      const spelt = script === "arabic" ? null : spell?.(word, script);
+      const code = script === "arabic" || spelt ? encode(spelt ?? word) : read(lower(word), script)[0];
       const written = code && write(code, to);
       if (!written) return word;
       const first = word[0];

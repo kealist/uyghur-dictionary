@@ -193,8 +193,10 @@ convert("uyğurçe", "arabic", "turkish"); // → "ئۇيغۇرچە"
 ```
 
 The script is worked out from the letters. Where Latin letters fit more than one
-alphabet, the one that gives the most known words is taken, so `yahxi` is ياخشى. Name
-the script, as in the last line, if you know it. Words that do not fit are left alone.
+alphabet, the one that gives the most known words is taken, so `yahxi` is ياخشى.
+In a text typed without special letters, a word that is not one as it stands is spelt
+as the word it is likeliest to be: `bolgan` is بولغان. To convert strictly letter by
+letter, name the script, as in the last line. Words that do not fit are left alone.
 `ipa` gives a broad phonetic transcription, without stress; it can be written but not read. An unknown
 script name throws an `Error`.
 

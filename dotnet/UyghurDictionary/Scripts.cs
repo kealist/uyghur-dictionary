@@ -215,7 +215,8 @@ internal sealed partial class Scripts
         : Translate(script == "ipa" ? Spoken(code) : (code.StartsWith('\'') ? code[1..] : code).Replace(" '", " "), _write[script])!;
 
     /// <summary>Rewrites a text in another script; words that do not fit are left alone.</summary>
-    public string Convert(string text, string to, string? from)
+    /// <remarks><paramref name="spell"/> may give the Arabic spelling of a word, or null to go by its letters.</remarks>
+    public string Convert(string text, string to, string? from, Func<string, string, string?>? spell = null)
     {
         if (to != "arabic" && !_write.ContainsKey(to)) throw new ArgumentException($"unknown script: {to}", nameof(to));
         if (from is not null && from != "arabic" && !_read.ContainsKey(from))
@@ -225,7 +226,8 @@ internal sealed partial class Scripts
         {
             var word = match.Value;
             var script = from ?? (Arabic().IsMatch(word) ? "arabic" : Cyrillic().IsMatch(word) ? "cyrillic" : latin);
-            var code = script == "arabic" ? Encode(word) : ReadAs(Lower(word), script).FirstOrDefault();
+            var spelt = script == "arabic" ? null : spell?.Invoke(word, script);
+            var code = script == "arabic" || spelt is not null ? Encode(spelt ?? word) : ReadAs(Lower(word), script).FirstOrDefault();
             if (string.IsNullOrEmpty(code)) return word;
             var written = Write(code, to);
             if (written.Length == 0) return word;

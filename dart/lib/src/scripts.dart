@@ -143,8 +143,8 @@ class Scripts {
 
   /// The same with some letters also standing for others; nothing if that makes
   /// more than [most] spellings.
-  List<String> _readWith(String word, String script,
-      Map<String, List<String>> others, int most) {
+  List<String> _readWith(
+      String word, String script, Map<String, List<String>> others, int most) {
     final out = <String>[];
     for (final code in _readAs(word, script)) {
       var all = [''];
@@ -261,7 +261,9 @@ class Scripts {
 
   /// Rewrites a text in another script. The script it is in is worked out from
   /// its letters unless you name it; words that do not fit are left alone.
-  String convert(String text, String to, {String? from}) {
+  /// [spell] may give the Arabic spelling of a word, or null to go by its letters.
+  String convert(String text, String to,
+      {String? from, String? Function(String word, String script)? spell}) {
     if (to != 'arabic' && !_write.containsKey(to)) {
       throw ArgumentError.value(to, 'to', 'unknown script');
     }
@@ -277,8 +279,9 @@ class Scripts {
               : _cyrillic.hasMatch(word)
                   ? 'cyrillic'
                   : latin);
-      final code = script == 'arabic'
-          ? encode(word)
+      final spelt = script == 'arabic' ? null : spell?.call(word, script);
+      final code = script == 'arabic' || spelt != null
+          ? encode(spelt ?? word)
           : _readAs(_lower(word), script).firstOrNull;
       if (code == null || code.isEmpty) return word;
       final written = write(code, to);

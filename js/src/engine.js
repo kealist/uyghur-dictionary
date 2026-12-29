@@ -11,6 +11,8 @@ const ARABIC = /^[\u0620-\u06ff]+$/;
 // Between the halves of a word: a hyphen at the end of a line, or one with a space after it.
 const LINE_END = /^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$/, HALVED = /^[-‐‑]\s+$/, SPACED = /^\s+[-‐‑]\s*$/;
 const IN_TEXT = /[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*/gu;
+/** A letter that English, Russian and Arabic-script keyboards do not have. */
+const SPECIAL_LETTER = /[^\P{L}a-zа-яё\u0600-\u06ff\ufb50-\ufefe]/u;
 const LATIN_WORD = /[a-z\u00c0-\u024f\u0259'’ʼ‘`]+/gi;
 
 function vowelCount(s) {
@@ -1011,10 +1013,23 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * Rewrites a text in another script. The script it is in is worked out from its
    * letters unless you name it; words that do not fit are left alone. Where the
    * letters fit several Latin alphabets, the one that gives the most known words
-   * is taken: yahxi is ياخشى, not ياھخى.
+   * is taken: yahxi is ياخشى, not ياھخى. A word that is none by its letters, but is
+   * one when typed on another keyboard, is written as that: bolgan is بولغان. Not
+   * so in a text that has special letters of its alphabet, such as ö or қ.
    */
   function convert(text, to, from) {
-    if (from || latinOf(text) !== "latin") return rewrite(text, to, from);
+    if (from) return rewrite(text, to, from);
+    const isSure = (r) => r.meanings.length && !r.before && !r.tags.includes("old-spelling");
+    const spelt = new Map(), hasSpecial = SPECIAL_LETTER.test(text.toLowerCase());
+    const spell = (word, script) => {
+      if (hasSpecial) return null;
+      if (!spelt.has(word)) {
+        const byLetters = analyze(rewrite(word, "arabic", script)).some((r) => r.meanings.length && !r.tags.includes("old-spelling"));
+        spelt.set(word, byLetters ? null : analyze(word).find(isSure)?.steps.at(-1) ?? null);
+      }
+      return spelt.get(word);
+    };
+    if (latinOf(text) !== "latin") return rewrite(text, to, undefined, spell);
     const words = (text.match(LATIN_WORD) ?? []).slice(0, 40);
     let best, most = 0;
     for (const script of ["latin", "yengi", "turkish"]) {
@@ -1024,7 +1039,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }).length;
       if (known > most) [best, most] = [script, known];
     }
-    return best && best !== "latin" ? rewrite(text, to, best) : rewrite(text, to);
+    return rewrite(text, to, best === "latin" ? undefined : best, spell);
   }
 
   return { analyze, analyzeText, guess, suggest, suggestEnglish, lookup, search, browse, conjugate, decline, convert, size: words.length };
