@@ -5,6 +5,7 @@ import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 
 import 'labels.dart';
 import 'main.dart';
+import 'random.dart';
 
 /// All the words in alphabetical order, by kind of word and first letter.
 ///
@@ -46,9 +47,9 @@ class _BrowsePageState extends State<BrowsePage> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  void _anyWord() => showWord(
-      context, _fetch(Random().nextInt(_total), 1).entries.single.lemma, widget.script,
-      forms: true);
+  /// One of the words now listed.
+  void _anyWord() => showRandomWord(context, widget.script,
+      pick: () => _fetch(Random().nextInt(_total), 1).entries.single);
 
   @override
   void dispose() {
@@ -104,7 +105,7 @@ class _BrowsePageState extends State<BrowsePage> {
             ),
             ActionChip(
               avatar: const Icon(Icons.casino_outlined, size: 18),
-              label: const Text('Any word'),
+              label: const Text('Random word'),
               onPressed: _total == 0 ? null : _anyWord,
             ),
           ]),

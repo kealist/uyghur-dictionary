@@ -11,6 +11,7 @@ import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 import 'browse.dart';
 import 'endings.g.dart';
 import 'labels.dart';
+import 'random.dart';
 import 'selectable.dart';
 
 Future<void> main() async {
@@ -175,6 +176,11 @@ class _HomeState extends State<Home> {
           title: const FittedBox(
               fit: BoxFit.scaleDown, child: Text('Uyghur dictionary')),
           actions: [
+            IconButton(
+              tooltip: 'Random word',
+              icon: const Icon(Icons.casino_outlined),
+              onPressed: () => showRandomWord(context, _script),
+            ),
             PopupMenuButton<String>(
               tooltip: 'Choose a script',
               initialValue: _script,
@@ -187,8 +193,11 @@ class _HomeState extends State<Home> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Row(children: [
                   const Icon(Icons.translate, size: 20),
-                  const SizedBox(width: 8),
-                  Text(scripts[_script]!),
+                  // On a phone the name would push the title out.
+                  if (MediaQuery.sizeOf(context).width >= 480) ...[
+                    const SizedBox(width: 8),
+                    Text(scripts[_script]!),
+                  ],
                 ]),
               ),
             ),
@@ -355,13 +364,30 @@ class _ProverbState extends State<_Proverb> {
 /// Opens a pop-up that explains a word, with its forms if [forms] is set.
 void showWord(BuildContext context, String word, String script,
         {String? meant, bool forms = false}) =>
+    showWordSheet(
+        context, (_) => WordDetails(word, script, meant: meant, forms: forms));
+
+void showWordSheet(BuildContext context, WidgetBuilder builder) =>
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
           maxWidth: 760, maxHeight: MediaQuery.sizeOf(context).height * .75),
-      builder: (_) => SingleChildScrollView(
+      builder: builder,
+    );
+
+/// All there is to say about a word, as the scrolling contents of a pop-up.
+class WordDetails extends StatelessWidget {
+  const WordDetails(this.word, this.script,
+      {super.key, this.meant, this.forms = false});
+
+  final String word, script;
+  final String? meant;
+  final bool forms;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
         child: SelectionArea(
             child: SelectableTextArea(
@@ -377,8 +403,8 @@ void showWord(BuildContext context, String word, String script,
                     ...formTables(context, word, script),
                   ],
                 ])))),
-      ),
-    );
+      );
+}
 
 /// The word as it stands in the text, with how it sounds.
 class _TappedWord extends StatelessWidget {

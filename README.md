@@ -92,7 +92,7 @@ convert("uyğurçe", "arabic", "turkish"); // → "ئۇيغۇرچە"
 Try it: https://kealist.github.io/uyghur-dictionary/
 
 `demo/` is a Flutter app: tap any word of thirty proverbs to see what it means and
-how it is built, look up a word in any script or in English, and see verb and noun tables.
+how it is built, look up a word in any script or in English, see verb and noun tables, and open words at random.
 
 ```sh
 cd demo && flutter run -d chrome

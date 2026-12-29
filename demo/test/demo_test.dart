@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 import 'package:uyghur_dictionary_demo/labels.dart';
 import 'package:uyghur_dictionary_demo/main.dart';
+import 'package:uyghur_dictionary_demo/random.dart';
 
 void main() {
   // Each widget test must load the proverbs afresh.
@@ -86,6 +87,54 @@ void main() {
     await tester.tap(find.text(verbs.entries.first.lemma));
     await tester.pumpAndSettle();
     expect(find.textContaining('Verb forms'), findsOneWidget);
+  });
+
+  testWidgets('shows one random word after another, and goes back', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.byTooltip('Random word'));
+    await tester.pumpAndSettle();
+    String shown() => tester.widget<WordDetails>(find.byType(WordDetails)).word;
+    final first = shown();
+    expect(uyghur.lookup(first).any((e) => e.meanings.isNotEmpty), isTrue);
+    expect(find.text('No English meaning yet.'), findsNothing);
+
+    await tester.tap(find.text('Another word'));
+    await tester.pumpAndSettle();
+    final second = shown();
+    expect(second, isNot(first));
+    await tester.tap(find.byTooltip('Previous word'));
+    await tester.pumpAndSettle();
+    expect(shown(), first);
+    await tester.tap(find.text('Another word'));
+    await tester.pumpAndSettle();
+    expect(shown(), second);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a random word in Browse is one of those listed', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All words'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verbs').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Random word'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 5; i++) {
+      final word = tester.widget<WordDetails>(find.byType(WordDetails)).word;
+      expect(uyghur.lookup(word).map((e) => e.pos), contains('verb'));
+      await tester.tap(find.text('Another word'));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  test('a random word is explained and is not a name', () {
+    for (var i = 0; i < 30; i++) {
+      final word = anyWord();
+      expect(word.meanings, isNotEmpty);
+      expect(word.pos, isNot('name'));
+    }
   });
 
   testWidgets('jumps to the end of the whole list', (tester) async {
@@ -306,6 +355,13 @@ void main() {
       await tester.tap(find.text(page));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: page);
+    }
+    await tester.tap(find.byTooltip('Random word'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 10; i++) {
+      await tester.tap(find.text('Another word'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'random word');
     }
   });
 
