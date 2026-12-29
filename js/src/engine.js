@@ -9,7 +9,7 @@ const isVowel = (ch) => VOWELS.has(ch);
 /** A word in running text: with hyphens, apostrophes, and numbers such as 1,5. */
 const ARABIC = /^[\u0620-\u06ff]+$/;
 // Between the halves of a word: a hyphen at the end of a line, or one with a space after it.
-const LINE_END = /^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$/, HALVED = /^[-‐‑]\s+$/;
+const LINE_END = /^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$/, HALVED = /^[-‐‑]\s+$/, SPACED = /^\s+[-‐‑]\s*$/;
 const IN_TEXT = /[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*/gu;
 const LATIN_WORD = /[a-z\u00c0-\u024f\u0259'’ʼ‘`]+/gi;
 
@@ -335,10 +335,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         continue;
       }
       const gap = next ? text.slice(end, next.start) : "", rest = next && wordAt(i + 1);
-      if (LINE_END.test(gap) || HALVED.test(gap)) {
-        const pair = read(`${word}-${rest}`); // چوڭ-⏎كىچىك keeps its hyphen
+      if (LINE_END.test(gap) || HALVED.test(gap) || SPACED.test(gap)) {
+        const pair = read(`${word}-${rest}`); // چوڭ-⏎كىچىك and چوڭ - كىچىك keep the hyphen
         const readings = pair[0]?.lemma.includes("-") ? pair
-          : LINE_END.test(gap) || !(read(word).length && read(rest).length) ? read(word + rest) : [];
+          : LINE_END.test(gap) || (HALVED.test(gap) && !(read(word).length && read(rest).length)) ? read(word + rest) : [];
         if (readings[0]?.meanings.length && !readings[0].tags.includes("old-spelling")) {
           out.push({ text: text.slice(start, next.end), start, readings });
           i++;

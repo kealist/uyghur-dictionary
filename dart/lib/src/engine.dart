@@ -465,6 +465,7 @@ final _arabic = RegExp(r'^[\u0620-\u06ff]+$');
 // Between the halves of a word: a hyphen at the end of a line, or one with a space after it.
 final _lineEnd = RegExp(r'^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$');
 final _halved = RegExp(r'^[-‐‑]\s+$');
+final _spaced = RegExp(r'^\s+[-‐‑]\s*$');
 
 /// A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
 final _inText = RegExp(
@@ -802,14 +803,17 @@ class UyghurDictionary {
       if (i + 1 < found.length) {
         final gap = text.substring(found[i].end, found[i + 1].start);
         final rest = found[i + 1][0]!;
-        if (_lineEnd.hasMatch(gap) || _halved.hasMatch(gap)) {
-          final pair = read('$word-$rest'); // چوڭ-⏎كىچىك keeps its hyphen
+        if (_lineEnd.hasMatch(gap) ||
+            _halved.hasMatch(gap) ||
+            _spaced.hasMatch(gap)) {
+          // چوڭ-⏎كىچىك and چوڭ - كىچىك keep the hyphen.
+          final pair = read('$word-$rest');
           final readings =
               pair.isNotEmpty && pair.first.entry.lemma.contains('-')
                   ? pair
                   : _lineEnd.hasMatch(gap) ||
-                          read(word).isEmpty ||
-                          read(rest).isEmpty
+                          _halved.hasMatch(gap) &&
+                              (read(word).isEmpty || read(rest).isEmpty)
                       ? read(word + rest)
                       : const <Reading>[];
           if (readings.isNotEmpty &&

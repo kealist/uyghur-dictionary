@@ -281,11 +281,11 @@ public sealed partial class UyghurDictionary
                 continue;
             }
             if (i + 1 < found.Count && found[i + 1] is var second && text[(word.Index + word.Length)..second.Index] is var gap
-                && (LineEnd().IsMatch(gap) || Halved().IsMatch(gap)))
+                && (LineEnd().IsMatch(gap) || Halved().IsMatch(gap) || Spaced().IsMatch(gap)))
             {
-                var pair = Read($"{word.Value}-{second.Value}"); // چوڭ-⏎كىچىك keeps its hyphen
+                var pair = Read($"{word.Value}-{second.Value}"); // چوڭ-⏎كىچىك and چوڭ - كىچىك keep the hyphen
                 var whole = pair.Count > 0 && pair[0].Entry.Lemma.Contains('-') ? pair
-                    : LineEnd().IsMatch(gap) || Read(word.Value).Count == 0 || Read(second.Value).Count == 0 ? Read(word.Value + second.Value) : [];
+                    : LineEnd().IsMatch(gap) || (Halved().IsMatch(gap) && (Read(word.Value).Count == 0 || Read(second.Value).Count == 0)) ? Read(word.Value + second.Value) : [];
                 if (whole.Count > 0 && whole[0].Entry.Meanings.Count > 0 && !whole[0].Tags.Contains("old-spelling"))
                 {
                     result.Add(new TextWord(text[word.Index..(second.Index + second.Length)], word.Index, whole));
@@ -318,6 +318,9 @@ public sealed partial class UyghurDictionary
 
     [GeneratedRegex(@"^[-‐‑]\s+\z")]
     private static partial Regex Halved();
+
+    [GeneratedRegex(@"^\s+[-‐‑]\s*\z")]
+    private static partial Regex Spaced();
 
     // A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
     [GeneratedRegex(@"[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*")]

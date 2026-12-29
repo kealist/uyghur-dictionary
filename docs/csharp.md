@@ -46,7 +46,8 @@ uyghur.Analyze("zzz").Count; // → 0
 
 `AnalyzeText` does the same for every word of a text, with its place in the text.
 The pieces of a word split by a stray space or by a hyphen at the end of a line, as
-often happens in text copied from a PDF, are joined.
+often happens in text copied from a PDF, are joined. So is a pair printed with spaces
+round its hyphen: سەل - پەل is سەل-پەل "a little".
 Two words that are one entry, such as ياردەم بەرمەك "to help", come as one:
 
 ```csharp
