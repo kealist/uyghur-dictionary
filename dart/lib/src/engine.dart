@@ -2219,7 +2219,7 @@ class UyghurDictionary {
               verb > 0
           ? _told(loosely[0], parted, verb, parted.length - verb, -1, false)
           : null;
-      return saying == null ? loosely : [saying, ...loosely];
+      return saying == null ? loosely : [saying.$1, ...loosely];
     }
     final answers = <Entry>[];
     final parts = _partsKnown(_rejoined(parted),
@@ -2382,6 +2382,22 @@ class UyghurDictionary {
         (relation == null ? withEnding[small] : relation['ending']) as String?;
     var next = at + (over > 0 ? over : (ending == null ? 0 : 1));
     final isMarked = relation != null || ending != null;
+    // "Before he left", "after eating" and "after the war ended" are about what is
+    // done.
+    final told = _english['told'] as Map, between = told['between'] as List;
+    final isClause = (told['clauses'] as Map).containsKey(small);
+    bool isVerb(int at) =>
+        at < all.length &&
+        !skip.contains(all[at]) &&
+        _searchPhrase('to ${all[at]}', all[at]).firstOrNull?.pos == 'verb';
+    if (isClause &&
+        next < all.length &&
+        (all[next].endsWith('ing') && isVerb(next) ||
+            (told['persons'] as Map).containsKey(all[next]) &&
+                next + 1 < all.length &&
+                (between.contains(all[next + 1]) || isVerb(next + 1)))) {
+      return null;
+    }
     if (next == all.length ||
         !isMarked &&
             !owners.containsKey(small) &&
@@ -2506,6 +2522,17 @@ class UyghurDictionary {
       if (owner != null) owner,
     ];
     final end = next + size;
+    if (isClause && end < all.length) {
+      final after = all[end];
+      if (between.contains(after)
+          ? after != 'to'
+          : (after.endsWith('ed') ||
+                  after.endsWith('s') ||
+                  (_english['irregular'] as Map).containsKey(after)) &&
+              isVerb(end)) {
+        return null;
+      }
+    }
     // "Between the house and the river" is about both.
     if (small == 'between' && end < all.length && all[end] == 'and') {
       return null;
@@ -2566,15 +2593,58 @@ class UyghurDictionary {
 
   /// A verb as its subject says it: "I went" is باردىم and "she is sleeping"
   /// ئۇخلاۋاتىدۇ. The verb begins at this word; [nounEnd] is where a noun that may be
-  /// its subject ended. Without a sure subject and tense, as after "if", there is no
-  /// answer.
-  Entry? _told(Entry entry, List<String> words, int at, int size, int nounEnd,
-      bool hadVerb) {
+  /// its subject ended. Without a sure subject and tense there is no answer. "When he
+  /// came" is ئۇ كەلگەندە, and drops its "when".
+  (Entry, String?)? _told(Entry entry, List<String> words, int at, int size,
+      int nounEnd, bool hadVerb) {
     final rules = _english['told'] as Map, persons = rules['persons'] as Map;
     final between = rules['between'] as List;
     final adverbs = rules['adverbs'] as List, asking = rules['asking'] as Map;
     final notAfter = rules['notAfter'] as List, short = rules['short'] as List;
+    final clauses = rules['clauses'] as Map;
     final verb = words[at];
+    String spoken(int from) => words
+        .sublist(from, at + size)
+        .map((word) => short.contains(word)
+            ? "'$word"
+            : word == 'i'
+                ? ' I'
+                : ' $word')
+        .join()
+        .trim();
+    Map? clauseOf(int at) => at >= 0 ? clauses[words[at]] as Map? : null;
+    (Entry, String?)? inClause(Map clause, int from, List<String> before,
+        [String? who, String? subject]) {
+      final tags = (clause['tags'] as List).cast<String>();
+      final hasPerson = clause['person'] == true;
+      final lemma = conjugate(entry.stem, [
+        for (final tag in before)
+          if (!['present-future', 'past', 'past-habitual'].contains(tag) &&
+              !tags.contains(tag))
+            tag,
+        ...tags,
+        if (hasPerson) who!,
+      ]).firstOrNull;
+      if (lemma == null) return null;
+      final name = hasPerson ? null : (rules['pronouns'] as Map)[subject];
+      final word = clause['word'];
+      return (
+        _inWords(
+            [if (name != null) name, lemma, if (word != null) word].join(' '),
+            spoken(from),
+            'verb',
+            entry.stem),
+        clause['keeps'] == true ? null : words[from]
+      );
+    }
+
+    // "After eating" has no subject.
+    if (verb.endsWith('ing')) {
+      final clause = clauseOf(at - 1);
+      if (clause != null && clause['person'] != true) {
+        return inClause(clause, at - 1, []);
+      }
+    }
     var start = at - 1;
     var isAsked = false;
     while (start >= 0 &&
@@ -2588,7 +2658,12 @@ class UyghurDictionary {
         .join(' ');
     final isNoun = nounEnd == start + 1, subject = words[start];
     final before = start > 0 ? words[start - 1] : '';
-    if (hadVerb && (isNoun || subject == 'you' || subject == 'it')) return null;
+    if (hadVerb &&
+        (isNoun ||
+            (subject == 'you' || subject == 'it') &&
+                clauseOf(start - 1) == null)) {
+      return null;
+    }
     final person = isNoun ? '3' : persons[subject] as String?;
     if (person == null ||
         subject == 'i' && start > 1 && before == 'and' ||
@@ -2612,15 +2687,33 @@ class UyghurDictionary {
             : asking.containsKey(before)
                 ? start - 1
                 : -1;
+    final isDoing = verb.endsWith('ing');
     if (asks >= 0) {
       helper = asking[words[asks]] as String;
       isAsked = asks == 0;
-    } else if (isNoun
-        ? words.take(start).any(notAfter.contains)
-        : notAfter.contains(before)) {
-      return null;
+    } else {
+      final from = isNoun
+          ? words.sublist(0, start).lastIndexWhere(notAfter.contains)
+          : notAfter.contains(before)
+              ? start - 1
+              : -1;
+      if (from >= 0) {
+        final clause = clauseOf(from);
+        final had = helper.isNotEmpty
+            ? ((rules[isDoing ? 'doing' : 'plain'] as Map)[helper] as List?)
+                ?.cast<String>()
+            : isDoing
+                ? null
+                : <String>[];
+        if (clause == null ||
+            had == null ||
+            ['am', 'is', 'are', 'was', 'were', 'be'].contains(verb) ||
+            person != '3' && _isOwnNoun(entry)) {
+          return null;
+        }
+        return inClause(clause, from, had, person, isNoun ? null : subject);
+      }
     }
-    final isDoing = verb.endsWith('ing');
     final isPast = verb == 'was' ||
         verb == 'were' ||
         (_english['irregular'] as Map).containsKey(verb) &&
@@ -2644,14 +2737,7 @@ class UyghurDictionary {
       tags = [isPast ? 'past' : 'present-future'];
     }
     if (tags == null) return null;
-    // In ئاچچىقى كەلمەك, to get angry, the noun would have to agree as well.
-    final parts = entry.stem.split(' ');
-    if (person != '3' &&
-        parts.take(parts.length - 1).any((word) =>
-            analyze(word).firstOrNull?.tags.contains('his-her-its-their') ??
-            false)) {
-      return null;
-    }
+    if (person != '3' && _isOwnNoun(entry)) return null;
     final isPresent = tags.last == 'present-future';
     final lemma = conjugate(entry.stem, [
       ...tags,
@@ -2660,16 +2746,16 @@ class UyghurDictionary {
       if (isAsked && !isPresent) 'also-or-question',
     ]).firstOrNull;
     if (lemma == null) return null;
-    final said = words
-        .sublist(isNoun ? start + 1 : (asks >= 0 ? asks : start), at + size)
-        .map((word) => short.contains(word)
-            ? "'$word"
-            : word == 'i'
-                ? ' I'
-                : ' $word')
-        .join()
-        .trim();
-    return _inWords(lemma, said, 'verb', entry.stem);
+    final from = isNoun ? start + 1 : (asks >= 0 ? asks : start);
+    return (_inWords(lemma, spoken(from), 'verb', entry.stem), null);
+  }
+
+  /// In ئاچچىقى كەلمەك, to get angry, the noun would have to agree with the subject
+  /// as well.
+  bool _isOwnNoun(Entry entry) {
+    final parts = entry.stem.split(' ');
+    return parts.take(parts.length - 1).any((word) =>
+        analyze(word).firstOrNull?.tags.contains('his-her-its-their') ?? false);
   }
 
   /// The first answer to each part of a sentence: the longest expressions that the
@@ -2730,8 +2816,10 @@ class UyghurDictionary {
             .firstOrNull;
     final persons = (_english['told'] as Map)['persons'] as Map;
     final asking = (_english['told'] as Map)['asking'] as Map;
-    // Where a noun that may be a subject ended.
-    var nounEnd = -1;
+    final clauses = (_english['told'] as Map)['clauses'] as Map;
+    // Where a noun that may be a subject ended, and where the answer for a "when" or
+    // "after" stands.
+    var nounEnd = -1, clausePlace = -1;
     // Whether a helper that begins in this part goes on after it, as "need to"
     // does after "I need".
     bool cutsHelper(int from, int to) => [
@@ -2755,7 +2843,9 @@ class UyghurDictionary {
               ? !_article.hasMatch(before)
               : being.contains(before) ||
                   beforeDoing.containsKey(before) ||
-                  before == 's' && at > 1 && persons.containsKey(all[at - 2]));
+                  before == 's' && at > 1 && persons.containsKey(all[at - 2]) ||
+                  clauses.containsKey(before) &&
+                      (clauses[before] as Map)['person'] != true);
       // "Does your father work" asks for a verb after the noun.
       final isAsked = nounEnd == at &&
           all
@@ -2871,7 +2961,7 @@ class UyghurDictionary {
         }
         if ((asksVerb || isAfterNoun || isAction) && found?.pos == 'noun' ||
             asksVerb &&
-                mode != null &&
+                (mode != null || persons.containsKey(before)) &&
                 found?.pos == 'adjective' &&
                 (_english['irregular'] as Map).containsKey(all[at])) {
           found = (found?.pos == 'adjective'
@@ -2891,8 +2981,12 @@ class UyghurDictionary {
               answers.any((answer) => answer?.pos == 'verb'))
           : null;
       if (saying != null) {
-        found = saying;
+        found = saying.$1;
         mode = null;
+        if (saying.$2 != null && clausePlace >= 0) {
+          answers.removeAt(clausePlace);
+        }
+        clausePlace = -1;
       } else if (mode != null && found?.pos != 'adverb') {
         final verb = found == null
             ? null
@@ -2901,6 +2995,9 @@ class UyghurDictionary {
         if (verb == null) standsAlone();
         found = verb ?? found;
         mode = null;
+      }
+      if (size == 1 && clauses.containsKey(all[at])) {
+        clausePlace = answers.length;
       }
       answers.add(found);
       at += size;

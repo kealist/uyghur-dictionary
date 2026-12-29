@@ -154,12 +154,13 @@ there is an answer to most of them. The parts have the endings that English says
 | English | Uyghur |
 |---|---|
 | I went, she is sleeping, did you see | باردىم، ئۇخلاۋاتىدۇ، كۆردىڭىزمۇ |
+| if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | don't forget, let's eat | ئۇنتۇماڭ، يەيلى |
 | my book, to the city, without sugar | كىتابىم، شەھەرگە، شېكەرسىز |
 | under the table, with my friend | ئۈستەلنىڭ ئاستىدا، دوستۇم بىلەن |
 | taller, the tallest | ئېگىزرەك، ئەڭ ئېگىز |
 
-A verb stays an infinitive when its subject or tense is not clear, as in "if you come". "You" is
+A verb stays an infinitive when its subject or tense is not clear, as in "my friend and I went". "You" is
 the polite سىز. For an answer with endings, `stem` is that of the dictionary word, so you can look
 it up. The parts come in the order of the English. It is not a translation.
 
