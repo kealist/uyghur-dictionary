@@ -198,6 +198,7 @@
     [["(?<=[aeouöüéi][^aeouöüéi]+)(?=diken)","i"]],
     [["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)[ae](?=(?:d[ae]|d[ae]ğ?i|din|diki(?:ler|lerni|lerniñ)?|ğa|ge|ni|niñ|l[ae]r.*)$)","i"],["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi].*)(?<=l)[ae](?=ri)","i"]],
     [["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi])w(?=i)","b"]],
+    [["(?<=[aeouöüéi][^aeouöüéi]+[aeouöüéi])w(?=i)","p"]],
     [["(?<=[aeouöüéi].+)([aeouöüéi])(?=\\1)|([aeouöüéi])(?=\\2.{3})",""]],
     [["i(?=y)",""]],
     [["(?<=[^aeouöüéi]|.{3}i|^mé|^sé|^bu|^šu)nik$","niñ"],["(?<=[^aeouöüéi])nin$","niñ"],["(?<=[^aeouöüéi]|.{3}i)(?<=[eöü][^aou]*)lir(?=$|[ngkdt])","ler"],["(?<=[^aeouöüéi]|.{3}i)(?<=^[^aeouöü]*)lir(?=$|[ngkdt])","ler"],["(?<=[^aeouöüéi]|.{3}i)(?<=[aou][^eöü]*)lir(?=$|[nğqdt])","lar"],["(?<=^(?:'üst|'esl|heqq))id$","ide"],["(?<=^(?:'orn|'ald|'ast|toğris|'aris|yén))id$","ida"],["(?<=[eöü][^aou]*)(?<=[iñ])ds$","de"],["(?<=[aou][^eöü]*)(?<=[iñ])ds$","da"],["yd$","ydu"]]
