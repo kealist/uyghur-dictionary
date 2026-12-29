@@ -2188,6 +2188,8 @@ class UyghurDictionary {
     final skip = _english['skip'] as List;
     final helpers = _english['helpers'] as Map;
     final modes = _english['modes'] as Map;
+    final first = _english['first'] as Map;
+    final being = _english['being'] as List;
     final answers = <Entry?>[];
     // What a "not", "can" or "must" before this does to the next verb, and where
     // it stood.
@@ -2217,10 +2219,12 @@ class UyghurDictionary {
       // "He works", "is cooking" and "can work" ask for a verb.
       final before = at > 0 ? all[at - 1] : '';
       final isDoing = all[at].endsWith('ing') &&
-          (mode == 'be'
-              ? !_article.hasMatch(before)
-              : (_english['being'] as List).contains(before));
+          (mode == 'be' ? !_article.hasMatch(before) : being.contains(before));
+      final isWished = before == 'to' &&
+          at > 1 &&
+          (_english['wishes'] as List).contains(all[at - 2]);
       final asksVerb = isDoing ||
+          isWished ||
           (mode == null
               ? (_english['subjects'] as List).contains(before)
               : mode != 'be' && mode != 'have');
@@ -2228,7 +2232,7 @@ class UyghurDictionary {
       var size = all.length - at < 6 ? all.length - at : 6;
       for (; size > 1; size--) {
         final part = all.sublist(at, at + size), phrase = part.join(' ');
-        if (part.every(skip.contains) ||
+        if (part.every(skip.contains) && !first.containsKey(phrase) ||
             helpers.containsKey(phrase) ||
             cutsHelper(at + 1, at + size)) continue;
         found = _isKnown(phrase)
@@ -2261,9 +2265,18 @@ class UyghurDictionary {
           continue;
         }
         found = _searchPhrase(asked + all[at], _bare(all[at])).firstOrNull;
-        if (asked.isNotEmpty && found?.pos == 'noun') {
+        // In "the train leaves", the first verb after a noun is no noun.
+        final isAfterNoun = found?.pos == 'noun' &&
+            answers.lastOrNull?.pos == 'noun' &&
+            !answers.any((answer) => answer?.pos == 'verb') &&
+            !skip.contains(before) &&
+            !first.containsKey(all[at]) &&
+            _formsOf(all[at]).length > 1 &&
+            !(at + 1 < all.length && being.contains(all[at + 1]));
+        if ((asksVerb || isAfterNoun) && found?.pos == 'noun') {
           found = _formsOf(all[at])
-                  .map((form) => _searchPhrase(asked + form, form).firstOrNull)
+                  .skip(asksVerb ? 0 : 1)
+                  .map((form) => _searchPhrase('to $form', form).firstOrNull)
                   .where((entry) => entry?.pos == 'verb')
                   .firstOrNull ??
               found;

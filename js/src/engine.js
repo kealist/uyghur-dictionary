@@ -971,7 +971,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
   function partsKnown(all) {
-    const { skip, helpers, modes, subjects, being } = grammar.english, answers = [];
+    const { skip, helpers, modes, subjects, being, wishes, first } = grammar.english, answers = [];
     const articles = ["a", "an", "the"];
     let mode, place; // what a "not", "can" or "must" before this does to the next verb, and where it stood
     const helperAt = (start) => [4, 3, 2, 1].filter((words) => start + words <= all.length)
@@ -986,10 +986,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       let found;
       // "He works", "is cooking" and "can work" ask for a verb.
       const isDoing = all[at].endsWith("ing") && (mode === "be" ? !articles.includes(all[at - 1]) : being.includes(all[at - 1]));
-      const asked = isDoing || (mode ? !["be", "have"].includes(mode) : subjects.includes(all[at - 1])) ? "to " : "";
+      const isWished = all[at - 1] === "to" && wishes.includes(all[at - 2]);
+      const asked = isDoing || isWished || (mode ? !["be", "have"].includes(mode) : subjects.includes(all[at - 1])) ? "to " : "";
       for (size = Math.min(6, all.length - at); size > 1; size--) {
         const part = all.slice(at, at + size), phrase = part.join(" ");
-        if (part.every((word) => skip.includes(word)) || Object.hasOwn(helpers, phrase) || cutsHelper(at + 1, at + size)) continue;
+        if ((part.every((word) => skip.includes(word)) && !Object.hasOwn(first, phrase)) || Object.hasOwn(helpers, phrase) || cutsHelper(at + 1, at + size)) continue;
         found = isKnown(phrase) ? searchPhrase(asked + phrase, phrase)[0]
           : searchNumber(phrase)[0] ?? (all[at - 1] === "from" ? undefined : searchAmount(phrase)[0]) ?? searchCounted(phrase);
         found ??= without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
@@ -1005,8 +1006,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         }
         if (skip.includes(all[at])) continue;
         found = searchPhrase(asked + all[at], bare(all[at]))[0];
-        if (asked && found?.pos === "noun")
-          found = formsOf(all[at]).map((form) => searchPhrase(asked + form, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
+        // In "the train leaves", the first verb after a noun is no noun.
+        const isAfterNoun = found?.pos === "noun" && answers.at(-1)?.pos === "noun" && !answers.some((answer) => answer?.pos === "verb")
+          && !skip.includes(all[at - 1]) && !Object.hasOwn(first, all[at]) && formsOf(all[at])[1] && !being.includes(all[at + 1]);
+        if ((asked || isAfterNoun) && found?.pos === "noun")
+          found = formsOf(all[at]).slice(asked ? 0 : 1).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
       }
       if (mode && found?.pos !== "adverb") {
         const verb = found && helped(found, modes[mode], all.slice(at, at + size).join(" "));

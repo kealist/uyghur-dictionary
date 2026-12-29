@@ -56,7 +56,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _ordinals;
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
-    private readonly HashSet<string> _subjects, _being;
+    private readonly HashSet<string> _subjects, _being, _wishes;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
     private readonly char[] _alphabet;
@@ -155,6 +155,7 @@ public sealed partial class UyghurDictionary
         _irregular = english.GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _spellings = english.GetProperty("spellings").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _subjects = english.GetProperty("subjects").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _wishes = english.GetProperty("wishes").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _being = english.GetProperty("being").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _helpers = english.GetProperty("helpers").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         static string? Part(JsonElement mode, string name) => mode.TryGetProperty(name, out var part) ? part.GetString() : null;
@@ -1207,12 +1208,13 @@ public sealed partial class UyghurDictionary
             var before = at > 0 ? all[at - 1] : "";
             var isDoing = all[at].EndsWith("ing", StringComparison.Ordinal)
                 && (mode == "be" ? before is not ("a" or "an" or "the") : _being.Contains(before));
-            var asked = isDoing || (mode is null ? _subjects.Contains(before) : mode is not ("be" or "have")) ? "to " : "";
+            var isWished = before == "to" && at > 1 && _wishes.Contains(all[at - 2]);
+            var asked = isDoing || isWished || (mode is null ? _subjects.Contains(before) : mode is not ("be" or "have")) ? "to " : "";
             for (size = Math.Min(6, all.Length - at); size > 1; size--)
             {
                 var part = all[at..(at + size)];
                 var phrase = string.Join(' ', part);
-                if (part.All(_smallWords.Contains) || _helpers.ContainsKey(phrase) || CutsHelper(at + 1, at + size)) continue;
+                if ((part.All(_smallWords.Contains) && !_bestAnswers.ContainsKey(phrase)) || _helpers.ContainsKey(phrase) || CutsHelper(at + 1, at + size)) continue;
                 found = IsKnown(phrase) ? SearchPhrase(asked + phrase, phrase).FirstOrDefault()
                     : SearchNumber(phrase).FirstOrDefault() ?? (at > 0 && all[at - 1] == "from" ? null : SearchAmount(phrase).FirstOrDefault()) ?? SearchCounted(phrase);
                 if (found is null && !_between.Contains(part[0]) && !_between.Contains(part[^1])) found = SearchLoosely(phrase).FirstOrDefault();
@@ -1230,8 +1232,12 @@ public sealed partial class UyghurDictionary
                 }
                 if (_smallWords.Contains(all[at])) continue;
                 found = SearchPhrase(asked + all[at], Bare(all[at])).FirstOrDefault();
-                if (asked.Length > 0 && found?.Pos == "noun")
-                    found = FormsOf(all[at]).Select(form => SearchPhrase(asked + form, form).FirstOrDefault())
+                // In "the train leaves", the first verb after a noun is no noun.
+                var isAfterNoun = found?.Pos == "noun" && answers.Count > 0 && answers[^1]?.Pos == "noun" && !answers.Exists(answer => answer?.Pos == "verb")
+                    && !_smallWords.Contains(before) && !_bestAnswers.ContainsKey(all[at]) && FormsOf(all[at]).Count > 1
+                    && !(at + 1 < all.Length && _being.Contains(all[at + 1]));
+                if ((asked.Length > 0 || isAfterNoun) && found?.Pos == "noun")
+                    found = FormsOf(all[at]).Skip(asked.Length > 0 ? 0 : 1).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }
             if (mode is not null && found?.Pos != "adverb")
