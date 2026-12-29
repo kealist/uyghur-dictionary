@@ -270,6 +270,21 @@ for (let i = list.length - 1; i >= 0; i--) {
 }
 
 list.push(...phrases("noun", list), ...pairs(list).map((pair) => extra.pairsKeep.includes(pair.stem) ? { ...pair, fixed: true, fixedGuessed: true } : pair));
+// The plural of كۆز يېشى "tear" changes inside the word: كۆز ياشلىرى. It is listed as a form of it.
+{
+  const { analyze, decline } = createDictionary(grammar, { verbs: [], functionWords: [], nouns: list.filter((item) => item.pos === "noun" && item.meanings && !/[ -]/.test(item.stem)) });
+  const stems = new Set(list.map((entry) => entry.stem));
+  for (const entry of list.filter((item) => item.pos === "noun" && / \S*ى$/.test(item.stem) && !item.stem.includes("-"))) {
+    const at = entry.stem.lastIndexOf(" ") + 1;
+    const its = analyze(entry.stem.slice(at)).find((r) => r.tags.join() === "his-her-its-their");
+    // Its endings are those of its last noun: ئورمان ئىچىگە, كۆز يېشىغا.
+    if (its) entry.harmony = /[ەې]$/.test(decline(its.stem, ["his-her-its-their", "dative"])[0]) ? "front" : "back";
+    const stem = its && entry.stem.slice(0, at) + decline(its.stem, ["plural", "his-her-its-their"])[0];
+    if (!its || stems.has(stem)) continue;
+    const harmony = decline(its.stem, ["plural"])[0].endsWith("لەر") ? "front" : "back";
+    list.push({ stem, pos: "noun", harmony, meanings: entry.meanings, lemma: entry.stem, tags: ["plural"] });
+  }
+}
 checkHandMeanings(list, "noun", "adjective", "name");
 list.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : 0));
 // "My sleep" is ئۇيقۇم, but "my wish" is ئارزۇيۇم, and so are loans in -o (كىنويۇم).
