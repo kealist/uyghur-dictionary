@@ -50,6 +50,7 @@ public sealed partial class UyghurDictionary
     private readonly (Regex Find, string Put)[][] _spellingStages, _slipStages;
     private readonly Regex _leftOut, _putIn, _owned;
     private readonly Dictionary<string, string> _owners;
+    private readonly (string Particle, string Tag)[] _particles;
     private readonly string[] _ones, _tens;
     private readonly Dictionary<string, int> _values, _englishValues;
     private readonly Dictionary<string, string> _ordinals;
@@ -123,8 +124,9 @@ public sealed partial class UyghurDictionary
         _settled = [.. Strings(ranking, "settled")];
         _afterHyphen = grammar.GetProperty("afterHyphen").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         // By code, so that it does not matter which ى or ك a word was typed with.
-        _owned = new Regex(grammar.GetProperty("owners").GetProperty("find").GetString()!, RegexOptions.CultureInvariant);
-        _owners = grammar.GetProperty("owners").GetProperty("tags").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+        _owned = new Regex(grammar.GetProperty("idioms").GetProperty("find").GetString()!, RegexOptions.CultureInvariant);
+        _particles = [("", ""), .. grammar.GetProperty("idioms").GetProperty("particles").EnumerateObject().Select(p => (p.Name, p.Value.GetString()!))];
+        _owners = grammar.GetProperty("idioms").GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         _respelled = grammar.GetProperty("respelled").EnumerateObject().ToDictionary(p => _scripts.Encode(p.Name)!, p => p.Value.GetString()!, StringComparer.Ordinal);
         _nounEndings = [.. Strings(ranking, "nounEndings")];
         _guess = [.. Strings(grammar, "guess")];
@@ -209,7 +211,7 @@ public sealed partial class UyghurDictionary
     /// A pair that is an entry of its own, such as ئاتا-ئانا "parents", comes first, as one word.
     /// </summary>
     public IReadOnlyList<Reading> Analyze(string word) =>
-        AnalyzeWord(word) is { Count: > 0 } readings ? readings : ReadOwned(word) is { Count: > 0 } its ? its : ReadSpokenNumber(word);
+        AnalyzeWord(word) is { Count: > 0 } readings ? readings : ReadChanged(word) is { Count: > 0 } changed ? changed : ReadSpokenNumber(word);
 
     // A word said twice: چوڭ-چوڭ "many big ones", قاراپ-قاراپ "looking again and again".
     // So said, a verb may end in ا or ە: ماڭا-ماڭا, from ماڭماق, is "walking on and on".
@@ -281,25 +283,46 @@ public sealed partial class UyghurDictionary
             .ToList();
     }
 
-    /// <summary>The word with "his" for "my" or "your", if an entry of several words begins so.</summary>
-    private string? AsHis(string code) =>
-        _owned.Match(code) is { Success: true } match && code[..match.Index] + "i" + match.Groups[2].Value is var his && _phraseLength.ContainsKey(his) ? his : null;
+    // The first word of an idiom may change. One listed with "his" is said of anyone: كۆزۈم يەتتى "I was
+    // convinced" is كۆزى يەتمەك. And مۇ or لا may follow it: گەپمۇ قىلمىدى "did not even speak" is گەپ قىلماق.
+    /// <summary>The word as an entry of several words begins with it, and the tags of what is changed.</summary>
+    private (string Listed, string[] Tags)? AsListed(string code)
+    {
+        foreach (var (particle, tag) in _particles)
+        {
+            if (!code.EndsWith(particle, StringComparison.Ordinal)) continue;
+            var word = code[..^particle.Length];
+            string[] own = tag.Length > 0 ? [tag] : [];
+            // A last a or e is weakened before these: ئېسىگە, ئېسىگىمۇ.
+            string[] spelt = own.Length > 0 && word.EndsWith('i') ? [word, word[..^1] + "e", word[..^1] + "a"] : [word];
+            foreach (var listed in spelt)
+            {
+                if (own.Length > 0 && _phraseLength.ContainsKey(listed)) return (listed, own);
+                var match = _owned.Match(listed);
+                if (!match.Success || !(match.Groups[1].Success || match.Groups[2].Success)) continue;
+                var his = listed[..match.Index] + "i" + match.Groups[3].Value;
+                if (!_phraseLength.ContainsKey(his)) continue;
+                string[] plural = match.Groups[1].Success ? ["plural"] : [];
+                return (his, [.. plural, _owners.GetValueOrDefault(match.Groups[2].Value, "his-her-its-their"), .. own]);
+            }
+        }
+        return null;
+    }
 
-    // An idiom listed with "his" is said of anyone: كۆزۈم يەتتى "I was convinced" is كۆزى يەتمەك.
-    private List<Reading> ReadOwned(string said)
+    private List<Reading> ReadChanged(string said)
     {
         foreach (var code in _scripts.Candidates(said).SelectMany(codes => codes))
         {
             var first = code.Split(' ')[0];
-            if (first == code || AsHis(first) is not { } his) continue;
-            string typed = Decode(first), listed = Decode(his), owner = _owners[_owned.Match(first).Groups[1].Value];
+            if (first == code || AsListed(first) is not { } found) continue;
+            string typed = Decode(first), listed = Decode(found.Listed);
             var readings = ReadSingle(listed + Decode(code[first.Length..]))
                 .Where(r => r.Entry.Pos == "verb" && r.Entry.Stem.StartsWith(listed + " ", StringComparison.Ordinal) && !r.Tags.Contains("old-spelling"))
                 .Select(r => r with
                 {
-                    Tags = [owner, .. r.Tags],
+                    Tags = [.. found.Tags, .. r.Tags],
                     Steps = [.. r.Steps.Select(step => typed + step[listed.Length..])],
-                    StepTags = [[owner, .. r.StepTags[0]], .. r.StepTags.Skip(1)],
+                    StepTags = [[.. found.Tags, .. r.StepTags[0]], .. r.StepTags.Skip(1)],
                 }).ToList();
             if (readings.Count > 0) return readings;
         }
@@ -352,7 +375,7 @@ public sealed partial class UyghurDictionary
         (int Last, TextWord Word)? PhraseAt(int i)
         {
             var most = _scripts.Candidates(found[i].Value).SelectMany(codes => codes)
-                .Select(code => _phraseLength.TryGetValue(code, out var most) || (AsHis(code) is { } his && _phraseLength.TryGetValue(his, out most)) ? most : 1).DefaultIfEmpty(1).Max();
+                .Select(code => _phraseLength.TryGetValue(code, out var most) || (AsListed(code) is { } changed && _phraseLength.TryGetValue(changed.Listed, out most)) ? most : 1).DefaultIfEmpty(1).Max();
             var last = i;
             while (last + 1 < Math.Min(found.Count, i + most)
                 && string.IsNullOrWhiteSpace(text[(found[last].Index + found[last].Length)..found[last + 1].Index])) last++;
@@ -360,7 +383,7 @@ public sealed partial class UyghurDictionary
             {
                 var said = text[found[i].Index..(found[last].Index + found[last].Length)];
                 var readings = Read(said);
-                if (readings.Count == 0) readings = ReadOwned(latin != "latin" ? _scripts.Convert(said, "arabic", latin) : said);
+                if (readings.Count == 0) readings = ReadChanged(latin != "latin" ? _scripts.Convert(said, "arabic", latin) : said);
                 if (readings.Count > 0) return (last, new TextWord(said, found[i].Index, readings));
             }
             return null;

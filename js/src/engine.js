@@ -243,8 +243,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function analyze(word) {
     const readings = analyzeWord(word);
     if (readings.length) return readings;
-    const its = readOwned(word);
-    return its.length ? its : readSpokenNumber(word);
+    const changed = readChanged(word);
+    return changed.length ? changed : readSpokenNumber(word);
   }
 
   // A word said twice: چوڭ-چوڭ "many big ones", قاراپ-قاراپ "looking again and again".
@@ -341,23 +341,36 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   for (const parts of words.map((w) => w.code.split(" ")).filter((parts) => parts.length > 1))
     phraseLength.set(parts[0], Math.max(parts.length, phraseLength.get(parts[0]) ?? 0));
 
-  // An idiom listed with "his" is said of anyone: كۆزۈم يەتتى "I was convinced" is كۆزى يەتمەك.
-  const owned = new RegExp(grammar.owners.find);
-  /** The word with "his" for "my" or "your", if an entry of several words begins so. */
-  const asHis = (code) => {
-    const his = code.replace(owned, (_, owner, ending = "") => "i" + ending);
-    return his !== code && phraseLength.has(his) ? his : null;
-  };
-  function readOwned(said) {
+  // The first word of an idiom may change. One listed with "his" is said of anyone: كۆزۈم يەتتى "I was
+  // convinced" is كۆزى يەتمەك. And مۇ or لا may follow it: گەپمۇ قىلمىدى "did not even speak" is گەپ قىلماق.
+  const owned = new RegExp(grammar.idioms.find), { owners } = grammar.idioms;
+  const particles = Object.entries(grammar.idioms.particles);
+  /** The word as an entry of several words begins with it, and the tags of what is changed. */
+  function asListed(code) {
+    for (const [particle, tag] of [["", ""], ...particles]) {
+      if (!code.endsWith(particle)) continue;
+      const word = code.slice(0, code.length - particle.length), own = tag ? [tag] : [];
+      // A last a or e is weakened before these: ئېسىگە, ئېسىگىمۇ.
+      for (const listed of tag && word.endsWith("i") ? [word, word.slice(0, -1) + "e", word.slice(0, -1) + "a"] : [word]) {
+        if (tag && phraseLength.has(listed)) return { listed, tags: own };
+        const match = listed.match(owned);
+        if (!match || !(match[1] || match[2])) continue;
+        const his = `${listed.slice(0, match.index)}i${match[3] ?? ""}`;
+        if (phraseLength.has(his)) return { listed: his, tags: [...(match[1] ? ["plural"] : []), owners[match[2]] ?? "his-her-its-their", ...own] };
+      }
+    }
+    return null;
+  }
+  function readChanged(said) {
     for (const code of [...candidates(said)].flat()) {
-      const first = code.split(" ")[0], his = first !== code && asHis(first);
-      if (!his) continue;
-      const typed = decode(first), listed = decode(his), owner = grammar.owners.tags[first.match(owned)[1]];
+      const first = code.split(" ")[0], found = first !== code && asListed(first);
+      if (!found) continue;
+      const typed = decode(first), listed = decode(found.listed);
       const readings = readWord(listed + decode(code.slice(first.length)))
         .filter((r) => r.pos === "verb" && r.stem.startsWith(listed + " ") && !r.tags.includes("old-spelling"));
       if (readings.length) return readings.map((r) => ({
-        ...r, before: "", tags: [owner, ...r.tags], steps: r.steps.map((step) => typed + step.slice(listed.length)),
-        stepTags: [[owner, ...r.stepTags[0]], ...r.stepTags.slice(1)],
+        ...r, before: "", tags: [...found.tags, ...r.tags], steps: r.steps.map((step) => typed + step.slice(listed.length)),
+        stepTags: [[...found.tags, ...r.stepTags[0]], ...r.stepTags.slice(1)],
       }));
     }
     return [];
@@ -403,12 +416,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     };
     /** The longest entry of several words that begins with this one. */
     const phraseAt = (i) => {
-      const most = Math.max(...[...candidates(wordAt(i))].flat().map((code) => phraseLength.get(code) ?? phraseLength.get(asHis(code)) ?? 1), 1);
+      const most = Math.max(...[...candidates(wordAt(i))].flat().map((code) => phraseLength.get(code) ?? phraseLength.get(asListed(code)?.listed) ?? 1), 1);
       let last = i;
       while (last + 1 < Math.min(found.length, i + most) && !text.slice(found[last].end, found[last + 1].start).trim()) last++;
       for (; last > i; last--) {
         const said = text.slice(found[i].start, found[last].end), entry = read(said);
-        const readings = entry.length ? entry : readOwned(latin !== "latin" ? rewrite(said, "arabic", latin) : said);
+        const readings = entry.length ? entry : readChanged(latin !== "latin" ? rewrite(said, "arabic", latin) : said);
         if (readings.length) return { last, text: said, readings };
       }
     };

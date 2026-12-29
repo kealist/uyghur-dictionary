@@ -52,7 +52,8 @@ analyzeText("ئۇ ياردەم بەردى.")[1].start; // → 3
 ```
 
 An idiom listed with "his", such as كۆزى يەتمەك "to be convinced", is found for any owner,
-with the owner as its first tag:
+and any idiom with -مۇ or -لا after its first word (گەپمۇ قىلمىدى "did not even speak").
+What is changed comes first in the tags:
 
 ```js
 analyzeText("كۆزۈم يەتتى")[0].readings[0].lemma; // → "كۆزى يەتمەك"
