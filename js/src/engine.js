@@ -723,12 +723,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const englishEndings = grammar.english.endings.map(([find, put]) => [new RegExp(find, "u"), put]);
   const partsOf = (meanings) =>
     (meanings ?? []).flatMap((m) => (m.includes("(") ? m.replace(/\([^)]*\)/g, " ") : m).split(/[,;/]/)).map(bare);
-  let meaningParts, whole, mentions; // made by the first search
+  let meaningParts, whole, paired, mentions; // made by the first search
+  /** A pair such as گۈل-چېچەك "flowers", which comes after the plain word گۈل. */
+  const isPaired = (word) => word.stem.includes("-");
 
-  /** Lists the English meanings: whole has each of them, mentions says which entries have a word, or are a "pos|stem". */
+  /** Lists the English meanings: whole has each of them, paired those of pairs, mentions says which entries have a word, or are a "pos|stem". */
   function readMeanings() {
     meaningParts = words.filter((w) => !w.lemma && w.meanings).map((word) => ({ word, parts: partsOf(word.meanings) }));
     whole = new Set();
+    paired = new Set();
     mentions = new Map();
     const add = (key, at) => {
       const list = mentions.get(key);
@@ -738,7 +741,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     meaningParts.forEach(({ word, parts }, at) => {
       add(`${word.pos}|${word.stem}`, at);
       for (const part of parts) {
-        whole.add(part);
+        (isPaired(word) ? paired : whole).add(part);
         if (part.includes(" ")) for (const each of part.split(" ")) add(each, at);
         else add(part, at);
       }
@@ -769,13 +772,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const terms = [wanted, ...(Object.hasOwn(irregular, wanted) ? [spelt(irregular[wanted])] : []),
       ...englishEndings.map(([find, put]) => spelt(wanted.replace(find, put))).filter((term) => term.length > 1)];
     const { first } = grammar.english;
-    const term = terms.find((t) => Object.hasOwn(first, t) || whole.has(t)) ?? wanted;
+    // "Flowers" is first of all "flower"; the pair that means just "flowers" comes after.
+    const known = terms.filter((t) => Object.hasOwn(first, t) || whole.has(t) || paired.has(t));
+    const isPlain = (t) => !t.endsWith("s") || Object.hasOwn(first, t) || whole.has(t);
+    const term = known.find(isPlain) ?? known[0] ?? wanted;
     // Words that mean it, then words that mention it. Within each, common words
     // first; a word's later meanings count less.
     // Before both, the answers chosen by hand for common English words.
     // A word that is also a form of another, as felt is of feel, gets the answers
     // to that one too, before the words that only mention it.
-    const base = term === wanted && Object.hasOwn(irregular, wanted) ? spelt(irregular[wanted]) : term;
+    const base = term === wanted && Object.hasOwn(irregular, wanted) ? spelt(irregular[wanted]) : paired.has(wanted) ? wanted : term;
     // "Hated" is a form of the verb, so "to hate" comes before "hate, hatred".
     const ofVerb = term !== wanted && /(ed|ing)$/.test(wanted);
     // The verbs asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
@@ -787,7 +793,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const at = parts.indexOf(sought), common = word.common ?? 0, place = best.indexOf(`${word.pos}|${word.stem}`);
         const from = ofVerb && word.pos === "verb" ? 0 : 2;
         if (place >= 0) groups[own ? from : 4].push({ word, common, score: -place });
-        else if (at >= 0) groups[own ? from + 1 : 5].push({ word, common, score: common - 2 * at });
+        else if (at >= 0) groups[own ? from + 1 : 5].push({ word, common, score: common - 2 * at - (isPaired(word) ? 3 : 0) });
         else if (own && parts.some((part) => ` ${part} `.includes(` ${sought} `))) groups[6].push({ word, common, score: common });
       }
     }

@@ -74,8 +74,8 @@ public sealed partial class UyghurDictionary
     /// <summary>Each word with its meanings, made by the first search.</summary>
     private readonly Lazy<List<(Word Word, List<string> Parts)>> _meaningParts;
 
-    /// <summary>Which of those have an English word in a meaning, or are a "pos|stem"; and each whole meaning.</summary>
-    private readonly Lazy<(Dictionary<string, List<int>> Places, HashSet<string> Whole)> _meaningPlaces;
+    /// <summary>Which of those have an English word in a meaning, or are a "pos|stem"; and each whole meaning, those of pairs apart.</summary>
+    private readonly Lazy<(Dictionary<string, List<int>> Places, HashSet<string> Whole, HashSet<string> Paired)> _meaningPlaces;
     private readonly Lazy<Dictionary<string, int>> _englishWords;
 
     private readonly Dictionary<string, string> _startStates;
@@ -885,14 +885,17 @@ public sealed partial class UyghurDictionary
         var terms = new List<string> { wanted };
         if (_irregular.TryGetValue(wanted, out var irregular)) terms.Add(Spelt(irregular));
         terms.AddRange(_englishEndings.Select(e => Spelt(e.Find.Replace(wanted, e.Put, 1))).Where(t => t.Length > 1));
-        var (places, whole) = _meaningPlaces.Value;
-        var term = terms.Find(t => _bestAnswers.ContainsKey(t) || whole.Contains(t)) ?? wanted;
+        var (places, whole, paired) = _meaningPlaces.Value;
+        bool IsWhole(string t) => _bestAnswers.ContainsKey(t) || whole.Contains(t);
+        // "Flowers" is first of all "flower"; the pair that means just "flowers" comes after.
+        var known = terms.FindAll(t => IsWhole(t) || paired.Contains(t));
+        var term = known.Find(t => !t.EndsWith('s') || IsWhole(t)) ?? known.FirstOrDefault() ?? wanted;
         // Words that mean it, then words that mention it. Within each, common words
         // first; a word's later meanings count less.
         // Before both, the answers chosen by hand for common English words.
         // A word that is also a form of another, as felt is of feel, gets the answers
         // to that one too, before the words that only mention it.
-        var origin = term == wanted && irregular != null ? Spelt(irregular) : term;
+        var origin = term == wanted && irregular != null ? Spelt(irregular) : paired.Contains(wanted) ? wanted : term;
         // "Hated" is a form of the verb, so "to hate" comes before "hate, hatred".
         var ofVerb = term != wanted && (wanted.EndsWith("ed", StringComparison.Ordinal) || wanted.EndsWith("ing", StringComparison.Ordinal));
         // Groups: the verbs asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
@@ -908,7 +911,7 @@ public sealed partial class UyghurDictionary
                 var place = best.IndexOf($"{word.Pos}|{word.Stem}");
                 var from = ofVerb && word.Pos == "verb" ? 0 : 2;
                 if (place >= 0) found.Add((own ? from : 4, -place, word));
-                else if (at >= 0) found.Add((own ? from + 1 : 5, word.Common - 2 * at, word));
+                else if (at >= 0) found.Add((own ? from + 1 : 5, word.Common - 2 * at - (IsPaired(word) ? 3 : 0), word));
                 else if (own && parts.Exists(part => $" {part} ".Contains($" {sought} ", StringComparison.Ordinal))) found.Add((6, word.Common, word));
             }
         }
@@ -942,7 +945,10 @@ public sealed partial class UyghurDictionary
         return cost[typed.Length, known.Length];
     }
 
-    private (Dictionary<string, List<int>>, HashSet<string>) PlaceMeanings()
+    // A pair such as گۈل-چېچەك "flowers", which comes after the plain word گۈل.
+    private static bool IsPaired(Word word) => word.Stem.Contains('-');
+
+    private (Dictionary<string, List<int>>, HashSet<string>, HashSet<string>) PlaceMeanings()
     {
         var places = new Dictionary<string, List<int>>(StringComparer.Ordinal);
         for (var at = 0; at < _meaningParts.Value.Count; at++)
@@ -954,7 +960,8 @@ public sealed partial class UyghurDictionary
                 if (list.Count == 0 || list[^1] != at) list.Add(at);
             }
         }
-        return (places, _meaningParts.Value.SelectMany(m => m.Parts).ToHashSet(StringComparer.Ordinal));
+        HashSet<string> Wholes(bool paired) => _meaningParts.Value.Where(m => IsPaired(m.Word) == paired).SelectMany(m => m.Parts).ToHashSet(StringComparer.Ordinal);
+        return (places, Wholes(false), Wholes(true));
     }
 
     // The English words of all meanings, with how many meanings have them.

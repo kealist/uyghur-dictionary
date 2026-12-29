@@ -1803,15 +1803,25 @@ class UyghurDictionary {
           term,
     ];
     final first = _english['first'] as Map;
-    final term = terms.firstWhere(
-        (term) => first.containsKey(term) || _allParts.contains(term),
-        orElse: () => wanted);
+    bool isWhole(String term) =>
+        first.containsKey(term) || _allParts.contains(term);
+    // "Flowers" is first of all "flower"; the pair that means just "flowers" comes after.
+    final known = terms
+        .where((term) => isWhole(term) || _pairParts.contains(term))
+        .toList();
+    final term = known.firstWhere(
+        (term) => !term.endsWith('s') || isWhole(term),
+        orElse: () => known.firstOrNull ?? wanted);
     // Words that mean it, then words that mention it. Within each, common words
     // first; a word's later meanings count less.
     // Before both, the answers chosen by hand for common English words.
     // A word that is also a form of another, as felt is of feel, gets the answers
     // to that one too, before the words that only mention it.
-    final base = term == wanted && irregular != null ? _spelt(irregular) : term;
+    final base = term == wanted && irregular != null
+        ? _spelt(irregular)
+        : _pairParts.contains(wanted)
+            ? wanted
+            : term;
     // "Hated" is a form of the verb, so "to hate" comes before "hate, hatred".
     final ofVerb =
         term != wanted && (wanted.endsWith('ed') || wanted.endsWith('ing'));
@@ -1832,7 +1842,12 @@ class UyghurDictionary {
         if (place >= 0) {
           found.add((own ? from : 4, -place, order, word));
         } else if (at >= 0) {
-          found.add((own ? from + 1 : 5, word.common - 2 * at, order, word));
+          found.add((
+            own ? from + 1 : 5,
+            word.common - 2 * at - (_isPaired(word) ? 3 : 0),
+            order,
+            word
+          ));
         } else if (own &&
             parts.any((part) =>
                 part.contains(sought) && ' $part '.contains(' $sought '))) {
@@ -1967,8 +1982,16 @@ class UyghurDictionary {
   }();
 
   late final Set<String> _allParts = {
-    for (final (_, parts) in _meaningParts) ...parts,
+    for (final (word, parts) in _meaningParts)
+      if (!_isPaired(word)) ...parts,
   };
+  late final Set<String> _pairParts = {
+    for (final (word, parts) in _meaningParts)
+      if (_isPaired(word)) ...parts,
+  };
+
+  /// A pair such as گۈل-چېچەك "flowers", which comes after the plain word گۈل.
+  static bool _isPaired(_Word word) => word.stem.contains('-');
 
   List<String> _partsOf(_Word word) => [
         for (final meaning in word.strings('meanings'))
