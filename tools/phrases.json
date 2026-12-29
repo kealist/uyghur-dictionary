@@ -1,6 +1,7 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["كۆڭلى","ئاينى",["to feel sick","to feel nauseous"]],
     ["غەيۋەت","قىل",["to gossip, to backbite"]],
     ["كەم","بول",["to lack, to be lacking"]],
     ["پۇخادىن","چىق",["to have one's fill, to satisfy a craving"]],
@@ -2342,6 +2343,16 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["سازان","بېلىق",["carp"]],
+    ["ئىچ","سۈرۈش",["diarrhea"]],
+    ["شېكەر","قومۇشى",["sugar cane"]],
+    ["ئوت","قويۇش",["setting fire, arson"]],
+    ["كۈن","چىقىش",["sunrise"]],
+    ["تور","پەردە",["net curtain"]],
+    ["قان","ئازلىق",["anemia"]],
+    ["كۆڭۈل","ئاينىش",["nausea"]],
+    ["پول","سۈرتكۈچ",["floor mop"]],
+    ["كاپالەت","پۇلى",["guarantee money, bail"]],
     ["پۇتبول","مەيدانى",["football pitch"]],
     ["مەمۇرىي","ھوقۇق",["administrative power"]],
     ["دائىملىق","مېھمان",["frequent guest, regular visitor"]],
