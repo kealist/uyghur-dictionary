@@ -956,25 +956,56 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.stem === a.stem) === i);
   }
 
+  /** A verb as an English "not" makes it: كەلمەسلىك, not to come; كېلەلمەسلىك, not to be able to come. */
+  function deny(entry, ability) {
+    if (entry.pos !== "verb") return undefined;
+    const lemma = conjugate(entry.stem, [...(ability ? ["ability"] : []), "negative", "verbal-noun"])[0];
+    const meaning = entry.meanings[0].match(/^to ([^,;(]*[^,;( ])/)?.[1];
+    return lemma && meaning && { ...inWords(lemma, `not to ${ability ? "be able to " : ""}${meaning}`), pos: "verb" };
+  }
+
   /** Whether some entry means just this English word or phrase, in some form. */
   const isKnown = (phrase) => formsOf(phrase).some((form) => Object.hasOwn(grammar.english.first, form) || whole.has(form) || paired.has(form));
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
   function partsKnown(all) {
-    const { skip } = grammar.english, answers = [];
+    const { skip, denials } = grammar.english, answers = [];
+    const articles = ["a", "an", "the"];
+    let denied, place; // what a "not" before this may deny, and where it stood
+    const isNot = () => answers.splice(place, 0, denied === "can" ? undefined
+      : denied === "have" ? searchPhrase("absent", "absent")[0] : searchPhrase("not", "not")[0]);
     for (let at = 0, size; at < all.length; at += size) {
       let found;
+      const asked = denied && denied !== "have" && (denied !== "be" || (all[at].endsWith("ing") && !articles.includes(all[at - 1]))) ? "to " : "";
       for (size = Math.min(6, all.length - at); size > 1; size--) {
         const part = all.slice(at, at + size), phrase = part.join(" ");
-        if (part.every((word) => skip.includes(word))) continue;
-        found = isKnown(phrase) ? searchPhrase(phrase, phrase)[0]
+        if (part.every((word) => skip.includes(word)) || Object.hasOwn(denials, phrase)) continue;
+        found = isKnown(phrase) ? searchPhrase(asked + phrase, phrase)[0]
           : searchNumber(phrase)[0] ?? (all[at - 1] === "from" ? undefined : searchAmount(phrase)[0]) ?? searchCounted(phrase);
         found ??= without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
         if (found) break;
       }
-      if (found) answers.push(found);
-      else if (!skip.includes(all[at])) answers.push(searchPhrase(all[at], bare(all[at]))[0]);
+      if (!found) {
+        const no = [3, 2, 1].map((words) => all.slice(at, at + words).join(" ")).find((words) => Object.hasOwn(denials, words));
+        if (no) {
+          if (denied) isNot();
+          [denied, place, size] = [denials[no], answers.length, no.split(" ").length];
+          continue;
+        }
+        if (skip.includes(all[at])) continue;
+        found = searchPhrase(asked + all[at], bare(all[at]))[0];
+        // In "is not coming" that is the verb, not the noun.
+        if (asked && all[at].endsWith("ing") && found?.pos !== "verb")
+          found = formsOf(all[at]).map((form) => searchPhrase(asked + form, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
+      }
+      if (denied && found?.pos !== "adverb") {
+        const verb = found && denied !== "have" ? deny(found, denied === "can") : undefined;
+        if (!verb) isNot();
+        [found, denied] = [verb ?? found, undefined];
+      }
+      answers.push(found);
     }
+    if (denied) isNot();
     return answers;
   }
 

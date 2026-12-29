@@ -54,7 +54,7 @@ public sealed partial class UyghurDictionary
     private readonly string[] _ones, _tens;
     private readonly Dictionary<string, int> _values, _englishValues;
     private readonly Dictionary<string, string> _ordinals;
-    private readonly Dictionary<string, string> _amounts, _counted;
+    private readonly Dictionary<string, string> _amounts, _counted, _denials;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
     private readonly char[] _alphabet;
@@ -152,6 +152,7 @@ public sealed partial class UyghurDictionary
         var english = grammar.GetProperty("english");
         _irregular = english.GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _spellings = english.GetProperty("spellings").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _denials = english.GetProperty("denials").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _smallWords = english.GetProperty("skip").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _bestAnswers = english.GetProperty("first").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(word => word.GetString()!).ToList());
@@ -1180,23 +1181,65 @@ public sealed partial class UyghurDictionary
     private List<Entry?> PartsKnown(string[] all)
     {
         var answers = new List<Entry?>();
+        // What a "not" before this may deny, and where it stood.
+        string? denied = null;
+        var place = 0;
+        void IsNot() => answers.Insert(place, denied == "can" ? null
+            : denied == "have" ? SearchPhrase("absent", "absent").FirstOrDefault() : SearchPhrase("not", "not").FirstOrDefault());
         for (int at = 0, size; at < all.Length; at += size)
         {
             Entry? found = null;
+            var asked = denied is not null and not "have" && (denied != "be"
+                || (all[at].EndsWith("ing", StringComparison.Ordinal) && (at == 0 || all[at - 1] is not ("a" or "an" or "the")))) ? "to " : "";
             for (size = Math.Min(6, all.Length - at); size > 1; size--)
             {
                 var part = all[at..(at + size)];
-                if (part.All(_smallWords.Contains)) continue;
                 var phrase = string.Join(' ', part);
-                found = IsKnown(phrase) ? SearchPhrase(phrase, phrase).FirstOrDefault()
+                if (part.All(_smallWords.Contains) || _denials.ContainsKey(phrase)) continue;
+                found = IsKnown(phrase) ? SearchPhrase(asked + phrase, phrase).FirstOrDefault()
                     : SearchNumber(phrase).FirstOrDefault() ?? (at > 0 && all[at - 1] == "from" ? null : SearchAmount(phrase).FirstOrDefault()) ?? SearchCounted(phrase);
                 if (found is null && !_between.Contains(part[0]) && !_between.Contains(part[^1])) found = SearchLoosely(phrase).FirstOrDefault();
                 if (found is not null) break;
             }
-            if (found is not null) answers.Add(found);
-            else if (!_smallWords.Contains(all[at])) answers.Add(SearchPhrase(all[at], Bare(all[at])).FirstOrDefault());
+            if (found is null)
+            {
+                var no = new[] { 3, 2, 1 }.Select(words => string.Join(' ', all.Skip(at).Take(words))).FirstOrDefault(_denials.ContainsKey);
+                if (no is not null)
+                {
+                    if (denied is not null) IsNot();
+                    (denied, place, size) = (_denials[no], answers.Count, no.Split(' ').Length);
+                    continue;
+                }
+                if (_smallWords.Contains(all[at])) continue;
+                found = SearchPhrase(asked + all[at], Bare(all[at])).FirstOrDefault();
+                // In "is not coming" that is the verb, not the noun.
+                if (asked.Length > 0 && all[at].EndsWith("ing", StringComparison.Ordinal) && found?.Pos != "verb")
+                    found = FormsOf(all[at]).Select(form => SearchPhrase(asked + form, form).FirstOrDefault())
+                        .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
+            }
+            if (denied is not null && found?.Pos != "adverb")
+            {
+                var verb = found is not null && denied != "have" ? Deny(found, denied == "can") : null;
+                if (verb is null) IsNot();
+                (found, denied) = (verb ?? found, null);
+            }
+            answers.Add(found);
         }
+        if (denied is not null) IsNot();
         return answers;
+    }
+
+    [GeneratedRegex(@"^to ([^,;(]*[^,;( ])")]
+    private static partial Regex FirstMeaning();
+
+    /// <summary>A verb as an English "not" makes it: كەلمەسلىك, not to come; كېلەلمەسلىك, not to be able to come.</summary>
+    private Entry? Deny(Entry entry, bool ability)
+    {
+        if (entry.Pos != "verb") return null;
+        var lemma = Conjugate(entry.Stem, ability ? ["ability", "negative", "verbal-noun"] : ["negative", "verbal-noun"]).FirstOrDefault();
+        var meaning = FirstMeaning().Match(entry.Meanings[0]);
+        return lemma is null || !meaning.Success ? null
+            : InWords(lemma, $"not to {(ability ? "be able to " : "")}{meaning.Groups[1].Value}") with { Pos = "verb" };
     }
 
     /// <summary>

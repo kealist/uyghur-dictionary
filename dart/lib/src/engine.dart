@@ -1255,10 +1255,10 @@ class UyghurDictionary {
     ];
   }
 
-  Entry _inWords(String lemma, String meaning) {
+  Entry _inWords(String lemma, String meaning, [String pos = 'numeral']) {
     final code = _encode(lemma)!;
     return Entry(
-      pos: 'numeral',
+      pos: pos,
       lemma: lemma,
       latin: _scripts.write(code, 'latin'),
       ipa: _scripts.write(code, 'ipa'),
@@ -2186,16 +2186,33 @@ class UyghurDictionary {
   /// dictionary has, then single words.
   List<Entry?> _partsKnown(List<String> all) {
     final skip = _english['skip'] as List;
+    final denials = _english['denials'] as Map;
     final answers = <Entry?>[];
+    // What a "not" before this may deny, and where it stood.
+    String? denied;
+    var place = 0;
+    void isNot() => answers.insert(
+        place,
+        switch (denied) {
+          'can' => null,
+          'have' => _searchPhrase('absent', 'absent').firstOrNull,
+          _ => _searchPhrase('not', 'not').firstOrNull,
+        });
     for (var at = 0; at < all.length;) {
       Entry? found;
+      final asked = denied != null &&
+              denied != 'have' &&
+              (denied != 'be' ||
+                  all[at].endsWith('ing') &&
+                      !(at > 0 && _article.hasMatch(all[at - 1])))
+          ? 'to '
+          : '';
       var size = all.length - at < 6 ? all.length - at : 6;
       for (; size > 1; size--) {
-        final part = all.sublist(at, at + size);
-        if (part.every(skip.contains)) continue;
-        final phrase = part.join(' ');
+        final part = all.sublist(at, at + size), phrase = part.join(' ');
+        if (part.every(skip.contains) || denials.containsKey(phrase)) continue;
         found = _isKnown(phrase)
-            ? _searchPhrase(phrase, phrase).firstOrNull
+            ? _searchPhrase(asked + phrase, phrase).firstOrNull
             : _searchNumber(phrase).firstOrNull ??
                 (at > 0 && all[at - 1] == 'from'
                     ? null
@@ -2208,14 +2225,62 @@ class UyghurDictionary {
         }
         if (found != null) break;
       }
-      if (found != null) {
-        answers.add(found);
-      } else if (!skip.contains(all[at])) {
-        answers.add(_searchPhrase(all[at], _bare(all[at])).firstOrNull);
+      if (found == null) {
+        final no = [
+          for (final words in [3, 2, 1]) all.skip(at).take(words).join(' '),
+        ].where(denials.containsKey).firstOrNull;
+        if (no != null) {
+          if (denied != null) isNot();
+          denied = denials[no] as String;
+          place = answers.length;
+          at += no.split(' ').length;
+          continue;
+        }
+        if (skip.contains(all[at])) {
+          at += size;
+          continue;
+        }
+        found = _searchPhrase(asked + all[at], _bare(all[at])).firstOrNull;
+        // In "is not coming" that is the verb, not the noun.
+        if (asked.isNotEmpty &&
+            all[at].endsWith('ing') &&
+            found?.pos != 'verb') {
+          found = _formsOf(all[at])
+                  .map((form) => _searchPhrase(asked + form, form).firstOrNull)
+                  .where((entry) => entry?.pos == 'verb')
+                  .firstOrNull ??
+              found;
+        }
       }
+      if (denied != null && found?.pos != 'adverb') {
+        final verb = found != null && denied != 'have'
+            ? _deny(found, denied == 'can')
+            : null;
+        if (verb == null) isNot();
+        found = verb ?? found;
+        denied = null;
+      }
+      answers.add(found);
       at += size;
     }
+    if (denied != null) isNot();
     return answers;
+  }
+
+  /// A verb as an English "not" makes it: كەلمەسلىك, not to come; كېلەلمەسلىك, not
+  /// to be able to come.
+  Entry? _deny(Entry entry, bool ability) {
+    if (entry.pos != 'verb') return null;
+    final lemma = conjugate(entry.stem, [
+      if (ability) 'ability',
+      'negative',
+      'verbal-noun',
+    ]).firstOrNull;
+    final meaning =
+        RegExp(r'^to ([^,;(]*[^,;( ])').firstMatch(entry.meanings.first)?[1];
+    if (lemma == null || meaning == null) return null;
+    return _inWords(
+        lemma, 'not to ${ability ? 'be able to ' : ''}$meaning', 'verb');
   }
 
   late final _endings = [
@@ -2282,6 +2347,7 @@ class UyghurDictionary {
     return [...byLemma.values];
   }
 
+  static final _article = RegExp(r'^(an?|the)$');
   static final _asksFor = RegExp(r'^ *(to|an?|the) ', caseSensitive: false);
 
   List<Entry> _searchPhrase(String english, String wanted) {

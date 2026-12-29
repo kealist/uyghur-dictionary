@@ -149,7 +149,8 @@ and counted things: `ten minutes`, `two hours ago`, `three days later`, `two big
 
 Small words and verb endings may differ: "brushing my teeth" finds "to brush one's
 teeth". A phrase that no entry has is answered part by part, if
-there is an answer to most of them: "I want to take a picture" gives "to want" and "to take a picture". Small words
+there is an answer to most of them: "I want to take a picture" gives "to want" and "to take a picture". A "not"
+is kept: "I can't come" gives كېلەلمەسلىك, "not to be able to come". Small words
 such as "I" and "the" are left out. It is not a translation.
 
 ```dart
