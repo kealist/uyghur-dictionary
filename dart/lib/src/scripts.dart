@@ -30,7 +30,11 @@ class Scripts {
       : _toCode = (grammar['alphabet'] as Map).cast<String, String>(),
         _normalize = (grammar['normalize'] as Map).cast<String, String>(),
         _yengiLetters = grammar['yengiLetters'] as String,
-        _loose = (grammar['loose'] as Map).cast<String, String>() {
+        _loose = _choices(grammar['loose'] as Map),
+        _typed = {
+          for (final e in (grammar['typed'] as Map).entries)
+            e.key as String: _choices(e.value as Map),
+        } {
     _toArabic = {for (final e in _toCode.entries) e.value: e.key};
     for (final MapEntry(:key, :value) in (grammar['scripts'] as Map).entries) {
       for (final (name, tables) in [('read', _read), ('write', _write)]) {
@@ -41,7 +45,14 @@ class Scripts {
     }
   }
 
-  final Map<String, String> _toCode, _normalize, _loose;
+  static Map<String, List<String>> _choices(Map<dynamic, dynamic> table) => {
+        for (final e in table.entries)
+          e.key as String: (e.value as List).cast<String>(),
+      };
+
+  final Map<String, String> _toCode, _normalize;
+  final Map<String, List<String>> _loose;
+  final Map<String, Map<String, List<String>>> _typed;
   final String _yengiLetters;
   late final Map<String, String> _toArabic;
   final Map<String, Map<String, String>> _read = {}, _write = {};
@@ -129,17 +140,19 @@ class Scripts {
     return split.length == code.length ? [code] : [split.toString(), code];
   }
 
-  /// The same with o, u and e also standing for ö, ü and é, as typed without accents.
-  List<String> readLoosely(String word) {
+  /// The same with some letters also standing for others; nothing if that makes
+  /// more than [most] spellings.
+  List<String> _readWith(String word, String script,
+      Map<String, List<String>> others, int most) {
     final out = <String>[];
-    for (final code in _readAs(_lower(trimWord(word)), 'latin')) {
+    for (final code in _readAs(word, script)) {
       var all = [''];
       for (final ch in code.split('')) {
         all = [
           for (final start in all)
-            for (final choice in (_loose[ch] ?? ch).split('')) start + choice,
+            for (final choice in others[ch] ?? [ch]) start + choice,
         ];
-        if (all.length > 256) {
+        if (all.length > most) {
           all = [];
           break;
         }
@@ -147,6 +160,23 @@ class Scripts {
       out.addAll(all);
     }
     return out;
+  }
+
+  /// With o, u and e also standing for ö, ü and é, as typed without accents.
+  List<String> readLoosely(String word) =>
+      _readWith(_lower(trimWord(word)), 'latin', _loose, 256);
+
+  /// Groups of codes for a word typed on a keyboard that lacks some letters of
+  /// its alphabet: bolgan for bolghan, kandak for ⱪandaⱪ, кандак for қандақ.
+  Iterable<List<String>> asTyped(String given) sync* {
+    final word = _lower(trimWord(given));
+    if (_arabic.hasMatch(word)) return;
+    final cyrillic = _cyrillic.hasMatch(word);
+    for (final MapEntry(key: script, value: others) in _typed.entries) {
+      if ((script == 'cyrillic') == cyrillic) {
+        yield _readWith(word, script, others, 1024);
+      }
+    }
   }
 
   bool _isYengi(String text) => text.split('').any(_yengiLetters.contains);

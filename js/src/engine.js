@@ -26,7 +26,7 @@ function lastVowelIndex(s) {
 
 /** extraMeanings maps a verb stem to English meanings, used where the lexicon has none. */
 export function createDictionary(grammar, lexicon, extraMeanings = {}) {
-  const { encode, decode, candidates, latinOf, isPlain, readLoosely, write, convert: rewrite } = createScripts(grammar);
+  const { encode, decode, candidates, asTyped, latinOf, isPlain, readLoosely, write, convert: rewrite } = createScripts(grammar);
 
   // Expand "use" links once, so walking the grammar is a plain loop.
   const arcs = {};
@@ -648,7 +648,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const others = isPlain(word) ? readLoosely(word).filter((code) => !codes.includes(code)) : [];
       return [...simplestFirst(found), ...simplestFirst(readingsOf(others))];
     }
-    return standardOnly ? [] : readOldSpelling(word);
+    if (standardOnly) return [];
+    for (const codes of asTyped(word)) {
+      const found = readingsOf(codes).filter((r) => r.meanings.length);
+      if (found.length) return simplestFirst(found);
+    }
+    return readOldSpelling(word);
   }
 
   const LONGEST = 40; // letters: anything longer is no word, and would take too long to guess at

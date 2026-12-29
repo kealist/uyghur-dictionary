@@ -13,7 +13,7 @@ const isVowel = (ch) => "aeouöüéi".includes(ch);
 export function createScripts(grammar) {
   const toCode = grammar.alphabet;
   const toArabic = Object.fromEntries(Object.entries(toCode).map(([a, c]) => [c, a]));
-  const { scripts, yengiLetters, loose } = grammar;
+  const { scripts, yengiLetters, loose, typed } = grammar;
 
   /** Letter by letter; null if something in the word is not a plain letter or a single space. */
   function encodePlain(word) {
@@ -68,17 +68,31 @@ export function createScripts(grammar) {
     return split === code ? [code] : [split, code];
   }
 
-  /** The same with o, u and e also standing for ö, ü and é, as typed without accents. */
-  function readLoosely(word) {
-    return read(word, "latin").flatMap((code) => {
+  /** The same with some letters also standing for others; nothing if that makes more than `most` spellings. */
+  function readWith(word, script, others, most) {
+    return read(word, script).flatMap((code) => {
       let all = [""];
       for (const ch of code) {
-        const choices = loose[ch] ?? ch;
-        all = all.flatMap((start) => [...choices].map((c) => start + c));
-        if (all.length > 256) return [];
+        const choices = others[ch] ?? [ch];
+        all = all.flatMap((start) => choices.map((c) => start + c));
+        if (all.length > most) return [];
       }
       return all;
     });
+  }
+
+  /** With o, u and e also standing for ö, ü and é, as typed without accents. */
+  const readLoosely = (word) => readWith(word, "latin", loose, 256);
+
+  /**
+   * Groups of codes for a word typed on a keyboard that lacks some letters of its
+   * alphabet: bolgan for bolghan, kandak for ⱪandaⱪ, кандак for қандақ.
+   */
+  function* asTyped(text) {
+    const word = lower(trim(text));
+    if (/[\u0600-\u06ff\ufb50-\ufefe]/.test(word)) return;
+    const cyrillic = /[\u0400-\u052f]/.test(word);
+    for (const script of Object.keys(typed)) if ((script === "cyrillic") === cyrillic) yield readWith(word, script, typed[script], 1024);
   }
 
   const isYengi = (text) => [...text].some((ch) => yengiLetters.includes(ch));
@@ -156,5 +170,5 @@ export function createScripts(grammar) {
       : out.replace(/[،؛؟]/g, (ch) => ({ "،": ",", "؛": ";", "؟": "?" })[ch]);
   }
 
-  return { encode, decode, candidates, latinOf, isPlain, readLoosely: (word) => readLoosely(lower(trim(word))), write, convert };
+  return { encode, decode, candidates, asTyped, latinOf, isPlain, readLoosely: (word) => readLoosely(lower(trim(word))), write, convert };
 }

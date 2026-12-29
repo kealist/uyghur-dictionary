@@ -15,7 +15,8 @@ internal sealed partial class Scripts
     private readonly Dictionary<char, char> _toCode;
     private readonly Dictionary<char, char> _toArabic;
     private readonly Dictionary<char, string> _normalize;
-    private readonly Dictionary<char, string> _loose;
+    private readonly Dictionary<char, string[]> _loose;
+    private readonly (string Script, Dictionary<char, string[]> Others)[] _typed;
     private readonly string _yengiLetters;
     private readonly Dictionary<string, Dictionary<string, string>> _read = [];
     private readonly Dictionary<string, Dictionary<string, string>> _write = [];
@@ -27,8 +28,8 @@ internal sealed partial class Scripts
         _toArabic = _toCode.ToDictionary(p => p.Value, p => p.Key);
         _normalize = grammar.GetProperty("normalize").EnumerateObject()
             .ToDictionary(p => p.Name[0], p => p.Value.GetString()!);
-        _loose = grammar.GetProperty("loose").EnumerateObject()
-            .ToDictionary(p => p.Name[0], p => p.Value.GetString()!);
+        _loose = Choices(grammar.GetProperty("loose"));
+        _typed = [.. grammar.GetProperty("typed").EnumerateObject().Select(p => (p.Name, Choices(p.Value)))];
         _yengiLetters = grammar.GetProperty("yengiLetters").GetString()!;
         foreach (var script in grammar.GetProperty("scripts").EnumerateObject())
         {
@@ -36,6 +37,9 @@ internal sealed partial class Scripts
             if (script.Value.TryGetProperty("write", out var write)) _write[script.Name] = Table(write);
         }
     }
+
+    private static Dictionary<char, string[]> Choices(JsonElement json) =>
+        json.EnumerateObject().ToDictionary(p => p.Name[0], p => p.Value.EnumerateArray().Select(s => s.GetString()!).ToArray());
 
     private static Dictionary<string, string> Table(JsonElement json) =>
         json.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
@@ -113,15 +117,31 @@ internal sealed partial class Scripts
         return split == code ? [code] : [split, code];
     }
 
-    /// <summary>The same with o, u and e also standing for ö, ü and é, as typed without accents.</summary>
-    public string[] ReadLoosely(string word) => ReadAs(Lower(TrimWord(word)), "latin").SelectMany(code =>
+    /// <summary>With o, u and e also standing for ö, ü and é, as typed without accents.</summary>
+    public string[] ReadLoosely(string word) => ReadWith(Lower(TrimWord(word)), "latin", _loose, 256);
+
+    /// <summary>
+    /// Groups of codes for a word typed on a keyboard that lacks some letters of its
+    /// alphabet: bolgan for bolghan, kandak for ⱪandaⱪ, кандак for қандақ.
+    /// </summary>
+    public IEnumerable<string[]> AsTyped(string given)
+    {
+        var word = Lower(TrimWord(given));
+        if (Arabic().IsMatch(word)) yield break;
+        var cyrillic = Cyrillic().IsMatch(word);
+        foreach (var (script, others) in _typed)
+            if ((script == "cyrillic") == cyrillic) yield return ReadWith(word, script, others, 1024);
+    }
+
+    /// <summary>The same with some letters also standing for others; nothing if that makes more than <paramref name="most"/> spellings.</summary>
+    private string[] ReadWith(string word, string script, Dictionary<char, string[]> others, int most) => ReadAs(word, script).SelectMany(code =>
     {
         List<string> all = [""];
         foreach (var ch in code)
         {
-            var choices = _loose.TryGetValue(ch, out var s) ? s : ch.ToString();
+            string[] choices = others.TryGetValue(ch, out var s) ? s : [ch.ToString()];
             all = [.. all.SelectMany(start => choices.Select(c => start + c))];
-            if (all.Count > 256) return [];
+            if (all.Count > most) return [];
         }
         return all;
     }).ToArray();

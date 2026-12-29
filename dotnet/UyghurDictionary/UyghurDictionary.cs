@@ -666,7 +666,13 @@ public sealed partial class UyghurDictionary
                 : [];
             return [.. SimplestFirst(found), .. SimplestFirst(others)];
         }
-        return standardOnly ? [] : ReadOldSpelling(word);
+        if (standardOnly) return [];
+        foreach (var codes in _scripts.AsTyped(word))
+        {
+            var found = ReadingsOf(codes).Where(r => r.Entry.Meanings.Count > 0).ToList();
+            if (found.Count > 0) return [.. SimplestFirst(found)];
+        }
+        return ReadOldSpelling(word);
     }
 
     // Each stage adds its rules to those of the stages before it.

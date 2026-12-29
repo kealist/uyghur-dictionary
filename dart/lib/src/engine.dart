@@ -1480,7 +1480,15 @@ class UyghurDictionary {
       ]);
       return [..._simplestFirst(found), ..._simplestFirst(others)];
     }
-    return standardOnly ? [] : _readOldSpelling(word);
+    if (standardOnly) return [];
+    for (final codes in _scripts.asTyped(word)) {
+      final found = [
+        for (final r in _readingsOf(codes))
+          if (r.entry.meanings.isNotEmpty) r,
+      ];
+      if (found.isNotEmpty) return _simplestFirst(found);
+    }
+    return _readOldSpelling(word);
   }
 
   /// The readings of each spelling in turn. A word typed without accents has up to
