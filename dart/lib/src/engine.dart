@@ -1908,6 +1908,7 @@ class UyghurDictionary {
   /// mean just that, main meanings before later ones; then those that mention it.
   /// A form such as
   /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
+  /// "Brushing my teeth" finds "to brush one's teeth".
   /// A phrase that no entry has is answered word by word, without small words such
   /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
   /// Verbs come first for "to help", nouns for "a help" or "the help".
@@ -1916,9 +1917,9 @@ class UyghurDictionary {
     final found = wanted.isEmpty ? <Entry>[] : _searchPhrase(english, wanted);
     final skip = _english['skip'] as List;
     final each = {...wanted.split(' ')}.where((word) => !skip.contains(word));
-    if (found.isNotEmpty || !wanted.contains(' ') || each.length > 12) {
-      return found;
-    }
+    if (found.isNotEmpty || !wanted.contains(' ')) return found;
+    final loosely = _searchLoosely(wanted);
+    if (loosely.isNotEmpty || each.length > 12) return loosely;
     final answers = <Entry>[];
     for (final word in each) {
       final answer = _searchPhrase(word, _bare(word)).firstOrNull;
@@ -1928,6 +1929,51 @@ class UyghurDictionary {
       }
     }
     return answers;
+  }
+
+  late final _between = {...(_english['between'] as List).cast<String>()};
+
+  /// A phrase without the small words inside it: "wash the dishes" is "wash dishes".
+  String _loosened(String phrase) =>
+      phrase.split(' ').where((word) => !_between.contains(word)).join(' ');
+
+  /// The entries that have each loosened phrase.
+  late final Map<String, List<int>> _loosePlaces = () {
+    final places = <String, List<int>>{};
+    for (final (at, (_, parts)) in _meaningParts.indexed) {
+      for (final key in {
+        ...parts.where((part) => part.contains(' ')).map(_loosened)
+      }) {
+        if (key.contains(' ')) (places[key] ??= []).add(at);
+      }
+    }
+    return places;
+  }();
+
+  /// Entries that mean a phrase but for its small words and the form of its first word.
+  List<Entry> _searchLoosely(String wanted) {
+    final [start, ...rest] = _loosened(wanted).split(' ');
+    final irregular = (_english['irregular'] as Map)[start] as String?;
+    final places = [
+      start,
+      if (irregular != null) irregular,
+      for (final [find as String, put as String] in _english['endings'] as List)
+        start.replaceFirst(RegExp(find, unicode: true), put),
+    ]
+        .map((first) => _loosePlaces[[_spelt(first), ...rest].join(' ')])
+        .nonNulls
+        .firstOrNull;
+    final found = [
+      for (final at in places ?? const <int>[]) (at, _meaningParts[at].$1)
+    ]..sort((a, b) => a.$2.common != b.$2.common
+        ? b.$2.common - a.$2.common
+        : a.$1 - b.$1);
+    final byLemma = <String, Entry>{};
+    for (final (_, word) in found) {
+      final entry = _describe(word);
+      byLemma.putIfAbsent(entry.lemma, () => entry);
+    }
+    return [...byLemma.values];
   }
 
   static final _asksFor = RegExp(r'^ *(to|an?|the) ', caseSensitive: false);
@@ -1963,7 +2009,10 @@ class UyghurDictionary {
             ? wanted
             : term;
     // "Hated" and "to hate" ask for a verb, "a hope" and "the hope" for a noun: those come first.
-    final before = _asksFor.firstMatch(english)?[1]?.toLowerCase();
+    // "A lot" is an expression, not a kind of lot.
+    final before = first.containsKey(wanted) && wanted.startsWith('a ')
+        ? null
+        : _asksFor.firstMatch(english)?[1]?.toLowerCase();
     final form =
         term != wanted && (wanted.endsWith('ed') || wanted.endsWith('ing'));
     final asked = before == 'to' || before == null && form
@@ -2167,6 +2216,8 @@ class UyghurDictionary {
           .replaceAll(_notLetters, ' ')
           .trim();
     }
+    // "A lot" has an answer of its own.
+    if ((_english['first'] as Map).containsKey(text)) return text;
     return _spelt(text.replaceFirst(_leading, ''));
   }
 

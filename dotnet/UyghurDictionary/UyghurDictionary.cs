@@ -67,6 +67,12 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _zeros;
     private readonly Dictionary<string, string> _irregular, _spellings;
     private readonly HashSet<string> _smallWords;
+
+    /// <summary>Small words that do not matter inside a phrase.</summary>
+    private readonly HashSet<string> _between;
+
+    /// <summary>The entries that have each phrase without its small words.</summary>
+    private readonly Lazy<Dictionary<string, List<int>>> _loosePlaces;
     private readonly Dictionary<string, List<string>> _bestAnswers;
     private readonly (Regex Find, string Put)[] _englishEndings;
 
@@ -147,6 +153,8 @@ public sealed partial class UyghurDictionary
         _englishEndings = [.. english.GetProperty("endings").EnumerateArray()
             .Select(rule => (new Regex(rule[0].GetString()!), rule[1].GetString()!))];
         _englishWords = new(CountEnglish);
+        _between = english.GetProperty("between").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _loosePlaces = new(PlaceLoosely);
         _meaningPlaces = new(PlaceMeanings);
         _meaningParts = new(() => [.. _words
             .Where(w => w.Lemma is null && w.Meanings.Length > 0)
@@ -946,6 +954,7 @@ public sealed partial class UyghurDictionary
     /// mean just that, main meanings before later ones; then those that mention it.
     /// A form such as
     /// "went" or "cities" is looked up as "go" or "city" if nothing means just that.
+    /// "Brushing my teeth" finds "to brush one's teeth".
     /// A phrase that no entry has is answered word by word, without small words such
     /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
     /// Verbs come first for "to help", nouns for "a help" or "the help".
@@ -955,7 +964,9 @@ public sealed partial class UyghurDictionary
         var wanted = Bare(english);
         List<Entry> found = wanted.Length == 0 ? [] : SearchPhrase(english, wanted);
         var each = wanted.Split(' ').Distinct().Where(word => !_smallWords.Contains(word)).ToList();
-        if (found.Count > 0 || !wanted.Contains(' ') || each.Count > 12) return found;
+        if (found.Count > 0 || !wanted.Contains(' ')) return found;
+        var loosely = SearchLoosely(wanted);
+        if (loosely.Count > 0 || each.Count > 12) return loosely;
         var answers = new List<Entry>();
         foreach (var word in each)
         {
@@ -963,6 +974,35 @@ public sealed partial class UyghurDictionary
             if (!answers.Exists(a => a.Pos == answer.Pos && a.Stem == answer.Stem)) answers.Add(answer);
         }
         return answers;
+    }
+
+    /// <summary>A phrase without the small words inside it: "wash the dishes" is "wash dishes".</summary>
+    private string Loosened(string phrase) => string.Join(' ', phrase.Split(' ').Where(word => !_between.Contains(word)));
+
+    private Dictionary<string, List<int>> PlaceLoosely()
+    {
+        var places = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+        for (var at = 0; at < _meaningParts.Value.Count; at++)
+        foreach (var key in _meaningParts.Value[at].Parts.Where(part => part.Contains(' ')).Select(Loosened).Distinct())
+        {
+            if (!key.Contains(' ')) continue;
+            if (!places.TryGetValue(key, out var list)) places[key] = list = [];
+            list.Add(at);
+        }
+        return places;
+    }
+
+    /// <summary>Entries that mean a phrase but for its small words and the form of its first word.</summary>
+    private List<Entry> SearchLoosely(string wanted)
+    {
+        var words = Loosened(wanted).Split(' ');
+        var starts = new List<string> { words[0] };
+        if (_irregular.TryGetValue(words[0], out var irregular)) starts.Add(irregular);
+        starts.AddRange(_englishEndings.Select(e => e.Find.Replace(words[0], e.Put, 1)));
+        var places = starts.Select(first => _loosePlaces.Value.GetValueOrDefault(string.Join(' ', words.Skip(1).Prepend(Spelt(first)))))
+            .FirstOrDefault(list => list is not null) ?? [];
+        return places.Select(at => _meaningParts.Value[at].Word).OrderByDescending(word => word.Common)
+            .Select(Describe).DistinctBy(entry => entry.Lemma).ToList();
     }
 
     [GeneratedRegex(@"^ *(to|an?|the) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -985,7 +1025,9 @@ public sealed partial class UyghurDictionary
         // to that one too, before the words that only mention it.
         var origin = term == wanted && irregular != null ? Spelt(irregular) : paired.Contains(wanted) ? wanted : term;
         // "Hated" and "to hate" ask for a verb, "a hope" and "the hope" for a noun: those come first.
-        var before = AsksFor().Match(english).Groups[1].Value.ToLowerInvariant();
+        // "A lot" is an expression, not a kind of lot.
+        var before = _bestAnswers.ContainsKey(wanted) && wanted.StartsWith("a ", StringComparison.Ordinal) ? ""
+            : AsksFor().Match(english).Groups[1].Value.ToLowerInvariant();
         var asked = before == "to" || (before == "" && term != wanted && (wanted.EndsWith("ed", StringComparison.Ordinal) || wanted.EndsWith("ing", StringComparison.Ordinal))) ? "verb" : before == "" ? null : "noun";
         // Groups: the kind asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
         var found = new List<(int Group, int Score, Word Word)>();
@@ -1099,7 +1141,8 @@ public sealed partial class UyghurDictionary
         // Most meanings are plain letters and single spaces already.
         if (text.AsSpan().IndexOfAnyExcept(Plain) >= 0 || text.Contains("  ", StringComparison.Ordinal))
             text = NotLetters().Replace(text.Replace('İ', 'i').ToLowerInvariant(), " ").Trim();
-        return Spelt(LeadingWord().Replace(text, ""));
+        // "A lot" has an answer of its own.
+        return _bestAnswers.ContainsKey(text) ? text : Spelt(LeadingWord().Replace(text, ""));
     }
 
     private static readonly System.Buffers.SearchValues<char> Plain = System.Buffers.SearchValues.Create("abcdefghijklmnopqrstuvwxyz ");

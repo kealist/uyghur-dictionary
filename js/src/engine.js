@@ -781,7 +781,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // Most meanings are plain letters and single spaces already.
     const clean = /^[a-z]+( [a-z]+)*$/.test(text) ? text
       : text.replaceAll("İ", "i").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    return spelt(clean.replace(/^(to|a|an|the) /, ""));
+    // "A lot" has an answer of its own.
+    return Object.hasOwn(grammar.english.first, clean) ? clean : spelt(clean.replace(/^(to|a|an|the) /, ""));
   };
 
   const englishEndings = grammar.english.endings.map(([find, put]) => [new RegExp(find, "u"), put]);
@@ -817,6 +818,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * mean just that, main meanings before later ones; then those that mention it.
    * A form such as
    * "went" or "cities" is looked up as "go" or "city" if nothing means just that.
+   * "Brushing my teeth" finds "to brush one's teeth".
    * A phrase that no entry has is answered word by word, without small words such
    * as "the", if there is an answer to each: "I am very tired" gives very and tired.
    * Verbs come first for "to help", nouns for "a help" or "the help".
@@ -825,10 +827,36 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const wanted = bare(english);
     const found = wanted ? searchPhrase(english, wanted) : [];
     const each = [...new Set(wanted.split(" "))].filter((word) => !grammar.english.skip.includes(word));
-    if (found.length || !wanted.includes(" ") || each.length > 12) return found;
+    if (found.length || !wanted.includes(" ")) return found;
+    const loosely = searchLoosely(wanted);
+    if (loosely.length || each.length > 12) return loosely;
     const answers = each.map((word) => searchPhrase(word, bare(word))[0]);
     if (!answers.every(Boolean)) return [];
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.stem === a.stem) === i);
+  }
+
+  const without = new Set(grammar.english.between);
+  /** A phrase without the small words inside it: "wash the dishes" is "wash dishes". */
+  const loosened = (phrase) => phrase.split(" ").filter((word) => !without.has(word)).join(" ");
+  let loosePlaces; // the entries that have each loosened phrase, made by the first search that needs it
+
+  /** Entries that mean a phrase but for its small words and the form of its first word. */
+  function searchLoosely(wanted) {
+    if (!loosePlaces) {
+      loosePlaces = new Map();
+      meaningParts.forEach(({ parts }, at) => {
+        for (const key of new Set(parts.filter((part) => part.includes(" ")).map(loosened))) {
+          if (!key.includes(" ")) continue;
+          if (!loosePlaces.has(key)) loosePlaces.set(key, []);
+          loosePlaces.get(key).push(at);
+        }
+      });
+    }
+    const [start, ...rest] = loosened(wanted).split(" "), { irregular } = grammar.english;
+    const starts = [start, ...(Object.hasOwn(irregular, start) ? [irregular[start]] : []), ...englishEndings.map(([find, put]) => start.replace(find, put))];
+    const places = starts.map((first) => loosePlaces.get([spelt(first), ...rest].join(" "))).find(Boolean) ?? [];
+    const found = places.map((at) => meaningParts[at].word).sort((a, b) => (b.common ?? 0) - (a.common ?? 0)).map(describe);
+    return found.filter((a, i) => found.findIndex((b) => b.lemma === a.lemma) === i);
   }
 
   function searchPhrase(english, wanted) {
@@ -848,7 +876,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // to that one too, before the words that only mention it.
     const base = term === wanted && Object.hasOwn(irregular, wanted) ? spelt(irregular[wanted]) : paired.has(wanted) ? wanted : term;
     // "Hated" and "to hate" ask for a verb, "a hope" and "the hope" for a noun: those come first.
-    const [, before] = english.match(/^ *(to|an?|the) /i) ?? [];
+    // "A lot" is an expression, not a kind of lot.
+    const [, before] = (Object.hasOwn(first, wanted) && wanted.startsWith("a ") ? "" : english).match(/^ *(to|an?|the) /i) ?? [];
     const asked = before ? (/to/i.test(before) ? "verb" : "noun") : term !== wanted && /(ed|ing)$/.test(wanted) ? "verb" : null;
     // The kind asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
     const groups = [[], [], [], [], [], [], []];
