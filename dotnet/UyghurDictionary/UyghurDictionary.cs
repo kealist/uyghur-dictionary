@@ -1298,7 +1298,7 @@ public sealed partial class UyghurDictionary
                 && Told(loosely[0], parted, verb, parted.Length - verb, -1, false) is { } saying ? [saying.Said, .. loosely] : loosely;
         }
         var answers = new List<Entry>();
-        var parts = PartsKnown(Rejoined(parted), Regex.Match(english, "^ *(an?|the) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Groups[1].Value.ToLowerInvariant());
+        var parts = PartsKnown(Rejoined(parted), Regex.Match(english, "^ *(an?|the|to) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Groups[1].Value.ToLowerInvariant());
         // An unknown word or two is left out, but most of the sentence must be known.
         if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
         foreach (var answer in parts.OfType<Entry>())
@@ -1754,7 +1754,7 @@ public sealed partial class UyghurDictionary
     /// <summary>The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words.</summary>
     private List<Entry?> PartsKnown(string[] words, string article)
     {
-        var followsThe = article != "";
+        var followsThe = article is not ("" or "to");
         // Whether a passive came before, so that "by" says who did it, and whether a "the" did, perhaps with an adjective between.
         bool wasDone = false, isDefinite = article == "the";
         // The ending that the verb before this gives its object, whether it can give, and whether a "the" came after it.
@@ -1791,9 +1791,21 @@ public sealed partial class UyghurDictionary
         bool EndsHere(int at) => at >= all.Length || !(_being.Contains(all[at]) || (all[at] != "to" && _helping.Contains(all[at])) || _irregular.ContainsKey(all[at])
             || all[at].EndsWith("ed", StringComparison.Ordinal) || all[at].EndsWith('s'));
         // "Show me the book" and "I gave my brother a book" name first who gets it.
-        bool IsGiven(int at) => at < all.Length && (all[at] is "a" or "an" or "the" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
+        bool IsGiven(int at) => at < all.Length && (all[at] is "a" or "an" or "the" or "some" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
         Entry AsObject(Entry entry, int end) => WithEnding(entry, IsGiven(end) ? "dative" : takes!) is { } lemma
             ? InWords(lemma, entry.Meanings[0]) with { Meanings = entry.Meanings, Pos = entry.Pos, Stem = entry.Stem } : entry;
+        // "Close the window" and "please sit" are orders, but "wash clothes" may only name what is done.
+        var wasOrder = false;
+        bool PointsAt(int at) => at < all.Length && (_objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]) || _objectPronouns.ContainsKey(all[at]));
+        bool IsOrdered(int at, int size)
+        {
+            var next = at + size;
+            if (article == "to" || followsThe || IsPastForm(all[at]) || Regex.IsMatch(all[at], "([aeiouy].*ing|[^s]s|ation)$")) return false;
+            if (wasOrder && all[at - 1] is "and" or "or") return true;
+            if (!all[..at].All(word => word == "please")) return false;
+            return at > 0 || all[^1] == "please" || PointsAt(next) || (size > 1 && PointsAt(next - 1))
+                || (next < all.Length && (_none.Contains(all[next]) || ((_withEnding.ContainsKey(all[next]) || _relations.ContainsKey(all[next])) && PointsAt(next + 1))));
+        }
         // The clause that began last, as in "the man who": where, the place of its noun among the answers and in the
         // words, and whether it has no "who". Then where the last of those ended.
         (int At, int Place, int From, bool IsBare)? relative = null;
@@ -1915,8 +1927,8 @@ public sealed partial class UyghurDictionary
                     if (mode is not null) StandsAlone();
                     (place, size) = (answers.Count, helper.Split(' ').Length);
                     (helpFrom, helpTo) = (at, at + size);
-                    var isOrder = all[..at].All(word => word == "please") && (at + size == all.Length || !_notBefore.Contains(all[at + size]));
-                    mode = isOrder && _commands.TryGetValue(helper, out var command) ? command : _helpers[helper];
+                    var opens = all[..at].All(word => word == "please") && (at + size == all.Length || !_notBefore.Contains(all[at + size]));
+                    mode = opens && _commands.TryGetValue(helper, out var command) ? command : _helpers[helper];
                     continue;
                 }
                 if (_definite.Contains(all[at])) isDefinite = true;
@@ -1950,6 +1962,7 @@ public sealed partial class UyghurDictionary
                 continue;
             }
             var saying = need is null && found?.Pos == "verb" ? Told(found, words, at, size, nounEnd, answers.Exists(answer => answer?.Pos == "verb"), clauseEnd) : null;
+            var isOrder = need is null && saying is null && mode is null && found?.Pos == "verb" && IsOrdered(at, size);
             if (need is not null) (found, mode) = (need, null);
             else if (saying is { } said)
             {
@@ -1957,10 +1970,11 @@ public sealed partial class UyghurDictionary
                 if (said.Drops && clausePlace >= 0) answers.RemoveAt(clausePlace);
                 clausePlace = -1;
             }
-            else if ((mode is not null || (found?.Pos == "verb" && before != "to" && IsDenied(all, at))) && found?.Pos != "adverb")
+            else if ((mode is not null || isOrder || (found?.Pos == "verb" && before != "to" && IsDenied(all, at))) && found?.Pos != "adverb")
             {
                 // "Never forget" is ئۇنتۇماڭ.
-                mode ??= at == 1 && all[0] == "never" ? "don't" : "do";
+                mode ??= !IsDenied(all, at) ? "please" : isOrder || (at == 1 && all[0] == "never") ? "don't" : "do";
+                wasOrder |= isOrder;
                 var verb = found is null ? null : Helped(found, _modes[mode], string.Join(' ', all[at..(at + size)]));
                 if (verb is null) StandsAlone();
                 (found, mode) = (verb ?? found, null);
@@ -2064,7 +2078,7 @@ public sealed partial class UyghurDictionary
         var meanings = entry.Meanings.SelectMany(meaning => ToDo().Matches(meaning).Select(match => match.Groups[1].Value)).ToList();
         var meaning = meanings.Find(forms.Contains) ?? meanings.FirstOrDefault();
         return lemma is null || meaning is null ? null
-            : InWords(mode.After is null ? lemma : $"{lemma} {mode.After}", $"{mode.English} {meaning}") with { Pos = "verb", Stem = entry.Stem };
+            : InWords(mode.After is null ? lemma : $"{lemma} {mode.After}", $"{mode.English} {meaning}".Trim()) with { Pos = "verb", Stem = entry.Stem };
     }
 
     /// <summary>

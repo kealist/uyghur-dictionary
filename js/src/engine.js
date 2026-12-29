@@ -979,7 +979,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const saying = loosely[0]?.pos === "verb" && Object.hasOwn(persons, parted[0]) && verb > 0 && told(loosely[0], parted, verb, parted.length - verb, -1, false);
       return saying ? [saying.said, ...loosely] : loosely;
     }
-    const parts = partsKnown(rejoined(parted), english.match(/^ *(an?|the) /i)?.[1].toLowerCase()), answers = parts.filter(Boolean);
+    const parts = partsKnown(rejoined(parted), english.match(/^ *(an?|the|to) /i)?.[1].toLowerCase()), answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (answers.length * 2 <= parts.length) return [];
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.lemma === a.lemma) === i);
@@ -992,7 +992,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // The meaning asked for, or else the first.
     const meanings = entry.meanings.flatMap((meaning) => [...meaning.matchAll(/(?:^|[,;] )to ([^,;(]*[^,;( ])/g)].map((match) => match[1]));
     const meaning = meanings.find((one) => forms.includes(one)) ?? meanings[0];
-    return lemma && meaning && { ...inWords(after ? `${lemma} ${after}` : lemma, `${english} ${meaning}`), pos: "verb", stem: entry.stem };
+    return lemma && meaning && { ...inWords(after ? `${lemma} ${after}` : lemma, `${english} ${meaning}`.trim()), pos: "verb", stem: entry.stem };
   }
 
   /** Whether some entry means just this English word or phrase, in some form. */
@@ -1367,7 +1367,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return had && decline(entry.stem, [...had, tag])[0];
   }
 
-  function partsKnown(words, followsThe) {
+  function partsKnown(words, began) {
+    const followsThe = began === "to" ? undefined : began;
     const { skip, helpers, commands, notBefore, modes, subjects, being, wishes, beforeAdjective, beforeDoing, beforeThing, afterAction, degrees, first, definite, spans } = grammar.english, answers = [];
     // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
     const all = words.map((word, i) => {
@@ -1379,6 +1380,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const articles = ["a", "an", "the"];
     let wasDone = false; // whether a passive came before, so that "by" says who did it
     const { objects } = grammar.english;
+    // "Close the window" and "please sit" are orders, but "wash clothes" may only name what is done.
+    let wasOrder = false;
+    const pointsAt = (at) => at < all.length && (objects.pointers.includes(all[at]) || Object.hasOwn(grammar.english.owners, all[at]) || Object.hasOwn(objects.pronouns, all[at]));
+    const isOrdered = (at, size) => {
+      const next = at + size, { withEnding, relations, none } = grammar.english;
+      if (began === "to" || followsThe || isPastForm(all[at]) || /([aeiouy].*ing|[^s]s|ation)$/.test(all[at])) return false;
+      if (wasOrder && ["and", "or"].includes(all[at - 1])) return true;
+      if (!all.slice(0, at).every((word) => word === "please")) return false;
+      return at > 0 || all.at(-1) === "please" || pointsAt(next) || none.words.includes(all[next]) || (size > 1 && pointsAt(next - 1)) || ((Object.hasOwn(withEnding, all[next] ?? "") || Object.hasOwn(relations, all[next] ?? "")) && pointsAt(next + 1));
+    };
     let clauseEnd = 0; // where the last of those ended
     let relative; // the clause that began last, as in "the man who": where, and the place of its noun among the answers
     let helpFrom = 0, helpTo = 0; // where the last helper stands
@@ -1386,7 +1397,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     /** "I saw the man" is about him; in "I know the man came", he came. */
     const endsHere = (at) => at >= all.length || !(being.includes(all[at]) || (all[at] !== "to" && grammar.english.told.between.includes(all[at])) || Object.hasOwn(grammar.english.irregular, all[at]) || /(ed|s)$/.test(all[at]));
     /** "Show me the book" and "I gave my brother a book" name first who gets it. */
-    const isGiven = (at) => at < all.length && (articles.includes(all[at]) || objects.pointers.includes(all[at]) || Object.hasOwn(grammar.english.owners, all[at]));
+    const isGiven = (at) => at < all.length && (articles.includes(all[at]) || all[at] === "some" || objects.pointers.includes(all[at]) || Object.hasOwn(grammar.english.owners, all[at]));
     const asObject = (entry, end) => { const lemma = withEnding(entry, isGiven(end) ? "dative" : takes); return lemma ? { ...inWords(lemma, entry.meanings[0]), meanings: entry.meanings, pos: entry.pos, stem: entry.stem } : entry; };
     let isDefinite = followsThe === "the"; // whether a "the" came before, perhaps with an adjective between
     let clausePlace = -1; // where the answer for a "when" or "after" stands
@@ -1531,15 +1542,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         [mode, relative, gives, isDefinite, isPointed, nounFrom, nounEnd, clauseEnd] = [undefined, undefined, false, false, false, from, at + size, at + size];
         continue;
       }
+      const isOrder = !need && !saying && !mode && found?.pos === "verb" && isOrdered(at, size);
       if (need) [found, mode] = [need, undefined];
       else if (saying) {
         [found, mode, wasDone] = [saying.said, undefined, saying.isDone];
         if (saying.drops && clausePlace >= 0) answers.splice(clausePlace, 1);
         clausePlace = -1;
       }
-      else if ((mode || (found?.pos === "verb" && all[at - 1] !== "to" && isDenied(all, at))) && found?.pos !== "adverb") {
+      else if ((mode || isOrder || (found?.pos === "verb" && all[at - 1] !== "to" && isDenied(all, at))) && found?.pos !== "adverb") {
         // "Never forget" is ئۇنتۇماڭ.
-        mode ??= at === 1 && all[0] === "never" ? "don't" : "do";
+        mode ??= isDenied(all, at) ? (isOrder || (at === 1 && all[0] === "never") ? "don't" : "do") : "please";
+        wasOrder ||= isOrder;
         const verb = found && helped(found, modes[mode], all.slice(at, at + size).join(" "));
         if (!verb) standsAlone();
         [found, mode] = [verb ?? found, undefined];

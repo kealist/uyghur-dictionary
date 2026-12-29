@@ -2229,7 +2229,7 @@ class UyghurDictionary {
     }
     final answers = <Entry>[];
     final parts = _partsKnown(_rejoined(parted),
-        article: RegExp('^ *(an?|the) ', caseSensitive: false)
+        article: RegExp('^ *(an?|the|to) ', caseSensitive: false)
             .firstMatch(english)?[1]
             ?.toLowerCase());
     // An unknown word or two is left out, but most of the sentence must be known.
@@ -2936,6 +2936,8 @@ class UyghurDictionary {
     return false;
   }
 
+  static final _noOrder = RegExp(r'([aeiouy].*ing|[^s]s|ation)$');
+
   bool _isPastForm(String verb) =>
       verb == 'was' ||
       verb == 'were' ||
@@ -3236,7 +3238,7 @@ class UyghurDictionary {
     final none = _english['none'] as Map;
     String? takes;
     var gives = false, isPointed = false;
-    final followsThe = article != null;
+    final followsThe = article != null && article != 'to';
     final definite = _english['definite'] as List;
     // Whether a passive came before, so that "by" says who did it, and whether a
     // "the" did, perhaps with an adjective between.
@@ -3327,7 +3329,7 @@ class UyghurDictionary {
     // "Show me the book" and "I gave my brother a book" name first who gets it.
     bool isGiven(int at) =>
         at < all.length &&
-        (const ['a', 'an', 'the'].contains(all[at]) ||
+        (const ['a', 'an', 'the', 'some'].contains(all[at]) ||
             objectPointers.contains(all[at]) ||
             (_english['owners'] as Map).containsKey(all[at]));
     Entry asObject(Entry entry, int end) {
@@ -3343,6 +3345,36 @@ class UyghurDictionary {
           stem: written.stem,
           meanings: entry.meanings,
           uncertain: false);
+    }
+
+    // "Close the window" and "please sit" are orders, but "wash clothes" may only name
+    // what is done.
+    var wasOrder = false;
+    bool pointsAt(int at) =>
+        at < all.length &&
+        (objectPointers.contains(all[at]) ||
+            (_english['owners'] as Map).containsKey(all[at]) ||
+            (objects['pronouns'] as Map).containsKey(all[at]));
+    bool isOrdered(int at, int size) {
+      final next = at + size;
+      if (article == 'to' ||
+          followsThe ||
+          _isPastForm(all[at]) ||
+          _noOrder.hasMatch(all[at])) {
+        return false;
+      }
+      if (wasOrder && const ['and', 'or'].contains(all[at - 1])) return true;
+      if (!all.take(at).every((word) => word == 'please')) return false;
+      return at > 0 ||
+          all.last == 'please' ||
+          pointsAt(next) ||
+          size > 1 && pointsAt(next - 1) ||
+          next < all.length &&
+              ((none['words'] as List).contains(all[next]) ||
+                  ((_english['withEnding'] as Map).containsKey(all[next]) ||
+                          (_english['relations'] as Map)
+                              .containsKey(all[next])) &&
+                      pointsAt(next + 1));
     }
 
     // The clause that began last, as in "the man who": where, the place of its noun
@@ -3681,6 +3713,11 @@ class UyghurDictionary {
           ? _told(found!, words, at, size, nounEnd,
               answers.any((answer) => answer?.pos == 'verb'), clauseEnd)
           : null;
+      final isOrder = need == null &&
+          saying == null &&
+          mode == null &&
+          found?.pos == 'verb' &&
+          isOrdered(at, size);
       if (need != null) {
         found = need;
         mode = null;
@@ -3693,12 +3730,18 @@ class UyghurDictionary {
         }
         clausePlace = -1;
       } else if ((mode != null ||
+              isOrder ||
               found?.pos == 'verb' &&
                   (at == 0 || all[at - 1] != 'to') &&
                   _isDenied(all, at)) &&
           found?.pos != 'adverb') {
         // "Never forget" is ئۇنتۇماڭ.
-        mode ??= at == 1 && all[0] == 'never' ? "don't" : 'do';
+        mode ??= !_isDenied(all, at)
+            ? 'please'
+            : isOrder || at == 1 && all[0] == 'never'
+                ? "don't"
+                : 'do';
+        if (isOrder) wasOrder = true;
         final verb = found == null
             ? null
             : _helped(found, modes[mode] as Map,
@@ -3888,7 +3931,7 @@ class UyghurDictionary {
         meanings.where(forms.contains).firstOrNull ?? meanings.firstOrNull;
     if (lemma == null || meaning == null) return null;
     return _inWords(after == null ? lemma : '$lemma $after',
-        '${mode['english']} $meaning', 'verb', entry.stem);
+        '${mode['english']} $meaning'.trim(), 'verb', entry.stem);
   }
 
   late final _endings = [
