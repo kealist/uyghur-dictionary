@@ -6759,7 +6759,7 @@ const nounsJson = r'''
 {"stem":"ئارتۇق","pos":"adjective","harmony":"back","meanings":["excessive","superior","surplus"],"common":5},
 {"stem":"ئارتۇقچىلىق","pos":"noun","harmony":"back","meanings":["superiority, advantage"]},
 {"stem":"ئارتۇقچە","pos":"adjective","harmony":"front","fixedGuessed":true,"meanings":["extra","superfluous","excess, excessive"],"common":3},
-{"stem":"ئارتۇچ","pos":"noun","harmony":"back","meanings":["synonym of ئارچا (archa)"]},
+{"stem":"ئارتۇچ","pos":"noun","harmony":"back","meanings":["juniper"]},
 {"stem":"ئارتېرىيە","pos":"noun","harmony":"front","meanings":["artery"]},
 {"stem":"ئارتېزىيان","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["artesian well"]},
 {"stem":"ئارخائىزم","pos":"noun","harmony":"back","meanings":["archaism"]},

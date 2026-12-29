@@ -739,11 +739,12 @@ public sealed partial class UyghurDictionary
     /// <summary>
     /// The words in the order of the Uyghur alphabet, a page at a time: count of them,
     /// after the first from. Only one word class with pos, only words that begin with
-    /// start, and only words with a meaning with explained.
+    /// start, only words with a meaning with explained, and only words at least as common
+    /// in books as common, from 1 to 8 (0 for any word).
     /// </summary>
-    public WordPage Browse(string? pos = null, string start = "", bool explained = false, int from = 0, int count = 100)
+    public WordPage Browse(string? pos = null, string start = "", bool explained = false, int from = 0, int count = 100, int common = 0)
     {
-        var fits = _inOrder.Value.FindAll(w => (pos is null || w.Word.Pos == pos) && (!explained || w.Word.Meanings.Length > 0));
+        var fits = _inOrder.Value.FindAll(w => (pos is null || w.Word.Pos == pos) && (!explained || w.Word.Meanings.Length > 0) && w.Word.Common >= common);
         var found = fits;
         if (Scripts.TrimWord(start).Length > 0)
         {

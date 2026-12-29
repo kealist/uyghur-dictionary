@@ -144,11 +144,14 @@ uyghur.search('I am very tired')[1].lemma; // → "ھارغىن"
 
 Lists the words in the order of the Uyghur alphabet, a page at a time, with how many
 there are in all. You can ask for one word class, for words that begin with certain
-letters, and for only the words that have a meaning. The options are `pos`,
-`start`, `explained`, `from` and `count` (100 unless you say otherwise).
+letters, for only the words that have a meaning, and for only the more common ones. The
+options are `pos`, `start`, `explained`, `common`, `from` and `count` (100 unless you say
+otherwise). `common` goes from 1, for words seen now and then in books, to 8, for the most
+frequent; 3 leaves some 5,000 useful words. Entries of two words or more count as 4.
 
 ```dart
 uyghur.browse(pos: 'verb', start: 'ياز', count: 2).entries.map((e) => e.lemma).toList(); // → ["يازغۇرماق","يازلىماق"]
+uyghur.browse(pos: 'verb', start: 'ئۆت', common: 6).entries.map((e) => e.lemma).toList(); // → ["ئۆتكۈزمەك","ئۆتمەك"]
 ```
 
 ## Build a form: `conjugate` and `decline`

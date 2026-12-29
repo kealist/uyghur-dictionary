@@ -564,13 +564,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /**
    * The words in the order of the Uyghur alphabet, a page at a time: `count` of
    * them, after the first `from`. Only one word class with `pos`, only words that
-   * begin with `start`, and only words with a meaning with `explained`.
+   * begin with `start`, only words with a meaning with `explained`, and only words at
+   * least as common in books as `common`, from 1 to 8 (0 for any word).
    */
-  function browse({ pos, start = "", explained = false, from = 0, count = 100 } = {}) {
+  function browse({ pos, start = "", explained = false, common = 0, from = 0, count = 100 } = {}) {
     inOrder ??= words.filter((w) => !w.lemma)
       .map((word, at) => ({ word, at, code: citation(word), key: sortKey(citation(word)) }))
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.at - b.at));
-    const fits = inOrder.filter(({ word }) => (!pos || word.pos === pos) && (!explained || word.meanings?.length));
+    const fits = inOrder.filter(({ word }) => (!pos || word.pos === pos) && (!explained || word.meanings?.length) && (word.common ?? 0) >= common);
     let found = fits;
     if (trim(start)) {
       found = [];

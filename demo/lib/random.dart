@@ -5,14 +5,22 @@ import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 
 import 'main.dart';
 
-/// A word by chance from those with a meaning, but no names, which would mostly say
+/// How common a word must be to be worth learning first, of 8 grades.
+const commonEnough = 3;
+
+/// A common word by chance, with a meaning, but no names, which would mostly say
 /// "a personal name".
 Entry anyWord([Random? random]) {
   random ??= Random();
-  final total = uyghur.browse(explained: true, count: 0).total;
+  final total =
+      uyghur.browse(explained: true, common: commonEnough, count: 0).total;
   while (true) {
     final word = uyghur
-        .browse(explained: true, from: random.nextInt(total), count: 1)
+        .browse(
+            explained: true,
+            common: commonEnough,
+            from: random.nextInt(total),
+            count: 1)
         .entries
         .single;
     if (word.pos != 'name') return word;

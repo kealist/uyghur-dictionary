@@ -102,6 +102,17 @@ void main() {
     });
   }
 
+  for (final [String pos, String start, int common, List lemmas]
+      in shared['browseCommon']) {
+    test(
+        'browses ${pos.isEmpty ? 'all' : pos} words from "$start" at least as common as $common',
+        () {
+      final page = uyghur.browse(
+          pos: pos.isEmpty ? null : pos, start: start, common: common);
+      expect(page.entries.map((entry) => entry.lemma), lemmas);
+    });
+  }
+
   for (final [String text, String arabic] in shared['convert']) {
     test('works out the script of $text', () {
       expect(uyghur.convert(text, 'arabic'), arabic);

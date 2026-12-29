@@ -38,7 +38,7 @@ foreach (var line in File.ReadAllText(args[0]).Split('\n')[..^1])
     if (line.StartsWith('%'))
     {
         var pos = parts[0][1..].Replace("+", "");
-        var page = dictionary.Browse(pos.Length > 0 ? pos : null, parts[1], parts[0].Contains('+'), int.Parse(parts[2]), 200);
+        var page = dictionary.Browse(pos.Length > 0 ? pos : null, parts[1], parts[0].Contains('+'), int.Parse(parts[2]), 200, parts.Length > 3 ? int.Parse(parts[3]) : 0);
         output.Append($"{line} = {page.Total} {string.Join(" # ", page.Entries.Select(e => $"{e.Pos}|{e.Lemma}"))}\n");
         continue;
     }

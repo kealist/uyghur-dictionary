@@ -35,7 +35,7 @@ void main(List<String> args) {
     }
     if (word.startsWith('%')) {
       final pos = word.substring(1).replaceAll('+', '');
-      final page = uyghur.browse(pos: pos.isEmpty ? null : pos, start: tags[0], explained: word.contains('+'), from: int.parse(tags[1]), count: 200);
+      final page = uyghur.browse(pos: pos.isEmpty ? null : pos, start: tags[0], explained: word.contains('+'), common: tags.length > 2 ? int.parse(tags[2]) : 0, from: int.parse(tags[1]), count: 200);
       out.write('$line = ${page.total} ${page.entries.map((e) => '${e.pos}|${e.lemma}').join(' # ')}\n');
       continue;
     }

@@ -1535,17 +1535,20 @@ class UyghurDictionary {
 
   /// The words in the order of the Uyghur alphabet, a page at a time: [count] of
   /// them, after the first [from]. Only one word class with [pos], only words that
-  /// begin with [start], and only words with a meaning with [explained].
+  /// begin with [start], only words with a meaning with [explained], and only words at
+  /// least as common in books as [common], from 1 to 8 (0 for any word).
   WordPage browse(
       {String? pos,
       String start = '',
       bool explained = false,
+      int common = 0,
       int from = 0,
       int count = 100}) {
     final fits = [
       for (final (word, code) in _inOrder)
         if ((pos == null || word.pos == pos) &&
-            (!explained || word.strings('meanings').isNotEmpty))
+            (!explained || word.strings('meanings').isNotEmpty) &&
+            word.common >= common)
           (word, code),
     ];
     var found = fits;

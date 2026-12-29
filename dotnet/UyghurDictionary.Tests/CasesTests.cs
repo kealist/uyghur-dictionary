@@ -129,6 +129,17 @@ public class CasesTests
     }
 
     [Fact]
+    public void BrowsesOnlyCommonWords()
+    {
+        foreach (var c in Shared.GetProperty("browseCommon").EnumerateArray())
+        {
+            var pos = c[0].GetString()!;
+            var page = Dictionary.Browse(pos == "" ? null : pos, c[1].GetString()!, common: c[2].GetInt32());
+            Assert.Equal(c[3].EnumerateArray().Select(t => t.GetString()!), page.Entries.Select(e => e.Lemma));
+        }
+    }
+
+    [Fact]
     public void DoesNotGuessAtALongText()
     {
         foreach (var (text, times) in new[] { ("كىتاب ", 500), ("maq", 80), ("o", 300) })

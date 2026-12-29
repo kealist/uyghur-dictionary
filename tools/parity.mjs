@@ -29,7 +29,7 @@ for (const line of readFileSync(input, "utf8").split("\n").slice(0, -1)) {
     continue;
   }
   if (word.startsWith("%")) {
-    const [start, from] = tags, page = browse({ pos: word.slice(1).replace("+", "") || undefined, start, explained: word.includes("+"), from: Number(from), count: 200 });
+    const [start, from, common = 0] = tags, page = browse({ pos: word.slice(1).replace("+", "") || undefined, start, explained: word.includes("+"), common: Number(common), from: Number(from), count: 200 });
     out += `${line} = ${page.total} ${page.entries.map((e) => `${e.pos}|${e.lemma}`).join(" # ")}\n`;
     continue;
   }

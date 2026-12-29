@@ -25,13 +25,14 @@ class _BrowsePageState extends State<BrowsePage> {
 
   final _scroll = ScrollController();
   final _pages = <int, List<Entry>>{};
-  var _kind = '', _letter = '', _explained = true;
+  var _kind = '', _letter = '', _explained = true, _common = false;
   late int _total = _fetch(0, 0).total;
 
   WordPage _fetch(int from, int count, {String? letter}) => uyghur.browse(
       pos: _kind.isEmpty ? null : _kind,
       start: letter ?? _letter,
       explained: _explained,
+      common: _common ? commonEnough : 0,
       from: from,
       count: count);
 
@@ -67,7 +68,7 @@ class _BrowsePageState extends State<BrowsePage> {
           ),
           SliverFixedExtentList.builder(
             // A new list for each choice, or it would keep the length of the last.
-            key: ValueKey((_kind, _letter, _explained)),
+            key: ValueKey((_kind, _letter, _explained, _common)),
             itemExtent: MediaQuery.textScalerOf(context).scale(76),
             itemCount: _total,
             itemBuilder: (_, at) => _Row(_entry(at), widget.script),
@@ -102,6 +103,11 @@ class _BrowsePageState extends State<BrowsePage> {
               label: const Text('With a meaning'),
               selected: _explained,
               onSelected: (value) => _choose(() => _explained = value),
+            ),
+            FilterChip(
+              label: const Text('Common words'),
+              selected: _common,
+              onSelected: (value) => _choose(() => _common = value),
             ),
             ActionChip(
               avatar: const Icon(Icons.casino_outlined, size: 18),

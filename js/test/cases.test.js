@@ -109,6 +109,10 @@ for (const [pos, start, lemmas] of shared.browse)
   test(`browses ${pos || "all"} words from "${start}"`, () =>
     assert.deepEqual(browse({ pos: pos || undefined, start, count: 3 }).entries.map((e) => e.lemma), lemmas));
 
+for (const [pos, start, common, lemmas] of shared.browseCommon)
+  test(`browses ${pos || "all"} words from "${start}" at least as common as ${common}`, () =>
+    assert.deepEqual(browse({ pos: pos || undefined, start, common }).entries.map((e) => e.lemma), lemmas));
+
 test("browsing in pages gives every word once, in order", () => {
   const { total } = browse({ count: 0 }), all = browse({ count: total }).entries;
   assert.equal(all.length, total);

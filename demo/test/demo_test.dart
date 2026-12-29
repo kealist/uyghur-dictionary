@@ -89,6 +89,20 @@ void main() {
     expect(find.textContaining('Verb forms'), findsOneWidget);
   });
 
+  testWidgets('browses only common words when asked', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Common words'));
+    await tester.pumpAndSettle();
+    final common = uyghur.browse(start: 'ي', explained: true, common: 3);
+    expect(common.total, lessThan(uyghur.browse(start: 'ي', explained: true).total ~/ 2));
+    expect(find.text('${common.total} words'), findsOneWidget);
+    expect(find.text(common.entries.first.lemma), findsOneWidget);
+  });
+
   testWidgets('shows one random word after another, and goes back', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.byTooltip('Random word'));
