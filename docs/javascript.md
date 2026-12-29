@@ -149,6 +149,7 @@ there is an answer to most of them. The parts have the endings that English says
 | English | Uyghur |
 |---|---|
 | I went, she is sleeping, did you see | باردىم، ئۇخلاۋاتىدۇ، كۆردىڭىزمۇ |
+| the house was built, I was invited | ئۆي قۇرۇلدى، تەكلىپ قىلىندىم |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |
 | the water is cold, my father has a house | سۇ سوغۇق، ئاتامنىڭ ئۆيى بار |

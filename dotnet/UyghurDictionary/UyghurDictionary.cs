@@ -49,6 +49,7 @@ public sealed partial class UyghurDictionary
     private readonly Arc _citation;
     private readonly (Regex Find, string Put)[][] _spellingStages, _slipStages;
     private readonly Regex _leftOut, _putIn, _owned;
+    private readonly (string Stem, string BeforeVowel, string Vowels) _linked;
     private readonly Regex[] _havingPatterns;
     private readonly Regex _saysWhat;
     private readonly HashSet<string> _notSo, _notAfterNoun;
@@ -62,9 +63,9 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _ordinals;
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
-    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short;
+    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
     private readonly Dictionary<string, string> _beforeAdjective, _beforeDoing, _comparedIrregular, _withEnding, _commands, _ownerTags, _whose, _persons, _asking;
-    private readonly Dictionary<string, string[]> _plainTenses, _doingTenses;
+    private readonly Dictionary<string, string[]> _plainTenses, _doingTenses, _passiveTenses;
     private readonly Dictionary<string, string> _pronounsSaid;
     private readonly Dictionary<string, Clause> _clauses;
     private readonly Dictionary<string, Relation> _relations;
@@ -129,6 +130,8 @@ public sealed partial class UyghurDictionary
         _scripts = new Scripts(grammar);
         _citation = new Arc(grammar.GetProperty("citation").GetString()!, []);
         _spellingStages = SpellingStages(grammar.GetProperty("oldSpellings"));
+        var linked = grammar.GetProperty("linked");
+        _linked = (linked.GetProperty("stem").GetString()!, linked.GetProperty("beforeVowel").GetString()!, linked.GetProperty("vowels").GetString()!);
         _leftOut = new Regex(grammar.GetProperty("leftOut").GetString()!);
         _putIn = new Regex(grammar.GetProperty("putIn").GetString()!);
         _slipStages = [.. grammar.GetProperty("slips").EnumerateArray().Select(stage => RulesOf(stage).ToArray())];
@@ -194,7 +197,8 @@ public sealed partial class UyghurDictionary
         HashSet<string> Words(string name) => told.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         Dictionary<string, string[]> Tenses(string name) => told.GetProperty(name).EnumerateObject().ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
         (_helping, _saidAdverbs, _notAfter, _sameInPast, _short) = (Words("between"), Words("adverbs"), Words("notAfter"), Words("sameInPast"), Words("short"));
-        (_plainTenses, _doingTenses) = (Tenses("plain"), Tenses("doing"));
+        (_plainTenses, _doingTenses, _passiveTenses) = (Tenses("plain"), Tenses("doing"), Tenses("passive"));
+        (_notPassive, _toSomeone) = (Words("notPassive"), Words("toSomeone"));
         _pronounsSaid = told.GetProperty("pronouns").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _clauses = told.GetProperty("clauses").EnumerateObject().ToDictionary(p => p.Name, p => new Clause(
             [.. p.Value.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()!)], Part(p.Value, "word"), p.Value.TryGetProperty("person", out _), p.Value.TryGetProperty("keeps", out _)));
@@ -1610,21 +1614,25 @@ public sealed partial class UyghurDictionary
         // "Did you see" and "where does your brother live": the helper stands before the subject.
         var asks = helper != "" ? -1 : isNoun ? Array.FindIndex([0, 1], i => i < start && _asking.ContainsKey(words[i])) : _asking.ContainsKey(before) ? start - 1 : -1;
         var isDoing = verb.EndsWith("ing", StringComparison.Ordinal);
+        bool WasDone(string word) => ((_irregular.ContainsKey(word) && !word.EndsWith('s')) || word.EndsWith("ed", StringComparison.Ordinal) || _sameInPast.Contains(word)) && !_notPassive.Contains(word);
         if (asks >= 0) (helper, isAsked) = (_asking[words[asks]], asks == 0);
-        else
+        // "The house was built" is what was done to it.
+        var done = WasDone(verb) && (isNoun || subject == "it" || !_toSomeone.Contains(verb)) ? _passiveTenses.GetValueOrDefault(helper) : null;
+        if (asks < 0)
         {
             var from = isNoun ? Array.FindLastIndex(words[..start], _notAfter.Contains) : _notAfter.Contains(before) ? start - 1 : -1;
             if (from >= 0)
             {
-                var had = helper != "" ? (isDoing ? _doingTenses : _plainTenses).GetValueOrDefault(helper) : isDoing ? null : [];
-                if (ClauseOf(from) is not { } clause || had is null || verb is "am" or "is" or "are" or "was" or "were" or "be" || (person != "3" && IsOwnNoun(entry))) return null;
+                var had = done ?? (helper != "" ? (isDoing ? _doingTenses : _plainTenses).GetValueOrDefault(helper) : isDoing ? null : []);
+                if (ClauseOf(from) is not { } clause || had is null || (verb is "am" or "is" or "are" or "was" or "were" or "be" && !(at + 1 < words.Length && WasDone(words[at + 1]))) || (person != "3" && IsOwnNoun(entry))) return null;
                 return InClause(clause, from, had, person, isNoun ? null : subject);
             }
         }
         var isPast = verb is "was" or "were" || (_irregular.ContainsKey(verb) && !verb.EndsWith('s'))
             || (verb.EndsWith("ed", StringComparison.Ordinal) && !Regex.IsMatch(verb, "(?<!agr|fr|guarant)eed$"));
         string[]? tags = null;
-        if (isDoing || helper != "") tags = (isDoing ? _doingTenses : _plainTenses).GetValueOrDefault(helper);
+        if (done is not null) tags = done;
+        else if (isDoing || helper != "") tags = (isDoing ? _doingTenses : _plainTenses).GetValueOrDefault(helper);
         else if (_sameInPast.Contains(verb)) tags = person == "3" && subject != "they" ? ["past"] : null;
         // "Traitor, rebel" are two nouns: after one thing, a verb has its -s.
         else if (isNoun && !isPast && !verb.EndsWith('s') && !subject.EndsWith('s') && !_manyWords.Contains(subject)) return null;
@@ -1704,6 +1712,8 @@ public sealed partial class UyghurDictionary
                 var part = all[at..(at + size)];
                 var phrase = string.Join(' ', part);
                 if ((part.All(_smallWords.Contains) && !_bestAnswers.ContainsKey(phrase)) || _helpers.ContainsKey(phrase) || CutsHelper(at + 1, at + size) || HidesCompared(all, at + size - 1, phrase)) continue;
+                // Nor is "is being built" about being.
+                if (part[1] == "being" && _being.Contains(part[0])) continue;
                 // "The king's son" is not about "king's".
                 if (part[^1] == "s" && at + size < all.Length && !IsExact(phrase)) continue;
                 // "Was reading" is no form of "to be read", nor is there "you see" in "did you see".
@@ -1736,7 +1746,7 @@ public sealed partial class UyghurDictionary
                     mode = isOrder && _commands.TryGetValue(helper, out var command) ? command : _helpers[helper];
                     continue;
                 }
-                if (_smallWords.Contains(all[at])) continue;
+                if (_smallWords.Contains(all[at]) || (all[at] == "being" && _being.Contains(before) && at + 1 < all.Length)) continue;
                 found = SearchPhrase(asked + all[at], Bare(all[at])).FirstOrDefault();
                 // In "the train leaves", the first verb after a noun is no noun.
                 var isAfterNoun = found?.Pos == "noun" && answers.Count > 0 && answers[^1]?.Pos == "noun" && !answers.Exists(answer => answer?.Pos == "verb")
@@ -1987,8 +1997,16 @@ public sealed partial class UyghurDictionary
     private static partial Regex LeadingWord();
 
     /// <summary>The forms of a verb carrying exactly these tags, e.g. "past", "1sg".</summary>
-    public IReadOnlyList<string> Conjugate(string word, params string[] tags) =>
-        Inflect(MainOf(word).Where(w => w.Pos == "verb"), tags);
+    public IReadOnlyList<string> Conjugate(string word, params string[] tags)
+    {
+        List<Word> verbs = [.. MainOf(word).Where(w => w.Pos == "verb")];
+        var forms = Inflect(verbs, tags);
+        var whole = verbs.Count > 0 ? verbs[0].Stem : "";
+        var (stem, before, vowels) = _linked;
+        if (whole != stem && !whole.EndsWith(" " + stem, StringComparison.Ordinal)) return forms;
+        var linked = Inflect(MainOf(before).Where(w => w.Pos == "verb"), tags).Where(form => form.Length > before.Length && vowels.Contains(form[before.Length]));
+        return [.. linked.Select(form => whole[..^stem.Length] + form).Concat(forms).Distinct()];
+    }
 
     /// <summary>The same for everything that is not a verb, e.g. "plural", "dative".</summary>
     public IReadOnlyList<string> Decline(string word, params string[] tags) =>

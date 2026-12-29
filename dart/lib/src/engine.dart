@@ -514,6 +514,7 @@ class UyghurDictionary {
         _finishes = _ranking(grammar, 'finishes'),
         _respellings = (grammar['respelled'] as Map).cast<String, String>(),
         _afterHyphen = (grammar['afterHyphen'] as Map).cast<String, String>(),
+        _linked = grammar['linked'] as Map<String, dynamic>,
         _idioms = grammar['idioms'] as Map<String, dynamic>,
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _guess = (grammar['guess'] as List).cast<String>().toSet(),
@@ -2964,10 +2965,24 @@ class UyghurDictionary {
                 ? start - 1
                 : -1;
     final isDoing = verb.endsWith('ing');
+    bool wasDone(String word) =>
+        ((_english['irregular'] as Map).containsKey(word) &&
+                !word.endsWith('s') ||
+            word.endsWith('ed') ||
+            (rules['sameInPast'] as List).contains(word)) &&
+        !(rules['notPassive'] as List).contains(word);
     if (asks >= 0) {
       helper = asking[words[asks]] as String;
       isAsked = asks == 0;
-    } else {
+    }
+    // "The house was built" is what was done to it.
+    final done = wasDone(verb) &&
+            (isNoun ||
+                subject == 'it' ||
+                !(rules['toSomeone'] as List).contains(verb))
+        ? ((rules['passive'] as Map)[helper] as List?)?.cast<String>()
+        : null;
+    if (asks < 0) {
       final from = isNoun
           ? words.sublist(0, start).lastIndexWhere(notAfter.contains)
           : notAfter.contains(before)
@@ -2975,15 +2990,17 @@ class UyghurDictionary {
               : -1;
       if (from >= 0) {
         final clause = clauseOf(from);
-        final had = helper.isNotEmpty
-            ? ((rules[isDoing ? 'doing' : 'plain'] as Map)[helper] as List?)
-                ?.cast<String>()
-            : isDoing
-                ? null
-                : <String>[];
+        final had = done ??
+            (helper.isNotEmpty
+                ? ((rules[isDoing ? 'doing' : 'plain'] as Map)[helper] as List?)
+                    ?.cast<String>()
+                : isDoing
+                    ? null
+                    : <String>[]);
         if (clause == null ||
             had == null ||
-            ['am', 'is', 'are', 'was', 'were', 'be'].contains(verb) ||
+            ['am', 'is', 'are', 'was', 'were', 'be'].contains(verb) &&
+                !(at + 1 < words.length && wasDone(words[at + 1])) ||
             person != '3' && _isOwnNoun(entry)) {
           return null;
         }
@@ -2997,7 +3014,9 @@ class UyghurDictionary {
         verb.endsWith('ed') &&
             !RegExp(r'(?<!agr|fr|guarant)eed$').hasMatch(verb);
     List<String>? tags;
-    if (isDoing || helper.isNotEmpty) {
+    if (done != null) {
+      tags = done;
+    } else if (isDoing || helper.isNotEmpty) {
       tags = ((rules[isDoing ? 'doing' : 'plain'] as Map)[helper] as List?)
           ?.cast<String>();
     } else if ((rules['sameInPast'] as List).contains(verb)) {
@@ -3180,6 +3199,8 @@ class UyghurDictionary {
             helpers.containsKey(phrase) ||
             cutsHelper(at + 1, at + size) ||
             _hidesCompared(all, at + size - 1, phrase)) continue;
+        // Nor is "is being built" about being.
+        if (part[1] == 'being' && being.contains(part[0])) continue;
         // "The king's son" is not about "king's".
         if (part.last == 's' && at + size < all.length && !_isExact(phrase)) {
           continue;
@@ -3249,7 +3270,11 @@ class UyghurDictionary {
           at = next;
           continue;
         }
-        if (skip.contains(all[at])) {
+        final isBeing = all[at] == 'being' &&
+            at > 0 &&
+            being.contains(all[at - 1]) &&
+            at + 1 < all.length;
+        if (skip.contains(all[at]) || isBeing) {
           at += size;
           continue;
         }
@@ -3580,6 +3605,7 @@ class UyghurDictionary {
     return [for (final (word, _, _) in found.take(most)) word];
   }
 
+  final Map<String, dynamic> _linked;
   final Map<String, dynamic> _english;
 
   /// Each word with its meanings, made by the first search.
@@ -3667,8 +3693,23 @@ class UyghurDictionary {
 
   /// The forms of a verb carrying exactly these tags,
   /// e.g. `conjugate('كەلمەك', ['past', '1sg'])`.
-  List<String> conjugate(String word, List<String> tags) =>
-      _inflect(_mainOf(word).where((w) => w.pos == 'verb'), tags);
+  List<String> conjugate(String word, List<String> tags) {
+    final verbs = _mainOf(word).where((w) => w.pos == 'verb');
+    final forms = _inflect(verbs, tags);
+    final whole = verbs.firstOrNull?.stem ?? '';
+    final stem = _linked['stem'] as String;
+    if (whole != stem && !whole.endsWith(' $stem')) return forms;
+    final before = _linked['beforeVowel'] as String;
+    final vowels = _linked['vowels'] as String;
+    final start = whole.substring(0, whole.length - stem.length);
+    return {
+      for (final form
+          in _inflect(_mainOf(before).where((w) => w.pos == 'verb'), tags))
+        if (form.length > before.length && vowels.contains(form[before.length]))
+          start + form,
+      ...forms,
+    }.toList();
+  }
 
   /// The same for everything that is not a verb,
   /// e.g. `decline('بالا', ['plural', 'dative'])`.

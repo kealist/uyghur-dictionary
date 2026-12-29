@@ -890,7 +890,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   /** The forms of a verb carrying exactly these tags, e.g. conjugate("كەلمەك", ["past", "1sg"]). */
-  const conjugate = (word, tags) => inflect(mainOf(word).filter((w) => w.pos === "verb"), tags);
+  const conjugate = (word, tags) => {
+    const verbs = mainOf(word).filter((w) => w.pos === "verb"), forms = inflect(verbs, tags), { stem, beforeVowel, vowels } = grammar.linked;
+    const whole = verbs[0]?.stem ?? "";
+    if (whole !== stem && !whole.endsWith(` ${stem}`)) return forms;
+    const linked = inflect(mainOf(beforeVowel).filter((w) => w.pos === "verb"), tags).filter((form) => vowels.includes(form[beforeVowel.length] ?? "-"));
+    return [...new Set([...linked.map((form) => whole.slice(0, -stem.length) + form), ...forms])];
+  };
 
   /** The same for everything that is not a verb, e.g. decline("بالا", ["plural", "dative"]). */
   const decline = (word, tags) => inflect(mainOf(word).filter((w) => w.pos !== "verb"), tags);
@@ -1222,7 +1228,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * its "when".
    */
   function told(entry, words, at, size, nounEnd, hadVerb) {
-    const { persons, plain, doing, between, adverbs, asking, notAfter, sameInPast, clauses, pronouns } = grammar.english.told, verb = words[at];
+    const { persons, plain, doing, between, adverbs, asking, notAfter, sameInPast, clauses, pronouns, passive, notPassive, toSomeone } = grammar.english.told, verb = words[at];
     const spoken = (from) => asSaid(words.slice(from, at + size));
     const clauseOf = (at) => (at >= 0 && Object.hasOwn(clauses, words[at]) ? clauses[words[at]] : undefined);
     const inClause = ({ tags, word, person, keeps }, from, before, who, subject) => {
@@ -1245,18 +1251,22 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const asks = helper ? -1 : isNoun ? [0, 1].findIndex((i) => i < start && Object.hasOwn(asking, words[i])) : start > 0 && Object.hasOwn(asking, words[start - 1]) ? start - 1 : -1;
     const isDoing = verb.endsWith("ing");
     if (asks >= 0) [helper, isAsked] = [asking[words[asks]], asks === 0];
-    else {
+    // "The house was built" is what was done to it.
+    const wasDone = (word) => word && ((Object.hasOwn(grammar.english.irregular, word) && !word.endsWith("s")) || word.endsWith("ed") || sameInPast.includes(word)) && !notPassive.includes(word);
+    const done = wasDone(verb) && (isNoun || subject === "it" || !toSomeone.includes(verb)) ? passive[helper] : undefined;
+    if (asks < 0) {
       const from = isNoun ? words.slice(0, start).findLastIndex((word) => notAfter.includes(word)) : notAfter.includes(words[start - 1]) ? start - 1 : -1;
       if (from >= 0) {
-        const before = helper ? (isDoing ? doing : plain)[helper] : isDoing ? undefined : [];
-        if (!clauseOf(from) || !before || ["am", "is", "are", "was", "were", "be"].includes(verb) || (person !== "3" && isOwnNoun(entry))) return undefined;
+        const before = done ?? (helper ? (isDoing ? doing : plain)[helper] : isDoing ? undefined : []);
+        if (!clauseOf(from) || !before || (["am", "is", "are", "was", "were", "be"].includes(verb) && !wasDone(words[at + 1])) || (person !== "3" && isOwnNoun(entry))) return undefined;
         return inClause(clauseOf(from), from, before, person, isNoun ? undefined : subject);
       }
     }
     const isPast = verb === "was" || verb === "were" || (Object.hasOwn(grammar.english.irregular, verb) && !verb.endsWith("s"))
       || (verb.endsWith("ed") && !/(?<!agr|fr|guarant)eed$/.test(verb));
     let tags;
-    if (isDoing || helper) tags = (isDoing ? doing : plain)[helper];
+    if (done) tags = done;
+    else if (isDoing || helper) tags = (isDoing ? doing : plain)[helper];
     else if (sameInPast.includes(verb)) tags = person === "3" && subject !== "they" ? ["past"] : undefined;
     // "Traitor, rebel" are two nouns: after one thing, a verb has its -s.
     else if (isNoun && !isPast && !verb.endsWith("s") && !subject.endsWith("s") && !grammar.english.plurals.includes(subject)) return undefined;
@@ -1312,11 +1322,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const isDoing = all[at].endsWith("ing") && (mode === "be" ? !articles.includes(all[at - 1]) : being.includes(all[at - 1]) || Object.hasOwn(beforeDoing, all[at - 1] ?? "") || (all[at - 1] === "s" && isPerson(at - 2)) || (Object.hasOwn(clauses, all[at - 1] ?? "") && !clauses[all[at - 1]].person));
       // "Does your father work" asks for a verb after the noun.
       const isAsked = nounEnd === at && all.slice(0, 2).some((word) => Object.hasOwn(asking, word) && !being.includes(word));
+      const isBeing = all[at] === "being" && being.includes(all[at - 1]) && at + 1 < all.length;
       const isWished = all[at - 1] === "to" && wishes.includes(all[at - 2]);
       const asked = isDoing || isWished || isAsked || (mode ? !["be", "have"].includes(mode) : subjects.includes(all[at - 1])) ? "to " : "";
       for (size = Math.min(6, all.length - at); size > 1; size--) {
         const part = all.slice(at, at + size), phrase = part.join(" ");
         if ((part.every((word) => skip.includes(word)) && !Object.hasOwn(first, phrase)) || Object.hasOwn(helpers, phrase) || cutsHelper(at + 1, at + size) || hidesCompared(all, at + size - 1, phrase)) continue;
+        // Nor is "is being built" about being.
+        if (part[1] === "being" && being.includes(part[0])) continue;
         // "The king's son" is not about "king's".
         if (part.at(-1) === "s" && at + size < all.length && !isExact(phrase)) continue;
         // "Was reading" is no form of "to be read", nor is there "you see" in "did you see".
@@ -1348,7 +1361,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           mode = (isOrder && commands[helper]) || helpers[helper];
           continue;
         }
-        if (skip.includes(all[at])) continue;
+        if (skip.includes(all[at]) || isBeing) continue;
         found = searchPhrase(asked + all[at], bare(all[at]))[0];
         // In "the train leaves", the first verb after a noun is no noun.
         const isAfterNoun = found?.pos === "noun" && answers.at(-1)?.pos === "noun" && !answers.some((answer) => answer?.pos === "verb")
