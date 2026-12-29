@@ -269,7 +269,7 @@ for (let i = list.length - 1; i >= 0; i--) {
   if (built) list.splice(i, 1), byRule++;
 }
 
-list.push(...phrases("noun", list), ...pairs(list));
+list.push(...phrases("noun", list), ...pairs(list).map((pair) => extra.pairsKeep.includes(pair.stem) ? { ...pair, fixed: true, fixedGuessed: true } : pair));
 checkHandMeanings(list, "noun", "adjective", "name");
 list.sort((a, b) => (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : 0));
 // "My sleep" is ئۇيقۇم, but "my wish" is ئارزۇيۇم, and so are loans in -o (كىنويۇم).
