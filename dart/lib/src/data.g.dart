@@ -22860,7 +22860,7 @@ const nounsJson = r'''
 {"stem":"قەلەم ھەققلىرى","pos":"noun","harmony":"front","meanings":["author's fee, royalty"],"lemma":"قەلەم ھەققى","tags":["plural"]},
 {"stem":"قەلەم ھەققى","pos":"noun","harmony":"front","meanings":["author's fee, royalty"],"common":4},
 {"stem":"قەلەمتىراش","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["penknife","pencil sharpener","pocketknife"]},
-{"stem":"قەلەمتىراچ","pos":"noun","harmony":"back","meanings":["penknife","pencil sharpener"],"lemma":"قەلەمتىراش","tags":["old-spelling"]},
+{"stem":"قەلەمتىراچ","pos":"noun","harmony":"back","fixed":true,"fixedGuessed":true,"meanings":["penknife","pencil sharpener"],"lemma":"قەلەمتىراش","tags":["old-spelling"]},
 {"stem":"قەلەمتۇراچ","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["penknife","pencil sharpener"],"lemma":"قەلەمتىراش","tags":["old-spelling"]},
 {"stem":"قەلەمداش","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["fellow writer"]},
 {"stem":"قەلەمدان","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["pen case"]},
