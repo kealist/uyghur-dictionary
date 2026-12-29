@@ -2936,12 +2936,100 @@ class UyghurDictionary {
     return false;
   }
 
+  bool _isPastForm(String verb) =>
+      verb == 'was' ||
+      verb == 'were' ||
+      (_english['irregular'] as Map).containsKey(verb) && !verb.endsWith('s') ||
+      verb.endsWith('ed') && !RegExp(r'(?<!agr|fr|guarant)eed$').hasMatch(verb);
+
+  /// "Built" and "killed", as in "was built": what may be done to something.
+  bool _wasDone(String word) {
+    final rules = _english['told'] as Map;
+    return ((_english['irregular'] as Map).containsKey(word) &&
+                !word.endsWith('s') ||
+            word.endsWith('ed') ||
+            (rules['sameInPast'] as List).contains(word)) &&
+        !(rules['notPassive'] as List).contains(word);
+  }
+
+  /// The verb of a clause about a noun: "the man who came" is كەلگەن ئادەم, "the house
+  /// that he built" ئۇ سالغان ئۆي. The clause begins after [link], the place of its "who"
+  /// or of the noun itself in "the house he built", which is bare. Also tells whether
+  /// the noun itself does it.
+  (Entry, bool)? _related(Entry entry, List<String> words, int at, int size,
+      int nounEnd, int link, bool isBare) {
+    final rules = _english['told'] as Map, persons = rules['persons'] as Map;
+    final between = rules['between'] as List;
+    final adverbs = rules['adverbs'] as List;
+    final objects = _english['objects'] as Map;
+    final verb = words[at], end = at + size;
+    var start = at - 1;
+    while (start > link &&
+        (between.contains(words[start]) || adverbs.contains(words[start]))) {
+      start--;
+    }
+    final isItself = start == link;
+    final isNoun = !isItself && nounEnd == start + 1;
+    final helper = words
+        .sublist(start + 1, at)
+        .where((word) => !adverbs.contains(word))
+        .join(' ');
+    if (isNoun
+        ? between.contains(words[link + 1])
+        : !isItself &&
+            !(start == link + 1 && persons.containsKey(words[start]))) {
+      return null;
+    }
+    if (isBare &&
+        (!_objectVerbs.contains(entry.stem) ||
+            end < words.length &&
+                ((_english['beforeThing'] as List).contains(words[end]) ||
+                    (objects['pronouns'] as Map).containsKey(words[end])))) {
+      return null;
+    }
+    final isDoing = verb.endsWith('ing');
+    final isOver = _isPastForm(verb) ||
+        (rules['sameInPast'] as List).contains(verb) ||
+        const ['am', 'is', 'are', 'be'].contains(verb);
+    final said = (_wasDone(verb) ? (rules['passive'] as Map)[helper] : null) ??
+        (helper.isNotEmpty
+            ? (rules[isDoing ? 'doing' : 'plain'] as Map)[helper]
+            : isDoing
+                ? null
+                : [isOver ? 'past' : 'present-future']) as List?;
+    if (said == null) return null;
+    final kept = [
+      for (final tag in said.cast<String>())
+        if (!const ['past', 'present-future', 'past-habitual'].contains(tag))
+          tag,
+    ];
+    final lemma = conjugate(entry.stem, [
+      ...kept,
+      if (_isDenied(words, at) && !kept.contains('negative')) 'negative',
+      'participle',
+      said.contains('present-future') && !said.contains('progressive')
+          ? 'present-future'
+          : 'past',
+    ]).firstOrNull;
+    if (lemma == null) return null;
+    final name = isItself || isNoun
+        ? ''
+        : '${(rules['pronouns'] as Map)[words[start]] ?? ''} ';
+    final from = isNoun ? start + 1 : (isBare ? link + 1 : link);
+    return (
+      _inWords((name + lemma).trim(), _asSaid(words.sublist(from, end)),
+          'adjective', entry.stem),
+      isItself
+    );
+  }
+
   /// A verb as its subject says it: "I went" is باردىم and "she is sleeping"
   /// ئۇخلاۋاتىدۇ. The verb begins at this word; [nounEnd] is where a noun that may be
   /// its subject ended. Without a sure subject and tense there is no answer. "When he
   /// came" is ئۇ كەلگەندە, and drops its "when".
   (Entry, String?, bool)? _told(Entry entry, List<String> words, int at,
-      int size, int nounEnd, bool hadVerb) {
+      int size, int nounEnd, bool hadVerb,
+      [int clauseEnd = 0]) {
     final rules = _english['told'] as Map, persons = rules['persons'] as Map;
     final between = rules['between'] as List;
     final adverbs = rules['adverbs'] as List, asking = rules['asking'] as Map;
@@ -3017,7 +3105,8 @@ class UyghurDictionary {
                 clauseOf(start - 1) == null)) {
       return null;
     }
-    final person = isNoun ? '3' : persons[subject] as String?;
+    final person =
+        isNoun || subject == 'who' ? '3' : persons[subject] as String?;
     if (person == null ||
         subject == 'i' && start > 1 && before == 'and' ||
         before == 't') {
@@ -3041,18 +3130,12 @@ class UyghurDictionary {
                 ? start - 1
                 : -1;
     final isDoing = verb.endsWith('ing');
-    bool wasDone(String word) =>
-        ((_english['irregular'] as Map).containsKey(word) &&
-                !word.endsWith('s') ||
-            word.endsWith('ed') ||
-            (rules['sameInPast'] as List).contains(word)) &&
-        !(rules['notPassive'] as List).contains(word);
     if (asks >= 0) {
       helper = asking[words[asks]] as String;
       isAsked = asks == 0;
     }
     // "The house was built" is what was done to it.
-    final done = wasDone(verb) &&
+    final done = _wasDone(verb) &&
             (isNoun ||
                 subject == 'it' ||
                 !(rules['toSomeone'] as List).contains(verb))
@@ -3064,7 +3147,7 @@ class UyghurDictionary {
           : notAfter.contains(before)
               ? start - 1
               : -1;
-      if (from >= 0) {
+      if (from >= (isNoun ? clauseEnd : 0)) {
         final clause = clauseOf(from);
         final had = done ??
             (helper.isNotEmpty
@@ -3076,19 +3159,14 @@ class UyghurDictionary {
         if (clause == null ||
             had == null ||
             ['am', 'is', 'are', 'was', 'were', 'be'].contains(verb) &&
-                !(at + 1 < words.length && wasDone(words[at + 1])) ||
+                !(at + 1 < words.length && _wasDone(words[at + 1])) ||
             person != '3' && _isOwnNoun(entry)) {
           return null;
         }
         return inClause(clause, from, had, person, isNoun ? null : subject);
       }
     }
-    final isPast = verb == 'was' ||
-        verb == 'were' ||
-        (_english['irregular'] as Map).containsKey(verb) &&
-            !verb.endsWith('s') ||
-        verb.endsWith('ed') &&
-            !RegExp(r'(?<!agr|fr|guarant)eed$').hasMatch(verb);
+    final isPast = _isPastForm(verb);
     List<String>? tags;
     if (done != null) {
       tags = done;
@@ -3125,7 +3203,7 @@ class UyghurDictionary {
         size > 1 &&
             (verb == 'was' || verb == 'were') &&
             at + 1 < words.length &&
-            wasDone(words[at + 1]);
+            _wasDone(words[at + 1]);
     return (_inWords(lemma, spoken(from), 'verb', entry.stem), null, isDone);
   }
 
@@ -3267,8 +3345,36 @@ class UyghurDictionary {
           uncertain: false);
     }
 
+    // The clause that began last, as in "the man who": where, the place of its noun
+    // among the answers and in the words, and whether it has no "who". Then where the
+    // last of those ended.
+    (int, int, int, bool)? relative;
+    var clauseEnd = 0;
+    final links = _english['relative'] as Map;
     for (var at = 0; at < all.length;) {
       Entry? found;
+      if (const ['noun', 'name', 'pronoun'].contains(answers.lastOrNull?.pos) &&
+          !all.take(at).any((links['notAfter'] as List).contains)) {
+        final isLink = (links['words'] as List).contains(all[at]) &&
+            at + 1 < all.length &&
+            !skip.contains(all[at - 1]);
+        // "The book I bought", but not "the day he came".
+        final isBare = !isLink &&
+            nounEnd == at &&
+            persons.containsKey(all[at]) &&
+            !(_english['spans'] as List).contains(all[at - 1]) &&
+            (article == 'the' && nounFrom == 0 ||
+                all[nounFrom] == 'the' ||
+                nounFrom > 0 && all[nounFrom - 1] == 'the');
+        if (isLink || isBare) {
+          relative =
+              (isLink ? at : at - 1, answers.length - 1, nounFrom, isBare);
+        }
+        if (isLink) {
+          at++;
+          continue;
+        }
+      }
       if (mode == null) {
         final after = nounEnd == at ? _afterNoun(words, at) : null;
         final owner = answers.lastOrNull;
@@ -3544,9 +3650,36 @@ class UyghurDictionary {
       final need = mode != null && found != null
           ? _needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd)
           : null;
+      final clause = need == null && relative != null && found?.pos == 'verb'
+          ? _related(found!, words, at, size, nounEnd, relative.$1, relative.$4)
+          : null;
+      if (relative case (final link, final before, final from, _)
+          when clause != null ||
+              found?.pos == 'adjective' &&
+                  at > link + 1 &&
+                  all.sublist(link + 1, at).every(being.contains)) {
+        // The clause goes before its noun, with all that is in it.
+        final within = answers.sublist(before + 1);
+        answers.removeRange(before + 1, answers.length);
+        answers.insertAll(before, [...within, clause?.$1 ?? found]);
+        takes = clause == null || !clause.$2
+            ? null
+            : _objectVerbs.contains(found!.stem)
+                ? 'accusative'
+                : (objects['goalVerbs'] as List).contains(found.stem)
+                    ? 'dative'
+                    : null;
+        mode = null;
+        relative = null;
+        gives = isDefinite = isPointed = false;
+        nounFrom = from;
+        at += size;
+        nounEnd = clauseEnd = at;
+        continue;
+      }
       final saying = need == null && found?.pos == 'verb'
           ? _told(found!, words, at, size, nounEnd,
-              answers.any((answer) => answer?.pos == 'verb'))
+              answers.any((answer) => answer?.pos == 'verb'), clauseEnd)
           : null;
       if (need != null) {
         found = need;

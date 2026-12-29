@@ -73,6 +73,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Amount> _amountWords;
     private readonly Dictionary<string, string> _singular;
     private readonly HashSet<string> _mass;
+    private readonly HashSet<string> _links, _tellers;
     private readonly HashSet<string> _means, _needPast, _needForced;
     private readonly Dictionary<string, string> _needOwners;
     private readonly Dictionary<string, string[]> _needSaid;
@@ -199,6 +200,8 @@ public sealed partial class UyghurDictionary
             Part(p.Value, "quality"), Part(p.Value, "alone"), Part(p.Value, "itself"), p.Value.TryGetProperty("isBare", out _), p.Value.TryGetProperty("isMany", out _)));
         _singular = amounts.GetProperty("singular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _mass = amounts.GetProperty("mass").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _links = english.GetProperty("relative").GetProperty("words").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _tellers = english.GetProperty("relative").GetProperty("notAfter").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         var needs = english.GetProperty("needs");
         _means = english.GetProperty("means").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _needPast = needs.GetProperty("past").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1637,11 +1640,44 @@ public sealed partial class UyghurDictionary
         return false;
     }
 
+    private bool IsPastForm(string verb) => verb is "was" or "were" || (_irregular.ContainsKey(verb) && !verb.EndsWith('s'))
+        || (verb.EndsWith("ed", StringComparison.Ordinal) && !Regex.IsMatch(verb, "(?<!agr|fr|guarant)eed$"));
+
+    /// <summary>"Built" and "killed", as in "was built": what may be done to something.</summary>
+    private bool WasDone(string word) => ((_irregular.ContainsKey(word) && !word.EndsWith('s')) || word.EndsWith("ed", StringComparison.Ordinal) || _sameInPast.Contains(word)) && !_notPassive.Contains(word);
+
+    /// <summary>
+    /// The verb of a clause about a noun: "the man who came" is كەلگەن ئادەم, "the house that he built" ئۇ سالغان ئۆي.
+    /// The clause begins after link, the place of its "who" or of the noun itself in "the house he built", which is
+    /// bare. Also tells whether the noun itself does it.
+    /// </summary>
+    private (Entry Said, bool IsItself)? Related(Entry entry, string[] words, int at, int size, int nounEnd, int link, bool isBare)
+    {
+        var verb = words[at];
+        var (start, end) = (at - 1, at + size);
+        while (start > link && (_helping.Contains(words[start]) || _saidAdverbs.Contains(words[start]))) start--;
+        var isItself = start == link;
+        var isNoun = !isItself && nounEnd == start + 1;
+        var helper = string.Join(' ', words[(start + 1)..at].Where(word => !_saidAdverbs.Contains(word)));
+        if (isNoun ? _helping.Contains(words[link + 1]) : !isItself && !(start == link + 1 && _persons.ContainsKey(words[start]))) return null;
+        if (isBare && (!_objectVerbs.Contains(entry.Stem) || (end < words.Length && (_beforeThing.Contains(words[end]) || _objectPronouns.ContainsKey(words[end]))))) return null;
+        var isDoing = verb.EndsWith("ing", StringComparison.Ordinal);
+        var isOver = IsPastForm(verb) || _sameInPast.Contains(verb) || verb is "am" or "is" or "are" or "be";
+        var said = (WasDone(verb) ? _passiveTenses.GetValueOrDefault(helper) : null)
+            ?? (helper != "" ? (isDoing ? _doingTenses : _plainTenses).GetValueOrDefault(helper) : isDoing ? null : [isOver ? "past" : "present-future"]);
+        if (said is null) return null;
+        string[] kept = [.. said.Where(tag => tag is not ("past" or "present-future" or "past-habitual"))];
+        if (IsDenied(words, at) && !kept.Contains("negative")) kept = [.. kept, "negative"];
+        if (Conjugate(entry.Stem, [.. kept, "participle", said.Contains("present-future") && !said.Contains("progressive") ? "present-future" : "past"]).FirstOrDefault() is not { } lemma) return null;
+        var name = isItself || isNoun ? "" : _pronounsSaid.GetValueOrDefault(words[start], "") + " ";
+        return (InWords((name + lemma).Trim(), AsSaid(words[(isNoun ? start + 1 : isBare ? link + 1 : link)..end])) with { Pos = "adjective", Stem = entry.Stem }, isItself);
+    }
+
     /// <summary>
     /// A verb as its subject says it: "I went" is باردىم and "she is sleeping" ئۇخلاۋاتىدۇ. The verb begins at this word; nounEnd is where
     /// a noun that may be its subject ended. Without a sure subject and tense there is no answer. "When he came" is ئۇ كەلگەندە, and drops its "when".
     /// </summary>
-    private (Entry Said, bool Drops, bool IsDone)? Told(Entry entry, string[] words, int at, int size, int nounEnd, bool hadVerb)
+    private (Entry Said, bool Drops, bool IsDone)? Told(Entry entry, string[] words, int at, int size, int nounEnd, bool hadVerb, int clauseEnd = 0)
     {
         var verb = words[at];
         var denied = IsDenied(words, at);
@@ -1668,29 +1704,27 @@ public sealed partial class UyghurDictionary
         var subject = words[start];
         var before = start > 0 ? words[start - 1] : "";
         if (hadVerb && (isNoun || (subject is "you" or "it" && ClauseOf(start - 1) is null))) return null;
-        var person = isNoun ? "3" : _persons.GetValueOrDefault(subject);
+        var person = isNoun || subject == "who" ? "3" : _persons.GetValueOrDefault(subject);
         if (person is null || (subject == "i" && start > 1 && before == "and") || before == "t") return null;
         // "I have a fever" is how I am, not what I do.
         if (verb is "have" or "has" && at + 1 < words.Length && words[at + 1] is "a" or "an") return null;
         // "Did you see" and "where does your brother live": the helper stands before the subject.
         var asks = helper != "" ? -1 : isNoun ? Array.FindIndex([0, 1], i => i < start && _asking.ContainsKey(words[i])) : _asking.ContainsKey(before) ? start - 1 : -1;
         var isDoing = verb.EndsWith("ing", StringComparison.Ordinal);
-        bool WasDone(string word) => ((_irregular.ContainsKey(word) && !word.EndsWith('s')) || word.EndsWith("ed", StringComparison.Ordinal) || _sameInPast.Contains(word)) && !_notPassive.Contains(word);
         if (asks >= 0) (helper, isAsked) = (_asking[words[asks]], asks == 0);
         // "The house was built" is what was done to it.
         var done = WasDone(verb) && (isNoun || subject == "it" || !_toSomeone.Contains(verb)) ? _passiveTenses.GetValueOrDefault(helper) : null;
         if (asks < 0)
         {
             var from = isNoun ? Array.FindLastIndex(words[..start], _notAfter.Contains) : _notAfter.Contains(before) ? start - 1 : -1;
-            if (from >= 0)
+            if (from >= (isNoun ? clauseEnd : 0))
             {
                 var had = done ?? (helper != "" ? (isDoing ? _doingTenses : _plainTenses).GetValueOrDefault(helper) : isDoing ? null : []);
                 if (ClauseOf(from) is not { } clause || had is null || (verb is "am" or "is" or "are" or "was" or "were" or "be" && !(at + 1 < words.Length && WasDone(words[at + 1]))) || (person != "3" && IsOwnNoun(entry))) return null;
                 return InClause(clause, from, had, person, isNoun ? null : subject);
             }
         }
-        var isPast = verb is "was" or "were" || (_irregular.ContainsKey(verb) && !verb.EndsWith('s'))
-            || (verb.EndsWith("ed", StringComparison.Ordinal) && !Regex.IsMatch(verb, "(?<!agr|fr|guarant)eed$"));
+        var isPast = IsPastForm(verb);
         string[]? tags = null;
         if (done is not null) tags = done;
         else if (isDoing || helper != "") tags = (isDoing ? _doingTenses : _plainTenses).GetValueOrDefault(helper);
@@ -1760,9 +1794,26 @@ public sealed partial class UyghurDictionary
         bool IsGiven(int at) => at < all.Length && (all[at] is "a" or "an" or "the" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
         Entry AsObject(Entry entry, int end) => WithEnding(entry, IsGiven(end) ? "dative" : takes!) is { } lemma
             ? InWords(lemma, entry.Meanings[0]) with { Meanings = entry.Meanings, Pos = entry.Pos, Stem = entry.Stem } : entry;
+        // The clause that began last, as in "the man who": where, the place of its noun among the answers and in the
+        // words, and whether it has no "who". Then where the last of those ended.
+        (int At, int Place, int From, bool IsBare)? relative = null;
+        var clauseEnd = 0;
         for (int at = 0, size; at < all.Length; at += size)
         {
             Entry? found = null;
+            if (answers.Count > 0 && answers[^1]?.Pos is "noun" or "name" or "pronoun" && !all[..at].Any(_tellers.Contains))
+            {
+                var isLink = _links.Contains(all[at]) && at + 1 < all.Length && !_smallWords.Contains(all[at - 1]);
+                // "The book I bought", but not "the day he came".
+                var isBare = !isLink && nounEnd == at && _persons.ContainsKey(all[at]) && !_spans.Contains(all[at - 1])
+                    && ((article == "the" && nounFrom == 0) || all[nounFrom] == "the" || (nounFrom > 0 && all[nounFrom - 1] == "the"));
+                if (isLink || isBare) relative = (isLink ? at : at - 1, answers.Count - 1, nounFrom, isBare);
+                if (isLink)
+                {
+                    size = 1;
+                    continue;
+                }
+            }
             if (mode is null && nounEnd == at && AfterNoun(words, at) is { } after)
             {
                 if (after.HasIt && answers.Count > 0 && answers[^1] is { } owner)
@@ -1886,7 +1937,19 @@ public sealed partial class UyghurDictionary
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }
             var need = mode is not null && found is not null ? Needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd) : null;
-            var saying = need is null && found?.Pos == "verb" ? Told(found, words, at, size, nounEnd, answers.Exists(answer => answer?.Pos == "verb")) : null;
+            var clause = need is null && relative is { } link && found?.Pos == "verb" ? Related(found, words, at, size, nounEnd, link.At, link.IsBare) : null;
+            if (relative is { } its && (clause is not null || (found?.Pos == "adjective" && at > its.At + 1 && all[(its.At + 1)..at].All(_being.Contains))))
+            {
+                // The clause goes before its noun, with all that is in it.
+                var within = answers[(its.Place + 1)..];
+                answers.RemoveRange(its.Place + 1, within.Count);
+                answers.InsertRange(its.Place, [.. within, clause?.Said ?? found]);
+                takes = clause?.IsItself != true ? null : _objectVerbs.Contains(found!.Stem) ? "accusative" : _goalVerbs.Contains(found.Stem) ? "dative" : null;
+                (mode, relative, gives, isDefinite, isPointed) = (null, null, false, false, false);
+                (nounFrom, nounEnd, clauseEnd) = (its.From, at + size, at + size);
+                continue;
+            }
+            var saying = need is null && found?.Pos == "verb" ? Told(found, words, at, size, nounEnd, answers.Exists(answer => answer?.Pos == "verb"), clauseEnd) : null;
             if (need is not null) (found, mode) = (need, null);
             else if (saying is { } said)
             {

@@ -159,6 +159,7 @@ there is an answer to most of them. The parts have the endings that English says
 | nobody came, I saw nothing | ھېچكىم كەلمىدى، كۆرمىدىم ھېچنەرسە |
 | I have to go, should I go | كېتىشىم كېرەك، كېتىشىم كېرەكمۇ |
 | this book, some people, a little water | بۇ كىتاب، بەزى كىشىلەر، ئازراق سۇ |
+| the man who came, the house that he built | كەلگەن ئادەم، ئۇ قۇرغان ئۆي |
 | the children are tired | بالىلار ھارغىن |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |
