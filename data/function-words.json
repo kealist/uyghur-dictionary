@@ -837,7 +837,7 @@
 {"stem":"نەگىكىن","pos":"pronoun","harmony":"front","lemma":"نە","tags":["dative","wondering"],"start":"wondering","meanings":["to where, I wonder"]},
 {"stem":"يا","pos":"conjunction","harmony":"back","meanings":["or","either"],"common":7},
 {"stem":"يائاللا","pos":"interjection","harmony":"back","meanings":["O God"]},
-{"stem":"ياخشىمۇسىز","pos":"interjection","harmony":"back","meanings":["hello"],"common":1},
+{"stem":"ياخشىمۇسىز","pos":"interjection","harmony":"back","meanings":["hello","how are you?"],"common":1},
 {"stem":"ياخشىمۇسىلەر","pos":"interjection","harmony":"front","meanings":["hello"]},
 {"stem":"يارايدۇ","pos":"interjection","harmony":"back","fixed":true,"meanings":["well done","all right"]},
 {"stem":"يارىشا","pos":"postposition","harmony":"back","meanings":["in keeping with"],"common":3},
