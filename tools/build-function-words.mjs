@@ -119,6 +119,8 @@ for (const [pos, stem, lemma, meanings, tags = []] of [
   ["noun", "بەرگە", "يەر", ["land, ground", "place"], ["dative"]],
   ["numeral", "ئىكى", "ئىككى", ["two"]],
   ["numeral", "ئالتى", "ئالتە", ["six"]],
+  ["determiner", "ئانداغ", "ئۇنداق", ["like that"]],
+  ["conjunction", "گۇيا", "گويا", ["as if"]],
   ["determiner", "نېچە", "نەچچە", ["how many", "several"]],
   ["conjunction", "شۈكى", "شۇ", ["that is, namely"], ["that"]],
   ["postposition", "بۇيىچە", "بويىچە", ["according to", "along"]],

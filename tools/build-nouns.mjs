@@ -131,6 +131,7 @@ const [keeps, weakens, mostlyKeeps, mostlyWeakens, backNouns, frontNouns] =
 const notes = JSON.parse(readFileSync(new URL("dictionary-notes.json", import.meta.url)));
 const usuallyKeeps = new Set(extra.usuallyKeeps.map(encode));
 const usuallyWeakens = new Set(extra.usuallyWeakens.map(encode));
+const endsInShortWord = new Set(extra.endsInShortWord.map(encode));
 const printedKeeps = new Set(notes.keeps.map(encode));
 for (const stem of notes.drops) drops.add(encode(stem));
 
@@ -173,6 +174,8 @@ function changesOf(entry, harmony) {
   const last = code.at(-1);
   // قەددى from قەد, رەڭگى from رەڭ.
   if (doubles.has(code)) return { fixed: true, short: code + (last === "ñ" ? "g" : last) };
+  // باش is بېشى, and so are its compounds: يالاڭبېشى, قاشتېشى.
+  if (endsInShortWord.has(code)) return { short: code.slice(0, -2) + "é" + last };
   if (isVowel(last)) {
     const short = code + "y";
     if (tables.has("süyi")) return { short: "süy" };
