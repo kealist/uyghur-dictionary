@@ -2014,6 +2014,9 @@
     "مەنپەئەتلەن": ["to profit from"]
   },
   "others": {
+    "سۆكە": ["ear ornament, earring"],
+    "رەنە": ["pawn, mortgage"],
+    "قېرىنداشلارچە": ["like brothers, brotherly"],
     "تەڭلىمە": ["equation"],
     "زەرچىۋە": ["turmeric"],
     "سۆزنەك": ["gonorrhoea"],
@@ -10244,6 +10247,22 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|پىيالە": ["cup"],
+    "noun|ئەپەندى": ["mister"],
+    "noun|پايپاق": ["stocking"],
+    "noun|زىيارەتچى": ["pilgrim"],
+    "noun|قاتىل": ["killer"],
+    "noun|ناركوتىك": ["drug"],
+    "noun|كاستۇم": ["suit"],
+    "noun|تاماشا": ["show, spectacle"],
+    "noun|مەسخىرىۋاز": ["one who clowns about"],
+    "noun|بۇتپەرەس": ["pagan"],
+    "noun|مۇقەددىمە": ["foreword"],
+    "noun|تەكشۈرگۈچى": ["investigator"],
+    "noun|نەپىقە": ["pension"],
+    "noun|ۋەتەنپەرۋەر": ["patriotic"],
+    "adjective|ئەخلاقىي": ["ethical"],
+    "adjective|پۇختا": ["proficient"],
     "noun|ئايرودروم": ["aerodrome"],
     "noun|باققال": ["grocer"],
     "noun|باكتېرىيە": ["bacterium"],
