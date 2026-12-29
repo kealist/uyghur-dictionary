@@ -1,6 +1,9 @@
 {
   "note": "Two-word entries, listed by hand. The second word is in the dictionary already and decides the endings.",
   "verb": [
+    ["ئات","قوي",["to give a name","to name"]],
+    ["نام","قوي",["to give a name","to name"]],
+    ["ماشىنا","توختات",["to park","to park a car"]],
     ["كۆڭلى","ئاينى",["to feel sick","to feel nauseous"]],
     ["غەيۋەت","قىل",["to gossip, to backbite"]],
     ["كەم","بول",["to lack, to be lacking"]],
@@ -2343,6 +2346,9 @@
     ["تەبلىغ","قىل",["to preach"]]
   ],
   "noun": [
+    ["نەپسى","يامان",["greedy, gluttonous"],"adjective"],
+    ["ناتونۇش","كىشى",["stranger, unknown person"]],
+    ["ناتونۇش","ئادەم",["stranger"]],
     ["تامچى","ئۇستا",["mason, builder of walls"]],
     ["سازان","بېلىق",["carp"]],
     ["ئىچ","سۈرۈش",["diarrhea"]],
