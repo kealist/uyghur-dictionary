@@ -953,7 +953,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (counted) return [counted];
     const loosely = searchLoosely(wanted);
     if (loosely.length || each.length > 40) return loosely;
-    const parts = partsKnown(wanted.split(" ")), answers = parts.filter(Boolean);
+    const parts = partsKnown(wanted.split(" "), /^ *(an?|the) /i.test(english)), answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (answers.length * 2 <= parts.length) return [];
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.stem === a.stem) === i);
@@ -973,8 +973,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const isKnown = (phrase) => formsOf(phrase).some((form) => Object.hasOwn(grammar.english.first, form) || whole.has(form) || paired.has(form));
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
-  function partsKnown(words) {
-    const { skip, helpers, modes, subjects, being, wishes, beforeAdjective, degrees, first } = grammar.english, answers = [];
+  function partsKnown(words, followsThe) {
+    const { skip, helpers, modes, subjects, being, wishes, beforeAdjective, beforeThing, afterAction, degrees, first } = grammar.english, answers = [];
     // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
     const all = words.map((word, i) => {
       if (!Object.hasOwn(beforeAdjective, word) || i + 1 === words.length || isKnown(`${word} ${words[i + 1]}`)) return word;
@@ -1018,8 +1018,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         // In "the train leaves", the first verb after a noun is no noun.
         const isAfterNoun = found?.pos === "noun" && answers.at(-1)?.pos === "noun" && !answers.some((answer) => answer?.pos === "verb")
           && !skip.includes(all[at - 1]) && !Object.hasOwn(first, all[at]) && formsOf(all[at])[1] && !being.includes(all[at + 1]);
-        if ((asked || isAfterNoun) && found?.pos === "noun")
-          found = formsOf(all[at]).slice(asked ? 0 : 1).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
+        // "Feed the cat" and "to book a room" begin with a verb; "the lift" and "my walk" are things.
+        const isAction = ((at === 0 && !followsThe) || ["to", "please"].includes(all[at - 1])) && afterAction.includes(all[at + 1]);
+        if (found?.pos === "verb" && !asked && (at ? beforeThing.includes(all[at - 1]) : followsThe)) {
+          const thing = searchPhrase(`the ${all[at]}`, all[at])[0];
+          if (thing?.pos === "noun") found = thing;
+        }
+        if ((asked || isAfterNoun || isAction) && found?.pos === "noun")
+          found = formsOf(all[at]).slice(asked || isAction ? 0 : 1).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
       }
       if (mode && found?.pos !== "adverb") {
         const verb = found && helped(found, modes[mode], all.slice(at, at + size).join(" "));

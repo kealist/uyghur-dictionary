@@ -2168,7 +2168,9 @@ class UyghurDictionary {
     final loosely = _searchLoosely(wanted);
     if (loosely.isNotEmpty || each.length > 40) return loosely;
     final answers = <Entry>[];
-    final parts = _partsKnown(wanted.split(' '));
+    final parts = _partsKnown(wanted.split(' '),
+        followsThe:
+            RegExp('^ *(an?|the) ', caseSensitive: false).hasMatch(english));
     // An unknown word or two is left out, but most of the sentence must be known.
     if (parts.nonNulls.length * 2 <= parts.length) return [];
     for (final answer in parts.nonNulls) {
@@ -2187,7 +2189,7 @@ class UyghurDictionary {
 
   /// The first answer to each part of a sentence: the longest expressions that the
   /// dictionary has, then single words.
-  List<Entry?> _partsKnown(List<String> words) {
+  List<Entry?> _partsKnown(List<String> words, {required bool followsThe}) {
     // "She looks very tired" is how she seems, not what she looks at. And "too" is
     // "also" but for "too salty".
     final others = _english['beforeAdjective'] as Map;
@@ -2294,9 +2296,23 @@ class UyghurDictionary {
             !first.containsKey(all[at]) &&
             _formsOf(all[at]).length > 1 &&
             !(at + 1 < all.length && being.contains(all[at + 1]));
-        if ((asksVerb || isAfterNoun) && found?.pos == 'noun') {
+        // "Feed the cat" and "to book a room" begin with a verb; "the lift" and
+        // "my walk" are things.
+        final isAction =
+            (at == 0 && !followsThe || before == 'to' || before == 'please') &&
+                at + 1 < all.length &&
+                (_english['afterAction'] as List).contains(all[at + 1]);
+        if (found?.pos == 'verb' &&
+            !asksVerb &&
+            (at == 0
+                ? followsThe
+                : (_english['beforeThing'] as List).contains(before))) {
+          final thing = _searchPhrase('the ${all[at]}', all[at]).firstOrNull;
+          if (thing?.pos == 'noun') found = thing;
+        }
+        if ((asksVerb || isAfterNoun || isAction) && found?.pos == 'noun') {
           found = _formsOf(all[at])
-                  .skip(asksVerb ? 0 : 1)
+                  .skip(asksVerb || isAction ? 0 : 1)
                   .map((form) => _searchPhrase('to $form', form).firstOrNull)
                   .where((entry) => entry?.pos == 'verb')
                   .firstOrNull ??

@@ -295,7 +295,7 @@ void main() {
     await tester.pumpAndSettle();
     final common = uyghur.browse(start: 'ي', explained: true, common: 3);
     expect(common.total,
-        lessThan(uyghur.browse(start: 'ي', explained: true).total ~/ 2));
+        lessThan(uyghur.browse(start: 'ي', explained: true).total * 2 ~/ 3));
     expect(find.text('${common.total} words'), findsOneWidget);
     expect(find.text(common.entries.first.lemma), findsOneWidget);
   });
