@@ -60,6 +60,8 @@ add("copula", "ئىگەن", ["is apparently", "turns out to be"], { lemma: "ئى
 add("adverb", "ئوڭچە", ["alone, in private"], { fixed: true });
 // "The three of them" has the ending twice; بىرىسى is from بىرى "someone".
 for (const [stem, meaning] of [["ئۈچ", "three"], ["تۆت", "four"], ["بەش", "five"]]) add("numeral", `${stem}ىسى`, [meaning], { lemma: stem, tags: ["his-her-its-their"], start: "case" });
+// Written apart in some books.
+for (const [pos, apart, ...meanings] of [["adverb", "بىر دەم", "a moment, a while"], ["determiner", "بىر قانچە", "several"], ["determiner", "بىر نەچچە", "several"], ["pronoun", "ھېچ نەرسە", "nothing"], ["determiner", "ھەر قانداق", "any, every kind of"], ["determiner", "ھەر قايسى", "each, every"]]) add(pos, apart, meanings, { lemma: apart.replace(" ", ""), tags: ["old-spelling"] });
 for (const spoken of ["ئىككىلەن", "ئىككەيلەن"]) add("adverb", spoken, ["both of them"], { lemma: "ئىككىيلەن", tags: ["old-spelling"] });
 for (const [word, ...meanings] of [["ھەدېسىلا", "at every turn, always"], ["ھەدېمەيلا", "in no time, before you know it"], ["بېشىچىلاپ", "headfirst; headlong"], ["باشچىلاپ", "headfirst; headlong"], ["تۇلۇمچىلاپ", "whole, like a bag (of skinning an animal)"]]) add("adverb", word, meanings, { fixed: true });
 add("adverb", "يېنىچە", ["on one's side, sideways"], { fixed: true });

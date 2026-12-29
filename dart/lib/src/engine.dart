@@ -1,6 +1,6 @@
 // Port of js/src/engine.js. Keep the two in step; tests/cases.json and
 // tools/parity.sh check that they agree.
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 
 import 'scripts.dart';
 
@@ -689,13 +689,20 @@ class UyghurDictionary {
     return options;
   }
 
-  late final Set<String> _firstOfTwo = {
-    for (final word in _words)
-      if (word.code.contains(' ')) word.code.split(' ').first,
-  };
+  /// How many words the longest entry has that begins with a word.
+  late final Map<String, int> _phraseLength = () {
+    final lengths = <String, int>{};
+    for (final word in _words) {
+      final parts = word.code.split(' ');
+      if (parts.length > 1) {
+        lengths[parts.first] = max(parts.length, lengths[parts.first] ?? 0);
+      }
+    }
+    return lengths;
+  }();
 
-  /// The words of a text in order, each with its place and its readings. Two words
-  /// that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
+  /// The words of a text in order, each with its place and its readings. Words that
+  /// are one entry together, such as ياردەم بەردى, come as one. So do the pieces of a word
   /// split at the end of a line, كىتاب-⏎لار, or by a stray space, such as قالغا ن, if one
   /// of them means nothing alone,
   /// and the words of a number, such as مىڭ توققۇز يۈز.
@@ -756,26 +763,39 @@ class UyghurDictionary {
       return null;
     }
 
+    /// The longest entry of several words that begins with this one.
+    (int, TextWord)? phraseAt(int i) {
+      var most = 1;
+      for (final codes in _scripts.candidates(found[i][0]!)) {
+        for (final code in codes) {
+          most = max(most, _phraseLength[code] ?? 1);
+        }
+      }
+      var last = i;
+      while (last + 1 < min(found.length, i + most) &&
+          text
+              .substring(found[last].end, found[last + 1].start)
+              .trim()
+              .isEmpty) {
+        last++;
+      }
+      for (; last > i; last--) {
+        final said = text.substring(found[i].start, found[last].end);
+        final readings = read(said);
+        if (readings.isNotEmpty) {
+          return (last, TextWord(said, found[i].start, readings));
+        }
+      }
+      return null;
+    }
+
     final out = <TextWord>[];
     for (var i = 0; i < found.length; i++) {
       final word = found[i][0]!, start = found[i].start;
-      if (numberAt(i) case (final last, final number)?) {
-        out.add(number);
+      if (numberAt(i) ?? phraseAt(i) case (final last, final several)?) {
+        out.add(several);
         i = last;
         continue;
-      }
-      if (i + 1 < found.length &&
-          text.substring(found[i].end, found[i + 1].start).trim().isEmpty &&
-          _scripts
-              .candidates(word)
-              .any((codes) => codes.any(_firstOfTwo.contains))) {
-        final both = text.substring(start, found[i + 1].end);
-        final readings = read(both);
-        if (readings.isNotEmpty) {
-          out.add(TextWord(both, start, readings));
-          i++;
-          continue;
-        }
       }
       if (i + 1 < found.length) {
         final gap = text.substring(found[i].end, found[i + 1].start);

@@ -271,11 +271,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return [...scores].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).slice(0, most).map(([text]) => text);
   }
 
-  const firstOfTwo = new Set(words.filter((w) => w.code.includes(" ")).map((w) => w.code.split(" ")[0]));
+  // How many words the longest entry has that begins with a word.
+  const phraseLength = new Map();
+  for (const parts of words.map((w) => w.code.split(" ")).filter((parts) => parts.length > 1))
+    phraseLength.set(parts[0], Math.max(parts.length, phraseLength.get(parts[0]) ?? 0));
 
   /**
-   * The words of a text in order, each with its place and its readings. Two words
-   * that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
+   * The words of a text in order, each with its place and its readings. Words that
+   * are one entry together, such as ياردەم بەردى, come as one. So do the pieces of a word
    * split at the end of a line, كىتاب-⏎لار, or by a stray space, such as قالغا ن, if one
    * of them means nothing alone,
    * and the words of a number, such as مىڭ توققۇز يۈز.
@@ -308,22 +311,24 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (readings.length) return { last, text: said, start: found[i].start, readings };
       }
     };
+    /** The longest entry of several words that begins with this one. */
+    const phraseAt = (i) => {
+      const most = Math.max(...[...candidates(wordAt(i))].flat().map((code) => phraseLength.get(code) ?? 1), 1);
+      let last = i;
+      while (last + 1 < Math.min(found.length, i + most) && !text.slice(found[last].end, found[last + 1].start).trim()) last++;
+      for (; last > i; last--) {
+        const said = text.slice(found[i].start, found[last].end), readings = read(said);
+        if (readings.length) return { last, text: said, readings };
+      }
+    };
     const out = [];
     for (let i = 0; i < found.length; i++) {
       const { start, end } = found[i], next = found[i + 1];
-      const word = wordAt(i), number = next && numberAt(i);
-      if (number) {
-        out.push({ text: number.text, start, readings: number.readings });
-        i = number.last;
+      const word = wordAt(i), several = next && (numberAt(i) ?? phraseAt(i));
+      if (several) {
+        out.push({ text: several.text, start, readings: several.readings });
+        i = several.last;
         continue;
-      }
-      if (next && !text.slice(end, next.start).trim() && [...candidates(word)].flat().some((code) => firstOfTwo.has(code))) {
-        const both = text.slice(start, next.end), readings = read(both);
-        if (readings.length) {
-          out.push({ text: both, start, readings });
-          i++;
-          continue;
-        }
       }
       const gap = next ? text.slice(end, next.start) : "", rest = next && wordAt(i + 1);
       if (LINE_END.test(gap) || HALVED.test(gap)) {

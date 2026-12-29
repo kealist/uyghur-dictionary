@@ -141,7 +141,7 @@ Dart copy, and after changing a licence or NOTICE.md too.
 - Common pairs such as ئاتا-ئانا "parents" are entries of their own. Other hyphenated
   words are described by their last part, the one with the endings (`before` has the
   rest), and so are words stuck to a number (1934يىلى).
-- Some 2,000 common two-word entries, such as ياردەم بەرمەك "to help", are read and
+- Some 2,000 common entries of two or more words, such as ياردەم بەرمەك "to help", are read and
   conjugated like one word. They are listed in `tools/phrases.json`. `analyzeText`
   reads a whole text and finds them in it.
 - Some 6,500 of the 24,000 entries have no English meaning yet. They are mostly rare

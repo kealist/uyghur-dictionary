@@ -57,7 +57,8 @@ public sealed partial class UyghurDictionary
 
     /// <summary>Every word with its letters, in the order of the alphabet. Made by the first browse.</summary>
     private readonly Lazy<List<(Word Word, string Code)>> _inOrder;
-    private readonly HashSet<string> _rare, _nounEndings, _firstOfTwo;
+    private readonly HashSet<string> _rare, _nounEndings;
+    private readonly Dictionary<string, int> _phraseLength; // how many words the longest entry has that begins with a word
     private readonly HashSet<string> _guess; // the endings that a word not in the dictionary may carry
     private readonly Dictionary<string, string> _zeros;
     private readonly Dictionary<string, string> _irregular, _spellings;
@@ -154,7 +155,8 @@ public sealed partial class UyghurDictionary
         foreach (var json in nouns.GetProperty("nouns").EnumerateArray()
             .Concat(functionWords.GetProperty("functionWords").EnumerateArray()))
             Add(ReadWord(json, Text(json, "pos")!));
-        _firstOfTwo = [.. _words.Where(w => w.Code.Contains(' ')).Select(w => w.Code.Split(' ')[0])];
+        _phraseLength = _words.Where(w => w.Code.Contains(' ')).Select(w => w.Code.Split(' '))
+            .GroupBy(parts => parts[0]).ToDictionary(g => g.Key, g => g.Max(parts => parts.Length));
     }
 
     // Pairs such as ئاتا-ئانا "parents" are matched like two words, and shown with their hyphen.
@@ -213,8 +215,8 @@ public sealed partial class UyghurDictionary
     }
 
     /// <summary>
-    /// The words of a text in order, each with its place and its readings. Two words
-    /// that are one entry, such as ياردەم بەردى, come as one. So do the pieces of a word
+    /// The words of a text in order, each with its place and its readings. Words that
+    /// are one entry together, such as ياردەم بەردى, come as one. So do the pieces of a word
     /// split at the end of a line, كىتاب-⏎لار, or by a stray space, such as قالغا ن, if one
     /// of them means nothing alone,
     /// and the words of a number, such as مىڭ توققۇز يۈز.
@@ -250,26 +252,30 @@ public sealed partial class UyghurDictionary
             }
             return null;
         }
+        // The longest entry of several words that begins with this one.
+        (int Last, TextWord Word)? PhraseAt(int i)
+        {
+            var most = _scripts.Candidates(found[i].Value).SelectMany(codes => codes)
+                .Select(code => _phraseLength.GetValueOrDefault(code, 1)).DefaultIfEmpty(1).Max();
+            var last = i;
+            while (last + 1 < Math.Min(found.Count, i + most)
+                && string.IsNullOrWhiteSpace(text[(found[last].Index + found[last].Length)..found[last + 1].Index])) last++;
+            for (; last > i; last--)
+            {
+                var said = text[found[i].Index..(found[last].Index + found[last].Length)];
+                if (Read(said) is { Count: > 0 } readings) return (last, new TextWord(said, found[i].Index, readings));
+            }
+            return null;
+        }
         var result = new List<TextWord>();
         for (var i = 0; i < found.Count; i++)
         {
             var word = found[i];
-            if (NumberAt(i) is { } number)
+            if ((NumberAt(i) ?? PhraseAt(i)) is { } several)
             {
-                result.Add(number.Word);
-                i = number.Last;
+                result.Add(several.Word);
+                i = several.Last;
                 continue;
-            }
-            if (i + 1 < found.Count && string.IsNullOrWhiteSpace(text[(word.Index + word.Length)..found[i + 1].Index])
-                && _scripts.Candidates(word.Value).Any(codes => codes.Any(_firstOfTwo.Contains)))
-            {
-                var both = text[word.Index..(found[i + 1].Index + found[i + 1].Length)];
-                if (Read(both) is { Count: > 0 } readings)
-                {
-                    result.Add(new TextWord(both, word.Index, readings));
-                    i++;
-                    continue;
-                }
             }
             if (i + 1 < found.Count && found[i + 1] is var second && text[(word.Index + word.Length)..second.Index] is var gap
                 && (LineEnd().IsMatch(gap) || Halved().IsMatch(gap)))
