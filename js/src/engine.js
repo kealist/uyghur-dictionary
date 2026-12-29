@@ -956,7 +956,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (counted) return [counted];
     const loosely = searchLoosely(wanted);
     if (loosely.length || each.length > 40) return loosely;
-    const parts = partsKnown(wanted.split(" "), /^ *(an?|the) /i.test(english)), answers = parts.filter(Boolean);
+    const parts = partsKnown(rejoined(wanted.split(" ")), /^ *(an?|the) /i.test(english)), answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (answers.length * 2 <= parts.length) return [];
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.stem === a.stem) === i);
@@ -974,6 +974,27 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** Whether some entry means just this English word or phrase, in some form. */
   const isKnown = (phrase) => formsOf(phrase).some((form) => Object.hasOwn(grammar.english.first, form) || whole.has(form) || paired.has(form));
+
+  /** "Throw it away" as "throw away it", and "turn the light off" as "turn off the light", if the dictionary has that verb. */
+  function rejoined(words) {
+    const { split, beforeThing, skip } = grammar.english, all = [...words];
+    for (let i = 0; i + 2 < all.length; i++) {
+      if (skip.includes(all[i]) && !split.verbs.includes(all[i])) continue;
+      const at = [split.it.includes(all[i + 1]) ? i + 2 : 0, split.whose.includes(all[i + 1]) ? i + 3 : 0].find((at) => at && at < all.length
+        && (split.anywhere.includes(all[at]) && !beforeThing.includes(all[at + 1]) || split.last.includes(all[at]) && at + 1 === all.length));
+      if (at && isKnown(`${all[i]} ${all[at]}`)) all.splice(i + 1, 0, ...all.splice(at, 1));
+    }
+    return all;
+  }
+
+  /** "Without sugar" is one word, شېكەرسىز; how many words it takes, and its entry if there is one. */
+  function lacking(all, at) {
+    const next = at + (["any", ...grammar.english.beforeThing].includes(all[at + 1]) ? 2 : 1), word = all[next];
+    if (all[at] !== "without" || !word) return undefined;
+    const itself = searchPhrase(word, word)[0], thing = itself?.pos === "pronoun" ? itself : searchPhrase(`a ${word}`, word)[0];
+    const lemma = ["noun", "pronoun"].includes(thing?.pos) && decline(thing.stem, ["without"])[0];
+    return { size: next - at + 1, entry: lemma ? { ...inWords(lemma, `without ${word}`), pos: "adjective" } : undefined };
+  }
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
   function partsKnown(words, followsThe) {
@@ -1017,6 +1038,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           continue;
         }
         if (skip.includes(all[at])) continue;
+        const lacks = lacking(all, at);
+        if (lacks) {
+          size = lacks.size;
+          answers.push(lacks.entry);
+          continue;
+        }
         found = searchPhrase(asked + all[at], bare(all[at]))[0];
         // In "the train leaves", the first verb after a noun is no noun.
         const isAfterNoun = found?.pos === "noun" && answers.at(-1)?.pos === "noun" && !answers.some((answer) => answer?.pos === "verb")
@@ -1027,7 +1054,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           const thing = searchPhrase(`the ${all[at]}`, all[at])[0];
           if (thing?.pos === "noun") found = thing;
         }
-        if ((asked || isAfterNoun || isAction) && found?.pos === "noun")
+        if (((asked || isAfterNoun || isAction) && found?.pos === "noun") || (asked && mode && found?.pos === "adjective" && Object.hasOwn(grammar.english.irregular, all[at])))
           found = formsOf(all[at]).slice(asked || isAction ? 0 : 1).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
       }
       if (mode && found?.pos !== "adverb") {

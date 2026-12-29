@@ -56,7 +56,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _ordinals;
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
-    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction;
+    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose;
     private readonly Dictionary<string, string> _beforeAdjective;
     private readonly HashSet<string> _plurals;
     private readonly string[] _confused;
@@ -158,6 +158,8 @@ public sealed partial class UyghurDictionary
         _irregular = english.GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _spellings = english.GetProperty("spellings").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _subjects = english.GetProperty("subjects").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        HashSet<string> Split(string name) => english.GetProperty("split").GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        (_splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose) = (Split("it"), Split("anywhere"), Split("last"), Split("verbs"), Split("whose"));
         _beforeThing = english.GetProperty("beforeThing").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _afterAction = english.GetProperty("afterAction").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _degrees = english.GetProperty("degrees").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1187,7 +1189,7 @@ public sealed partial class UyghurDictionary
         var loosely = SearchLoosely(wanted);
         if (loosely.Count > 0 || each.Count > 40) return loosely;
         var answers = new List<Entry>();
-        var parts = PartsKnown(wanted.Split(' '), Regex.IsMatch(english, "^ *(an?|the) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+        var parts = PartsKnown(Rejoined(wanted.Split(' ')), Regex.IsMatch(english, "^ *(an?|the) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
         // An unknown word or two is left out, but most of the sentence must be known.
         if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
         foreach (var answer in parts.OfType<Entry>())
@@ -1202,6 +1204,35 @@ public sealed partial class UyghurDictionary
     {
         var (_, whole, paired) = _meaningPlaces.Value;
         return FormsOf(phrase).Exists(form => _bestAnswers.ContainsKey(form) || whole.Contains(form) || paired.Contains(form));
+    }
+
+    /// <summary>"Throw it away" as "throw away it", and "turn the light off" as "turn off the light", if the dictionary has that verb.</summary>
+    private string[] Rejoined(string[] words)
+    {
+        var all = words.ToList();
+        for (var i = 0; i + 2 < all.Count; i++)
+        {
+            if (_smallWords.Contains(all[i]) && !_splitVerbs.Contains(all[i])) continue;
+            int[] places = [.. _splitIt.Contains(all[i + 1]) ? [i + 2] : Array.Empty<int>(), .. _splitWhose.Contains(all[i + 1]) ? [i + 3] : Array.Empty<int>()];
+            var at = places.FirstOrDefault(at => at < all.Count
+                && ((_splitAnywhere.Contains(all[at]) && (at + 1 == all.Count || !_beforeThing.Contains(all[at + 1]))) || (_splitLast.Contains(all[at]) && at + 1 == all.Count)));
+            if (at == 0 || !IsKnown($"{all[i]} {all[at]}")) continue;
+            var word = all[at];
+            all.RemoveAt(at);
+            all.Insert(i + 1, word);
+        }
+        return [.. all];
+    }
+
+    /// <summary>"Without sugar" is one word, شېكەرسىز; how many words it takes, and its entry if there is one.</summary>
+    private (int Size, Entry? Entry)? Lacking(string[] all, int at)
+    {
+        var next = at + (at + 1 < all.Length && (all[at + 1] == "any" || _beforeThing.Contains(all[at + 1])) ? 2 : 1);
+        if (all[at] != "without" || next >= all.Length) return null;
+        var word = all[next];
+        var thing = SearchPhrase(word, word).FirstOrDefault() is { Pos: "pronoun" } itself ? itself : SearchPhrase("a " + word, word).FirstOrDefault();
+        var lemma = thing?.Pos is "noun" or "pronoun" ? Decline(thing.Stem, "without").FirstOrDefault() : null;
+        return (next - at + 1, lemma is null ? null : InWords(lemma, "without " + word) with { Pos = "adjective" });
     }
 
     /// <summary>The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words.</summary>
@@ -1257,6 +1288,12 @@ public sealed partial class UyghurDictionary
                     continue;
                 }
                 if (_smallWords.Contains(all[at])) continue;
+                if (Lacking(all, at) is { } lacks)
+                {
+                    size = lacks.Size;
+                    answers.Add(lacks.Entry);
+                    continue;
+                }
                 found = SearchPhrase(asked + all[at], Bare(all[at])).FirstOrDefault();
                 // In "the train leaves", the first verb after a noun is no noun.
                 var isAfterNoun = found?.Pos == "noun" && answers.Count > 0 && answers[^1]?.Pos == "noun" && !answers.Exists(answer => answer?.Pos == "verb")
@@ -1266,7 +1303,7 @@ public sealed partial class UyghurDictionary
                 var isAction = ((at == 0 && !followsThe) || before is "to" or "please") && at + 1 < all.Length && _afterAction.Contains(all[at + 1]);
                 if (found?.Pos == "verb" && asked == "" && (at == 0 ? followsThe : _beforeThing.Contains(before))
                     && SearchPhrase("the " + all[at], all[at]).FirstOrDefault() is { Pos: "noun" } thing) found = thing;
-                if ((asked.Length > 0 || isAfterNoun || isAction) && found?.Pos == "noun")
+                if (((asked.Length > 0 || isAfterNoun || isAction) && found?.Pos == "noun") || (asked.Length > 0 && mode is not null && found?.Pos == "adjective" && _irregular.ContainsKey(all[at])))
                     found = FormsOf(all[at]).Skip(asked.Length > 0 || isAction ? 0 : 1).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }

@@ -2183,7 +2183,7 @@ class UyghurDictionary {
     final loosely = _searchLoosely(wanted);
     if (loosely.isNotEmpty || each.length > 40) return loosely;
     final answers = <Entry>[];
-    final parts = _partsKnown(wanted.split(' '),
+    final parts = _partsKnown(_rejoined(wanted.split(' ')),
         followsThe:
             RegExp('^ *(an?|the) ', caseSensitive: false).hasMatch(english));
     // An unknown word or two is left out, but most of the sentence must be known.
@@ -2201,6 +2201,58 @@ class UyghurDictionary {
       (_english['first'] as Map).containsKey(form) ||
       _allParts.contains(form) ||
       _pairParts.contains(form));
+
+  /// "Throw it away" as "throw away it", and "turn the light off" as "turn off the
+  /// light", if the dictionary has that verb.
+  List<String> _rejoined(List<String> words) {
+    final split = _english['split'] as Map;
+    final it = split['it'] as List, anywhere = split['anywhere'] as List;
+    final last = split['last'] as List, skip = _english['skip'] as List;
+    final beforeThing = _english['beforeThing'] as List;
+    final all = [...words];
+    for (var i = 0; i + 2 < all.length; i++) {
+      if (skip.contains(all[i]) && !(split['verbs'] as List).contains(all[i]))
+        continue;
+      for (final at in [
+        if (it.contains(all[i + 1])) i + 2,
+        if ((split['whose'] as List).contains(all[i + 1])) i + 3,
+      ]) {
+        if (at >= all.length) continue;
+        final ends = at + 1 == all.length;
+        if (anywhere.contains(all[at]) &&
+                (ends || !beforeThing.contains(all[at + 1])) ||
+            last.contains(all[at]) && ends) {
+          if (_isKnown('${all[i]} ${all[at]}')) {
+            all.insert(i + 1, all.removeAt(at));
+          }
+          break;
+        }
+      }
+    }
+    return all;
+  }
+
+  /// "Without sugar" is one word, شېكەرسىز; how many words it takes, and its entry
+  /// if there is one.
+  (int, Entry?)? _lacking(List<String> all, int at) {
+    final skips = at + 1 < all.length &&
+        (all[at + 1] == 'any' ||
+            (_english['beforeThing'] as List).contains(all[at + 1]));
+    final next = at + (skips ? 2 : 1);
+    if (all[at] != 'without' || next >= all.length) return null;
+    final word = all[next];
+    final itself = _searchPhrase(word, word).firstOrNull;
+    final thing = itself?.pos == 'pronoun'
+        ? itself
+        : _searchPhrase('a $word', word).firstOrNull;
+    final lemma = thing?.pos == 'noun' || thing?.pos == 'pronoun'
+        ? decline(thing!.stem, ['without']).firstOrNull
+        : null;
+    return (
+      next - at + 1,
+      lemma == null ? null : _inWords(lemma, 'without $word', 'adjective'),
+    );
+  }
 
   /// The first answer to each part of a sentence: the longest expressions that the
   /// dictionary has, then single words.
@@ -2302,6 +2354,11 @@ class UyghurDictionary {
           at += size;
           continue;
         }
+        if (_lacking(all, at) case (final words, final entry)) {
+          answers.add(entry);
+          at += words;
+          continue;
+        }
         found = _searchPhrase(asked + all[at], _bare(all[at])).firstOrNull;
         // In "the train leaves", the first verb after a noun is no noun.
         final isAfterNoun = found?.pos == 'noun' &&
@@ -2325,7 +2382,11 @@ class UyghurDictionary {
           final thing = _searchPhrase('the ${all[at]}', all[at]).firstOrNull;
           if (thing?.pos == 'noun') found = thing;
         }
-        if ((asksVerb || isAfterNoun || isAction) && found?.pos == 'noun') {
+        if ((asksVerb || isAfterNoun || isAction) && found?.pos == 'noun' ||
+            asksVerb &&
+                mode != null &&
+                found?.pos == 'adjective' &&
+                (_english['irregular'] as Map).containsKey(all[at])) {
           found = _formsOf(all[at])
                   .skip(asksVerb || isAction ? 0 : 1)
                   .map((form) => _searchPhrase('to $form', form).firstOrNull)
