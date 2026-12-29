@@ -568,8 +568,13 @@ class UyghurDictionary {
   // their hyphen.
   static final _hyphens = RegExp('[-‐‑–—]+');
   String _open(String word) => word.replaceAll(_hyphens, ' ');
-  String _show(String stem, String text) =>
-      stem.contains('-') ? text.replaceAll(' ', '-') : text;
+  // Each space becomes the space or hyphen the entry has there: ئۈچ-تۆت يۈز "three or four hundred".
+  String _show(String stem, String text) {
+    if (!stem.contains('-')) return text;
+    final gaps = RegExp('[ -]').allMatches(stem).map((m) => m[0]!).iterator;
+    return text.replaceAllMapped(
+        ' ', (_) => gaps.moveNext() ? gaps.current : '-');
+  }
 
   void _add(String pos, Map<String, dynamic> json) {
     final stem = json['stem'] as String;
@@ -934,6 +939,24 @@ class UyghurDictionary {
           if (readings.isNotEmpty &&
               readings.first.entry.meanings.isNotEmpty &&
               !readings.first.tags.contains('old-spelling')) {
+            // ئۈچ - تۆت يۈز is "three or four hundred".
+            if (readings.first.entry.pos == 'numeral' &&
+                i + 2 < found.length &&
+                text
+                    .substring(found[i + 1].end, found[i + 2].start)
+                    .trim()
+                    .isEmpty) {
+              final more = [
+                for (final r in read('$word-$rest ${found[i + 2][0]!}'))
+                  if (r.entry.pos == 'numeral') r,
+              ];
+              if (more.isNotEmpty) {
+                out.add(TextWord(
+                    text.substring(start, found[i + 2].end), start, more));
+                i += 2;
+                continue;
+              }
+            }
             out.add(TextWord(
                 text.substring(start, found[i + 1].end), start, readings));
             i++;
@@ -1109,8 +1132,7 @@ class UyghurDictionary {
     final parts = trimWord(word).split(_hyphens);
     final pairs = [
       if (parts.length > 1)
-        for (final r in _readWord(parts.join(' ')))
-          if (r.entry.stem.contains('-')) r,
+        ..._readWord(parts.join(' ')),
       ..._together(parts),
     ];
     if (pairs.any((r) =>

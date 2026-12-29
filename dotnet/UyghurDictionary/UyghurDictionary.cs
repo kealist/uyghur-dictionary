@@ -177,7 +177,13 @@ public sealed partial class UyghurDictionary
 
     private static bool IsPair(string stem) => stem.Contains('-');
 
-    private static string Show(string stem, string text) => IsPair(stem) ? text.Replace(' ', '-') : text;
+    // Each space becomes the space or hyphen the entry has there: ئۈچ-تۆت يۈز "three or four hundred".
+    private static string Show(string stem, string text)
+    {
+        if (!IsPair(stem)) return text;
+        var gaps = new Queue<char>(stem.Where(c => c is ' ' or '-'));
+        return string.Concat(text.Select(c => c != ' ' ? c : gaps.Count > 0 ? gaps.Dequeue() : '-'));
+    }
 
     private Word ReadWord(JsonElement json, string pos)
     {
@@ -287,7 +293,7 @@ public sealed partial class UyghurDictionary
     private IReadOnlyList<Reading> AnalyzeWord(string word, bool standardOnly = false)
     {
         var parts = Hyphens().Split(Scripts.TrimWord(word));
-        var pairs = parts.Length > 1 ? ReadSingle(string.Join(' ', parts)).Where(r => IsPair(r.Entry.Stem)).Concat(Together(parts)).ToList() : [];
+        var pairs = parts.Length > 1 ? ReadSingle(string.Join(' ', parts)).Concat(Together(parts)).ToList() : [];
         if (pairs.Any(r => r.Tags.Contains("repeated") || r.Tags.Contains("and-such"))) return [.. pairs];
         if (!parts[..^1].All(p => Number().IsMatch(p) || ReadSingle(p).Count > 0)) return [.. pairs];
         var before = string.Join('-', parts[..^1].Select(p => _scripts.Convert(p, "arabic", null)));
@@ -422,6 +428,15 @@ public sealed partial class UyghurDictionary
                     : LineEnd().IsMatch(gap) || (Halved().IsMatch(gap) && (Read(word.Value).Count == 0 || Read(second.Value).Count == 0)) ? Read(word.Value + second.Value) : [];
                 if (whole.Count > 0 && whole[0].Entry.Meanings.Count > 0 && !whole[0].Tags.Contains("old-spelling"))
                 {
+                    // ئۈچ - تۆت يۈز is "three or four hundred".
+                    var end = second.Index + second.Length;
+                    if (whole[0].Entry.Pos == "numeral" && i + 2 < found.Count && found[i + 2] is var third && string.IsNullOrWhiteSpace(text[end..third.Index])
+                        && Read($"{word.Value}-{second.Value} {third.Value}").Where(r => r.Entry.Pos == "numeral").ToList() is { Count: > 0 } more)
+                    {
+                        result.Add(new TextWord(text[word.Index..(third.Index + third.Length)], word.Index, more));
+                        i += 2;
+                        continue;
+                    }
                     result.Add(new TextWord(text[word.Index..(second.Index + second.Length)], word.Index, whole));
                     i++;
                     continue;

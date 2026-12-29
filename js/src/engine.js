@@ -38,7 +38,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const HYPHENS = /[-‐‑–—]+/g;
   const open = (word) => word.replace(HYPHENS, " ");
   const isPair = (word) => word.stem.includes("-");
-  const show = (word, text) => (isPair(word) ? text.replaceAll(" ", "-") : text);
+  // Each space becomes the space or hyphen the entry has there: ئۈچ-تۆت يۈز "three or four hundred".
+  const show = (word, text) => {
+    if (!isPair(word)) return text;
+    const gaps = word.stem.match(/[ -]/g);
+    return text.replaceAll(" ", () => gaps.shift() ?? "-");
+  };
 
   const words = [
     ...lexicon.verbs.map((verb) => ({
@@ -304,7 +309,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** With `standardOnly`, no old spellings are tried. */
   function analyzeWord(word, standardOnly = false) {
     const parts = trim(word).split(HYPHENS);
-    const pairs = parts.length > 1 ? [...readWord(parts.join(" ")).filter(isPair).map((r) => ({ ...r, before: "" })), ...together(parts)] : [];
+    const pairs = parts.length > 1 ? [...readWord(parts.join(" ")).map((r) => ({ ...r, before: "" })), ...together(parts)] : [];
     if (pairs.some((r) => r.tags.includes("repeated") || r.tags.includes("and-such"))) return pairs;
     const last = parts.pop();
     if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return pairs;
@@ -453,6 +458,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const readings = pair.length && (!pair[0].before || ["no-sooner", "repeated", "and-such"].some((tag) => pair[0].tags.includes(tag))) ? pair
           : LINE_END.test(gap) || (HALVED.test(gap) && !(read(word).length && read(rest).length)) ? read(word + rest) : [];
         if (readings[0]?.meanings.length && !readings[0].tags.includes("old-spelling")) {
+          // ئۈچ - تۆت يۈز is "three or four hundred".
+          const third = readings[0].pos === "numeral" && found[i + 2], more = third && !text.slice(next.end, third.start).trim()
+            ? read(`${word}-${rest} ${wordAt(i + 2)}`).filter((r) => r.pos === "numeral") : [];
+          if (more.length) {
+            out.push({ text: text.slice(start, third.end), start, readings: more });
+            i += 2;
+            continue;
+          }
           out.push({ text: text.slice(start, next.end), start, readings });
           i++;
           continue;
