@@ -1637,12 +1637,13 @@ class UyghurDictionary {
           a.$3 - b.$3,
         ].firstWhere((difference) => difference != 0, orElse: () => 0));
     final numbers = _searchNumber(english);
-    return [
-      ...numbers,
-      for (final word in {for (final (_, _, _, word) in found) word})
-        if (!numbers.any((n) => n.pos == word.pos && n.stem == word.stem))
-          _describe(word),
-    ];
+    // A word that is both adjective and noun, as white is, is listed once.
+    final byLemma = {for (final entry in numbers) entry.lemma: entry};
+    for (final (_, _, _, word) in found) {
+      final entry = _describe(word);
+      byLemma.putIfAbsent(entry.lemma, () => entry);
+    }
+    return [...byLemma.values];
   }
 
   /// What it costs to turn one English word into another: 2 for a letter too many,

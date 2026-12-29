@@ -698,9 +698,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     const numbers = searchNumber(english);
     const found = groups.flatMap((group) => group.sort((a, b) => b.score - a.score || b.common - a.common));
-    return [...numbers, ...[...new Set(found.map(({ word }) => word))]
-      .map((word) => describe(word))
-      .filter((entry) => !numbers.some((n) => n.pos === entry.pos && n.stem === entry.stem))];
+    // A word that is both adjective and noun, as white is, is listed once.
+    const byLemma = new Map(numbers.map((entry) => [entry.lemma, entry]));
+    for (const { word } of found) {
+      const entry = describe(word);
+      if (!byLemma.has(entry.lemma)) byLemma.set(entry.lemma, entry);
+    }
+    return [...byLemma.values()];
   }
 
   /**

@@ -794,7 +794,7 @@ public sealed partial class UyghurDictionary
         // to that one too, before the words that only mention it.
         var origin = term == wanted && irregular != null ? Spelt(irregular) : term;
         // Groups: chosen, mean it, chosen for the base, mean the base, mention it.
-        var found = new List<(int Group, int Score, Word Word, int Entry)>();
+        var found = new List<(int Group, int Score, Word Word)>();
         foreach (var sought in new[] { term, origin }.Distinct())
         {
             var own = sought == term;
@@ -804,16 +804,15 @@ public sealed partial class UyghurDictionary
                 var (word, parts) = _meaningParts.Value[entry];
                 var at = parts.IndexOf(sought);
                 var place = best.IndexOf($"{word.Pos}|{word.Stem}");
-                if (place >= 0) found.Add((own ? 0 : 2, -place, word, entry));
-                else if (at >= 0) found.Add((own ? 1 : 3, word.Common - 2 * at, word, entry));
-                else if (own && parts.Exists(part => $" {part} ".Contains($" {sought} ", StringComparison.Ordinal))) found.Add((4, word.Common, word, entry));
+                if (place >= 0) found.Add((own ? 0 : 2, -place, word));
+                else if (at >= 0) found.Add((own ? 1 : 3, word.Common - 2 * at, word));
+                else if (own && parts.Exists(part => $" {part} ".Contains($" {sought} ", StringComparison.Ordinal))) found.Add((4, word.Common, word));
             }
         }
         var numbers = SearchNumber(english);
+        // A word that is both adjective and noun, as white is, is listed once.
         return numbers.Concat(found.OrderBy(f => f.Group).ThenByDescending(f => f.Score).ThenByDescending(f => f.Word.Common)
-            .DistinctBy(f => f.Entry)
-            .Where(f => !numbers.Exists(n => n.Pos == f.Word.Pos && n.Stem == f.Word.Stem))
-            .Select(f => Describe(f.Word))).ToList();
+            .Select(f => Describe(f.Word))).DistinctBy(e => e.Lemma).ToList();
     }
 
     // What it costs to turn one English word into another: 2 for a letter too many,
