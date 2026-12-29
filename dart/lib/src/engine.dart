@@ -2725,7 +2725,7 @@ class UyghurDictionary {
 
   /// What someone is: "I am a student" is ئوقۇغۇچىمەن, "are you ready" تەييارمۇسىز and
   /// "he is not tired" ھارغىن ئەمەس. For "she is beautiful" the adjective is enough.
-  (int, Entry)? _isThing(List<String> words, int at) {
+  (int, Entry)? _isThing(List<String> words, int at, {bool afterNoun = false}) {
     final match = _saysWhatPattern.firstMatch(words.sublist(at).join(' '));
     if (match == null) return null;
     final told = _english['told'] as Map, skip = _english['skip'] as List;
@@ -2744,23 +2744,32 @@ class UyghurDictionary {
     }
     final isPast = RegExp('^was|^were').hasMatch(ask ?? be ?? not!);
     final isAsked = ask != null;
-    if (person == '3' && not == null && !isAsked && !isPast && !isIf) {
+    if (person == '3' &&
+        not == null &&
+        !isAsked &&
+        !isPast &&
+        !isIf &&
+        !afterNoun) {
       return null;
     }
     var next = at + match[0]!.trim().split(' ').length;
     if (next >= words.length || skip.contains(words[next])) return null;
     final word = words[next];
-    if (!['it', 'this', 'that'].contains(who) &&
-        (_saysWhat['notSo'] as List).contains(word)) {
+    if ((afterNoun || !['it', 'this', 'that'].contains(who)) &&
+        (_saysWhat[afterNoun ? 'notAfterNoun' : 'notSo'] as List)
+            .contains(word)) {
       return null;
     }
-    final quality = _searchPhrase(word, word).firstOrNull;
-    final isQuality = quality?.pos == 'adjective' &&
-        !(_english['irregular'] as Map).containsKey(word);
+    final more = _compared(words, next);
+    final quality = more?.$2 ?? _searchPhrase(word, word).firstOrNull;
+    final isQuality = more != null ||
+        quality?.pos == 'adjective' &&
+            !(_english['irregular'] as Map).containsKey(word);
+    final past = next + (more?.$1 ?? 1);
     final lead = [
       if (much != null) (_saysWhat['much'] as Map)[much] as String,
     ];
-    var thing = _nounAt(words, isQuality ? next + 1 : next, true);
+    var thing = _nounAt(words, isQuality ? past : next, true);
     if (thing case (final entry, _, final isPlural)
         when how == null &&
             !isPlural &&
@@ -2769,7 +2778,7 @@ class UyghurDictionary {
       thing = null;
     }
     if (isQuality && (thing != null || how == null)) {
-      next++;
+      next = past;
       if (thing != null) {
         lead.add(quality!.lemma);
       } else {
@@ -2791,20 +2800,24 @@ class UyghurDictionary {
         return null;
       }
     }
-    if (_isKnown(words.sublist(at, end).join(' '))) return null;
+    if (!afterNoun && _isKnown(words.sublist(at, end).join(' '))) return null;
+    // "Taller" has an ending of its own, ئېگىزرەك, and "tallest" a word, ئەڭ ئېگىز.
+    final isMore = identical(entry, more?.$2);
+    final isMost = isMore && entry.lemma.contains(' ');
+    final stem = isMost ? entry.lemma : entry.stem;
     final owner = (_english['owners'] as Map)[how] as String?;
     final question = isAsked && !isIf;
+    final asks = [if (question) 'also-or-question'];
     final tags = [
+      if (isMore && !isMost) 'comparative',
       if (isPlural && person == '3') 'plural',
       if (owner != null) owner,
       if (!isIf && not == null && !isPast)
         if (person == '3')
-          'also-or-question'
+          ...asks
         else ...['is', if (question) 'question', person],
     ];
-    final said =
-        tags.isEmpty ? entry.lemma : decline(entry.stem, tags).firstOrNull;
-    final asks = [if (question) 'also-or-question'];
+    final said = tags.isEmpty ? entry.lemma : decline(stem, tags).firstOrNull;
     final notWord = _saysWhat['not'] as String;
     final copula = isIf
         ? conjugate(_saysWhat['become'] as String, [
@@ -2830,6 +2843,35 @@ class UyghurDictionary {
     return (
       end - at,
       _inWords(uyghur, _asSaid(words.sublist(at, end)), entry.pos, entry.stem)
+    );
+  }
+
+  /// What a noun before this has or is: "my father has a house" is ئاتامنىڭ ئۆيى بار,
+  /// "the water is cold" سۇ سوغۇق and "is the food good" تاماق ياخشىمۇ. The rules are
+  /// those for "it". The last value is whether it has something.
+  (int, Entry, bool)? _afterNoun(List<String> words, int at) {
+    final told = _english['told'] as Map, being = _english['being'] as List;
+    final asks = (told['asking'] as Map).containsKey(words[0]) &&
+        (being.contains(words[0])
+            ? !being.contains(words[at])
+            : words[at] == 'have');
+    final isIf = words
+            .sublist(0, at)
+            .where((told['notAfter'] as List).contains)
+            .lastOrNull ==
+        'if';
+    final added = [if (isIf) 'if', if (asks) words[0], 'it'];
+    final start = isIf ? 1 : 0, asked = [...added, ...words.sublist(at)];
+    final has = _hasThing(asked, start);
+    final found = has ?? _isThing(asked, start, afterNoun: true);
+    if (found == null) return null;
+    final size = found.$1 + start - added.length;
+    if (size <= 0) return null;
+    return (
+      size,
+      _inWords(found.$2.lemma, _asSaid(words.sublist(at, at + size)),
+          found.$2.pos, found.$2.stem),
+      has != null
     );
   }
 
@@ -3053,7 +3095,7 @@ class UyghurDictionary {
     final clauses = (_english['told'] as Map)['clauses'] as Map;
     // Where a noun that may be a subject ended, and where the answer for a "when" or
     // "after" stands.
-    var nounEnd = -1, clausePlace = -1;
+    var nounEnd = -1, nounFrom = 0, clausePlace = -1;
     // Whether a helper that begins in this part goes on after it, as "need to"
     // does after "I need".
     bool cutsHelper(int from, int to) => [
@@ -3071,6 +3113,33 @@ class UyghurDictionary {
     for (var at = 0; at < all.length;) {
       Entry? found;
       if (mode == null) {
+        final after = nounEnd == at ? _afterNoun(words, at) : null;
+        final owner = answers.lastOrNull;
+        if (after != null && after.$3 && owner != null) {
+          final had = owner.lemma == owner.stem
+              ? const <String>[]
+              : analyze(owner.lemma)
+                  .where((reading) => reading.entry.stem == owner.stem)
+                  .firstOrNull
+                  ?.tags;
+          final whose = had == null
+              ? null
+              : decline(owner.stem, [...had, 'genitive']).firstOrNull;
+          if (whose != null) {
+            answers.last = _inWords(
+                whose,
+                "${_asSaid(words.sublist(nounFrom, at))}'s"
+                    .replaceFirst(RegExp(r"s's$"), "s'"),
+                owner.pos,
+                owner.stem);
+          }
+        }
+        if (after != null) {
+          answers.add(after.$2);
+          at += after.$1;
+          nounEnd = clausePlace = -1;
+          continue;
+        }
         if (_hasThing(words, at) ?? _isThing(words, at)
             case (final size, final entry)) {
           answers.add(entry);
@@ -3111,6 +3180,10 @@ class UyghurDictionary {
             helpers.containsKey(phrase) ||
             cutsHelper(at + 1, at + size) ||
             _hidesCompared(all, at + size - 1, phrase)) continue;
+        // "The king's son" is not about "king's".
+        if (part.last == 's' && at + size < all.length && !_isExact(phrase)) {
+          continue;
+        }
         // "Was reading" is no form of "to be read", nor is there "you see" in "did
         // you see".
         if (being.contains(part[0]) &&
@@ -3150,6 +3223,7 @@ class UyghurDictionary {
                   (size <= over ||
                       !_isKnown(all.sublist(at, at + size).join(' ')))) {
         answers.addAll(entries);
+        nounFrom = at;
         at += words;
         nounEnd = isPlain ? at : -1;
         continue;
@@ -3244,7 +3318,10 @@ class UyghurDictionary {
       }
       answers.add(found);
       at += size;
-      if (found?.pos == 'noun' || found?.pos == 'name') nounEnd = at;
+      if (found?.pos == 'noun' || found?.pos == 'name') {
+        nounFrom = at - size;
+        nounEnd = at;
+      }
     }
     if (mode != null) standsAlone();
     return answers;

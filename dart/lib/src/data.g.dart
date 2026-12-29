@@ -281,6 +281,7 @@ const grammarJson = r'''
       "pointers": {"this":"بۇ","that":"ئۇ"},
       "much": {"very":"بەك","really":"بەك","so":"بەك","quite":"خېلى"},
       "not": "ئەمەس", "past": "ئىدى", "become": "بول",
+      "notAfterNoun": ["right","late","sorry","able","about","sure","used","like","worth","well","welcome","fine","ok","okay"],
       "notSo": ["cold","hot","warm","right","wrong","sorry","welcome","able","sure","late","about","thirsty","full","single","like","well","fine","ok","okay","worth","used"]
     },
     "being": ["am","is","are","was","were","been","m","re"],
