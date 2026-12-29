@@ -511,6 +511,7 @@ class UyghurDictionary {
         }.toList(),
         _rare = _ranking(grammar, 'rare'),
         _settled = _ranking(grammar, 'settled'),
+        _finishes = _ranking(grammar, 'finishes'),
         _respellings = (grammar['respelled'] as Map).cast<String, String>(),
         _afterHyphen = (grammar['afterHyphen'] as Map).cast<String, String>(),
         _idioms = grammar['idioms'] as Map<String, dynamic>,
@@ -1163,7 +1164,7 @@ class UyghurDictionary {
 
   final List<List<(RegExp, String)>> _spellingStages, _slipStages;
   final RegExp _leftOut, _putIn;
-  final Set<String> _rare, _settled, _nounEndings;
+  final Set<String> _rare, _settled, _finishes, _nounEndings;
   final Map<String, String> _respellings, _afterHyphen;
   final Map<String, dynamic> _idioms;
 
@@ -1906,6 +1907,7 @@ class UyghurDictionary {
   // بارمىش is "there is, they say", seldom the old "who went".
   // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
   bool _isUnlikely(Reading r) =>
+      _isFinished(r) ||
       r.tags.contains('that') ||
       // سۆزلەش is "speaking", not "talk with!".
       (r.entry.stem.length > 4 &&
@@ -1921,6 +1923,19 @@ class UyghurDictionary {
               .contains(r.tags.skip(r.tags.indexOf('is') + 1).firstOrNull)) ||
       (const ['adverb', 'interjection'].contains(r.entry.pos) &&
           r.tags.any((tag) => tag == 'is' || _nounEndings.contains(tag)));
+
+  // قىلىۋېتىش is "doing completely" and ئىچىۋېتىپ "having drunk up", not "is drinking";
+  // ئوقۇۋېتىپ is "while reading".
+  bool _isFinished(Reading r) {
+    final at = r.tags.indexOf('progressive');
+    if (at < 0 || at + 1 >= r.tags.length) return false;
+    final next = r.tags[at + 1];
+    return next == 'verbal-noun' ||
+        next == 'imperative' ||
+        (_finishes.contains(r.entry.stem) &&
+            (next == 'converb' ||
+                r.tags.elementAtOrNull(at + 2) == 'reported'));
+  }
 
   // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
   List<Reading> _simplestFirst(List<Reading> all) {

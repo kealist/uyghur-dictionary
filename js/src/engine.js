@@ -207,7 +207,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
   // كېتىشكەن is "they left", not "it is leaving, they say"; ياقتا is "on the side", not "at no".
   // سۆزلەش is "speaking", not "talk with!".
-  const isUnlikely = (r) => r.tags.includes("that") || (r.tags.join() === "imperative,2sg" && r.stem.length > 4 && r.stem.endsWith("ش")) || (r.tags.includes("imperative") && ["emphasis", "wondering", "certainly-or-some"].some((tag) => r.tags.includes(tag))) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.tags.includes("participle") && r.tags.includes("old-form")) || (r.tags.includes("is") && ["question", "past", "1sg", "1pl", "reported"].includes(r.tags[r.tags.indexOf("is") + 1])) || (["adverb", "interjection"].includes(r.pos) && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
+  // قىلىۋېتىش is "doing completely" and ئىچىۋېتىپ "having drunk up", not "is drinking"; ئوقۇۋېتىپ is "while reading".
+  const finishes = new Set(grammar.ranking.finishes);
+  const isFinished = (r) => { const at = r.tags.indexOf("progressive"); return at >= 0 && (["verbal-noun", "imperative"].includes(r.tags[at + 1]) || (finishes.has(r.stem) && (r.tags[at + 1] === "converb" || r.tags[at + 2] === "reported"))); };
+  const isUnlikely = (r) => isFinished(r) || r.tags.includes("that") || (r.tags.join() === "imperative,2sg" && r.stem.length > 4 && r.stem.endsWith("ش")) || (r.tags.includes("imperative") && ["emphasis", "wondering", "certainly-or-some"].some((tag) => r.tags.includes(tag))) || (r.tags.includes("future-possible") && r.tags.includes("dative")) || (r.tags.includes("participle") && r.tags.includes("old-form")) || (r.tags.includes("is") && ["question", "past", "1sg", "1pl", "reported"].includes(r.tags[r.tags.indexOf("is") + 1])) || (["adverb", "interjection"].includes(r.pos) && r.tags.some((tag) => tag === "is" || nounEndings.has(tag)));
   // A few words whose reading the books settle, against the rules above: قىلدىكى is "did, that", not "on the hair",
   // and بېرىۋات- is "giving", not "going". What is built on such a word is settled with it.
   const settled = new Set(grammar.ranking.settled);

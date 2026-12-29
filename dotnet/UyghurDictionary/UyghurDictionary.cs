@@ -65,7 +65,7 @@ public sealed partial class UyghurDictionary
 
     /// <summary>Every word with its letters, in the order of the alphabet. Made by the first browse.</summary>
     private readonly Lazy<List<(Word Word, string Code)>> _inOrder;
-    private readonly HashSet<string> _rare, _settled, _nounEndings;
+    private readonly HashSet<string> _rare, _settled, _finishes, _nounEndings;
     private readonly Dictionary<string, string> _respelled, _afterHyphen;
     private readonly int _mostWords; // how many words the longest entry has
     private readonly Dictionary<string, int> _phraseLength; // how many words the longest entry has that begins with a word
@@ -134,6 +134,7 @@ public sealed partial class UyghurDictionary
         var ranking = grammar.GetProperty("ranking");
         _rare = [.. Strings(ranking, "rare")];
         _settled = [.. Strings(ranking, "settled")];
+        _finishes = [.. Strings(ranking, "finishes")];
         _afterHyphen = grammar.GetProperty("afterHyphen").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         // By code, so that it does not matter which ى or ك a word was typed with.
         _owned = new Regex(grammar.GetProperty("idioms").GetProperty("find").GetString()!, RegexOptions.CultureInvariant);
@@ -1005,7 +1006,7 @@ public sealed partial class UyghurDictionary
     // كىرمىدى is "did not enter", seldom "was it dirt?"; ئاچىمەن is "I open", not "I am a sister".
     // كېتىشكەن is "they left", not "it is leaving, they say"; ياقتا is "on the side", not "at no".
     private bool IsUnlikely(Reading r) =>
-        r.Tags.Contains("that")
+        IsFinished(r) || r.Tags.Contains("that")
         // سۆزلەش is "speaking", not "talk with!".
         || (r.Entry.Stem.Length > 4 && r.Entry.Stem.EndsWith('ش') && r.Tags is ["imperative", "2sg"])
         || (r.Tags.Contains("imperative") && r.Tags.Any(tag => tag is "emphasis" or "wondering" or "certainly-or-some"))
@@ -1013,6 +1014,14 @@ public sealed partial class UyghurDictionary
         || (r.Tags.Contains("participle") && r.Tags.Contains("old-form"))
         || (r.Tags.Contains("is") && r.Tags.SkipWhile(tag => tag != "is").Skip(1).FirstOrDefault() is "question" or "past" or "1sg" or "1pl" or "reported")
         || (r.Entry.Pos is "adverb" or "interjection" && r.Tags.Any(tag => tag == "is" || _nounEndings.Contains(tag)));
+
+    // قىلىۋېتىش is "doing completely" and ئىچىۋېتىپ "having drunk up", not "is drinking"; ئوقۇۋېتىپ is "while reading".
+    private bool IsFinished(Reading r)
+    {
+        var after = r.Tags.SkipWhile(tag => tag != "progressive").Skip(1).Take(2).ToList();
+        return after.Count > 0 && (after[0] is "verbal-noun" or "imperative"
+            || (_finishes.Contains(r.Entry.Stem) && (after[0] == "converb" || after is [_, "reported"])));
+    }
 
     // With a noun ending, a word that is both is the noun: بالىلار is "children", not "immature".
     private IEnumerable<Reading> SimplestFirst(List<Reading> all)
