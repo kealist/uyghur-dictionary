@@ -9755,6 +9755,7 @@
     "لوپ": ["Lop (lake and county)"]
   },
   "instead": {
+    "verb|تەش": ["to pierce, to puncture"],
     "adjective|قارىغۇ": ["blind"],
     "adjective|غېرىب": ["lonely","poor"],
     "noun|غېرىب": ["stranger, one far from home"],
@@ -9963,12 +9964,10 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
-    "verb|تاش": ["to boil over, to spill over"],
     "noun|زىددىيەت": ["paradox"],
     "adjective|ئەمەلىي": ["pragmatic"],
     "noun|پەرەز": ["speculation"],
     "noun|نامايىش": ["procession"],
-    "verb|تەش": ["to puncture"],
     "noun|ئىچىملىك": ["refreshment"],
     "noun|ئادەت": ["routine"],
     "verb|يېرىل": ["to rupture"],
