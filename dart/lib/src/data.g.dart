@@ -15416,6 +15416,7 @@ const nounsJson = r'''
 {"stem":"تويماس","pos":"adjective","harmony":"back","fixedGuessed":true,"meanings":["insatiable"]},
 {"stem":"تويمىغۇر","pos":"adjective","harmony":"back","meanings":["greedy","insatiable"]},
 {"stem":"تويمىغۇرلۇق","pos":"noun","harmony":"back","meanings":["greed"]},
+{"stem":"تويىڭىزغا مۇبارەك بولسۇن","pos":"interjection","harmony":"back","meanings":["congratulations on your wedding"],"common":4},
 {"stem":"تويۇنئۆرۈك","pos":"noun","harmony":"front"},
 {"stem":"توپ","pos":"noun","harmony":"back","meanings":["ball","group","flock, swarm, crowd","cannon, artillery","bolt (of cloth)","bulk","rook (in chess)","throng"],"common":6},
 {"stem":"توپ ئوقلىرى","pos":"noun","harmony":"back","meanings":["cannonball, shell"],"lemma":"توپ ئوقى","tags":["plural"]},

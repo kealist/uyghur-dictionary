@@ -1891,7 +1891,15 @@ public sealed partial class UyghurDictionary
                 all[1] = all[1] == "has" ? plainly + "s" : plainly;
                 all.RemoveAt(2);
             }
+            else if (!all[3].EndsWith("ing", StringComparison.Ordinal))
+            {
+                // "We have been friends" is "we are friends", but "I have been waiting" stays.
+                all[1] = all[0] == "i" ? "am" : all[1] == "has" ? "is" : "are";
+                all.RemoveAt(2);
+            }
         }
+        // "Better than that one" counts nothing.
+        for (var i = 0; i + 2 < all.Count; i++) if (all[i] == "than" && (all[i + 1] is "this" or "that") && all[i + 2] == "one") all.RemoveAt(i + 2);
         if (string.Join(" ", all) == "where does it hurt")
         {
             all.Clear();
@@ -2095,7 +2103,7 @@ public sealed partial class UyghurDictionary
         if (at > 1 && all[at - 1] == "to" && all[at - 2] == "been" && _somewhere.Contains(word)) return "dative";
         if (word == _askedPlace) return all[^1] == "from" ? "ablative" : Moves(at, all.Length) ? "dative" : "locative";
         if (at > 0 && IsPlace(at) && !(all[at - 1] is "a" or "an" or "the") && !_splitWhose.Contains(all[at - 1])) return Moves(0, at) ? "dative" : "locative";
-        if (at == 0 || !_somewhere.Contains(word) || (word == "there" && (all[..at].Contains("how") || _being.Contains(next) || next == "s" || (at == 1 && _being.Contains(all[0]))))) return null;
+        if (at == 0 || !_somewhere.Contains(word) || (word == "there" && ((all[..at].Contains("how") && _being.Contains(all[at - 1])) || _being.Contains(next) || next == "s" || (at == 1 && _being.Contains(all[0]))))) return null;
         return Moves(0, at) ? "dative" : "locative";
     }
 
@@ -3102,7 +3110,7 @@ public sealed partial class UyghurDictionary
         var end = next + thing.Size;
         if (end < words.Length && (words[end] is "s" or "of" || (words[end] == "by" && word.EndsWith("ed", StringComparison.Ordinal)) || (!_smallWords.Contains(words[end]) && !_times.Contains(words[end])
             && SearchPhrase(words[end], words[end]).FirstOrDefault()?.Pos is "noun" or "name"))) return null;
-        if (!afterNoun && later is null && !isIf && !isWhen && IsKnown(string.Join(' ', words[at..end]))) return null;
+        if (!afterNoun && later is null && !isIf && !isWhen && !words.Contains("since") && IsKnown(string.Join(' ', words[at..end]))) return null;
         var question = isAsked && !isIf;
         string[] asks = question ? ["also-or-question"] : [];
         // "Taller" has an ending of its own, ئېگىزرەك, and "tallest" a word, ئەڭ ئېگىز.
@@ -3821,7 +3829,9 @@ public sealed partial class UyghurDictionary
                 if (part[^1] == "to" && part[^2] == "about" && at + size < all.Length && !_smallWords.Contains(all[at + size])) continue;
                 // "If you see it" is no "you see".
                 if (size == 2 && _persons.ContainsKey(all[at]) && _clauses.ContainsKey(before) && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos is not (null or "verb")) continue;
-                // "He thinks I am ill" is not what I say: ئاغرىپ قالدىم.
+                // "I have been ill for three days" is no "I fell ill": ئاغرىپ قالدىم.
+                if (size > 1 && all[at] == "i" && all[at + 1] == "am" && all.Contains("since") && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "interjection") continue;
+                // "He thinks I am ill" is not what I say either.
                 if (at > 0 && size > 1 && all[at] == "i" && all[at + 1] == "am" && (before == "that" && at > 1 ? all[at - 2] : before) is ("think" or "thinks" or "thought" or "believe" or "believes")
                     && !all.Take(at).Contains("i") && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "interjection") continue;
                 // "She cooked rice" is not about cooked rice.

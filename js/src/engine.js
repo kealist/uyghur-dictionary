@@ -1267,7 +1267,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       all[long] = "since";
       const plain = { lived: "live", known: "know" }[all[2]];
       if (plain) all.splice(1, 2, all[1] === "has" ? `${plain}s` : plain);
+      // "We have been friends" is "we are friends", but "I have been waiting" stays.
+      else if (!all[3].endsWith("ing")) all.splice(1, 2, all[0] === "i" ? "am" : all[1] === "has" ? "is" : "are");
     }
+    // "Better than that one" counts nothing.
+    for (let i = 0; i + 2 < all.length; i++) if (all[i] === "than" && ["this", "that"].includes(all[i + 1]) && all[i + 2] === "one") all.splice(i + 2, 1);
     if (all.join(" ") === "where does it hurt") all.splice(0, 4, "where_does_it_hurt=");
     if (all[0] === "where" && ["can", "could", "do", "did", "does"].includes(all[1]) && Object.hasOwn(persons, all[2] ?? "") && all[3] === "buy" && !all.includes("from")) all.push("from");
     // "Uyghur is difficult" is about the language, "at seven every morning" is "every morning at seven", and "he failed the exam" ئىمتىھاندىن ئۆتمىدى.
@@ -1406,7 +1410,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (at > 1 && all[at - 1] === "to" && all[at - 2] === "been" && words.includes(word)) return "dative";
     if (word === asked) return all.at(-1) === "from" ? "ablative" : moves(at, all.length) ? "dative" : "locative";
     if (at && isPlace(at) && !["a", "an", "the"].includes(all[at - 1]) && !split.whose.includes(all[at - 1])) return moves(0, at) ? "dative" : "locative";
-    if (!at || !words.includes(word) || (word === "there" && (all.slice(0, at).includes("how") || being.includes(all[at + 1]) || all[at + 1] === "s" || (at === 1 && being.includes(all[0]))))) return undefined;
+    if (!at || !words.includes(word) || (word === "there" && ((all.slice(0, at).includes("how") && being.includes(all[at - 1])) || being.includes(all[at + 1]) || all[at + 1] === "s" || (at === 1 && being.includes(all[0]))))) return undefined;
     return moves(0, at) ? "dative" : "locative";
   }
   /** How many of something: "one of", "most of" and "three of". */
@@ -1740,7 +1744,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     } else if (!thing || much || isQuality) return undefined;
     const end = next + thing.size, after = words[end];
     if (["s", "of"].includes(after) || (after === "by" && word.endsWith("ed")) || (after && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !times.includes(after))) return undefined;
-    if (!afterNoun && !later && !isIf && !isWhen && isKnown(words.slice(at, end).join(" "))) return undefined;
+    if (!afterNoun && !later && !isIf && !isWhen && !words.includes("since") && isKnown(words.slice(at, end).join(" "))) return undefined;
     // "Taller" has an ending of its own, ئېگىزرەك, and "tallest" a word, ئەڭ ئېگىز.
     const { entry } = thing, isMore = entry === more?.entry, isMost = isMore && entry.lemma.includes(" ");
     const stem = isMost ? entry.lemma : entry.stem, tags = [isMore && !isMost && "comparative", thing.isPlural && person === "3" && "plural", owners[how]].filter(Boolean), question = isAsked && !isIf;
@@ -2787,7 +2791,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (part.at(-1) === "to" && part.at(-2) === "about" && at + size < all.length && !skip.includes(all[at + size])) continue;
         // "If you see it" is no "you see".
         if (size === 2 && isPerson(at) && Object.hasOwn(clauses, all[at - 1] ?? "") && !["verb", undefined].includes(searchPhrase(phrase, phrase)[0]?.pos)) continue;
-        // "He thinks I am ill" is not what I say: ئاغرىپ قالدىم.
+        // "I have been ill for three days" is no "I fell ill": ئاغرىپ قالدىم.
+        if (all[at] === "i" && all[at + 1] === "am" && all.includes("since") && searchPhrase(phrase, phrase)[0]?.pos === "interjection") continue;
+        // "He thinks I am ill" is not what I say either.
         if (at > 0 && all[at] === "i" && all[at + 1] === "am" && ["think", "thinks", "thought", "believe", "believes"].includes(all[all[at - 1] === "that" ? at - 2 : at - 1]) && !all.slice(0, at).includes("i") && searchPhrase(phrase, phrase)[0]?.pos === "interjection") continue;
         // "She cooked rice" is not about cooked rice.
         if (hasCooked(at) && searchPhrase(phrase, phrase)[0]?.pos === "noun") continue;

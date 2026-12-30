@@ -122,6 +122,12 @@ String? inUyghurOrder(String text, List<Entry> parts) {
     final said = _sentence(low, answers);
     return said == null ? null : '${pointed[1] == 'this' ? 'بۇ' : 'ئۇ'} $said';
   }
+  // "What happened yesterday" is تۈنۈگۈن نېمە بولدى.
+  if (answers.length == 2 &&
+      answers.first.lemma == 'نېمە بولدى' &&
+      low.startsWith('what happened ')) {
+    return _lemmas([answers[1], answers[0]]);
+  }
   // "I wish I had more time" is كاشكى with what an "if" would say.
   if (answers.length > 1 && answers.first.lemma == 'كاشكى') {
     final own = answers.length == 2
@@ -534,7 +540,11 @@ List<Entry> _predicate(
   }
   final hasPronoun = RegExp(r"^(i|you|he|she|it|we|they)('| )").hasMatch(text);
   // "It is my birthday today"
-  if (hasPronoun && answers.first.pos == 'noun') return [answers.first];
+  if (hasPronoun &&
+      answers.first.pos == 'noun' &&
+      !_meaning(answers.first).startsWith('as ')) {
+    return [answers.first];
+  }
   for (final (i, e) in answers.indexed) {
     if (e.pos != 'adjective' || isRelative(e)) continue;
     // "The best book I have read" has its clause in between.

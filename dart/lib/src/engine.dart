@@ -3154,6 +3154,24 @@ class UyghurDictionary {
       final plain = const {'lived': 'live', 'known': 'know'}[all[2]];
       if (plain != null) {
         all.replaceRange(1, 3, [all[1] == 'has' ? '${plain}s' : plain]);
+      } else if (!all[3].endsWith('ing')) {
+        // "We have been friends" is "we are friends", but "I have been waiting"
+        // stays.
+        all.replaceRange(1, 3, [
+          all[0] == 'i'
+              ? 'am'
+              : all[1] == 'has'
+                  ? 'is'
+                  : 'are'
+        ]);
+      }
+    }
+    // "Better than that one" counts nothing.
+    for (var i = 0; i + 2 < all.length; i++) {
+      if (all[i] == 'than' &&
+          const ['this', 'that'].contains(all[i + 1]) &&
+          all[i + 2] == 'one') {
+        all.removeAt(i + 2);
       }
     }
     if (all.join(' ') == 'where does it hurt') {
@@ -3554,7 +3572,7 @@ class UyghurDictionary {
     if (at == 0 ||
         !words.contains(word) ||
         word == 'there' &&
-            (all.take(at).contains('how') ||
+            (all.take(at).contains('how') && being.contains(all[at - 1]) ||
                 being.contains(next) ||
                 next == 's' ||
                 at == 1 && being.contains(all[0]))) {
@@ -5814,6 +5832,7 @@ class UyghurDictionary {
         later == null &&
         !isIf &&
         !isWhen &&
+        !words.contains('since') &&
         _isKnown(words.sublist(at, end).join(' '))) {
       return null;
     }
@@ -7807,7 +7826,15 @@ class UyghurDictionary {
                 .contains(_searchPhrase(phrase, phrase).firstOrNull?.pos)) {
           continue;
         }
-        // "He thinks I am ill" is not what I say: ئاغرىپ قالدىم.
+        // "I have been ill for three days" is no "I fell ill": ئاغرىپ قالدىم.
+        if (all[at] == 'i' &&
+            size > 1 &&
+            all[at + 1] == 'am' &&
+            all.contains('since') &&
+            _searchPhrase(phrase, phrase).firstOrNull?.pos == 'interjection') {
+          continue;
+        }
+        // "He thinks I am ill" is not what I say either.
         if (at > 0 &&
             all[at] == 'i' &&
             size > 1 &&

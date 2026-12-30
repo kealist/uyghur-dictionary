@@ -363,7 +363,7 @@ void main() {
       ),
       ('the red one is mine', 'قىزىلى مېنىڭكى'),
       ('is the museum open today', 'بۈگۈن مۇزېي ئوچۇقمۇ'),
-      ('I have been ill for three days', 'ئۈچ كۈندىن بېرى بىمار'),
+      ('I have been ill for three days', 'ئۈچ كۈندىن بېرى بىمارمەن'),
       ('can I pay by card', 'كارت بىلەن تۆلىيەلەمدىمەن'),
       (
         'I wake up at seven every morning',
@@ -388,6 +388,9 @@ void main() {
       ('it is a good idea', 'ياخشى پىكىر'),
       ('he thinks I will come', 'مېنى كېلىدۇ دەپ ئويلايدۇ'),
       ('he thinks I am ill', 'مېنى بىمار دەپ ئويلايدۇ'),
+      ('he is as tall as his father', 'ئاتىسىدەك ئېگىز'),
+      ('what happened yesterday', 'تۈنۈگۈن نېمە بولدى'),
+      ('we have been friends for ten years', 'ئون يىلدىن بېرى دوستمىز'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
