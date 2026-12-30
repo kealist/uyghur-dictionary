@@ -680,8 +680,22 @@ class WordMatch {
 
   /// The meaning in a word or two, for a line under the word.
   String? get short {
+    // بار and يوق are what "there is" and "there is not" are said with.
+    if (tags.isEmpty && lemma == 'بار') return 'there is';
+    if (tags.isEmpty && lemma == 'يوق') return 'there is not';
     final said = gloss ?? senses.expand((e) => e.meanings).firstOrNull ?? '';
-    final brief = said.replaceAll(_aside, '').trim();
+    // "I have, will have a headache" is short for "I have a headache".
+    final now = said.replaceFirstMapped(
+        _later,
+        (match) => match[2] == null || match[3] == 'be'
+            ? '${match[1]}${match[4]}'
+            : '${match[1]} ${match[3]}${match[4]}');
+    // ئۇ is "she" and "it" as well.
+    final brief = now
+        .replaceAll(_aside, '')
+        .trim()
+        .replaceFirst(RegExp(r'^he$'), 'he/she/it')
+        .replaceFirst(RegExp(r'\bhim$'), 'him/her/it');
     return said.isEmpty
         ? null
         : brief.isEmpty
@@ -695,6 +709,7 @@ class WordMatch {
       ].nonNulls.firstOrNull;
 }
 
+final _later = RegExp(r'^(.*?), will (not )?(\S+)(.*)$');
 final _aside = RegExp(r' *\([^)]*\)|[;,].*');
 
 final _read = <String, List<Reading>>{};

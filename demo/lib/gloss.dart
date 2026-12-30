@@ -55,6 +55,20 @@ String? glossOf(String pos, List<String> meanings, List<String> tags,
   final endings = [...tags]..remove('old-spelling');
   if (endings.isEmpty) return null;
   if (_place(lemma, endings) case final place?) return place;
+  if (pos == 'copula') return _copula(lemma, endings);
+  if (pos == 'verb' && _owners.containsKey(endings.first)) {
+    // بېشىم ئاغرىيدۇ, "my head aches", is "I have a headache".
+    final person = _ownersPerson[endings.first]!;
+    return glossOf(pos, meanings, [
+      for (final (i, ending) in endings.indexed)
+        if (i > 0)
+          ending == '3'
+              ? person
+              : ending == 'his-her-its-their'
+                  ? endings.first
+                  : ending
+    ]);
+  }
   if (pos != 'verb' && endings.contains('is')) {
     return _being(pos, meanings, endings, lemma);
   }
@@ -95,11 +109,19 @@ String? glossOf(String pos, List<String> meanings, List<String> tags,
     final rest = _formOrWord(pos, meanings, whole);
     return rest == null ? null : 'only $rest';
   }
+  if (endings.join() == 'also-or-question' && pos == 'adjective') {
+    final word = tableWord(pos, meanings)?.$1;
+    return word == null
+        ? null
+        : 'is it ${word.replaceFirst(RegExp(r' one$'), '')}?';
+  }
   if (endings.last == 'also-or-question') {
     final rest = _formOrWord(pos, meanings, whole);
     if (rest == null || rest.contains('…') || rest.contains('?')) return null;
     if (pos != 'verb') return 'also $rest';
-    return whole.contains('conditional') ? 'even $rest' : null;
+    return whole.contains('conditional')
+        ? 'even $rest'
+        : _asked(meanings, whole);
   }
   if (endings.last == 'attributive' && whole.isNotEmpty && pos != 'verb') {
     final rest = glossOf(pos, meanings, whole);
@@ -128,6 +150,50 @@ String? glossOf(String pos, List<String> meanings, List<String> tags,
   return _verb(verb, endings);
 }
 
+/// Who is meant by an owner's ending.
+const _ownersPerson = {
+  'my': '1sg',
+  'our': '1pl',
+  'your': '2sg',
+  'your-polite': '2sg-polite',
+  'your-plural': '2pl',
+  'his-her-its-their': '3',
+};
+
+/// "Did you see?" for كۆردىڭىزمۇ.
+String? _asked(List<String> meanings, List<String> endings) {
+  final not = endings.first == 'negative' ? 'not ' : '';
+  final left = endings.sublist(not.isEmpty ? 0 : 1);
+  final who = _persons[left.last], verb = tableVerb(meanings);
+  if (who == null || verb == null || left.length != 2 || left[0] != 'past') {
+    return null;
+  }
+  return verb.startsWith('to be ')
+      ? '${who.was} ${who.name} $not${verb.substring(6)}?'
+      : verbLabel('did ${who.name} $not[base]~?', verb,
+          reflexive: (who.own, who.self));
+}
+
+/// "I was" for ئىدىم, "you are not" for ئەمەسسىز and "that it is" for ئىكەنلىكى.
+String? _copula(String lemma, List<String> endings) {
+  final who = _persons[endings.last];
+  final name = who == null || who.third ? '' : '${who.name} ';
+  if (who != null && lemma == 'ئىدى' && endings.length == 2) {
+    return '$name${who.was}';
+  }
+  if (who != null && lemma == 'ئەمەس' && endings.length == 1) {
+    return '$name${who.am} not';
+  }
+  if (lemma != 'ئىكەن' || endings.length < 2) return null;
+  final whose = _persons[_ownersPerson[endings[1]]];
+  return endings.first != 'verbal-noun' ||
+          whose == null ||
+          endings.length > 3 ||
+          endings.length == 3 && endings.last != 'accusative'
+      ? null
+      : 'that ${whose.third ? 'it' : whose.name} ${whose.am}';
+}
+
 /// Where something is, by the noun Uyghur says it with.
 const _places = {
   'ئاست': 'under',
@@ -149,6 +215,21 @@ String? _place(String lemma, List<String> endings) {
   }
   // يىگىرمە ياشتا: "twenty years old".
   if (lemma == 'ياش' && endings.join() == 'locative') return 'years old';
+  // "Is there?", "here" and "from there".
+  if (lemma == 'بار' && endings.join() == 'also-or-question') {
+    return 'is there?';
+  }
+  if (lemma == 'يوق' && endings.join() == 'also-or-question') {
+    return 'is there not?';
+  }
+  if (const {'بۇ يەر': 'here', 'ئۇ يەر': 'there', 'شۇ يەر': 'there'}[lemma]
+      case final spot? when endings.length == 1) {
+    return switch (endings.single) {
+      'locative' || 'dative' => spot,
+      'ablative' => 'from $spot',
+      _ => null,
+    };
+  }
   final place = _places[lemma];
   if (place == null || endings.last != 'locative') return null;
   if (endings.length == 1) return lemma == 'كەينى' ? '$place it' : null;
@@ -357,6 +438,10 @@ String? _said(String verb, List<String> left, Set<String> has) {
         ? null
         : verbLabel('${who.has} ${who.name} $not[perfect]~?', verb,
             reflexive: (who.own, who.self));
+  }
+  // يېگەندىن كېيىن: "after having eaten".
+  if (left.join(' ') == 'participle past ablative' && !can && !doing) {
+    return verbLabel('${not}having [perfect]', verb);
   }
   if (left.first == 'participle') return _participle(verb, left, has);
   final who = _persons[left.last];
