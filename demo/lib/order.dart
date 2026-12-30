@@ -310,6 +310,26 @@ String? _paired(String text, List<Entry> answers) {
       return 'نە ${words[2]} نە ${words[3]} ${words[0]}';
     }
   }
+  // "Either you or I will go" is يا سىز ياكى مەن كېتىمەن.
+  if (words.length > 3 &&
+      words.length < 6 &&
+      words[0] == 'يا' &&
+      words[2] == 'ياكى' &&
+      answers.last.pos == 'verb' &&
+      text.startsWith('either ')) {
+    if (words.length == 5 && answers[3].pos == 'noun') return words.join(' ');
+    if (words.length == 4 && _meaning(answers.last).startsWith('I ')) {
+      return [...words.sublist(0, 3), 'مەن', words[3]].join(' ');
+    }
+  }
+  // "I want either tea or coffee"
+  if (words.length == 5 &&
+      words[1] == 'يا' &&
+      words[3] == 'ياكى' &&
+      answers[4].pos == 'noun' &&
+      _starts.hasMatch(_meaning(answers[0]))) {
+    return [...words.sublist(1), words[0]].join(' ');
+  }
   // "Between the house and the road" is ئۆي بىلەن يولنىڭ ئارىسىدا.
   final at = words.indexOf('ئارىسىدا');
   if (at == 1 && words.length == 4 && text.contains(' between ')) {
@@ -351,6 +371,51 @@ List<String>? _tagsOf(Entry entry) => entry.lemma == entry.stem
         .where((reading) => reading.entry.stem == entry.stem)
         .firstOrNull
         ?.tags;
+
+/// The [parts] as they come in the Uyghur [sentence], so that it can be read along with
+/// them. One that is written otherwise there stays after the part before it.
+List<Entry> inOrderOf(String sentence, List<Entry> parts) {
+  final said = ' ${sentence.replaceAll(RegExp('[،.؟!]'), '')} ';
+  final places = <int>[];
+  for (final part in parts) {
+    var place = said.indexOf(' ${part.lemma} ');
+    // "The road" is يولنىڭ after "between".
+    if (place < 0) place = said.indexOf(' ${part.lemma}');
+    places.add(place >= 0 ? place : places.lastOrNull ?? -1);
+  }
+  final order = [for (var i = 0; i < parts.length; i++) i]..sort((a, b) {
+      final by = places[a].compareTo(places[b]);
+      return by != 0 ? by : a.compareTo(b);
+    });
+  return [for (final i in order) parts[i]];
+}
+
+/// The [entry] with only the meanings that the English [text] has words of: "you" is not
+/// also "without". With none of them, or all, it stays as it is.
+Entry meantBy(String text, Entry entry) {
+  Set<String> wordsOf(String text) => {
+        for (final word in text.toLowerCase().split(RegExp('[^a-z]+')))
+          if (word.isNotEmpty &&
+              !const {'a', 'an', 'the', 'to', 'of', 'be', 'as'}.contains(word))
+            word,
+      };
+  final typed = wordsOf(text);
+  final meant = [
+    for (final meaning in entry.meanings)
+      if (wordsOf(meaning).any((word) => typed.any(
+          (one) => one == word || word.length > 2 && one.startsWith(word))))
+        meaning,
+  ];
+  if (meant.isEmpty || meant.length == entry.meanings.length) return entry;
+  return Entry(
+      pos: entry.pos,
+      lemma: entry.lemma,
+      latin: entry.latin,
+      ipa: entry.ipa,
+      stem: entry.stem,
+      meanings: meant,
+      uncertain: entry.uncertain);
+}
 
 /// The [entry] written as [lemma], or said of something with a [meaning] of its own.
 Entry _as(Entry entry, String lemma, [String? meaning]) => Entry(

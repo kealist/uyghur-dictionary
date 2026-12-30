@@ -301,6 +301,19 @@ void main() {
 
   test('the parts of an English sentence are put in Uyghur order', () {
     String? order(String text) => inUyghurOrder(text, searchFor(text));
+    // The parts follow the sentence, each with the meaning that was asked for.
+    List<String> partsOf(String text) => [
+          for (final part in inOrderOf(order(text)!, searchFor(text)))
+            part.lemma
+        ];
+    expect(
+        partsOf('she cried when the dog died'), ['ئىت', 'ئۆلگەندە', 'يىغلىدى']);
+    expect(partsOf('the school is between the river and the road'),
+        ['مەكتەپ', 'دەريا', 'يول', 'ئارىسىدا']);
+    final you = searchFor('either you or I will go')[1];
+    expect(you.meanings, hasLength(greaterThan(1)));
+    expect(meantBy('either you or I will go', you).meanings,
+        ['you (singular, polite)']);
     for (final (english, uyghur) in [
       ('I lost my passport', 'پاسپورتۇمنى يوقاتتىم'),
       ('my parents live in Kashgar', 'ئاتا-ئانام قەشقەردە ياشايدۇ'),
@@ -422,6 +435,7 @@ void main() {
         'ئاتام دوختۇر، ئانام ئوقۇتقۇچى'
       ),
       ('tomorrow we will be at home', 'ئەتە ئۆيدە بولىمىز'),
+      ('either you or I will go', 'يا سىز ياكى مەن كېتىمەن'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

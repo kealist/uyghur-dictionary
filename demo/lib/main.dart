@@ -1936,6 +1936,7 @@ class _LookupPageState extends State<LookupPage> {
     final ordered = isByWord && !isPart && _missing(text).isEmpty
         ? inUyghurOrder(text, english)
         : null;
+    final shown = ordered == null ? english : inOrderOf(ordered, english);
     final parts = ResultList(
       title: isByWord
           ? ordered != null
@@ -1946,7 +1947,7 @@ class _LookupPageState extends State<LookupPage> {
               ? 'If you meant “$text” in English'
               : 'Uyghur for “$text”',
       children: [
-        for (final entry in english.take(20))
+        for (final entry in shown.take(20))
           Builder(
             builder: (context) => InkWell(
               onTap: () {
@@ -1963,7 +1964,9 @@ class _LookupPageState extends State<LookupPage> {
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _Headword([entry], widget.script),
+                              _Headword(
+                                  [isByWord ? meantBy(text, entry) : entry],
+                                  widget.script),
                               if (wordBehind(entry) case final word?)
                                 _From(word, widget.script),
                             ]),
