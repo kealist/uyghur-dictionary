@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 
 import 'browse.dart';
+import 'copy.dart';
 import 'endings.g.dart';
 import 'english.dart';
 import 'gloss.dart';
@@ -195,6 +196,10 @@ class _TextSizeButton extends StatelessWidget {
       );
 }
 
+/// A word in Arabic letters, written in another script.
+String inScript(String word, String script) =>
+    script == 'arabic' ? word : uyghur.convert(word, script, from: 'arabic');
+
 /// A word or text in the chosen script, set right to left when Arabic.
 class Uyghur extends StatelessWidget {
   const Uyghur(this.text, this.script,
@@ -206,9 +211,7 @@ class Uyghur extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        script == 'arabic'
-            ? text
-            : uyghur.convert(text, script, from: 'arabic'),
+        inScript(text, script),
         textDirection:
             script == 'arabic' ? TextDirection.rtl : TextDirection.ltr,
         style: uyghurStyle(script, size).copyWith(fontWeight: weight),
@@ -1121,6 +1124,7 @@ class _MatchTileState extends State<_MatchTile> {
                     child: Uyghur(match.written, key, size: 17),
                   ),
                 ),
+                CopyButton(match.written, key),
               ]),
             if (widget.linked && _hasForms(match.senses))
               Align(
@@ -1658,6 +1662,7 @@ class _LookupPageState extends State<LookupPage> {
                                   _From(word, widget.script),
                               ]),
                         ),
+                        CopyButton(entry.lemma, widget.script),
                         _SaveButton((wordBehind(entry) ?? entry).lemma),
                       ]),
                 ),

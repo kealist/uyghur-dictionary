@@ -197,6 +197,39 @@ void main() {
     expect(find.text('Uyghur for “post office”'), findsOneWidget);
   });
 
+  testWidgets('An answer is copied in the script chosen', (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'to the city');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Copy شەھەرگە'));
+    await tester.pump();
+    expect(copied, ['شەھەرگە']);
+    expect(find.byTooltip('Copied'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.byTooltip('Copied'), findsNothing);
+    // The details of a word give it in every script.
+    await tester.enterText(find.byType(TextField).first, 'كەلدۇق');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byTooltip('Copy kelduq').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Copy kelduq').first);
+    await tester.pump();
+    expect(copied.last, 'kelduq');
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('An answer with endings names its dictionary word',
       (tester) async {
     await tester.pumpWidget(const DemoApp());
