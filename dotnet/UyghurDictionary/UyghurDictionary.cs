@@ -2412,6 +2412,8 @@ public sealed partial class UyghurDictionary
         for (int at = 0, size; at < all.Length; at += size)
         {
             Entry? found = null;
+            // "I told my father that he came" tells what "I told him that he came" does.
+            if (lastVerb is { } telling && all[at] == "that" && nounEnd == at && nounFrom >= telling.End && _tellsSomeone.Contains(telling.Stem) && all[telling.End..nounFrom].All(_beforeThing.Contains)) lastVerb = (telling.Stem, at);
             if (answers.Count > 0 && answers[^1]?.Pos is "noun" or "name" or "pronoun" && !all[..at].Any(_tellers.Contains))
             {
                 var isLink = _links.Contains(all[at]) && at + 1 < all.Length && !_smallWords.Contains(all[at - 1]);

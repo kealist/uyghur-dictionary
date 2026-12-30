@@ -1837,6 +1837,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     };
     for (let at = 0, size; at < all.length; at += size) {
       let found;
+      // "I told my father that he came" tells what "I told him that he came" does.
+      if (teller && all[at] === "that" && nounEnd === at && nounFrom >= teller.end && grammar.english.told.reported.toSomeone.includes(teller.stem) && all.slice(teller.end, nounFrom).every((word) => beforeThing.includes(word))) teller = { ...teller, end: at };
       const { words: links, notAfter: tellers } = grammar.english.relative;
       if (["noun", "name", "pronoun"].includes(answers.at(-1)?.pos) && !all.slice(0, at).some((word) => tellers.includes(word))) {
         const isLink = links.includes(all[at]) && at + 1 < all.length && !skip.includes(all[at - 1]);

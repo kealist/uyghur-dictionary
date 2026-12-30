@@ -4679,6 +4679,19 @@ class UyghurDictionary {
     final links = _english['relative'] as Map;
     for (var at = 0; at < all.length;) {
       Entry? found;
+      // "I told my father that he came" tells what "I told him that he came" does.
+      if (teller case (final stem, final end)
+          when all[at] == 'that' &&
+              nounEnd == at &&
+              nounFrom >= end &&
+              (((_english['told'] as Map)['reported'] as Map)['toSomeone']
+                      as List)
+                  .contains(stem) &&
+              all
+                  .sublist(end, nounFrom)
+                  .every((_english['beforeThing'] as List).contains)) {
+        teller = (stem, at);
+      }
       if (const ['noun', 'name', 'pronoun'].contains(answers.lastOrNull?.pos) &&
           !all.take(at).any((links['notAfter'] as List).contains)) {
         final isLink = (links['words'] as List).contains(all[at]) &&
