@@ -35,6 +35,40 @@ void main() {
     expect(find.textContaining('Verb forms'), findsOneWidget);
   });
 
+  testWidgets('browses words that begin with what is typed, in any script',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ي'));
+    await tester.pumpAndSettle();
+    final found = uyghur.browse(start: 'مەكت', explained: true);
+    expect(found.total, inInclusiveRange(3, 100));
+    for (final typed in ['mekt', 'مەكت', 'мәкт']) {
+      await tester.enterText(find.byType(TextField), typed);
+      await tester.pumpAndSettle();
+      expect(find.text('${found.total} words'), findsOneWidget);
+      expect(find.text(found.entries.first.lemma), findsOneWidget);
+    }
+    // A letter tapped takes the place of what was typed.
+    await tester.tap(find.text('ي'));
+    await tester.pumpAndSettle();
+    expect(find.text('мәкт'), findsNothing);
+    expect(find.text(found.entries.first.lemma), findsNothing);
+  });
+
+  testWidgets('a word opened from the list is written once', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ئابابەكرى'));
+    await tester.pumpAndSettle();
+    expect(
+        find.descendant(
+            of: find.byType(WordDetails), matching: find.text('ئابابەكرى')),
+        findsOneWidget);
+  });
+
   testWidgets('browses only common words when asked', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Browse'));

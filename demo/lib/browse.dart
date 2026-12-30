@@ -7,7 +7,7 @@ import 'labels.dart';
 import 'main.dart';
 import 'random.dart';
 
-/// All the words in alphabetical order, by kind of word and first letter.
+/// All the words in alphabetical order, by kind of word and first letters.
 ///
 /// Only the rows on screen are built, from pages of the dictionary fetched as
 /// they are reached, so the length of the list does not matter.
@@ -24,13 +24,19 @@ class _BrowsePageState extends State<BrowsePage> {
   static const _pageSize = 60;
 
   final _scroll = ScrollController();
+
+  /// The first letters typed, in any script. A letter tapped takes their place.
+  final _start = TextEditingController();
   final _pages = <int, List<Entry>>{};
   var _kind = '', _letter = '', _explained = true, _common = false;
   late int _total = _fetch(0, 0).total;
 
-  WordPage _fetch(int from, int count, {String? letter}) => uyghur.browse(
+  String get _letters =>
+      _start.text.trim().isEmpty ? _letter : _start.text.trim();
+
+  WordPage _fetch(int from, int count) => uyghur.browse(
       pos: _kind.isEmpty ? null : _kind,
-      start: letter ?? _letter,
+      start: _letters,
       explained: _explained,
       common: _common ? commonEnough : 0,
       from: from,
@@ -55,6 +61,7 @@ class _BrowsePageState extends State<BrowsePage> {
   @override
   void dispose() {
     _scroll.dispose();
+    _start.dispose();
     super.dispose();
   }
 
@@ -68,7 +75,7 @@ class _BrowsePageState extends State<BrowsePage> {
           ),
           SliverFixedExtentList.builder(
             // A new list for each choice, or it would keep the length of the last.
-            key: ValueKey((_kind, _letter, _explained, _common)),
+            key: ValueKey((_kind, _letters, _explained, _common)),
             itemExtent: MediaQuery.textScalerOf(context).scale(76),
             itemCount: _total,
             itemBuilder: (_, at) => _Row(_entry(at), widget.script),
@@ -127,19 +134,40 @@ class _BrowsePageState extends State<BrowsePage> {
         ]),
       ),
       const SizedBox(height: 12),
+      TextField(
+        controller: _start,
+        textDirection: directionOf(_start.text),
+        autocorrect: false,
+        onChanged: (_) => _choose(() => _letter = ''),
+        decoration: InputDecoration(
+          labelText: 'Begins with, in any script',
+          border: const OutlineInputBorder(),
+          isDense: true,
+          suffixIcon: _start.text.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.close),
+                  tooltip: 'Clear',
+                  onPressed: () => _choose(_start.clear)),
+        ),
+      ),
+      const SizedBox(height: 12),
       Text(_total == 1 ? '1 word' : '${_grouped(_total)} words',
           style: theme.textTheme.titleSmall),
     ]);
   }
 
   Widget _letterButton(ThemeData theme, String letter, Widget label) {
-    final chosen = letter == _letter;
+    final chosen = letter == _letters;
     return Semantics(
       button: true,
       selected: chosen,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: () => _choose(() => _letter = letter),
+        onTap: () => _choose(() {
+          _letter = letter;
+          _start.clear();
+        }),
         // The gaps between the letters can be tapped too.
         child: Padding(
           padding: const EdgeInsets.all(2),

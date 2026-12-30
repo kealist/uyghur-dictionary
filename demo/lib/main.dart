@@ -621,8 +621,12 @@ class WordDetails extends StatelessWidget {
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-              _TappedWord(word, script),
-              const SizedBox(height: 12),
+              // The entry of a dictionary word begins with the word itself.
+              if (!forms ||
+                  uyghur.lookup(word).every((e) => e.lemma != word)) ...[
+                _TappedWord(word, script),
+                const SizedBox(height: 12),
+              ],
               Readings(
                   word: word, script: script, meant: meant, linked: !forms),
               if (forms) ...[
@@ -2016,12 +2020,11 @@ class _FormsPageState extends State<FormsPage> {
         _Headword(shown, widget.script),
         const SizedBox(height: 20),
         ...formTables(context, shown.first.lemma, widget.script, entry: true),
-      ] else if (text.isNotEmpty)
-        Text(entries.isNotEmpty
-            ? '“$text” (${entries.first.meanings.take(3).join('; ')}) '
-                'has no table of forms.'
-            : '“$text” is not in the dictionary. Check the spelling, '
-                'or try the word without its endings.'),
+      ] else if (entries.isNotEmpty)
+        Text('“$text” (${entries.first.meanings.take(3).join('; ')}) '
+            'has no table of forms.')
+      else if (text.isNotEmpty)
+        _NotFound(text, widget.script),
     ]);
   }
 }

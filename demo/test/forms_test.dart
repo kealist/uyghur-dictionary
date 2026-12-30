@@ -275,4 +275,15 @@ void main() {
     expect(find.text('from the red'), findsOneWidget);
     expect(find.text('from Kizil'), findsNothing);
   });
+
+  testWidgets('a misspelled word gets close ones to choose from',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Forms'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'مەكتەىپ');
+    await tester.pumpAndSettle();
+    expect(find.text('Did you mean one of these?'), findsOneWidget);
+    expect(find.text('مەكتەپ'), findsWidgets);
+  });
 }
