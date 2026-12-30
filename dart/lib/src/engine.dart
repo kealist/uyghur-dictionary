@@ -3237,6 +3237,15 @@ class UyghurDictionary {
     return null;
   }
 
+  /// A verb without the "again" of "reread" or the "wrongly" of "misread".
+  String _withoutBefore(String word) {
+    final all = ((_english['derived'] as Map)['before'] as Map).values;
+    final before = all.where((one) => word.startsWith('$one ')).firstOrNull;
+    return before == null
+        ? word
+        : word.substring((before as String).length + 1);
+  }
+
   /// Whether the "I" here is one of us, as in "my friend and I".
   bool _isUs(List<String> words, int at, int nounEnd) =>
       at > 1 &&
@@ -3246,6 +3255,7 @@ class UyghurDictionary {
           ((_english['told'] as Map)['persons'] as Map)
               .containsKey(words[at - 2]));
 
+  static final _againOrWrongly = RegExp(r'^(re|mis)(?=[a-z]{3})');
   static final _stateHelper =
       RegExp(r'^(am|is|are|was|were|m|s|re|isn|aren|wasn|weren)( not| t)?$');
   static final _somewhere = RegExp(r'([دت][اە]|[دت]ىن)$');
@@ -3397,7 +3407,9 @@ class UyghurDictionary {
     final notAfter = rules['notAfter'] as List;
     final clauses = rules['clauses'] as Map;
     final verb = words[at];
-    final denied = _isDenied(words, at);
+    // In "the man who has no car died" he did die.
+    final denied = _isDenied(
+        [for (final (i, word) in words.indexed) i < clauseEnd ? '' : word], at);
     // The verb of "nobody came" is negative, though "came" is not.
     String spoken(int from) {
       final part = words.sublist(from, at + size);
@@ -3495,6 +3507,35 @@ class UyghurDictionary {
       isAsked = asks == 0;
     }
     // "The house was built" is what was done to it.
+    final toldTo = rules['toldTo'] as Map;
+    final list = (toldTo['verbs'] as List).contains(verb)
+        ? 'whom'
+        : (toldTo['asked'] as List).contains(verb)
+            ? 'from'
+            : null;
+    final whom = isNoun || size > 1 || list == null
+        ? null
+        : (toldTo[list] as Map)[subject];
+    final given = ((rules['passive'] as Map)[helper] as List?)?.cast<String>();
+    if (whom != null &&
+        given != null &&
+        !(asks < 0 && notAfter.contains(before))) {
+      final lemma = conjugate(entry.stem, [
+        ...given.take(given.length - 1),
+        if (denied && !given.contains('negative')) 'negative',
+        given.last,
+        '3',
+        if (isAsked) 'also-or-question',
+      ]).firstOrNull;
+      return lemma == null
+          ? null
+          : (
+              _inWords('$whom $lemma', spoken(asks >= 0 ? asks : start), 'verb',
+                  entry.stem),
+              null,
+              true
+            );
+    }
     final done = _wasDone(verb) &&
             (isNoun ||
                 subject == 'it' ||
@@ -3575,8 +3616,16 @@ class UyghurDictionary {
     } else if (isDoing || helper.isNotEmpty) {
       tags = ((rules[isDoing ? 'doing' : 'plain'] as Map)[helper] as List?)
           ?.cast<String>();
-    } else if ((rules['sameInPast'] as List).contains(verb)) {
-      tags = person == '3' && subject != 'they' ? ['past'] : null;
+    } else if ((rules['sameInPast'] as List)
+        .contains(verb.replaceFirst(_againOrWrongly, ''))) {
+      // "I put the book there" is over, but "I put on shoes" may be what I do.
+      final next = at + 1 < words.length ? words[at + 1] : '';
+      final points = const ['a', 'an', 'it'].contains(next) ||
+          ((_english['objects'] as Map)['pointers'] as List).contains(next) ||
+          (_english['owners'] as Map).containsKey(next);
+      tags = person == '3' && subject != 'they' || subject != 'you' && points
+          ? ['past']
+          : null;
     } else if (isNoun &&
         !isPast &&
         !verb.endsWith('s') &&
@@ -3840,6 +3889,25 @@ class UyghurDictionary {
           continue;
         }
       }
+      // "The man who has a car" is ماشىنىسى بار ئادەم.
+      if (relative case (final link, final place, final from, false)
+          when at == link + 1 &&
+              const ['have', 'has', 'had'].contains(all[at])) {
+        if (_hasThing(['they', 'have', ...all.sublist(at + 1)], 0)
+            case (final words, final entry)) {
+          final end = at + words - 1;
+          answers.insert(
+              place,
+              _inWords(entry.lemma, _asSaid(all.sublist(at - 1, end)),
+                  'adjective', entry.stem));
+          nounFrom = from;
+          at = nounEnd = clauseEnd = end;
+          relative = null;
+          takes = null;
+          gives = false;
+          continue;
+        }
+      }
       if (_timed(all, at) ?? _likened(all, at)
           case (final size, final entries)) {
         answers.addAll(entries);
@@ -3929,6 +3997,14 @@ class UyghurDictionary {
         }
         // Nor is "is being built" about being.
         if (part[1] == 'being' && being.contains(part[0])) continue;
+        // "He was given" is about him, not about giving.
+        if (size == 2 && (part[0] == 'was' || part[0] == 'were')) {
+          final toldTo = (_english['told'] as Map)['toldTo'] as Map;
+          if ((toldTo['whom'] as Map).containsKey(before) &&
+              (toldTo['verbs'] as List).contains(part[1])) {
+            continue;
+          }
+        }
         // "The king's son" is not about "king's".
         if (part.last == 's' && at + size < all.length && !_isExact(phrase)) {
           continue;
@@ -4300,7 +4376,7 @@ class UyghurDictionary {
         final acts = found.pos == 'verb' && !(saying?.$3 ?? false);
         takes = !acts
             ? ((takes != null || gives) && given ? 'accusative' : null)
-            : _objectVerbs.contains(found.stem)
+            : _objectVerbs.contains(_withoutBefore(found.stem))
                 ? 'accusative'
                 : (objects['goalVerbs'] as List).contains(found.stem)
                     ? 'dative'
@@ -4681,7 +4757,10 @@ class UyghurDictionary {
       return verb == null
           ? null
           : _inWords(
-              '$before ${verb.lemma}', wanted, 'verb', '$before ${verb.stem}');
+              '$before ${verb.lemma}',
+              'to ${match[4]}${_formsOf(again).where(_isExact).firstOrNull ?? again}',
+              'verb',
+              '$before ${verb.stem}');
     }
     if (verb != null && _wasDone(again) && _objectVerbs.contains(verb.stem)) {
       final lemma =
@@ -4869,6 +4948,12 @@ class UyghurDictionary {
   /// e.g. `conjugate('كەلمەك', ['past', '1sg'])`.
   List<String> conjugate(String word, List<String> tags) {
     final verbs = _mainOf(word).where((w) => w.pos == 'verb');
+    // "Reread" is no verb of the dictionary, but its forms are those of "read".
+    final bareVerb = _withoutBefore(word);
+    if (bareVerb != word && verbs.isEmpty) {
+      final before = word.substring(0, word.length - bareVerb.length);
+      return [for (final form in conjugate(bareVerb, tags)) before + form];
+    }
     final forms = _inflect(verbs, tags);
     final whole = verbs.firstOrNull?.stem ?? '';
     final stem = _linked['stem'] as String;

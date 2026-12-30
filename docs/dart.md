@@ -167,6 +167,7 @@ there is an answer to most of them. The parts have the endings that English says
 | at nine, how many books are there | سائەت توققۇزدا، قانچە كىتاب بار |
 | as tall as my father, let my son go | ئاتامدەك ئېگىز، ئوغلۇم كەتسۇن |
 | drinkable, reread, unpaid | ئىچكىلى بولىدىغان، قايتا ئوقۇماق، تۆلەنمىگەن |
+| I was told, the man who has a car | ماڭا ئېيتىلدى، ماشىنىسى بار ئادەم |
 | the children are tired | بالىلار ھارغىن |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |
