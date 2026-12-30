@@ -74,7 +74,7 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _oftenPer;
     private readonly Dictionary<string, string> _oftenSpans;
     private readonly string _oftenTime;
-    private readonly HashSet<string> _goingsIs, _goingsNot, _goingsTo, _goingsWas, _goingsWasNot, _machines, _notFull, _notSkilled, _named, _namedThings;
+    private readonly HashSet<string> _goingsIs, _goingsNot, _goingsTo, _goingsWas, _goingsWasNot, _machines, _notFull, _notSkilled, _oldThings, _named, _namedThings;
     private readonly HashSet<string> _tongueVerbs, _movesTo, _seasons, _ages;
     private readonly HashSet<string> _alsoThings, _wishOpens, _wishPast, _lasting;
     private readonly Dictionary<string, string> _wishWords;
@@ -321,6 +321,7 @@ public sealed partial class UyghurDictionary
         (_gets, _breaks) = (Pairs(opposite.GetProperty("gets")), Pairs(opposite.GetProperty("breaks")));
         _gets.Remove("about");
         _breaks.Remove("about");
+        _oldThings = ListIn(opposite, "oldThings");
         (_notFull, _notSkilled) = (ListIn(opposite, "notFull"), ListIn(opposite, "notSkilled"));
         (_machines, _named, _namedThings) = (ListIn(opposite, "machines"), ListIn(opposite.GetProperty("named"), "words"), ListIn(opposite.GetProperty("named"), "things"));
         _asksThat = Pairs(opposite.GetProperty("asks"));
@@ -1548,7 +1549,20 @@ public sealed partial class UyghurDictionary
     /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
     /// Verbs come first for "to help", nouns for "a help" or "the help".
     /// </summary>
-    public IReadOnlyList<Entry> Search(string english)
+    public IReadOnlyList<Entry> Search(string english) => [.. AnswersTo(english).Select(AsNamed)];
+
+    /// <summary>"In kashgar" is "in Kashgar": the capitals of names, as the dictionary word behind the answer has them.</summary>
+    private Entry AsNamed(Entry answer)
+    {
+        if (answer.Meanings.Count != 1 || answer.Meanings[0] is not { Length: > 0 } meaning || Regex.IsMatch(meaning, "[A-Z][a-z]")) return answer;
+        var names = Lookup(answer.Stem).Where(entry => entry.Stem == answer.Stem)
+            .SelectMany(entry => entry.Meanings.SelectMany(one => Regex.Matches(one, @"\b[A-Z][a-z]+", RegexOptions.ECMAScript).Select(match => match.Value))).ToHashSet();
+        if (names.Count == 0) return answer;
+        var said = Regex.Replace(meaning, @"\b[a-z]+", word => names.TryGetValue(char.ToUpperInvariant(word.Value[0]) + word.Value[1..], out var name) ? name : word.Value, RegexOptions.ECMAScript);
+        return said == meaning ? answer : answer with { Meanings = [said] };
+    }
+
+    private IReadOnlyList<Entry> AnswersTo(string english)
     {
         var wanted = Bare(english);
         List<Entry> found = wanted.Length == 0 ? [] : SearchPhrase(english, wanted);
@@ -1557,7 +1571,7 @@ public sealed partial class UyghurDictionary
         if (wanted.Length > 0 && !Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
             && Compared(parted, 0) is { } more && more.Size == parted.Length) return [more.Entry, .. found];
         // "To the city" and "to me" have lost their "to", as "to go" does.
-        if (Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && (_beforeThing.Contains(parted[0]) || _pointers.Contains(parted[0]) || _splitIt.Contains(parted[0]))) parted = ["to", .. parted];
+        if (Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && (found.FirstOrDefault()?.Pos == "name" || _beforeThing.Contains(parted[0]) || _pointers.Contains(parted[0]) || _splitIt.Contains(parted[0]))) parted = ["to", .. parted];
         // "Mine" is مېنىڭكى before كان, but "the mine" is a thing.
         if (parted.Length == 1 && wanted != "his" && _mineWords.TryGetValue(wanted, out var mine) && !Regex.IsMatch(english, "^ *(an?|the|to) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             return [InWords(mine + _mineEnding, wanted) with { Pos = "pronoun" }, .. found.Where(entry => entry.Lemma != mine + _mineEnding)];
@@ -1568,7 +1582,7 @@ public sealed partial class UyghurDictionary
         if (PartAt(parted, 0)?.Size == parted.Length - 1 && Ended(parted, 0) is { } part && part.Size == parted.Length)
             return [.. part.Entries.OfType<Entry>(), .. found.Where(entry => entry.Lemma != part.Entries[0]!.Lemma)];
         // "At home" is ئۆيدە before the entries that only mention it.
-        if (parted.Length == 1 || IsExact(wanted)) return found;
+        if (parted.Length == 1 || (IsExact(wanted) && parted[0] != "to")) return found;
         if ((HasThing(parted, 0) ?? IsThing(parted, 0)) is { } has && has.Size == parted.Length) return [has.Entry, .. found];
         if (Ended(parted, 0) is { } things && things.Size == parted.Length && !things.Entries.Contains(null) && (found.Count == 0 || parted[0] == "to" || !IsKnown(wanted)))
             return [.. things.Entries.OfType<Entry>(), .. found];
@@ -2133,6 +2147,12 @@ public sealed partial class UyghurDictionary
         {
             all[2] = "is";
             all.RemoveAt(all.Count - 1);
+        }
+        // "How old is your house" asks how many years it has been for it: ئۆيىڭىزگە نەچچە يىل بولدى.
+        if (all.Count > 4 && all[0] == "how" && all[1] == "old" && all[2] is "is" or "are" && _oldThings.Contains(all[^1]) && IsObjectOnly([.. all], 3))
+        {
+            Put(0, 3, ["to"]);
+            all.AddRange(["how", "many", "years", "has", "it", "been"]);
         }
         // "How much is this book" asks of the book: بۇ كىتاب قانچە پۇل.
         if (isHowMuch && all[2] is "is" or "are" && all.Count > 4 && IsObjectOnly([.. all], 3))

@@ -124,6 +124,11 @@ test("browsing in pages gives every word once, in order", () => {
   assert.ok(browse({ explained: true, count: total }).entries.every((e) => e.meanings.length));
 });
 
+test("names in an answer keep their capitals", () => {
+  for (const [english, meaning] of [["to kashgar", "to Kashgar"], ["on monday", "on Monday"], ["to the city", "to the city"]]) assert.equal(search(english)[0].meanings[0], meaning);
+  assert.equal(search("ali's book")[0].meanings[0], "Ali's");
+});
+
 for (const [english, lemmas] of shared.search) {
   test(`finds "${english}" by meaning`, () => assert.deepEqual(search(english).slice(0, Math.max(1, lemmas.length)).map((e) => e.lemma), lemmas));
 }

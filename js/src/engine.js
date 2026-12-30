@@ -1068,6 +1068,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * Verbs come first for "to help", nouns for "a help" or "the help".
    */
   function search(english) {
+    return answersTo(english).map(asNamed);
+  }
+
+  /** "In kashgar" is "in Kashgar": the capitals of names, as the dictionary word behind the answer has them. */
+  function asNamed(answer) {
+    const [meaning, ...others] = answer.meanings;
+    if (others.length || !meaning || /[A-Z][a-z]/.test(meaning)) return answer;
+    const names = new Set(lookup(answer.stem).filter((entry) => entry.stem === answer.stem).flatMap((entry) => entry.meanings.flatMap((one) => one.match(/\b[A-Z][a-z]+/g) ?? [])));
+    if (!names.size) return answer;
+    const said = meaning.replace(/\b[a-z]+/g, (word) => (names.has(word[0].toUpperCase() + word.slice(1)) ? word[0].toUpperCase() + word.slice(1) : word));
+    return said === meaning ? answer : { ...answer, meanings: [said] };
+  }
+
+  function answersTo(english) {
     const wanted = bare(english);
     const found = wanted ? searchPhrase(english, wanted) : [];
     const each = [...new Set(wanted.split(" "))].filter((word) => !grammar.english.skip.includes(word));
@@ -1075,7 +1089,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (more && more.size === parted.length) return [more.entry, ...found];
     // "To the city" and "to me" have lost their "to", as "to go" does.
     const { beforeThing, split } = grammar.english;
-    if (/^ *to /i.test(english) && (beforeThing.includes(parted[0]) || grammar.english.pointers.includes(parted[0]) || split.it.includes(parted[0]))) parted.unshift("to");
+    if (/^ *to /i.test(english) && (found[0]?.pos === "name" || beforeThing.includes(parted[0]) || grammar.english.pointers.includes(parted[0]) || split.it.includes(parted[0]))) parted.unshift("to");
     // "Mine" is مېنىڭكى before مەن, but "the mine" is a thing.
     const { mine } = grammar.english;
     if (parted.length === 1 && wanted !== "his" && Object.hasOwn(mine.words, wanted) && !/^ *(an?|the|to) /i.test(english)) {
@@ -1094,7 +1108,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (part?.size === parted.length) return [...part.entries, ...found.filter((entry) => entry.lemma !== part.entries[0].lemma)];
     }
     // "At home" is ئۆيدە before the entries that only mention it.
-    if (parted.length === 1 || isExact(wanted)) return found;
+    if (parted.length === 1 || (isExact(wanted) && parted[0] !== "to")) return found;
     const has = hasThing(parted, 0) ?? isThing(parted, 0);
     if (has?.size === parted.length) return [has.entry, ...found];
     const things = ended(parted, 0);
@@ -1793,7 +1807,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return words.slice(from + 1, from + (isPerson ? 2 : 4)).some((word) => past.includes(word) || isPastForm(word));
   }
   function plainly(words) {
-    const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo, goings, asks, gets, breaks, machines, named, notFull, notSkilled }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
+    const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo, goings, asks, gets, breaks, machines, named, notFull, notSkilled, oldThings }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
     const joinsClause = Object.keys(clauses).filter((name) => name.includes("_"));
     // "Didn't you eat" is "did you not eat".
     const start = reported.asks.includes(all[0]) ? 1 : 0;
@@ -1901,6 +1915,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (good >= 0 && !skip.includes(all[good + 2]) && !notSkilled.includes(all[good + 2]) && !isKnown(`good at ${all[good + 2]}`)) all.splice(good, 2, "skillful", "to");
     // "How much does this book cost" is "how much is this book", and "it costs ten dollars" is about its price.
     if (cost.includes(all.at(-1)) && all[0] === "how" && all[1] === "much" && ["do", "does", "did", "will"].includes(all[2])) all.splice(2, 1, "is") && all.pop();
+    // "How old is your house" asks how many years it has been for it: ئۆيىڭىزگە نەچچە يىل بولدى.
+    if (all[0] === "how" && all[1] === "old" && ["is", "are"].includes(all[2]) && all.length > 4 && oldThings.includes(all.at(-1)) && isObjectOnly(all, 3)) all.splice(0, all.length, "to", ...all.slice(3), "how", "many", "years", "has", "it", "been");
     // "How much is this book" asks of the book: بۇ كىتاب قانچە پۇل.
     if (all[0] === "how" && all[1] === "much" && ["is", "are"].includes(all[2]) && all.length > 4 && isObjectOnly(all, 3)) all.splice(0, all.length, ...all.slice(3), "how", "much", "is", "it");
     // "He no longer works" is "he does not work anymore".

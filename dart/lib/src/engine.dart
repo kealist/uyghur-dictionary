@@ -2488,7 +2488,45 @@ class UyghurDictionary {
   /// A phrase that no entry has is answered part by part, without small words such
   /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
   /// Verbs come first for "to help", nouns for "a help" or "the help".
-  List<Entry> search(String english) {
+  List<Entry> search(String english) =>
+      [for (final answer in _answersTo(english)) _asNamed(answer)];
+
+  static final _name = RegExp(r'\b[A-Z][a-z]+');
+
+  /// "In kashgar" is "in Kashgar": the capitals of names, as the dictionary word
+  /// behind the answer has them.
+  Entry _asNamed(Entry answer) {
+    if (answer.meanings.length != 1 ||
+        answer.meanings[0].isEmpty ||
+        RegExp('[A-Z][a-z]').hasMatch(answer.meanings[0])) {
+      return answer;
+    }
+    final names = {
+      for (final entry in lookup(answer.stem))
+        if (entry.stem == answer.stem)
+          for (final meaning in entry.meanings)
+            for (final match in _name.allMatches(meaning)) match[0]!,
+    };
+    if (names.isEmpty) return answer;
+    final said =
+        answer.meanings[0].replaceAllMapped(RegExp(r'\b[a-z]+'), (match) {
+      final word = match[0]!;
+      final name = word[0].toUpperCase() + word.substring(1);
+      return names.contains(name) ? name : word;
+    });
+    return said == answer.meanings[0]
+        ? answer
+        : Entry(
+            pos: answer.pos,
+            lemma: answer.lemma,
+            latin: answer.latin,
+            ipa: answer.ipa,
+            stem: answer.stem,
+            meanings: [said],
+            uncertain: answer.uncertain);
+  }
+
+  List<Entry> _answersTo(String english) {
     final wanted = _bare(english);
     final found = wanted.isEmpty ? <Entry>[] : _searchPhrase(english, wanted);
     final skip = _english['skip'] as List;
@@ -2503,7 +2541,8 @@ class UyghurDictionary {
     }
     // "To the city" and "to me" have lost their "to", as "to go" does.
     if (RegExp('^ *to ', caseSensitive: false).hasMatch(english) &&
-        ((_english['beforeThing'] as List).contains(parted[0]) ||
+        (found.firstOrNull?.pos == 'name' ||
+            (_english['beforeThing'] as List).contains(parted[0]) ||
             (_english['pointers'] as List).contains(parted[0]) ||
             ((_english['split'] as Map)['it'] as List).contains(parted[0]))) {
       parted.insert(0, 'to');
@@ -2541,7 +2580,9 @@ class UyghurDictionary {
       }
     }
     // "At home" is ئۆيدە before the entries that only mention it.
-    if (parted.length == 1 || _isExact(wanted)) return found;
+    if (parted.length == 1 || _isExact(wanted) && parted[0] != 'to') {
+      return found;
+    }
     if (_hasThing(parted, 0) ?? _isThing(parted, 0)
         case (final size, final entry) when size == parted.length) {
       return [entry, ...found];
@@ -3765,6 +3806,17 @@ class UyghurDictionary {
         const ['do', 'does', 'did', 'will'].contains(all[2])) {
       all[2] = 'is';
       all.removeLast();
+    }
+    // "How old is your house" asks how many years it has been for it:
+    // ئۆيىڭىزگە نەچچە يىل بولدى.
+    if (all.length > 4 &&
+        all[0] == 'how' &&
+        all[1] == 'old' &&
+        const ['is', 'are'].contains(all[2]) &&
+        (rules['oldThings'] as List).contains(all.last) &&
+        _isObjectOnly(all, 3)) {
+      all.replaceRange(0, 3, ['to']);
+      all.addAll(const ['how', 'many', 'years', 'has', 'it', 'been']);
     }
     // "How much is this book" asks of the book: بۇ كىتاب قانچە پۇل.
     if (isHowMuch &&
