@@ -274,7 +274,7 @@
       "about": "Words that no entry means, made of one that an entry does: 'drinkable' is ئىچكىلى بولىدىغان, 'unpaid' تۆلەنمىگەن, 'treeless' دەرەخسىز and 'reread' قايتا ئوقۇماق.",
       "able": "بولىدىغان", "unable": "بولمايدىغان", "not": "ئەمەس",
       "before": {"re":"قايتا","mis":"خاتا"},
-      "never": ["redress","redeem","relapse","relent","remiss","repress","reprove","reclaim","refit","reset","misset","misfit","misfire","misconduct","misconceive","misconceived","miscarry","miscarried","mischarge","misapply","misapplied","misframe","misfile","misled","misgive","missable","missible","missay","misease","recoil","recoiled","recollect","recollected","readmit","readmitted","rebore","rebear","rebound","reback","reboard","rebrand","misbrand","misappropriate","misborn","misbecome","unspoken","unwound","unoccasional","pointless","timeless","mindless","recommand","relight","release","recite"]
+      "never": ["rebus","deliverable","undeliverable","redress","redeem","relapse","relent","remiss","repress","reprove","reclaim","refit","reset","misset","misfit","misfire","misconduct","misconceive","misconceived","miscarry","miscarried","mischarge","misapply","misapplied","misframe","misfile","misled","misgive","missable","missible","missay","misease","recoil","recoiled","recollect","recollected","readmit","readmitted","rebore","rebear","rebound","reback","reboard","rebrand","misbrand","misappropriate","misborn","misbecome","unspoken","unwound","unoccasional","pointless","timeless","mindless","recommand","relight","release","recite"]
     },
     "likened": {
       "about": "'As tall as my father' is ئاتامدەك ئېگىز. These may follow the second 'as' without a noun; the words of 'not' have another use before it.",

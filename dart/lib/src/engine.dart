@@ -4640,7 +4640,7 @@ class UyghurDictionary {
                   irregular.containsKey(form));
       if (!isWord) return null;
       final found = _searchPhrase('to $form', form)
-          .take(3)
+          .take(again != null && match[4] != 'un' ? 1 : 3)
           .where((entry) => entry.pos == 'verb');
       return (again != null && match[4] != 'un'
               ? null

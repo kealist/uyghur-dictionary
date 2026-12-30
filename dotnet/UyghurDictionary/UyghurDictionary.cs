@@ -2428,7 +2428,7 @@ public sealed partial class UyghurDictionary
         {
             var isWord = IsExact(form) || (again != "" && ((Regex.IsMatch(form, "(ed|ing|s)$") && IsKnown(form)) || _irregular.ContainsKey(form)));
             if (!isWord) return null;
-            var found = SearchPhrase("to " + form, form).Take(3).Where(entry => entry.Pos == "verb").ToList();
+            var found = SearchPhrase("to " + form, form).Take(again != "" && match.Groups[4].Value != "un" ? 1 : 3).Where(entry => entry.Pos == "verb").ToList();
             return (again != "" && match.Groups[4].Value != "un" ? null : found.Find(entry => _objectVerbs.Contains(entry.Stem))) ?? found.FirstOrDefault();
         }
         Entry? Made(string? lemma, string pos, string? stem = null) => lemma is null ? null : InWords(lemma, wanted) with { Pos = pos, Stem = stem ?? lemma };

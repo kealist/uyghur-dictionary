@@ -1848,7 +1848,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const { derived: rules, objects } = grammar.english;
     const [, un, able, less, before, again] = wanted.match(/^(?:(un)?([a-z]{2,})[ai]ble|([a-z]{3,})less|(un|re|mis)([a-z]{3,}))$/) ?? [];
     if (!(able || less || again) || rules.never.includes(wanted)) return undefined;
-    const verbOf = (form) => { const found = isExact(form) || (again && /(ed|ing|s)$/.test(form) && isKnown(form)) || (again && Object.hasOwn(grammar.english.irregular, form)) ? searchPhrase(`to ${form}`, form).slice(0, 3).filter((entry) => entry.pos === "verb") : []; return (again && before !== "un" ? undefined : found.find((entry) => objects.verbs.includes(entry.stem))) ?? found[0]; };
+    const verbOf = (form) => { const found = isExact(form) || (again && /(ed|ing|s)$/.test(form) && isKnown(form)) || (again && Object.hasOwn(grammar.english.irregular, form)) ? searchPhrase(`to ${form}`, form).slice(0, again && before !== "un" ? 1 : 3).filter((entry) => entry.pos === "verb") : []; return (again && before !== "un" ? undefined : found.find((entry) => objects.verbs.includes(entry.stem))) ?? found[0]; };
     const made = (lemma, pos, stem = lemma) => lemma && { ...inWords(lemma, wanted), pos, stem };
     if (able) {
       const verb = [able, `${able}e`, able.replace(/(.)\1$/, "$1"), able.replace(/i$/, "y")].map(verbOf).find((entry) => entry && objects.verbs.includes(entry.stem));
