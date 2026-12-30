@@ -295,6 +295,7 @@
         "so_that": {"tags":["verbal-noun"],"word":"ئۈچۈن","person":true,"owned":true},
         "before": {"tags":["verbal-noun","ablative"],"word":"بۇرۇن"},
         "after": {"tags":["participle","past","ablative"],"word":"كېيىن"},
+        "without": {"tags":["negative","converb","and-then"]},
         "until": {"tags":["converb","until"]},
         "till": {"tags":["converb","until"]}
       },
@@ -384,6 +385,7 @@
     "mine": {"about":"'It is mine' is مېنىڭكى, 'is it yours' سىزنىڭكىمۇ, 'I lost mine' مېنىڭكىنى and 'a friend of mine' دوستۇم.",
       "words":{"mine":"مېنىڭ","yours":"سىزنىڭ","his":"ئۇنىڭ","hers":"ئۇنىڭ","ours":"بىزنىڭ","theirs":"ئۇلارنىڭ"},"owners":{"mine":"my","yours":"your-polite","his":"his-her-its-their","hers":"his-her-its-their","ours":"our","theirs":"his-her-its-their"},
       "ending":"كى","asks":"مۇ","endings":{"accusative":"نى","dative":"گە","ablative":"دىن"}},
+    "actedOn": {"about":"'I have closed it' and 'clean it' are about doing something to it, not about a closed or a clean thing.","had":["have","has","had","ve"],"between":["not","t","never","already","just","ever","also"],"things":["meaning","warning","feeling","training","meeting","clothing","morning","evening","building","wedding","ending"],"opens":["please","and","then"],"whom":["it","him","them","me","us"]},
     "acting": {"about":"'They won' is no \"won't\", 'she grew flowers' is about growing them (ئۆستۈردى) and 'pass the salt' about handing it over.","won":["won="],
       "grow":["grow="],"grows":["does","grow="],"grew":["did","grow="],"pass":["pass="],"passed":["did","pass="],"passes":["does","pass="],
       "passing":["salt","pepper","sugar","bread","butter","milk","water","tea","sauce","oil","knife","fork","spoon","plate","bowl","cup","ball","book","pen","paper","letter","phone","key","keys"]},

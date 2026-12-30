@@ -2592,7 +2592,13 @@ class UyghurDictionary {
 
   List<Entry> _answersTo(String english) {
     final wanted = _bare(english);
-    final found = wanted.isEmpty ? <Entry>[] : _searchPhrase(english, wanted);
+    final isUndone = _isUndoing(wanted.split(' '));
+    // "Without leaving" is no "without leave".
+    final found = wanted.isEmpty
+        ? <Entry>[]
+        : _searchPhrase(english, wanted)
+            .where((entry) => !isUndone || entry.meanings.contains(wanted))
+            .toList();
     final skip = _english['skip'] as List;
     final each = {...wanted.split(' ')}.where((word) => !skip.contains(word));
     final parted = _agedOf(_rightOf(_plainly(wanted.split(' '))));
@@ -2666,7 +2672,14 @@ class UyghurDictionary {
         (opening) =>
             wanted.startsWith('$opening ') &&
             _isObjectOnly(parted, opening.split(' ').length));
-    final loosely = isMore ? const <Entry>[] : _searchLoosely(wanted);
+    // "I have written it" is no "have something written".
+    final isHaving = [for (var i = 0; i < parted.length; i++) i]
+        .any((i) => _isActedOn(parted, i) == 'had');
+    final loosely = isMore || isUndone
+        ? const <Entry>[]
+        : _searchLoosely(wanted)
+            .where((entry) => !isHaving || !entry.meanings.any(_isHaving))
+            .toList();
     if (loosely.isNotEmpty || each.length > 40) {
       // "She burst into tears" is one verb.
       final told = _english['told'] as Map;
@@ -3315,6 +3328,9 @@ class UyghurDictionary {
             all[next - (next > 0 ? 1 : 0)] == 'her' && next > at ||
                 ending == null && owner == null ||
                 relation != null && isNamed);
+    // "Without seeing" is كۆرمەي, about doing so.
+    if (isClause && owner == null && isNamed && _isDoingAt(all, next))
+      return null;
     final isDay = small == 'on' &&
         relation == null &&
         next < all.length &&
@@ -3376,7 +3392,7 @@ class UyghurDictionary {
       if (owner != null) owner,
     ];
     final end = next + size;
-    if (isClause && end < all.length) {
+    if (isClause && small != 'without' && end < all.length) {
       final after = all[end];
       if (between.contains(after)
           ? after != 'to'
@@ -4712,6 +4728,12 @@ class UyghurDictionary {
     }
     if (next >= words.length || skip.contains(words[next])) return null;
     final word = words[next];
+    // "She is covering it" is about doing so.
+    if (word.endsWith('ing') &&
+        _isObjectAt(words, next + 1) &&
+        _doneVerb(word) != null) {
+      return null;
+    }
     if ((afterNoun || !['it', 'this', 'that'].contains(who)) &&
         (_saysWhat[afterNoun ? 'notAfterNoun' : 'notSo'] as List)
             .contains(word)) {
@@ -4975,6 +4997,63 @@ class UyghurDictionary {
       verb == 'were' ||
       (_english['irregular'] as Map).containsKey(verb) && !verb.endsWith('s') ||
       verb.endsWith('ed') && !RegExp(r'(?<!agr|fr|guarant)eed$').hasMatch(verb);
+
+  static final _toHave = RegExp(r'\bto have\b');
+  static bool _isHaving(String meaning) => _toHave.hasMatch(meaning);
+
+  /// The verb of "closed", "written" and "covering", though there are things that are so.
+  Entry? _doneVerb(String word, [int from = 0]) {
+    final irregular = (_english['irregular'] as Map)[word] as String?;
+    return (irregular != null ? [_spelt(irregular)] : _formsOf(word).skip(from))
+        .map((form) => _searchPhrase('to $form', form).firstOrNull)
+        .where((entry) => entry?.pos == 'verb')
+        .firstOrNull;
+  }
+
+  bool _isPronoun(List<String> words, int at) =>
+      at < words.length &&
+      ((_english['objects'] as Map)['pronouns'] as Map).containsKey(words[at]);
+
+  /// "Seeing" in "without seeing" and "building" in "without building it", but no
+  /// "warning" in "without warning".
+  bool _isDoingAt(List<String> words, int at) =>
+      at < words.length &&
+      words[at].endsWith('ing') &&
+      (!((_english['actedOn'] as Map)['things'] as List).contains(words[at]) ||
+          _isPronoun(words, at + 1)) &&
+      _doneVerb(words[at], 1) != null;
+
+  bool _isUndoing(List<String> words) =>
+      words[0] == 'without' && _isDoingAt(words, 1);
+
+  /// Whether something is done here, and not said of a thing: "I have closed it", "clean
+  /// it" and "she is covering it".
+  String? _isActedOn(List<String> words, int at) {
+    if (at >= words.length) return null;
+    final rules = _english['actedOn'] as Map, word = words[at];
+    final had = rules['had'] as List, before = at > 0 ? words[at - 1] : '';
+    final isPerfect = had.contains(before) ||
+        at > 1 &&
+            (rules['between'] as List).contains(before) &&
+            (had.contains(words[at - 2]) ||
+                before == 't' &&
+                    const ['haven', 'hasn', 'hadn'].contains(words[at - 2]));
+    final isTold = (at == 0 || (rules['opens'] as List).contains(before)) &&
+        at + 1 < words.length &&
+        (rules['whom'] as List).contains(words[at + 1]) &&
+        !(_english['skip'] as List).contains(word);
+    if (!(isPerfect ? word != 'been' && _wasDone(word) : isTold) ||
+        _doneVerb(word) == null) {
+      return null;
+    }
+    return isPerfect ? 'had' : 'told';
+  }
+
+  /// Whether someone or something stands here, as after "covering" in "she is covering it".
+  bool _isObjectAt(List<String> words, int at) =>
+      _isPronoun(words, at) ||
+      at < words.length &&
+          (_english['beforeThing'] as List).contains(words[at]);
 
   /// "Built" and "killed", as in "was built": what may be done to something.
   bool _wasDone(String word) {
@@ -6289,7 +6368,9 @@ class UyghurDictionary {
       final timed = _english['timed'] as Map;
       final isGone = all[at] == timed['gone'] &&
           (nounEnd == at || (timed['goneAfter'] as List).contains(before));
-      final asksVerb = isDoing ||
+      final isActed = _isActedOn(all, at);
+      final asksVerb = isActed != null ||
+          isDoing ||
           isWished ||
           isAsked ||
           isGone ||
@@ -6336,6 +6417,35 @@ class UyghurDictionary {
             _searchPhrase(phrase, phrase).firstOrNull?.pos == 'interjection' &&
             _searchPhrase('to ${all[at]}', all[at]).firstOrNull?.pos ==
                 'verb') {
+          continue;
+        }
+        // "Write it" is no "write it down for me", and "I have stopped it" no "stop it!"
+        if (((_english['actedOn'] as Map)['whom'] as List)
+                .contains(all[at + 1]) &&
+            (size == 2 &&
+                    !_isExact(phrase) &&
+                    !skip.contains(all[at]) &&
+                    _searchPhrase('to ${all[at]}', all[at]).firstOrNull?.pos ==
+                        'verb' ||
+                isActed != null && at > 0)) {
+          continue;
+        }
+        // "After drinking water" is about doing so.
+        if (size == 2 &&
+            ((_english['told'] as Map)['clauses'] as Map).containsKey(before) &&
+            part[0].endsWith('ing') &&
+            _searchPhrase(phrase, phrase).firstOrNull?.pos == 'noun' &&
+            _doneVerb(part[0], 1) != null) {
+          continue;
+        }
+        // "Without eating" is no "without eating or drinking".
+        if (size == 2 &&
+            _isUndoing(part) &&
+            !(_searchPhrase(phrase, phrase)
+                    .firstOrNull
+                    ?.meanings
+                    .contains(phrase) ??
+                false)) {
           continue;
         }
         // "Does it hurt" is about hurting, though "he did it" is about doing.
@@ -6421,6 +6531,12 @@ class UyghurDictionary {
             !_between.contains(part.first) &&
             !_between.contains(part.last)) {
           found = _searchLoosely(phrase).firstOrNull;
+        }
+        // "I have filled it" is no "have one's fill".
+        if (found != null &&
+            found.meanings.any(_isHaving) &&
+            _isActedOn(all, at + 1) == 'had') {
+          found = null;
         }
         if (found != null) break;
       }
@@ -6787,6 +6903,13 @@ class UyghurDictionary {
                   .firstOrNull ??
               found;
         }
+      }
+      // "I have written it" is about writing, and "she is covering it" about covering.
+      if (size == 1 &&
+          (isActed == 'had' ||
+              found?.pos != 'verb' &&
+                  (isActed != null || isDoing && _isObjectAt(all, at + 1)))) {
+        found = _doneVerb(all[at]) ?? found;
       }
       // "Dry your hands" is what to do with them.
       if ((at == 0 ? article == null : wasOrder && before == 'and') &&
