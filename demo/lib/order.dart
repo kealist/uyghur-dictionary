@@ -147,6 +147,21 @@ String? inUyghurOrder(String text, List<Entry> parts) {
         ? '$then، چۈنكى ${answers[1].lemma}'
         : '${first.lemma} ${answers[1].lemma}، $then';
   }
+  // "If you come tomorrow I will help you": the first part ends where the next
+  // subject starts.
+  if (first.lemma == 'ئەگەر') {
+    final next = answers.indexWhere((e) => _starts.hasMatch(_meaning(e)), 2);
+    if (next > 2 &&
+        (answers[1].pos == 'verb' || answers[1].lemma.endsWith(' بولسا'))) {
+      final said = answers[1];
+      final own = _sentence('', [
+        _as(said, said.lemma, _meaning(said).replaceFirst(RegExp('^if '), '')),
+        ...answers.sublist(2, next)
+      ]);
+      final then = _sentence('', answers.sublist(next));
+      return own == null || then == null ? null : 'ئەگەر $own، $then';
+    }
+  }
   // The words before the second part of the sentence.
   final head = low
       .split(RegExp(

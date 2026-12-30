@@ -1171,6 +1171,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       return [{ ...inWords(word, meaning), pos: "adverb" }, ...wished.map((part) => ({ ...part, meanings: part.meanings.map((one) => one.replace(/^if /, "")) }))];
     }
     almostDid(parts, wanted.split(" "));
+    neverDid(parts, wanted.split(" "));
     saidToBe(parts, wanted.split(" "));
     const answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
@@ -2123,6 +2124,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const doing = conjugate(next.stem, ["converb", "in-order-to"])[0], failed = conjugate("تاس قال", ["past", persons[who] ?? "3"])[0];
       if (doing && failed) parts.splice(place, 2, { ...inWords(`${doing} ${failed}`, next.meanings[0]), pos: "verb", stem: next.stem });
     } else parts[place] = almost("ئاساسەن");
+  }
+  /** "I have never seen the sea" is كۆرۈپ باقمىغانمەن, and "have you ever eaten it" يەپ باققانمۇسىز. */
+  function neverDid(parts, words) {
+    const isAsked = ["have", "has"].includes(words[0]) && words.includes("ever"), never = words.findIndex((word, i) => i > 1 && ((word === "never" && ["have", "has", "ve"].includes(words[i - 1])) || (word === "ever" && words[i - 1] === "t" && ["haven", "hasn"].includes(words[i - 2]))));
+    const verbs = parts.filter((part) => part?.pos === "verb");
+    if ((!isAsked && never < 0) || verbs.length !== 1) return;
+    const [verb] = verbs, doing = conjugate(verb.stem, ["converb", "and-then"])[0], who = isAsked ? words[1] : words[never - (words[never] === "ever" ? 3 : 2)];
+    if (!doing) return;
+    parts[parts.indexOf(verb)] = { ...inWords(`${doing} ${isAsked ? "باققانمۇ" : "باقمىغان"}${{ i: "مەن", you: "سىز", we: "مىز" }[who] ?? ""}`, verb.meanings[0]), pos: "verb", stem: verb.stem };
+    const adverb = parts.findIndex((part) => part?.stem === "ھەرگىز");
+    if (adverb >= 0) parts.splice(adverb, 1);
   }
   /** "I know that he is ill": what he is said to be gets its ending. */
   function saidToBe(parts, words) {

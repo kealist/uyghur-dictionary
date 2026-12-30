@@ -325,6 +325,11 @@ void main() {
         'ئىككى ئاچا-سىڭلىم ۋە بىر ئاكام بار'
       ),
       ('he often comes here', 'پات-پات بۇ يەرگە كېلىدۇ'),
+      ('I have never seen the sea', 'دېڭىزنى كۆرۈپ باقمىغانمەن'),
+      (
+        'if you come tomorrow I will help you',
+        'ئەگەر ئەتە كەلسىڭىز، سىزگە ياردەم بېرىمەن'
+      ),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

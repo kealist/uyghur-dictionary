@@ -2767,6 +2767,7 @@ class UyghurDictionary {
       ];
     }
     _almostDid(parts, wanted.split(' '));
+    _neverDid(parts, wanted.split(' '));
     _saidToBe(parts, wanted.split(' '));
     // An unknown word or two is left out, but most of the sentence must be known.
     if (parts.nonNulls.length * 2 <= parts.length) return [];
@@ -2830,6 +2831,41 @@ class UyghurDictionary {
       parts[i] = almost('ئاساسەن');
       return;
     }
+  }
+
+  /// "I have never seen the sea" is كۆرۈپ باقمىغانمەن, and "have you ever eaten it" يەپ
+  /// باققانمۇسىز.
+  void _neverDid(List<Entry?> parts, List<String> words) {
+    final isAsked =
+        const ['have', 'has'].contains(words[0]) && words.contains('ever');
+    var never = -1;
+    for (var i = 2; i < words.length && never < 0; i++) {
+      if (words[i] == 'never' &&
+              const ['have', 'has', 've'].contains(words[i - 1]) ||
+          words[i] == 'ever' &&
+              words[i - 1] == 't' &&
+              const ['haven', 'hasn'].contains(words[i - 2])) {
+        never = i;
+      }
+    }
+    final verbs = [
+      for (final (i, part) in parts.indexed)
+        if (part?.pos == 'verb') i
+    ];
+    if (!isAsked && never < 0 || verbs.length != 1) return;
+    final verb = parts[verbs.single]!;
+    final doing = conjugate(verb.stem, ['converb', 'and-then']).firstOrNull;
+    if (doing == null) return;
+    final from = isAsked ? 1 : never - (words[never] == 'ever' ? 3 : 2);
+    final who = from < 0 || from >= words.length ? '' : words[from];
+    final person = const {'i': 'مەن', 'you': 'سىز', 'we': 'مىز'}[who] ?? '';
+    parts[verbs.single] = _inWords(
+        '$doing ${isAsked ? 'باققانمۇ' : 'باقمىغان'}$person',
+        verb.meanings[0],
+        'verb',
+        verb.stem);
+    final adverb = parts.indexWhere((part) => part?.stem == 'ھەرگىز');
+    if (adverb >= 0) parts.removeAt(adverb);
   }
 
   /// "Make laugh" in one word.

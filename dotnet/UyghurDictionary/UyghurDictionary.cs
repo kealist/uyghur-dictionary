@@ -1760,6 +1760,7 @@ public sealed partial class UyghurDictionary
             return [InWords(_wishWords["word"], _wishWords["meaning"]) with { Pos = "adverb" }, .. parts.Skip(parts[0]?.Lemma == _wishWords["if"] ? 1 : 0).OfType<Entry>()
                 .Select(part => part with { Meanings = [.. part.Meanings.Select(one => one.StartsWith("if ", StringComparison.Ordinal) ? one[3..] : one)] })];
         AlmostDid(parts, wanted.Split(' '));
+        NeverDid(parts, wanted.Split(' '));
         SaidToBe(parts, wanted.Split(' '));
         // An unknown word or two is left out, but most of the sentence must be known.
         if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
@@ -2277,6 +2278,24 @@ public sealed partial class UyghurDictionary
         var isPerson = _persons.ContainsKey(words[from]);
         return (isPerson || _beforeThing.Contains(words[from]) || _splitWhose.Contains(words[from]))
             && words.Skip(from + 1).Take(isPerson ? 1 : 3).Any(word => _wishPast.Contains(word) || IsPastForm(word));
+    }
+
+    /// <summary>"I have never seen the sea" is كۆرۈپ باقمىغانمەن, and "have you ever eaten it" يەپ باققانمۇسىز.</summary>
+    private void NeverDid(List<Entry?> parts, string[] words)
+    {
+        var isAsked = (words[0] is "have" or "has") && words.Contains("ever");
+        var never = -1;
+        for (var i = 2; i < words.Length && never < 0; i++)
+            if ((words[i] == "never" && (words[i - 1] is "have" or "has" or "ve")) || (words[i] == "ever" && words[i - 1] == "t" && (words[i - 2] is "haven" or "hasn"))) never = i;
+        if ((!isAsked && never < 0) || parts.Count(part => part?.Pos == "verb") != 1) return;
+        var place = parts.FindIndex(part => part?.Pos == "verb");
+        var verb = parts[place]!;
+        if (Conjugate(verb.Stem, "converb", "and-then").FirstOrDefault() is not { } doing) return;
+        var from = isAsked ? 1 : never - (words[never] == "ever" ? 3 : 2);
+        var person = from < 0 || from >= words.Length ? "" : words[from] switch { "i" => "مەن", "you" => "سىز", "we" => "مىز", _ => "" };
+        parts[place] = InWords($"{doing} {(isAsked ? "باققانمۇ" : "باقمىغان")}{person}", verb.Meanings[0]) with { Pos = "verb", Stem = verb.Stem };
+        var adverb = parts.FindIndex(part => part?.Stem == "ھەرگىز");
+        if (adverb >= 0) parts.RemoveAt(adverb);
     }
 
     /// <summary>"I disagree" as "I don't agree", and "is unable to" as "is not able to".</summary>
