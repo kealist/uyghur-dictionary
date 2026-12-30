@@ -1379,7 +1379,7 @@
     ["كىتابنى", "", []]
   ],
   "gloss": [
-    ["the door is open", "ئوچۇق", "open"],
+    ["the door is open", "ئوچۇق", "is open"],
     ["he moved the table", "ئۈستەلنى", "table"],
     ["I bought a table", "ئۈستەل", "table"],
     ["the big door", "چوڭ", "large, big"]
@@ -1520,6 +1520,14 @@
     ["the man's name",["ئادەمنىڭ","ئىسمى"]],
     ["if you see it",["ئەگەر","كۆرسىڭىز","ئۇنى"]],
     ["whose name is this",["كىمنىڭ","ئىسمى","بۇ"]],
+    ["the clean house",["تازا","ئۆي"]],
+    ["a light bag",["يېنىك","خالتا"]],
+    ["very open",["بەك","ئوچۇق"]],
+    ["this well is deep",["بۇ","قۇدۇق","چوڭقۇر"]],
+    ["in the well",["قۇدۇقتا"]],
+    ["he works well",["ئىشلەيدۇ","ياخشى"]],
+    ["my house is lower than yours",["ئۆيۈم","تۆۋەنرەك","سىزنىڭكىدىن"]],
+    ["the farthest house",["ئەڭ يىراق","ئۆي"]],
     ["button",["تۈگمە"]],
     ["to China",["جۇڭگوغا"]],
     ["how old is your house",["ئۆيىڭىزگە","نەچچە يىل بولدى"]],

@@ -1110,9 +1110,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "Without leaving" is no "without leave".
     // "Find it" is about finding, though "stop it" has a phrase, and "the man's name" is no name.
     const words = wanted.split(" "), isOrder = words.length === 2 && isActedOn(words, 0) === "told" && !isExact(wanted), isOwned = words.at(-2) === "s" && /^ *the /i.test(english);
-    const found = wanted ? searchPhrase(english, wanted).filter((entry) => (!isUndone || entry.meanings.includes(wanted)) && !isOrder && !(isOwned && entry.pos === "name")) : [];
+    // "The clean house" is a house, though "to clean house" is to do so.
+    const isSaidSo = /^ *(an?|the) /i.test(english) && isSoAt(words, 0);
+    const found = wanted ? searchPhrase(english, wanted).filter((entry) => (!isUndone || entry.meanings.includes(wanted)) && !isOrder && !(isOwned && entry.pos === "name") && !(isSaidSo && entry.pos === "verb")) : [];
     const each = [...new Set(wanted.split(" "))].filter((word) => !grammar.english.skip.includes(word));
-    const parted = agedOf(rightOf(plainly(wanted.split(" ")))), more = wanted && !/^ *to /i.test(english) && compared(parted, 0);
+    const parted = agedOf(rightOf(plainly(wanted.split(" "), /^ *(an?|the) /i.test(english)))), more = wanted && !/^ *to /i.test(english) && compared(parted, 0);
     if (more && more.size === parted.length) return [more.entry, ...found];
     // "To the city" and "to me" have lost their "to", as "to go" does.
     const { beforeThing, split } = grammar.english;
@@ -1135,7 +1137,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (part?.size === parted.length) return [...part.entries, ...found.filter((entry) => entry.lemma !== part.entries[0].lemma)];
     }
     // "At home" is ئۆيدە before the entries that only mention it.
-    if (parted.length === 1 || (isExact(wanted) && parted[0] !== "to" && !(isOwned && !found.length))) return found;
+    if (parted.length === 1 || (isExact(wanted) && parted[0] !== "to" && found.length)) return found;
     const has = hasThing(parted, 0) ?? isThing(parted, 0);
     if (has?.size === parted.length) return [has.entry, ...found];
     const things = ended(parted, 0);
@@ -1146,7 +1148,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "I know her" is not only "I know".
     // "I have written it" is no "have something written".
     const isHaving = parted.some((_, i) => isActedOn(parted, i) === "had"), noCausing = (entries) => (isHaving ? entries.filter((entry) => !entry.meanings.some((meaning) => /\bto have\b/.test(meaning))) : entries);
-    const loosely = grammar.english.notWhole.some((opening) => wanted.startsWith(`${opening} `) && isObjectOnly(parted, opening.split(" ").length)) || isUndone || isOrder || (words.length === 2 && grammar.english.pointers.includes(words[0]) && nounAt(words, 1, true)) ? [] : noCausing(searchLoosely(wanted));
+    const loosely = grammar.english.notWhole.some((opening) => wanted.startsWith(`${opening} `) && isObjectOnly(parted, opening.split(" ").length)) || isUndone || isOrder || isSaidSo || (words.length === 2 && grammar.english.pointers.includes(words[0]) && nounAt(words, 1, true)) ? [] : noCausing(searchLoosely(wanted));
     if (loosely.length || each.length > 40) {
       // "She burst into tears" is one verb.
       const { persons, between } = grammar.english.told, verb = parted.findIndex((word, i) => i > 0 && !between.includes(word));
@@ -1250,13 +1252,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** "Taller" (ئېگىزرەك), "tallest" (ئەڭ ئېگىز) or "more beautiful" (گۈزەلرەك), unless an entry means just that: how many words it takes, and its entry. */
   function compared(all, at) {
-    const { first, skip, compared: { most, irregular } } = grammar.english, word = all[at];
+    const { first, skip, compared: { most, irregular, notForced } } = grammar.english, word = all[at];
+    // "Lower than" compares, though "to lower" does not.
+    const isForced = all[at + 1] === "than" && !notForced.includes(word);
     const isLong = (word === "more" || word === "most") && at + 1 < all.length && !skip.includes(all[at + 1]);
     const changed = Object.hasOwn(irregular, word), size = isLong ? 2 : 1, asked = all.slice(at, at + size).join(" ");
     if (!isLong && !changed && (word.length < 5 || !/(er|est)$/.test(word))) return undefined;
-    if (!changed && (Object.hasOwn(first, asked) || whole.has(asked) || paired.has(asked))) return undefined;
+    if (!changed && !isForced && (Object.hasOwn(first, asked) || whole.has(asked) || paired.has(asked))) return undefined;
     const plain = (isLong ? [all[at + 1]] : changed ? [irregular[word]] : formsOf(word).slice(1))
-      .map((form) => searchPhrase(form, form)[0]).find(Boolean);
+      .map((form) => {
+        const found = searchPhrase(form, form);
+        return isForced && !["adjective", "adverb"].includes(found[0]?.pos) ? found.find((entry) => entry.pos === "adjective") : found[0];
+      }).find(Boolean);
     if (!["adjective", "adverb"].includes(plain?.pos)) return undefined;
     const lemma = asked.startsWith("most ") || /st=?$/.test(word) ? `${most} ${plain.lemma}` : decline(plain.stem, ["comparative"])[0];
     return lemma && { size, entry: { ...inWords(lemma, asked), pos: plain.pos, stem: plain.stem } };
@@ -1348,6 +1355,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const lemma = tags.length ? decline(entry.stem, tags)[0] : entry.lemma;
       return lemma && { ...inWords(lemma + after, all.slice(from, to).join(" ").replaceAll(" s ", "'s ").replace(/ s$/, "'s")), pos: small === "without" ? "adjective" : entry.pos, stem: entry.stem };
     };
+    // "Than yours" is سىزنىڭكىدىن.
+    if (small === "than" && !over && Object.hasOwn(mine.words, all[next]) && (next + 1 === all.length || skip.includes(all[next + 1]))) {
+      const stem = mine.words[all[next]] + mine.ending;
+      return { size: next + 1 - at, entries: [{ ...inWords(stem + mine.endings.ablative, all.slice(at, next + 1).join(" ")), pos: "pronoun", stem }], over, isPlain: false };
+    }
     const part = partAt(all, next);
     if (part) {
       const { parts } = grammar.english, start = next + part.size, entries = [];
@@ -1533,6 +1545,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
   /** The verb of "closed", "written" and "covering", though there are things that are so. */
   const doneVerb = (word, from = 0) => (Object.hasOwn(grammar.english.irregular, word) ? [spelt(grammar.english.irregular[word])] : formsOf(word).slice(from)).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb");
+  /** Whether a thing is said to be so: "clean house" and "open doors". */
+  const isSoAt = (words, at) => at + 1 < words.length && searchPhrase(words[at], words[at]).some((entry) => entry.pos === "adjective") && Boolean(nounAt(words, at + 1, true));
   /** "Without seeing" and "without building it", about doing so, but not "without warning". */
   const isUndoing = (words, at = 0) => words[at] === "without" && Boolean(words[at + 1]?.endsWith("ing")) && (!grammar.english.actedOn.things.includes(words[at + 1]) || Object.hasOwn(grammar.english.objects.pronouns, words[at + 2] ?? "")) && Boolean(doneVerb(words[at + 1], 1));
   /** Whether something is done here, and not said of a thing: "I have closed it", "clean it" and "she is covering it". */
@@ -1963,7 +1977,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return { size: end - at, entry: { ...inWords(`${lemma} ${word}`, all.slice(at, end).join(" ")), pos: "numeral", stem: numeral.stem } };
   }
 
-  function plainly(words) {
+  function plainly(words, isThing = false) {
     const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo, goings, asks, gets, breaks, machines, named, notFull, notSkilled, oldThings }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
     const joinsClause = Object.keys(clauses).filter((name) => name.includes("_"));
     // "Didn't you eat" is "did you not eat".
@@ -2013,6 +2027,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (typeof gets[all[i]] === "string" && all[i] !== "about" && all[i + 1] !== "it" && Object.hasOwn(objects.pronouns, all[i + 1] ?? "") && ["a", "an", "some"].includes(all[i + 2]) && all[i + 3]) all.splice(i, 1, ...(gets[all[i]] ? [gets[all[i]]] : []), "get==");
       // "Somewhere else" is one place, باشقا يەر.
       if (i > 0 && all[i] === "somewhere" && all[i + 1] === "else") all.splice(i, 2, "elsewhere=");
+      // "A light bag" and "it is very light" are about weight, and "two open doors" about how they are.
+      const { howItIs } = grammar.english;
+      if (howItIs.words.includes(all[i])) {
+        const before = all[i - 1] === "t" ? all[i - 2] : all[i - 1], after = all[i + 1], isLast = after === undefined || howItIs.then.includes(after);
+        const isBefore = !isLast && (i ? beforeThing.includes(before) || count(before) > 1 : isThing || all[i] === "light") && !isKnown(`${all[i]} ${after}`) && nounAt(all, i + 1, true);
+        if (isBefore || (isLast && howItIs.after.includes(before) && !all.includes("there") && (before !== "not" || being.includes(all[i - 2])))) all[i] += "=";
+      }
+      // "This well is deep" is about water, "he works well" is not.
+      const isWell = (at) => (at ? howItIs.well.includes(all[at - 1]) : isThing);
+      if (all[i] === "well" && (i + 1 === all.length || all[i + 1] === "s" || skip.includes(all[i + 1]) || being.includes(all[i + 1])) && (isWell(i) || (i && isWell(i - 1) && searchPhrase(all[i - 1], all[i - 1])[0]?.pos === "adjective"))) all[i] = "well==";
       // Eyes that are closed are يۇمۇق, a door is يېپىق.
       if (["closed", "shut"].includes(all[i]) && all.slice(0, i).some((word) => grammar.english.right.eyes.includes(word))) all[i] += "=";
       // "They won" is no "won't", and "she grew flowers" is about growing them.
@@ -2438,6 +2462,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           : searchNumber(phrase)[0] ?? (all[at - 1] === "from" ? undefined : searchAmount(phrase)[0]) ?? searchCounted(phrase);
         // "It will rain" is about raining.
         found ??= part.some((word, i) => isPerson(at + i - 1) && ["will", "would"].includes(word)) || without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
+        // "I want a clean house" is not about cleaning it.
+        if (size === 2 && found?.pos === "verb" && (at ? beforeThing.includes(all[at - 1]) || count(all[at - 1]) > 1 : followsThe) && isSoAt(all, at)) found = undefined;
         // "Whose name is this" is no "my name is".
         if (size === 2 && found?.pos === "interjection" && being.includes(part[1]) && !isExact(phrase) && nounAt(all, at, true)?.size === 1) found = undefined;
         // "I have filled it" is no "have one's fill".

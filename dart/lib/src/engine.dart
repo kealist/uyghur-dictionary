@@ -2603,16 +2603,21 @@ class UyghurDictionary {
     final isOwned = words.length > 1 &&
         words[words.length - 2] == 's' &&
         RegExp('^ *the ', caseSensitive: false).hasMatch(english);
+    // "The clean house" is a house, though "to clean house" is to do so.
+    final hasArticle =
+        RegExp('^ *(an?|the) ', caseSensitive: false).hasMatch(english);
+    final isSaidSo = hasArticle && _isSoAt(words, 0);
     final found = wanted.isEmpty || isOrder
         ? <Entry>[]
         : _searchPhrase(english, wanted)
             .where((entry) =>
                 (!isUndone || entry.meanings.contains(wanted)) &&
-                !(isOwned && entry.pos == 'name'))
+                !(isOwned && entry.pos == 'name') &&
+                !(isSaidSo && entry.pos == 'verb'))
             .toList();
     final skip = _english['skip'] as List;
     final each = {...wanted.split(' ')}.where((word) => !skip.contains(word));
-    final parted = _agedOf(_rightOf(_plainly(wanted.split(' '))));
+    final parted = _agedOf(_rightOf(_plainly(wanted.split(' '), hasArticle)));
     if (wanted.isNotEmpty &&
         !RegExp('^ *to ', caseSensitive: false).hasMatch(english)) {
       if (_compared(parted, 0) case (final size, final entry)
@@ -2663,7 +2668,7 @@ class UyghurDictionary {
     }
     // "At home" is ئۆيدە before the entries that only mention it.
     if (parted.length == 1 ||
-        _isExact(wanted) && parted[0] != 'to' && !(isOwned && found.isEmpty)) {
+        _isExact(wanted) && parted[0] != 'to' && found.isNotEmpty) {
       return found;
     }
     if (_hasThing(parted, 0) ?? _isThing(parted, 0)
@@ -2690,7 +2695,7 @@ class UyghurDictionary {
     final isOneThing = words.length == 2 &&
         (_english['pointers'] as List).contains(words[0]) &&
         _nounAt(words, 1, true) != null;
-    final loosely = isMore || isUndone || isOrder || isOneThing
+    final loosely = isMore || isUndone || isOrder || isSaidSo || isOneThing
         ? const <Entry>[]
         : _searchLoosely(wanted)
             .where((entry) => !isHaving || !entry.meanings.any(_isHaving))
@@ -2970,6 +2975,10 @@ class UyghurDictionary {
   (int, Entry)? _compared(List<String> all, int at) {
     final word = all[at], rules = _english['compared'] as Map;
     final irregular = rules['irregular'] as Map;
+    // "Lower than" compares, though "to lower" does not.
+    final isForced = at + 1 < all.length &&
+        all[at + 1] == 'than' &&
+        !(rules['notForced'] as List).contains(word);
     final isLong = (word == 'more' || word == 'most') &&
         at + 1 < all.length &&
         !(_english['skip'] as List).contains(all[at + 1]);
@@ -2981,6 +2990,7 @@ class UyghurDictionary {
       return null;
     }
     if (changed == null &&
+        !isForced &&
         ((_english['first'] as Map).containsKey(asked) ||
             _allParts.contains(asked) ||
             _pairParts.contains(asked))) {
@@ -2991,7 +3001,14 @@ class UyghurDictionary {
             : changed != null
                 ? [changed]
                 : _formsOf(word).skip(1))
-        .map((form) => _searchPhrase(form, form).firstOrNull)
+        .map((form) {
+          final found = _searchPhrase(form, form);
+          return isForced &&
+                  !const ['adjective', 'adverb']
+                      .contains(found.firstOrNull?.pos)
+              ? found.where((entry) => entry.pos == 'adjective').firstOrNull
+              : found.firstOrNull;
+        })
         .nonNulls
         .firstOrNull;
     if (plain?.pos != 'adjective' && plain?.pos != 'adverb') return null;
@@ -3231,6 +3248,23 @@ class UyghurDictionary {
           small == 'without' ? 'adjective' : entry.pos, entry.stem);
     }
 
+    // "Than yours" is سىزنىڭكىدىن.
+    final mine = _english['mine'] as Map;
+    if ((mine['words'] as Map)[all[next]] case final String own
+        when small == 'than' &&
+            over == 0 &&
+            (next + 1 == all.length || skip.contains(all[next + 1]))) {
+      final stem = own + (mine['ending'] as String);
+      return (
+        next + 1 - at,
+        [
+          _inWords(stem + ((mine['endings'] as Map)['ablative'] as String),
+              all.sublist(at, next + 1).join(' '), 'pronoun', stem)
+        ],
+        over,
+        false
+      );
+    }
     if (_partAt(all, next)
         case (final size, final asked, final many, final isMany)) {
       final parts = _english['parts'] as Map, entries = <Entry?>[];
@@ -3670,7 +3704,7 @@ class UyghurDictionary {
     );
   }
 
-  List<String> _plainly(List<String> words) {
+  List<String> _plainly(List<String> words, [bool isThing = false]) {
     final rules = _english['opposite'] as Map, verbs = rules['verbs'] as Map;
     final helpers = rules['helpers'] as List, asked = rules['asked'] as Map;
     final told = _english['told'] as Map, persons = told['persons'] as Map;
@@ -3836,7 +3870,50 @@ class UyghurDictionary {
     final named = (rules['named'] as Map)['words'] as List;
     final things = (rules['named'] as Map)['things'] as List;
     String? wordAt(int i) => i < all.length ? all[i] : null;
+    final howItIs = _english['howItIs'] as Map;
+    bool has(String name, String? word) =>
+        word != null && (howItIs[name] as List).contains(word);
+    final before = _english['beforeThing'] as List;
+    final small = _english['skip'] as List, are = _english['being'] as List;
+    bool isWell(int at) => at == 0 ? isThing : has('well', all[at - 1]);
     for (var i = 0; i < all.length; i++) {
+      // "A light bag" and "it is very light" are about weight, and "two open doors" about
+      // how they are.
+      if (has('words', all[i])) {
+        final last = i == 0
+            ? null
+            : all[i - 1] == 't' && i > 1
+                ? all[i - 2]
+                : all[i - 1];
+        final after = wordAt(i + 1);
+        final isLast = after == null || has('then', after);
+        final isBefore = !isLast &&
+            (last == null
+                ? isThing || all[i] == 'light'
+                : before.contains(last) || _count(last) > 1) &&
+            !_isKnown('${all[i]} $after') &&
+            _nounAt(all, i + 1, true) != null;
+        if (isBefore ||
+            isLast &&
+                has('after', last) &&
+                !all.contains('there') &&
+                (last != 'not' || i > 1 && are.contains(all[i - 2]))) {
+          all[i] += '=';
+        }
+      }
+      // "This well is deep" is about water, "he works well" is not.
+      if (all[i] == 'well' &&
+          (i + 1 == all.length ||
+              all[i + 1] == 's' ||
+              small.contains(all[i + 1]) ||
+              are.contains(all[i + 1])) &&
+          (isWell(i) ||
+              i > 0 &&
+                  isWell(i - 1) &&
+                  _searchPhrase(all[i - 1], all[i - 1]).firstOrNull?.pos ==
+                      'adjective')) {
+        all[i] = 'well==';
+      }
       // "He got me a book" is ئېلىپ بەردى, got it for me.
       if (gets[all[i]] is String &&
           all[i] != 'about' &&
@@ -5030,6 +5107,13 @@ class UyghurDictionary {
   bool _isPronoun(List<String> words, int at) =>
       at < words.length &&
       ((_english['objects'] as Map)['pronouns'] as Map).containsKey(words[at]);
+
+  /// Whether a thing is said to be so: "clean house" and "open doors".
+  bool _isSoAt(List<String> words, int at) =>
+      at + 1 < words.length &&
+      _searchPhrase(words[at], words[at])
+          .any((entry) => entry.pos == 'adjective') &&
+      _nounAt(words, at + 1, true) != null;
 
   /// "Seeing" in "without seeing" and "building" in "without building it", but no
   /// "warning" in "without warning".
@@ -6587,6 +6671,16 @@ class UyghurDictionary {
             !_between.contains(part.first) &&
             !_between.contains(part.last)) {
           found = _searchLoosely(phrase).firstOrNull;
+        }
+        // "I want a clean house" is not about cleaning it.
+        if (size == 2 &&
+            found?.pos == 'verb' &&
+            (at == 0
+                ? followsThe
+                : (_english['beforeThing'] as List).contains(before) ||
+                    _count(before) > 1) &&
+            _isSoAt(all, at)) {
+          found = null;
         }
         // "Whose name is this" is no "my name is".
         if (size == 2 &&
