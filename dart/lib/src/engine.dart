@@ -1341,6 +1341,67 @@ class UyghurDictionary {
 
   /// When something is, "at nine", "from nine to five", "in 1990" and "in May", and
   /// "how many books are there": how many words, and the answers.
+  /// A day of the year: "May 5" is 5-ماي, and "on the fifth of May" 5-ماي كۈنى.
+  (int, List<Entry>)? _dated(List<String> all, int at) {
+    final timed = _english['timed'] as Map, months = timed['months'] as Map;
+    final persons = (_english['told'] as Map)['persons'] as Map;
+    final ordinals = _numbers['ordinals'] as Map;
+    String word(int at) => at >= 0 && at < all.length ? all[at] : '';
+    // The day of the month that begins here, its words, and whether it is said as
+    // "fifth".
+    (int, int, bool)? dayAt(int from) {
+      for (final size in [2, 1]) {
+        if (from + size > all.length) continue;
+        final last = all[from + size - 1];
+        final digits = size == 1
+            ? RegExp(r'^([0-9]{1,2})(st|nd|rd|th)?$').firstMatch(last)
+            : null;
+        final cardinal = ordinals[last] as String? ??
+            last
+                .replaceFirst(RegExp(r'ieth$'), 'y')
+                .replaceFirst(RegExp(r'th$'), '');
+        final number = digits != null
+            ? int.parse(digits[1]!)
+            : cardinal != last
+                ? _count(
+                    [...all.sublist(from, from + size - 1), cardinal].join(' '))
+                : 0;
+        if (number > 0 && number < 32) return (number, size, digits == null);
+      }
+      return null;
+    }
+
+    final isOn = all[at] == 'on', from = at + (isOn ? 1 : 0);
+    final String month;
+    final int number;
+    int end;
+    if (months.containsKey(word(from))) {
+      if (persons.containsKey(word(from - 1))) return null;
+      final start = from + (word(from + 1) == 'the' ? 2 : 1);
+      final found = dayAt(start);
+      if (found == null || found.$3 && start == from + 1) return null;
+      (month, number, end) = (all[from], found.$1, start + found.$2);
+    } else {
+      final start = from + (word(from) == 'the' ? 1 : 0), found = dayAt(start);
+      if (found == null) return null;
+      final next = start + found.$2, hasOf = word(next) == 'of';
+      final place = next + (hasOf ? 1 : 0);
+      if (!months.containsKey(word(place)) || found.$3 && !hasOf) return null;
+      (month, number, end) = (all[place], found.$1, place + 1);
+    }
+    final name = months[month] as String, year = timed['year'] as String;
+    final entries = [
+      _inWords('$number-$name${isOn ? ' ${timed['day']}' : ''}',
+          _asSaid(all.sublist(at, end)), 'noun', name),
+    ];
+    if (RegExp(r'^(1[0-9]|20)[0-9][0-9]$').hasMatch(word(end))) {
+      final own = decline(year, ['his-her-its-their']).first;
+      entries.insert(0, _inWords('${all[end]}-$own', all[end], 'noun', year));
+      end++;
+    }
+    return (end - at, entries);
+  }
+
   (int, List<Entry>)? _timed(List<String> all, int at) {
     final rules = _english['timed'] as Map, small = all[at];
     final skip = _english['skip'] as List, times = _english['times'] as List;
@@ -3177,7 +3238,8 @@ class UyghurDictionary {
 
   /// A word without the "=" that says more of it: "old=" is "old", and "=" alone is
   /// nothing.
-  String _unmarked(String word) => word.replaceFirst(_mark, '');
+  String _unmarked(String word) =>
+      word.replaceFirst(_mark, '').replaceAll('_', ' ');
 
   /// Whether the rest is only a thing or a person, as after "I know" in "I know him" and
   /// "I know the man", but not in "I know he came".
@@ -3249,6 +3311,39 @@ class UyghurDictionary {
           'not',
         ]);
       }
+    }
+    // "As soon as he came" and "every time he comes" begin as "when he came" does.
+    for (final opening in (told['clauses'] as Map).keys.cast<String>()) {
+      if (!opening.contains('_')) continue;
+      final names = opening.split('_');
+      final at = [
+        for (var i = 0; i + names.length + 1 < all.length; i++)
+          if (all.sublist(i, i + names.length).join('_') == opening) i,
+      ].firstOrNull;
+      if (at == null) continue;
+      final next = all[at + names.length];
+      if (next != 'the' &&
+          !persons.containsKey(next) &&
+          !(_english['beforeThing'] as List).contains(next) &&
+          !((_english['split'] as Map)['whose'] as List).contains(next)) {
+        continue;
+      }
+      all.replaceRange(at, at + names.length, [opening]);
+      if (opening == 'so_that' &&
+          at + 2 < all.length &&
+          const ['can', 'could', 'may', 'might', 'will', 'would']
+              .contains(all[at + 2])) {
+        all.removeAt(at + 2);
+      }
+    }
+    // "I have never been there" is about going.
+    final been = all.indexOf('been');
+    if (been > 0 &&
+        been + 1 < all.length &&
+        const ['there', 'here'].contains(all[been + 1]) &&
+        persons.containsKey(all[0]) &&
+        all.contains('never')) {
+      all.insert(been + 1, 'to');
     }
     final cost = rules['cost'] as List, being = _english['being'] as List;
     final isHowMuch = all.length > 2 && all[0] == 'how' && all[1] == 'much';
@@ -4236,14 +4331,23 @@ class UyghurDictionary {
                       !tags.contains(tag))
                     tag,
                 ...tags,
-                if (hasPerson) one,
+                if (hasPerson)
+                  clause['owned'] == true
+                      ? ((rules['reported'] as Map)['owners'] as Map)[one]
+                          as String
+                      : one,
               ]);
       if (lemma == null) return null;
       final name = hasPerson ? null : (rules['pronouns'] as Map)[subject];
       final word = clause['word'];
       return (
         _inWords(
-            [if (name != null) name, lemma, if (word != null) word].join(' '),
+            [
+              if (clause['lead'] case final String lead) lead,
+              if (name != null) name,
+              lemma,
+              if (word != null) word,
+            ].join(' '),
             spoken(from),
             'verb',
             entry.stem),
@@ -5037,7 +5141,7 @@ class UyghurDictionary {
           continue;
         }
       }
-      if (_timed(all, at) ?? _likened(all, at)
+      if (_dated(all, at) ?? _timed(all, at) ?? _likened(all, at)
           case (final size, final entries)) {
         answers.addAll(entries);
         at += size;
@@ -5204,6 +5308,13 @@ class UyghurDictionary {
             _searchPhrase(phrase, phrase).firstOrNull?.pos == 'interjection' &&
             _searchPhrase('to ${all[at]}', all[at]).firstOrNull?.pos ==
                 'verb') {
+          continue;
+        }
+        // "Who is that man" asks of the man.
+        if (at + size < all.length &&
+            (timed['whole'] as List).contains(phrase) &&
+            !(_english['skip'] as List).contains(all[at + size]) &&
+            !(_english['times'] as List).contains(all[at + size])) {
           continue;
         }
         // "Come in two days" is no "come in".

@@ -52,7 +52,8 @@ public sealed partial class UyghurDictionary
     private readonly (string Stem, string BeforeVowel, string Vowels) _linked;
     private readonly Regex[] _havingPatterns;
     private readonly Regex _saysWhat;
-    private readonly HashSet<string> _notSo, _notAfterNoun;
+    private readonly HashSet<string> _notSo, _notAfterNoun, _whole;
+    private readonly Dictionary<string, string> _months;
     private readonly Dictionary<string, string[]> _around;
     private readonly Dictionary<string, string> _beingPersons, _beingPointers, _much, _beingWords, _personal;
     private readonly HashSet<string> _notOwned;
@@ -269,6 +270,7 @@ public sealed partial class UyghurDictionary
         var timed = english.GetProperty("timed");
         (_timed, _timeEnds, _timeAfter, _howMany) = (Pairs(timed), Pairs(timed.GetProperty("ends")), Pairs(timed.GetProperty("after")), Pairs(timed.GetProperty("howMany")));
         HashSet<string> TimeWords(string name) => timed.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        (_whole, _months) = (TimeWords("whole"), Pairs(timed.GetProperty("months")));
         (_timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces) = (TimeWords("to"), TimeWords("alone"), TimeWords("goneAfter"), TimeWords("leaving"), TimeWords("places"));
         _saysWhat = new Regex(_beingWords["pattern"], RegexOptions.CultureInvariant);
         _notSo = what.GetProperty("notSo").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -318,7 +320,7 @@ public sealed partial class UyghurDictionary
         (_notPassive, _toSomeone) = (Words("notPassive"), Words("toSomeone"));
         _pronounsSaid = told.GetProperty("pronouns").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _clauses = told.GetProperty("clauses").EnumerateObject().ToDictionary(p => p.Name, p => new Clause(
-            [.. p.Value.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()!)], Part(p.Value, "word"), p.Value.TryGetProperty("person", out _), p.Value.TryGetProperty("keeps", out _)));
+            [.. p.Value.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()!)], Part(p.Value, "word"), p.Value.TryGetProperty("person", out _), p.Value.TryGetProperty("keeps", out _), Part(p.Value, "lead"), p.Value.TryGetProperty("owned", out _)));
         _persons = told.GetProperty("persons").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _asking = told.GetProperty("asking").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         (_genitiveFirst, _measures, _spans) = (Listed("genitiveFirst"), Listed("measures"), Listed("spans"));
@@ -807,6 +809,56 @@ public sealed partial class UyghurDictionary
     }
 
     /// <summary>When something is, "at nine", "from nine to five", "in 1990" and "in May", and "how many books are there".</summary>
+    /// <summary>A day of the year: "May 5" is 5-ماي, and "on the fifth of May" 5-ماي كۈنى.</summary>
+    private (int Size, List<Entry> Entries)? Dated(string[] all, int at)
+    {
+        string WordAt(int place) => place >= 0 && place < all.Length ? all[place] : "";
+        // The day of the month that begins here, its words, and whether it is said as "fifth".
+        (int Number, int Size, bool IsSaid)? DayAt(int from)
+        {
+            foreach (var size in new[] { 2, 1 })
+            {
+                if (from + size > all.Length) continue;
+                var last = all[from + size - 1];
+                var digits = Regex.Match(size == 1 ? last : "", "^([0-9]{1,2})(st|nd|rd|th)?$");
+                var cardinal = _ordinals.TryGetValue(last, out var irregular) ? irregular
+                    : last.EndsWith("ieth", StringComparison.Ordinal) ? last[..^4] + "y"
+                    : last.EndsWith("th", StringComparison.Ordinal) ? last[..^2] : last;
+                var number = digits.Success ? int.Parse(digits.Groups[1].Value, CultureInfo.InvariantCulture)
+                    : cardinal != last ? CountOf(string.Join(' ', [.. all[from..(from + size - 1)], cardinal])) : 0;
+                if (number is > 0 and < 32) return (number, size, !digits.Success);
+            }
+            return null;
+        }
+        var isOn = all[at] == "on";
+        var from = at + (isOn ? 1 : 0);
+        string month;
+        int day, end;
+        if (_months.ContainsKey(WordAt(from)))
+        {
+            if (_persons.ContainsKey(WordAt(from - 1))) return null;
+            var start = from + (WordAt(from + 1) == "the" ? 2 : 1);
+            if (DayAt(start) is not { } found || (found.IsSaid && start == from + 1)) return null;
+            (month, day, end) = (_months[all[from]], found.Number, start + found.Size);
+        }
+        else
+        {
+            var start = from + (WordAt(from) == "the" ? 1 : 0);
+            if (DayAt(start) is not { } found) return null;
+            var hasOf = WordAt(start + found.Size) == "of";
+            var place = start + found.Size + (hasOf ? 1 : 0);
+            if (!_months.ContainsKey(WordAt(place)) || (found.IsSaid && !hasOf)) return null;
+            (month, day, end) = (_months[all[place]], found.Number, place + 1);
+        }
+        List<Entry> entries = [InWords($"{day.ToString(CultureInfo.InvariantCulture)}-{month}{(isOn ? " " + _timed["day"] : "")}", AsSaid(all[at..end])) with { Pos = "noun", Stem = month }];
+        if (Regex.IsMatch(WordAt(end), "^(1[0-9]|20)[0-9][0-9]$"))
+        {
+            entries.Insert(0, InWords($"{all[end]}-{Decline(_timed["year"], "his-her-its-their")[0]}", all[end]) with { Pos = "noun", Stem = _timed["year"] });
+            end++;
+        }
+        return (end - at, entries);
+    }
+
     private (int Size, List<Entry> Entries)? Timed(string[] all, int at)
     {
         var small = all[at];
@@ -1831,7 +1883,7 @@ public sealed partial class UyghurDictionary
     }
 
     /// <summary>A word without the "=" that says more of it: "old=" is "old", and "=" alone is nothing.</summary>
-    private static string Unmarked(string word) => word.TrimEnd('=');
+    private static string Unmarked(string word) => word.TrimEnd('=').Replace('_', ' ');
 
     /// <summary>Whether the rest is only a thing or a person, as after "I know" in "I know him" and "I know the man", but not in "I know he came".</summary>
     private bool IsObjectOnly(string[] all, int at)
@@ -1871,6 +1923,18 @@ public sealed partial class UyghurDictionary
             all.RemoveRange(at, size);
             all.InsertRange(at, put);
         }
+        // "As soon as he came" and "every time he comes" begin as "when he came" does.
+        foreach (var opening in _clauses.Keys.Where(name => name.Contains('_')))
+        {
+            var size = opening.Split('_').Length;
+            var at = Enumerable.Range(0, Math.Max(all.Count - size - 1, 0)).Where(i => string.Join('_', all.GetRange(i, size)) == opening).Select(i => (int?)i).FirstOrDefault();
+            if (at is not { } place || all[place + size] is not { } next || !(next == "the" || _persons.ContainsKey(next) || _beforeThing.Contains(next) || _splitWhose.Contains(next))) continue;
+            Put(place, size, opening);
+            if (opening == "so_that" && place + 2 < all.Count && all[place + 2] is "can" or "could" or "may" or "might" or "will" or "would") all.RemoveAt(place + 2);
+        }
+        // "I have never been there" is about going.
+        var been = all.IndexOf("been");
+        if (been > 0 && been + 1 < all.Count && all[been + 1] is "there" or "here" && _persons.ContainsKey(all[0]) && all.Contains("never")) all.Insert(been + 1, "to");
         var isHowMuch = all.Count > 2 && all[0] == "how" && all[1] == "much";
         // "How much does this book cost" is "how much is this book", and "it costs ten dollars" is about its price.
         if (isHowMuch && _cost.Contains(all[^1]) && all[2] is "do" or "does" or "did" or "will")
@@ -2295,9 +2359,9 @@ public sealed partial class UyghurDictionary
         {
             if (denied && !before.Contains("negative") && !clause.Tags.Contains("negative")) before = [.. before, "negative"];
             string[] tags = [.. before.Where(tag => tag is not ("present-future" or "past" or "past-habitual") && !clause.Tags.Contains(tag)), .. clause.Tags];
-            if (ConjugateAs(entry, who ?? "3", one => clause.HasPerson ? [.. tags, one] : tags) is not { } form) return null;
+            if (ConjugateAs(entry, who ?? "3", one => clause.HasPerson ? [.. tags, clause.IsOwned ? _reportedOwners[one] : one] : tags) is not { } form) return null;
             var name = clause.HasPerson || subject is null ? null : _pronounsSaid.GetValueOrDefault(subject);
-            return (InWords(string.Join(' ', new[] { name, form, clause.Word }.OfType<string>()), Spoken(from)) with { Pos = "verb", Stem = entry.Stem }, !clause.Keeps, false, false);
+            return (InWords(string.Join(' ', new[] { clause.Lead, name, form, clause.Word }.OfType<string>()), Spoken(from)) with { Pos = "verb", Stem = entry.Stem }, !clause.Keeps, false, false);
         }
         // "After eating" has no subject.
         if (verb.EndsWith("ing", StringComparison.Ordinal) && ClauseOf(at - 1) is { HasPerson: false } unowned) return InClause(unowned, at - 1, []);
@@ -2587,7 +2651,7 @@ public sealed partial class UyghurDictionary
                 (nounFrom, nounEnd, clauseEnd, relative, takes, gives) = (teller.From, at + size, at + size, null, null, false);
                 continue;
             }
-            if ((Timed(all, at) ?? Likened(all, at)) is { } when)
+            if ((Dated(all, at) ?? Timed(all, at) ?? Likened(all, at)) is { } when)
             {
                 size = when.Size;
                 answers.AddRange(when.Entries);
@@ -2662,6 +2726,8 @@ public sealed partial class UyghurDictionary
                 // "He came here" and "I look at you" are no orders: "come here!"
                 if (at > 0 && (_persons.ContainsKey(before) || nounEnd == at || before is "to" or "t" or "not" || _oppositeHelpers.Contains(before)) && !(before == "you" && at > 1 && _requests.Contains(all[at - 2]))
                     && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "interjection" && SearchPhrase("to " + all[at], all[at]).FirstOrDefault()?.Pos == "verb") continue;
+                // "Who is that man" asks of the man.
+                if (at + size < all.Length && _whole.Contains(phrase) && !_smallWords.Contains(all[at + size]) && !_times.Contains(all[at + size])) continue;
                 // "Come in two days" is no "come in".
                 if (part[^1] == "in" && at + size + 1 < all.Length && CountOf(all[at + size]) > 0 && _spans.Contains(all[at + size + 1])) continue;
                 // "Where to buy bread" is about a place, not about where it goes.
@@ -2925,7 +2991,7 @@ public sealed partial class UyghurDictionary
     private static partial Regex ToDo();
 
     /// <summary>What an English helper does to a verb: the tags of its form, the word after it, how that reads in English, and the English for the helper alone.</summary>
-    private sealed record Clause(string[] Tags, string? Word, bool HasPerson, bool Keeps);
+    private sealed record Clause(string[] Tags, string? Word, bool HasPerson, bool Keeps, string? Lead, bool IsOwned);
 
     private sealed record Relation(string? Ending, string? Word, string? Place, string? PlaceEnding);
 
