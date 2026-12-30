@@ -123,7 +123,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string[]> _ruledOwners;
     private readonly Dictionary<string, string> _gerundAfter, _leadsOrder;
     private readonly Dictionary<string, Dictionary<string, string>> _whomCases;
-    private readonly HashSet<string> _links, _tellers;
+    private readonly HashSet<string> _links, _tellers, _clauseDays, _clausePlaces, _clauseRoads;
     private readonly HashSet<string> _means, _needPast, _needForced;
     private readonly Dictionary<string, string> _needOwners, _withObject;
     private readonly HashSet<string> _besidePersons, _besideOwners;
@@ -277,6 +277,7 @@ public sealed partial class UyghurDictionary
         _leadsInstead = Pairs(leads.GetProperty("instead"));
         _ruledOwners = ruled.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
         _links = english.GetProperty("relative").GetProperty("words").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        (_clauseDays, _clausePlaces, _clauseRoads) = (ListIn(english.GetProperty("relative"), "days"), ListIn(english.GetProperty("relative"), "places"), ListIn(english.GetProperty("relative"), "roads"));
         _tellers = english.GetProperty("relative").GetProperty("notAfter").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         var needs = english.GetProperty("needs");
         _means = english.GetProperty("means").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1856,6 +1857,30 @@ public sealed partial class UyghurDictionary
         for (var i = 0; i + 2 < all.Count; i++) if (all[i + 1] == "at" && Regex.IsMatch(all[i], "^(smil(e|es|ed|ing)|bark(s|ed|ing)?)$")) all[i + 1] = "to";
         // "He is asleep" is ئۇخلاۋاتىدۇ.
         for (var i = 1; i < all.Count; i++) if (all[i] == "asleep" && all.Take(i).Any(word => word is "am" or "is" or "are" or "was" or "were" or "m" or "s" or "re")) all[i] = "sleeping";
+        // "The day we met" is "the day that we met", "the city I was born in" "the city where I was born", "the road to the village" "the road that goes to the village" and "the man standing at the door" ئىشىكتە تۇرغان ئادەم.
+        for (var i = -1; i + 2 < all.Count; i++)
+        {
+            if ((i >= 0 && all[i] != "the") || all.Take(i).Any(_tellers.Contains)) continue;
+            var (thing, next, after) = (all[i + 1], all[i + 2], i + 3 < all.Count ? all[i + 3] : null);
+            var isWho = next == "who" && (after is "is" or "was" or "are" or "were") && i + 4 < all.Count && all[i + 4] == "standing";
+            var last = i + 4 < all.Count ? all.FindIndex(i + 4, word => word is "in" or "at" or "to") : -1;
+            while (last > 0 && last + 1 < all.Count && !_being.Contains(all[last + 1])) last = all.FindIndex(last + 1, word => word is "in" or "at" or "to");
+            if (_agedPeople.Contains(thing) && (isWho || next == "standing"))
+            {
+                all.RemoveRange(i + 1, isWho ? 4 : 2);
+                all.InsertRange(i + 1, ["standing=", thing]);
+            }
+            else if (_clauseDays.Contains(thing) && next == "when" && after is not null) all[i + 2] = "that";
+            else if (_clauseDays.Contains(thing) && after is not null && (_persons.ContainsKey(next) || _splitWhose.Contains(next))) all.Insert(i + 2, "that");
+            else if (_clausePlaces.Contains(thing) && last > 0 && _persons.ContainsKey(next))
+            {
+                all.RemoveAt(last);
+                all.Insert(i + 2, "where");
+            }
+            else if (_clauseRoads.Contains(thing) && next == "to" && i < 1 && after is not null && NounAt([.. all], after == "the" ? i + 4 : i + 3, true) is not null && SearchPhrase("to " + after, after).FirstOrDefault()?.Pos != "verb") all.InsertRange(i + 2, ["that", "goes"]);
+            else continue;
+            break;
+        }
         // "The food my mother cooked" is "the food that my mother cooked", and "the girl sitting there" "the girl who is sitting there".
         for (var i = -1; i + 2 < all.Count; i++)
         {

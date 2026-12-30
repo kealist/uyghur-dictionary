@@ -459,6 +459,9 @@
     "relative": {
       "about": "'The house that he built' is ئۇ سالغان ئۆي: the clause is a participle and stands before its noun. After the verbs of notAfter, as in 'I told him that', there is no such clause.",
       "words": ["who","that","which","where"],
+      "days": ["day","night","morning","evening","week","month","year","summer","winter","moment"],
+      "places": ["place","city","town","village","country","street","house","room","school","hotel","office"],
+      "roads": ["road","path","train","bus","plane","flight"],
       "notAfter": ["tell","tells","told","telling","ask","asks","asked","asking","inform","informed","warn","warned","promise","promised","remind","reminded"]
     },
     "amounts": {
@@ -498,7 +501,7 @@
       "forced": ["have got to","has got to","ve got to","have to","has to","had to","need to","needs to","needed to"]
     },
     "whomAbout": "'Who did you go with' is كىم بىلەن and 'what are you looking at' نېمىگە: the word asked with, and the small word at the end. Some verbs say that word themselves: 'who are you waiting for' is كىمنى.",
-    "whomWith": {"who_with=":"كىم بىلەن","who_to=":"كىمگە","who_from=":"كىمدىن","who_for=":"كىم ئۈچۈن","who_about=":"كىم ھەققىدە","who_at=":"كىمگە","whom=":"كىمنى","what_with=":"نېمە بىلەن","what_to=":"نېمىگە","what_from=":"نېمىدىن","what_about=":"نېمە ھەققىدە","what_at=":"نېمىگە","what=":"نېمىنى","is_that_so=":"interjection|شۇنداقمۇ","nor=":"conjunction|نە","yet_more=":"adverb|يەنە","a_little=":"determiner|ئازراق","this=":"pronoun|بۇ","that=":"pronoun|ئۇ","how_much_more=":"قانچە","so_much_more=":"شۇنچە"},
+    "whomWith": {"who_with=":"كىم بىلەن","who_to=":"كىمگە","who_from=":"كىمدىن","who_for=":"كىم ئۈچۈن","who_about=":"كىم ھەققىدە","who_at=":"كىمگە","whom=":"كىمنى","what_with=":"نېمە بىلەن","what_to=":"نېمىگە","what_from=":"نېمىدىن","what_about=":"نېمە ھەققىدە","what_at=":"نېمىگە","what=":"نېمىنى","is_that_so=":"interjection|شۇنداقمۇ","nor=":"conjunction|نە","yet_more=":"adverb|يەنە","a_little=":"determiner|ئازراق","standing=":"adjective|تۇرغان","this=":"pronoun|بۇ","that=":"pronoun|ئۇ","how_much_more=":"قانچە","so_much_more=":"شۇنچە"},
     "whomDone": {"for":["wait","waiting","look","looking","ask","asking","search","searching","hope","hoping"],"to":["listen","listening"]},
     "metWith": ["marry","marries","married","marrying","meet","meets","met","meeting","talk","talks","talked","talking","speak","speaks","spoke","speaking","play","plays","played","playing"],
     "metOnly": ["talk","talks","talked","talking","speak","speaks","spoke","speaking","play","plays","played","playing"],

@@ -3007,6 +3007,59 @@ class UyghurDictionary {
         all[i] = 'sleeping';
       }
     }
+    // "The day we met" is "the day that we met", "the city I was born in" "the city
+    // where I was born", "the road to the village" "the road that goes to the village"
+    // and "the man standing at the door" ئىشىكتە تۇرغان ئادەم.
+    for (var i = -1; i + 2 < all.length; i++) {
+      final clause = _english['relative'] as Map;
+      final people = (_english['aged'] as Map)['people'] as List;
+      final being = _english['being'] as List;
+      final persons = (_english['told'] as Map)['persons'] as Map;
+      final thing = all[i + 1], next = all[i + 2];
+      final after = i + 3 < all.length ? all[i + 3] : null;
+      if (i >= 0 && all[i] != 'the' ||
+          all.take(max(i, 0)).any((clause['notAfter'] as List).contains)) {
+        continue;
+      }
+      final isWho = next == 'who' &&
+          const ['is', 'was', 'are', 'were'].contains(after) &&
+          i + 4 < all.length &&
+          all[i + 4] == 'standing';
+      var last = -1;
+      for (var k = i + 4; k < all.length && last < 0; k++) {
+        if (const ['in', 'at', 'to'].contains(all[k]) &&
+            (k + 1 == all.length || being.contains(all[k + 1]))) {
+          last = k;
+        }
+      }
+      final isDay = (clause['days'] as List).contains(thing);
+      if (people.contains(thing) && (isWho || next == 'standing')) {
+        all.replaceRange(i + 1, i + (isWho ? 5 : 3), ['standing=', thing]);
+      } else if (isDay && next == 'when' && after != null) {
+        all[i + 2] = 'that';
+      } else if (isDay &&
+          after != null &&
+          (persons.containsKey(next) ||
+              (split['whose'] as List).contains(next))) {
+        all.insert(i + 2, 'that');
+      } else if ((clause['places'] as List).contains(thing) &&
+          last > 0 &&
+          persons.containsKey(next)) {
+        all
+          ..removeAt(last)
+          ..insert(i + 2, 'where');
+      } else if ((clause['roads'] as List).contains(thing) &&
+          next == 'to' &&
+          i < 1 &&
+          after != null &&
+          _nounAt(all, after == 'the' ? i + 4 : i + 3, true) != null &&
+          _searchPhrase('to $after', after).firstOrNull?.pos != 'verb') {
+        all.insertAll(i + 2, ['that', 'goes']);
+      } else {
+        continue;
+      }
+      break;
+    }
     // "The food my mother cooked" is "the food that my mother cooked", and "the girl
     // sitting there" "the girl who is sitting there".
     final tellers = (_english['relative'] as Map)['notAfter'] as List;

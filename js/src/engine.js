@@ -1244,6 +1244,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (let i = 0; i + 2 < all.length; i++) if (/^(smil(e|es|ed|ing)|bark(s|ed|ing)?)$/.test(all[i]) && all[i + 1] === "at") all[i + 1] = "to";
     // "He is asleep" is ئۇخلاۋاتىدۇ.
     for (let i = 1; i < all.length; i++) if (all[i] === "asleep" && all.slice(0, i).some((word) => ["am", "is", "are", "was", "were", "m", "s", "re"].includes(word))) all[i] = "sleeping";
+    // "The day we met" is "the day that we met", "the city I was born in" "the city where I was born", "the road to the village" "the road that goes to the village" and "the man standing at the door" ئىشىكتە تۇرغان ئادەم.
+    for (let i = -1; i + 2 < all.length; i++) {
+      const { relative, aged, being } = grammar.english, thing = all[i + 1], next = all[i + 2], after = all[i + 3];
+      if ((i >= 0 && all[i] !== "the") || all.slice(0, Math.max(i, 0)).some((word) => relative.notAfter.includes(word))) continue;
+      const isWho = next === "who" && ["is", "was", "are", "were"].includes(after) && all[i + 4] === "standing";
+      const last = all.findIndex((word, k) => k > i + 3 && ["in", "at", "to"].includes(word) && (k + 1 === all.length || being.includes(all[k + 1])));
+      if (aged.people.includes(thing) && (isWho || next === "standing")) all.splice(i + 1, isWho ? 4 : 2, "standing=", thing);
+      else if (relative.days.includes(thing) && next === "when" && after) all[i + 2] = "that";
+      else if (relative.days.includes(thing) && after && (Object.hasOwn(persons, next) || split.whose.includes(next))) all.splice(i + 2, 0, "that");
+      else if (relative.places.includes(thing) && last > 0 && Object.hasOwn(persons, next)) { all.splice(last, 1); all.splice(i + 2, 0, "where"); }
+      else if (relative.roads.includes(thing) && next === "to" && i < 1 && nounAt(all, after === "the" ? i + 4 : i + 3, true) && searchPhrase(`to ${after}`, after)[0]?.pos !== "verb") all.splice(i + 2, 0, "that", "goes");
+      else continue;
+      break;
+    }
     // "The food my mother cooked" is "the food that my mother cooked", and "the girl sitting there" "the girl who is sitting there".
     for (let i = -1; i + 2 < all.length; i++) {
       const { relative, objects, aged, spans } = grammar.english, at = i < 0 || all[i] === "the" ? i + 1 + (nounAt(all, i + 1, true)?.size ?? all.length) : all.length;

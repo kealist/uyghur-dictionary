@@ -47,9 +47,13 @@ final _unsure = RegExp(r'^i know the |'
     r'^(the|my|your|his|her|our|their) '
     r'(?!(man|woman|men|women|girl|boy|person|people|child|house|room|building|shirt|dress) )'
     r'[a-z]+ with .* (is|are|was|were) |'
-    r'^the (day|year|time|reason|way) (i|you|he|she|it|we|they) |'
+    r'^the (time|reason|way) (why )?(i|you|he|she|it|we|they) |'
+    // "The man I work with", "every time I see him"
+    r'^the [a-z]+ (i|you|he|she|it|we|they) .*\b(with|to|for|from|about)$|'
+    r'^every time (i|you|he|she|it|we|they) [^,]*$|'
     r'^(some|every|no|any)thing (i|you|he|she|it|we|they) |'
-    r'^the [a-z]+ to (the )?[a-z]+ (is|are|was|were) |\bstanding (at|in|on|near|by|here|there)\b');
+    r'\bstanding (here|there)\b|^the old (man|woman) standing\b|'
+    r'^[a-z]+ (am|is|are|was|were) standing\b');
 
 /// Parts that say where, when or for whom.
 final _placed = RegExp(r'^(for|in|at|on|under|from|to|with|by|about) ');
@@ -76,8 +80,8 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   final low = text.toLowerCase();
   // "He is a doctor and works here"
   if (RegExp(r'^(he|she|it) is .* and [a-z]+s\b').hasMatch(low)) return null;
-  // "The day we met", "something I don't know", "the road to the village is bad" and
-  // "the man standing there" have clauses that no answer has whole.
+  // "The reason he left", "something I don't know" and "the man standing there" have
+  // clauses that no answer has whole.
   if (_unsure.hasMatch(low)) return null;
   if (_twoActions(low, answers) case final said?) return said;
   // "Bread and cheese" may have lost its "and".
@@ -191,7 +195,7 @@ List<Entry> _described(String text, List<Entry> answers) {
   final clause = all.indexWhere((e) =>
       e.pos == 'adjective' &&
       _participle.hasMatch(e.lemma) &&
-      e.lemma != e.stem);
+      (e.lemma != e.stem || _meaning(e) == 'standing'));
   if (clause < 0 || clause + 2 >= all.length) return all;
   if (all[clause + 1].pos != 'noun') return all;
   var end = clause + 2;
@@ -213,6 +217,18 @@ List<Entry> _described(String text, List<Entry> answers) {
   final within = all.sublist(clause + 2, end);
   all.removeRange(clause + 2, end);
   all.insertAll(clause, within);
+  // "Is my father" may have lost its "is".
+  final said =
+      RegExp(r' (is|are|was|were) (my|your|his|her|our|their|a|an) [a-z]+$')
+          .firstMatch(text);
+  if (said != null &&
+      clause == 0 &&
+      all.length == within.length + 3 &&
+      all.last.pos == 'noun' &&
+      !_says.hasMatch(_meaning(all.last))) {
+    all.last =
+        _as(all.last, all.last.lemma, '${said[1]} ${_meaning(all.last)}');
+  }
   return all;
 }
 
