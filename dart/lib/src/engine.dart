@@ -3892,6 +3892,42 @@ class UyghurDictionary {
         all.insert(i + 1, 'to');
       }
     }
+    // "If he had come" is ئەگەر ئۇ كەلگەن بولسا, and "if he had not come" كەلمىگەن بولسا.
+    for (var i = 0; i + 3 < all.length; i++) {
+      if (all[i] != 'if' ||
+          !persons.containsKey(all[i + 1]) ||
+          all[i + 2] != 'had') {
+        continue;
+      }
+      final isNot = all[i + 3] == 'not';
+      final done = all.elementAtOrNull(i + (isNot ? 4 : 3));
+      if (done != null &&
+          done != 'had' &&
+          (_isPastForm(done) ||
+              (told['sameInPast'] as List).contains(done) ||
+              const ['come', 'become', 'run'].contains(done))) {
+        all.replaceRange(i, i + 3, ['if_had', all[i + 1], if (isNot) 'did']);
+      }
+    }
+    // "You are tired, aren't you" asks شۇنداقمۇ at its end.
+    if (all.length > 4 &&
+        all[all.length - 2] == 't' &&
+        persons.containsKey(all.last) &&
+        asked.containsKey(all[all.length - 3])) {
+      all.replaceRange(all.length - 3, all.length, ['is_that_so=']);
+    }
+    // "Neither he nor I" is نە ئۇ نە مەن.
+    if (all.contains('neither')) {
+      for (var i = 1; i < all.length; i++) {
+        if (all[i] == 'nor') all[i] = 'nor=';
+      }
+    }
+    // "On the other side of the street" is across it.
+    for (var i = 0; i + 5 < all.length; i++) {
+      if (all.sublist(i, i + 5).join(' ') == 'on the other side of') {
+        all.replaceRange(i, i + 5, ['across']);
+      }
+    }
     final homeward = _english['homeward'] as List;
     final lessons = _english['lessons'] as List;
     final people = (_english['aged'] as Map)['people'] as List;
@@ -4280,7 +4316,10 @@ class UyghurDictionary {
       final verb = all[end];
       final found = _searchPhrase('to $verb', verb).firstOrNull;
       if (found?.pos != 'verb' ||
-          (objects['verbs'] as List).contains(found!.stem) ||
+          (objects['verbs'] as List).contains(found!.stem) &&
+              !((objects['pronouns'] as Map).containsKey(all[i + 1]) &&
+                  end + 1 == all.length &&
+                  const ['eat', 'drink', 'read', 'write'].contains(verb)) ||
           found.stem.contains(' ') ||
           end + 1 < all.length && !skip.contains(all[end + 1]) ||
           _searchPhrase(verb, verb).firstOrNull?.pos == 'adjective') {
@@ -5333,8 +5372,8 @@ class UyghurDictionary {
     bool denies(int i) =>
         (none['words'] as List).contains(words[i]) ||
         const ['none', 'neither'].contains(words[i]) &&
-            i + 1 < words.length &&
-            words[i + 1] == 'of' ||
+            (i + 1 < words.length && words[i + 1] == 'of' ||
+                words.contains('nor=')) ||
         words[i] == 'no' &&
             i + 1 < words.length &&
             !(_english['skip'] as List).contains(words[i + 1]) ||
@@ -6383,6 +6422,9 @@ class UyghurDictionary {
     bool isGoingToDo(int at) =>
         at < all.length &&
         (all[at] == 'have' ||
+            all[at] == 'get' &&
+                at + 1 < all.length &&
+                _isKnown('get ${all[at + 1]}') ||
             !skip.contains(all[at]) &&
                 !_isKnown('go to ${all[at]}') &&
                 _searchPhrase('to ${all[at]}', all[at]).firstOrNull?.pos ==
@@ -6446,11 +6488,12 @@ class UyghurDictionary {
                 helpers.containsKey(words) &&
                 (!words.endsWith('going to') ||
                     isGoingToDo(start + words.split(' ').length)) &&
-                (RegExp('^(will|ll|won|must|may|might) ').hasMatch(words) ||
+                (RegExp('^(will|ll|won|would|wouldn|d|must|may|might) ')
+                        .hasMatch(words) ||
                     !(words.endsWith(' have') &&
                         hasDone(start + words.split(' ').length - 1))) &&
                 // "He must have come", but "you must have a ticket".
-                (!RegExp(r'^(will|ll|won|must|may|might)( not| t)? (have|ve)$')
+                (!RegExp(r'^(will|ll|won|would|wouldn|d|must|may|might)( not| t)? (have|ve)$')
                         .hasMatch(words) ||
                     isDoneAt(start + words.split(' ').length)) &&
                 // "In May" and "the might" are things.
@@ -6750,9 +6793,10 @@ class UyghurDictionary {
       if (at > 0 &&
           (persons.containsKey(all[at]) ||
               (objects['pronouns'] as Map).containsKey(all[at])) &&
-          (const ['neither', 'nor', 'either'].contains(all[at - 1]) ||
+          (const ['neither', 'nor=', 'either'].contains(all[at - 1]) ||
               all[at - 1] == 'or' && all.contains('either')) &&
-          (at + 1 == all.length || const ['or', 'nor'].contains(all[at + 1]))) {
+          (at + 1 == all.length ||
+              const ['or', 'nor='].contains(all[at + 1]))) {
         answers.add(_searchPhrase(all[at], all[at]).firstOrNull);
         at++;
         continue;
@@ -6785,7 +6829,12 @@ class UyghurDictionary {
             !(_english['spans'] as List).contains(all[at - 1]) &&
             (article == 'the' && nounFrom == 0 ||
                 all[nounFrom] == 'the' ||
-                nounFrom > 0 && all[nounFrom - 1] == 'the');
+                nounFrom > 0 && all[nounFrom - 1] == 'the' ||
+                answers.length > 1 &&
+                    answers[answers.length - 2]?.pos == 'adjective' &&
+                    (nounFrom > 1
+                        ? all[nounFrom - 2] == 'the'
+                        : nounFrom == 1 && article == 'the'));
         if (isLink || isBare) {
           relative =
               (isLink ? at : at - 1, answers.length - 1, nounFrom, isBare);
@@ -7895,10 +7944,10 @@ class UyghurDictionary {
     bool isSmall(String word) => (told['adverbs'] as List).contains(word);
     // "He must have come" is كەلگەن بولسا كېرەك, and "you had better go" كەتسىڭىز
     // ياخشى بولاتتى.
-    final guess =
-        RegExp(r'^(will|must|may)( not)? have$|^had better').hasMatch(mode)
-            ? (_english['guesses'] as Map)[mode.split(' ')[0]] as Map
-            : null;
+    final guess = RegExp(r'^(will|would|must|may)( not)? have$|^had better')
+            .hasMatch(mode)
+        ? (_english['guesses'] as Map)[mode.split(' ')[0]] as Map
+        : null;
     if (entry.pos != 'verb' || guess == null && !said.containsKey(mode)) {
       return null;
     }
@@ -8161,7 +8210,10 @@ class UyghurDictionary {
       ];
     }
     if ((_english['whomWith'] as Map)[wanted] case final String whom) {
-      return [_inWords(whom, _unmarked(wanted), 'pronoun', whom)];
+      final [lemma, ...pos] = whom.split('|').reversed.toList();
+      return [
+        _inWords(lemma, _unmarked(wanted), pos.firstOrNull ?? 'pronoun', lemma)
+      ];
     }
     if (wanted.endsWith('=') &&
         ((_english['opposite'] as Map)['tongues'] as Map)

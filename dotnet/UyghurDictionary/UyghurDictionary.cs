@@ -2279,6 +2279,21 @@ public sealed partial class UyghurDictionary
         if (all.Count > 4 && all[0] is ("if" or "when" or "whenever") && all[1] == "you" && all.IndexOf("you", 3) is > 0 and var second && second + 1 < all.Count && all[second - 1] is not ("so" or "then" or "and" or "or" or "but" or "that")) all.Insert(second, "so");
         // "Go there" is "go to there", ئۇ يەرگە بار.
         for (var i = 0; i + 1 < all.Count; i++) if (all[i] is ("go" or "goes" or "going" or "went" or "gone") && all[i + 1] == "there") all.Insert(i + 1, "to");
+        // "If he had come" is ئەگەر ئۇ كەلگەن بولسا, and "if he had not come" كەلمىگەن بولسا.
+        for (var i = 0; i + 3 < all.Count; i++)
+        {
+            if (all[i] != "if" || !_persons.ContainsKey(all[i + 1]) || all[i + 2] != "had") continue;
+            var isNot = all[i + 3] == "not";
+            var done = i + (isNot ? 4 : 3) < all.Count ? all[i + (isNot ? 4 : 3)] : "had";
+            if (done != "had" && (IsPastForm(done) || _sameInPast.Contains(done) || done is "come" or "become" or "run")) Put(i, 3, isNot ? ["if_had", all[i + 1], "did"] : ["if_had", all[i + 1]]);
+        }
+        // "You are tired, aren't you" asks شۇنداقمۇ at its end.
+        if (all.Count > 4 && all[^2] == "t" && _persons.ContainsKey(all[^1]) && _oppositeAsked.ContainsKey(all[^3])) Put(all.Count - 3, 3, ["is_that_so="]);
+        // "Neither he nor I" is نە ئۇ نە مەن.
+        if (all.Contains("neither"))
+            for (var i = 1; i < all.Count; i++) if (all[i] == "nor") all[i] = "nor=";
+        // "On the other side of the street" is across it.
+        for (var i = 0; i + 5 < all.Count; i++) if (string.Join(' ', all.GetRange(i, 5)) == "on the other side of") Put(i, 5, ["across"]);
         for (var i = 0; i + 1 < all.Count; i++)
         {
             string word = all[i], next = all[i + 1], before = i > 0 ? all[i - 1] : "", whom = next != "with" ? next : i + 2 < all.Count ? all[i + 2] : "";
@@ -2429,7 +2444,7 @@ public sealed partial class UyghurDictionary
             var end = _objectPronouns.ContainsKey(all[i + 1]) ? i + 2 : _smallWords.Contains(all[next]) ? all.Count : next + (NounAt([.. all], next, true)?.Size ?? all.Count);
             if (end >= all.Count || _smallWords.Contains(all[end])) continue;
             var doing = all[end];
-            if (SearchPhrase("to " + doing, doing).FirstOrDefault() is not { Pos: "verb" } found || _objectVerbs.Contains(found.Stem) || found.Stem.Contains(' ')
+            if (SearchPhrase("to " + doing, doing).FirstOrDefault() is not { Pos: "verb" } found || (_objectVerbs.Contains(found.Stem) && !(_objectPronouns.ContainsKey(all[i + 1]) && end + 1 == all.Count && doing is ("eat" or "drink" or "read" or "write"))) || found.Stem.Contains(' ')
                 || (end + 1 < all.Count && !_smallWords.Contains(all[end + 1])) || SearchPhrase(doing, doing).FirstOrDefault()?.Pos == "adjective") continue;
             string[] put = [.. helper != "" ? [helper] : Array.Empty<string>(), "make_" + doing, .. all.GetRange(i + 1, end - i - 1)];
             Put(i, end - i + 1, put);
@@ -2874,7 +2889,7 @@ public sealed partial class UyghurDictionary
     /// </summary>
     private bool IsDenied(string[] words, int at, bool isNot = false)
     {
-        bool Denies(int i) => _none.Contains(words[i]) || (words[i] is "none" or "neither" && i + 1 < words.Length && words[i + 1] == "of") || (words[i] == "no" && i + 1 < words.Length && !_smallWords.Contains(words[i + 1])) || (isNot && _nots.Contains(words[i]));
+        bool Denies(int i) => _none.Contains(words[i]) || (words[i] is "none" or "neither" && ((i + 1 < words.Length && words[i + 1] == "of") || words.Contains("nor="))) || (words[i] == "no" && i + 1 < words.Length && !_smallWords.Contains(words[i + 1])) || (isNot && _nots.Contains(words[i]));
         for (var i = at; i >= 0 && (i == at || !_stops.Contains(words[i])); i--) if (Denies(i)) return true;
         for (var i = at + 1; i < words.Length && !_stops.Contains(words[i]); i++) if (Denies(i)) return true;
         return false;
@@ -3245,7 +3260,7 @@ public sealed partial class UyghurDictionary
         string? mode = null;
         var place = 0;
         // "Going to sleep" is about to do so, but "going to school" and "going to the city" go there.
-        bool IsGoingToDo(int at) => at < all.Length && (all[at] == "have" || (!_smallWords.Contains(all[at]) && !IsKnown("go to " + all[at])
+        bool IsGoingToDo(int at) => at < all.Length && (all[at] == "have" || (all[at] == "get" && at + 1 < all.Length && IsKnown("get " + all[at + 1])) || (!_smallWords.Contains(all[at]) && !IsKnown("go to " + all[at])
             && SearchPhrase("to " + all[at], all[at]).FirstOrDefault()?.Pos == "verb"));
         // Where a noun that may be a subject ended, and where the answer for a "when" or "after" stands.
         int nounEnd = -1, nounFrom = 0, clausePlace = -1;
@@ -3255,9 +3270,9 @@ public sealed partial class UyghurDictionary
             .Any(part => IsKnown(part) && SearchPhrase("to " + part, part).FirstOrDefault()?.Pos == "verb");
         string? HelperAt(int start) => new[] { 4, 3, 2, 1 }.Where(words => start + words <= all.Length).Select(words => string.Join(' ', all[start..(start + words)]))
             .FirstOrDefault(words => _helpers.ContainsKey(words) && (!words.EndsWith("going to", StringComparison.Ordinal) || IsGoingToDo(start + words.Split(' ').Length))
-                && (words.Split(' ')[0] is ("will" or "ll" or "won" or "must" or "may" or "might") || !(words.EndsWith(" have", StringComparison.Ordinal) && HasDone(start + words.Split(' ').Length - 1)))
+                && (words.Split(' ')[0] is ("will" or "ll" or "won" or "would" or "wouldn" or "d" or "must" or "may" or "might") || !(words.EndsWith(" have", StringComparison.Ordinal) && HasDone(start + words.Split(' ').Length - 1)))
                 // "He must have come", but "you must have a ticket".
-                && (words is not ("will have" or "ll have" or "will not have" or "won t have" or "must have" or "must ve" or "must not have" or "may have" or "might have" or "may not have" or "might not have")
+                && (words is not ("would have" or "would not have" or "wouldn t have" or "d have" or "will have" or "ll have" or "will not have" or "won t have" or "must have" or "must ve" or "must not have" or "may have" or "might have" or "may not have" or "might not have")
                     || (start + words.Split(' ').Length is var done && done < all.Length && (IsPastForm(all[done]) || _sameInPast.Contains(all[done]) || all[done] is "come" or "become" or "run") && !(all[done] == "been" && done + 1 < all.Length && (all[done + 1] is "there" or "here"))))
                 // "In May" and "the might" are things.
                 && (words is not ("may" or "might") || (start + 1 < all.Length && (nounEnd == start || (start > 0 && _persons.ContainsKey(all[start - 1]))))));
@@ -3372,7 +3387,7 @@ public sealed partial class UyghurDictionary
                 continue;
             }
             // "Neither he nor I" names both.
-            if (at > 0 && (_persons.ContainsKey(all[at]) || _objectPronouns.ContainsKey(all[at])) && (all[at - 1] is "neither" or "nor" or "either" || (all[at - 1] == "or" && all.Contains("either"))) && (at + 1 == all.Length || all[at + 1] is "or" or "nor"))
+            if (at > 0 && (_persons.ContainsKey(all[at]) || _objectPronouns.ContainsKey(all[at])) && (all[at - 1] is "neither" or "nor=" or "either" || (all[at - 1] == "or" && all.Contains("either"))) && (at + 1 == all.Length || all[at + 1] is "or" or "nor="))
             {
                 size = 1;
                 answers.Add(SearchPhrase(all[at], all[at]).FirstOrDefault());
@@ -3385,7 +3400,8 @@ public sealed partial class UyghurDictionary
                 var isLink = _links.Contains(all[at]) && at + 1 < all.Length && !_smallWords.Contains(all[at - 1]);
                 // "The book I bought", but not "the day he came".
                 var isBare = !isLink && nounEnd == at && _persons.ContainsKey(all[at]) && !_spans.Contains(all[at - 1])
-                    && ((article == "the" && nounFrom == 0) || all[nounFrom] == "the" || (nounFrom > 0 && all[nounFrom - 1] == "the"));
+                    && ((article == "the" && nounFrom == 0) || all[nounFrom] == "the" || (nounFrom > 0 && all[nounFrom - 1] == "the")
+                        || (answers.Count > 1 && answers[^2]?.Pos == "adjective" && (nounFrom > 1 ? all[nounFrom - 2] == "the" : nounFrom == 1 && article == "the")));
                 if (isLink || isBare) relative = (isLink ? at : at - 1, answers.Count - 1, nounFrom, isBare);
                 if (isLink)
                 {
@@ -3822,7 +3838,7 @@ public sealed partial class UyghurDictionary
     private Entry? Needed(Entry entry, string[] words, int at, int size, string mode, int from, int to, int nounEnd, bool hadVerb)
     {
         // "He must have come" is كەلگەن بولسا كېرەك, and "you had better go" كەتسىڭىز ياخشى بولاتتى.
-        var guess = mode is "will have" or "will not have" or "must have" or "must not have" or "may have" or "may not have" or "had better" or "had better not" ? _guesses[mode.Split(' ')[0]] : null;
+        var guess = mode is "would have" or "would not have" or "will have" or "will not have" or "must have" or "must not have" or "may have" or "may not have" or "had better" or "had better not" ? _guesses[mode.Split(' ')[0]] : null;
         if (entry.Pos != "verb" || (guess is null && !_needSaid.ContainsKey(mode))) return null;
         var isTurned = to - from == 1 && to < at && _persons.ContainsKey(words[to]);
         if (!words[(isTurned ? to + 1 : to)..at].All(_saidAdverbs.Contains)) return null;
@@ -3954,7 +3970,11 @@ public sealed partial class UyghurDictionary
             return plain is not null && Conjugate(plain.Stem, "causative", "infinitive").FirstOrDefault() is { } lemma
                 ? [InWords(lemma, "to make " + made) with { Pos = "verb", Stem = Regex.Replace(lemma, "(مەك|ماق)$", "") }] : [];
         }
-        if (_whomWith.TryGetValue(wanted, out var whomSaid)) return [InWords(whomSaid, Unmarked(wanted)) with { Pos = "pronoun", Stem = whomSaid }];
+        if (_whomWith.TryGetValue(wanted, out var whomSaid))
+        {
+            var said = whomSaid.Split('|');
+            return [InWords(said[^1], Unmarked(wanted)) with { Pos = said.Length > 1 ? said[0] : "pronoun", Stem = said[^1] }];
+        }
         if (wanted.EndsWith('=') && _tongues.TryGetValue(wanted[..^1], out var tongue)) return Lookup(tongue).Where(one => one.Pos == (wanted == "just=" ? "adverb" : "noun")).ToList();
         if (_oppositeSays.TryGetValue(wanted, out var agree))
             return [.. Lookup(Conjugate(agree, "infinitive")[0]).Where(one => one.Pos == "verb").Select(one => one with { Meanings = ["to " + Unmarked(wanted), .. one.Meanings] })];

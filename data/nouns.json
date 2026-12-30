@@ -16513,6 +16513,7 @@
 {"stem":"كۆپلۈك سان","pos":"noun","harmony":"back","fixed":true,"meanings":["plural number (in grammar)"],"common":4},
 {"stem":"كۆپمە","pos":"noun","harmony":"front","fixedGuessed":true},
 {"stem":"كۆپىنچىسى","pos":"noun","harmony":"front","meanings":["most of them"]},
+{"stem":"كۆپىنچە كىشىلەر","pos":"noun","harmony":"front","meanings":["most people"],"common":4},
 {"stem":"كۆپىنچە ھاللاردا","pos":"adverb","harmony":"back","meanings":["in most cases, mostly"],"common":4},
 {"stem":"كۆپچىلىك","pos":"noun","harmony":"front","meanings":["a majority of, most","everyone, everybody"],"common":3},
 {"stem":"كۆپۈك","pos":"noun","harmony":"front","meanings":["foam, froth","bubble"],"common":1},
