@@ -1199,6 +1199,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const isPast = (word) => Object.hasOwn(irregular, word) ? irregular[word] !== word && isVerb(irregular[word]) : word.endsWith("ed") && formsOf(word).slice(1).some(isVerb);
     const isDone = (word) => wasDone(word) && searchPhrase(word, word)[0]?.pos !== "adjective";
     const isPassive = being.includes(all[start]);
+    // "He is a doctor and works here" is "… and he works here".
+    const second = all.indexOf("and");
+    if (all[start] === "is" && second > start + 1 && second + 2 < all.length && all.lastIndexOf("and") === second && /[^s]s$/.test(all[second + 1]) && !skip.includes(all[second + 1]) && (skip.includes(all[second + 2]) || grammar.english.somewhere.words.includes(all[second + 2]) || ["hard","well"].includes(all[second + 2])) && formsOf(all[second + 1]).slice(1).some(isVerb)) { all.splice(second + 1, 0, isPerson ? all[0] : "he"); return; }
     // "It was written and sent" is "… and it was sent", but "he was old and died" "… and he died".
     const isJoined = isPassive && all[start + 2] === "and" && isDone(all[start + 3]), isOver = isJoined && !isDone(all[start + 1]);
     if (isPassive && (!isJoined || (isOver && !(["was", "were"].includes(all[start]) && isPast(all[start + 3]))))) return;
@@ -1242,6 +1245,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (["this", "that"].includes(all[0]) && all[1]?.endsWith("s") && !skip.includes(all[1]) && !grammar.english.being.includes(all[1]) && !["has", "does"].includes(all[1]) && formsOf(all[1]).slice(1).some((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb") && !(all.length > 2 && isPastForm(all[2]))) all.splice(0, 1, `${all[0]}=`, "=");
     // "She smiled at him" is ئۇنىڭغا.
     for (let i = 0; i + 2 < all.length; i++) if (/^(smil(e|es|ed|ing)|bark(s|ed|ing)?)$/.test(all[i]) && all[i + 1] === "at") all[i + 1] = "to";
+    // "He went in" is كىردى.
+    for (let i = 0; i + 1 < all.length; i++) {
+      const entered = { go: "enter", goes: "enters", went: "entered", going: "entering" };
+      if (Object.hasOwn(entered, all[i]) && all[i + 1] === "in" && (i + 2 === all.length || all[i + 2] === "and")) all.splice(i, 2, entered[all[i]]);
+    }
     // "He is asleep" is ئۇخلاۋاتىدۇ.
     for (let i = 1; i < all.length; i++) if (all[i] === "asleep" && all.slice(0, i).some((word) => ["am", "is", "are", "was", "were", "m", "s", "re"].includes(word))) all[i] = "sleeping";
     // "The day we met" is "the day that we met", "the city I was born in" "the city where I was born", "the road to the village" "the road that goes to the village" and "the man standing at the door" ئىشىكتە تۇرغان ئادەم.
@@ -1254,7 +1262,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       else if (relative.days.includes(thing) && next === "when" && after) all[i + 2] = "that";
       else if (relative.days.includes(thing) && after && (Object.hasOwn(persons, next) || split.whose.includes(next))) all.splice(i + 2, 0, "that");
       else if (relative.places.includes(thing) && last > 0 && Object.hasOwn(persons, next)) { all.splice(last, 1); all.splice(i + 2, 0, "where"); }
-      else if (relative.roads.includes(thing) && next === "to" && i < 1 && nounAt(all, after === "the" ? i + 4 : i + 3, true) && searchPhrase(`to ${after}`, after)[0]?.pos !== "verb") all.splice(i + 2, 0, "that", "goes");
+      else if (relative.roads.includes(thing) && next === "to" && i < 1 && nounAt(all, after === "the" ? i + 4 : i + 3, true) && searchPhrase(`to ${after}`, after)[0]?.pos !== "verb") {
+        // "The train to Urumqi leaves" has no leaves of a tree.
+        if (all.indexOf("leaves") > i + 3) all[all.indexOf("leaves")] = "departs";
+        all.splice(i + 2, 0, "that", "goes");
+      }
       else continue;
       break;
     }
@@ -2702,6 +2714,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (size === 3 && part[1] === "s" && (at ? all[at - 1] : followsThe) === "the" && searchPhrase(phrase, phrase)[0]?.pos === "name") continue;
         // "Was reading" is no form of "to be read", nor is there "you see" in "did you see".
         if ((being.includes(part[0]) && part[1].endsWith("ing") && !isExact(phrase)) || (at && (Object.hasOwn(asking, all[at - 1]) || (at === 1 && askingDone.includes(all[0]))) && isPerson(at))) continue;
+        // "Talk about it" is about "it".
+        if (part.at(-1) === "about" && at + size < all.length && Object.hasOwn(objects.pronouns, all[at + size])) continue;
         // "He is about to come" is said in one word.
         if (part.at(-1) === "to" && part.at(-2) === "about" && at + size < all.length && !skip.includes(all[at + size])) continue;
         // "If you see it" is no "you see".

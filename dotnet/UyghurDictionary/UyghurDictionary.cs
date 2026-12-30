@@ -1793,6 +1793,14 @@ public sealed partial class UyghurDictionary
         bool IsDone(string word) => WasDone(word) && SearchPhrase(word, word).FirstOrDefault()?.Pos != "adjective";
         // "It was written and sent" is "… and it was sent", but "he was old and died" "… and he died".
         var isPassive = _being.Contains(all[start]);
+        // "He is a doctor and works here" is "… and he works here".
+        var second = all.IndexOf("and");
+        if (all[start] == "is" && second > start + 1 && second + 2 < all.Count && all.LastIndexOf("and") == second && Regex.IsMatch(all[second + 1], "[^s]s$") && !_smallWords.Contains(all[second + 1])
+            && (_smallWords.Contains(all[second + 2]) || _somewhere.Contains(all[second + 2]) || all[second + 2] is "hard" or "well") && FormsOf(all[second + 1]).Skip(1).Any(IsVerb))
+        {
+            all.Insert(second + 1, isPerson ? all[0] : "he");
+            return;
+        }
         var isJoined = isPassive && start + 3 < all.Count && all[start + 2] == "and" && IsDone(all[start + 3]);
         var isOver = isJoined && !IsDone(all[start + 1]);
         if (isPassive && (!isJoined || (isOver && !(all[start] is ("was" or "were") && IsPast(all[start + 3]))))) return;
@@ -1855,6 +1863,14 @@ public sealed partial class UyghurDictionary
         }
         // "She smiled at him" is ئۇنىڭغا.
         for (var i = 0; i + 2 < all.Count; i++) if (all[i + 1] == "at" && Regex.IsMatch(all[i], "^(smil(e|es|ed|ing)|bark(s|ed|ing)?)$")) all[i + 1] = "to";
+        // "He went in" is كىردى.
+        for (var i = 0; i + 1 < all.Count; i++)
+        {
+            var entered = all[i] switch { "go" => "enter", "goes" => "enters", "went" => "entered", "going" => "entering", _ => null };
+            if (entered is null || all[i + 1] != "in" || (i + 2 < all.Count && all[i + 2] != "and")) continue;
+            all.RemoveAt(i + 1);
+            all[i] = entered;
+        }
         // "He is asleep" is ئۇخلاۋاتىدۇ.
         for (var i = 1; i < all.Count; i++) if (all[i] == "asleep" && all.Take(i).Any(word => word is "am" or "is" or "are" or "was" or "were" or "m" or "s" or "re")) all[i] = "sleeping";
         // "The day we met" is "the day that we met", "the city I was born in" "the city where I was born", "the road to the village" "the road that goes to the village" and "the man standing at the door" ئىشىكتە تۇرغان ئادەم.
@@ -1877,7 +1893,13 @@ public sealed partial class UyghurDictionary
                 all.RemoveAt(last);
                 all.Insert(i + 2, "where");
             }
-            else if (_clauseRoads.Contains(thing) && next == "to" && i < 1 && after is not null && NounAt([.. all], after == "the" ? i + 4 : i + 3, true) is not null && SearchPhrase("to " + after, after).FirstOrDefault()?.Pos != "verb") all.InsertRange(i + 2, ["that", "goes"]);
+            else if (_clauseRoads.Contains(thing) && next == "to" && i < 1 && after is not null && NounAt([.. all], after == "the" ? i + 4 : i + 3, true) is not null && SearchPhrase("to " + after, after).FirstOrDefault()?.Pos != "verb")
+            {
+                // "The train to Urumqi leaves" has no leaves of a tree.
+                var leaves = all.IndexOf("leaves");
+                if (leaves > i + 3) all[leaves] = "departs";
+                all.InsertRange(i + 2, ["that", "goes"]);
+            }
             else continue;
             break;
         }
@@ -3686,6 +3708,8 @@ public sealed partial class UyghurDictionary
                 if ((_being.Contains(part[0]) && part[1].EndsWith("ing", StringComparison.Ordinal) && !IsExact(phrase)) || ((_asking.ContainsKey(before) || (at == 1 && _askingDone.Contains(all[0]))) && _persons.ContainsKey(all[at]))) continue;
                 // "The man's name" is no name, though "a man's name" is said of many.
                 if (size == 3 && part[1] == "s" && (at > 0 ? before : article) == "the" && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "name") continue;
+                // "Talk about it" is about "it".
+                if (part[^1] == "about" && at + size < all.Length && _objectPronouns.ContainsKey(all[at + size])) continue;
                 // "He is about to come" is said in one word.
                 if (part[^1] == "to" && part[^2] == "about" && at + size < all.Length && !_smallWords.Contains(all[at + size])) continue;
                 // "If you see it" is no "you see".

@@ -79,7 +79,19 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   if (answers.length < 2 || answers.length > 10) return null;
   final low = text.toLowerCase();
   // "He is a doctor and works here"
-  if (RegExp(r'^(he|she|it) is .* and [a-z]+s\b').hasMatch(low)) return null;
+  if (RegExp(
+          r'^(he|she|it|(my|your|his|her|our|their) [a-z]+) is .* and [a-z]+s\b')
+      .hasMatch(low)) {
+    final verb = answers.indexWhere((e) => e.pos == 'verb');
+    if (verb < 1 ||
+        !_starts.hasMatch(_meaning(answers[verb])) ||
+        !RegExp(r'^([a-z]+ )?[a-z]+ is ((a|an|the) )?[a-z]+ and [a-z]+s\b')
+            .hasMatch(low)) {
+      return null;
+    }
+    final then = _sentence('', answers.sublist(verb));
+    return then == null ? null : '${_lemmas(answers.sublist(0, verb))}، $then';
+  }
   // "The reason he left", "something I don't know" and "the man standing there" have
   // clauses that no answer has whole.
   if (_unsure.hasMatch(low)) return null;

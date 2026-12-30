@@ -302,6 +302,11 @@ void main() {
         'the man standing at the door is my father',
         'ئىشىكتە تۇرغان ئادەم ئاتام'
       ),
+      (
+        'my father is a doctor and works here',
+        'ئاتام دوختۇر، بۇ يەردە ئىشلەيدۇ'
+      ),
+      ('she opened the door and went in', 'ئىشىك ئېچىپ كىردى'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
       ('she earns a lot of money', 'كۆپ پۇل تاپىدۇ'),
       ('I got up and washed my face', 'ئورنۇمدىن تۇرۇپ يۈزۈمنى يۇدۇم'),
@@ -316,7 +321,7 @@ void main() {
     for (final english in [
       'while I was sleeping the phone rang',
       'I came and he left',
-      'he is a doctor and works here',
+      'he is good at maths and works at home',
       'the man standing there is my father',
       'the reason he left',
       'a cup of hot tea',

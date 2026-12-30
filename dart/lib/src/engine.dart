@@ -2857,6 +2857,22 @@ class UyghurDictionary {
     // "It was written and sent" is "… and it was sent", but "he was old and died" "…
     // and he died".
     final isPassive = being.contains(all[start]);
+    // "He is a doctor and works here" is "… and he works here".
+    final second = all.indexOf('and');
+    if (all[start] == 'is' &&
+        second > start + 1 &&
+        second + 2 < all.length &&
+        all.lastIndexOf('and') == second &&
+        RegExp(r'[^s]s$').hasMatch(all[second + 1]) &&
+        !skip.contains(all[second + 1]) &&
+        (skip.contains(all[second + 2]) ||
+            ((_english['somewhere'] as Map)['words'] as List)
+                .contains(all[second + 2]) ||
+            const ['hard', 'well'].contains(all[second + 2])) &&
+        _formsOf(all[second + 1]).skip(1).any(isVerb)) {
+      all.insert(second + 1, isPerson ? all[0] : 'he');
+      return;
+    }
     final isJoined = isPassive &&
         start + 3 < all.length &&
         all[start + 2] == 'and' &&
@@ -2998,6 +3014,20 @@ class UyghurDictionary {
     for (var i = 0; i + 2 < all.length; i++) {
       if (_smiles.hasMatch(all[i]) && all[i + 1] == 'at') all[i + 1] = 'to';
     }
+    // "He went in" is كىردى.
+    for (var i = 0; i + 1 < all.length; i++) {
+      final entered = const {
+        'go': 'enter',
+        'goes': 'enters',
+        'went': 'entered',
+        'going': 'entering'
+      }[all[i]];
+      if (entered != null &&
+          all[i + 1] == 'in' &&
+          (i + 2 == all.length || all[i + 2] == 'and')) {
+        all.replaceRange(i, i + 2, [entered]);
+      }
+    }
     // "He is asleep" is ئۇخلاۋاتىدۇ.
     for (var i = 1; i < all.length; i++) {
       if (all[i] == 'asleep' &&
@@ -3054,6 +3084,9 @@ class UyghurDictionary {
           after != null &&
           _nounAt(all, after == 'the' ? i + 4 : i + 3, true) != null &&
           _searchPhrase('to $after', after).firstOrNull?.pos != 'verb') {
+        // "The train to Urumqi leaves" has no leaves of a tree.
+        final leaves = all.indexOf('leaves');
+        if (leaves > i + 3) all[leaves] = 'departs';
         all.insertAll(i + 2, ['that', 'goes']);
       } else {
         continue;
@@ -7531,6 +7564,12 @@ class UyghurDictionary {
             part[1] == 's' &&
             (at == 0 ? article == 'the' : before == 'the') &&
             _searchPhrase(phrase, phrase).firstOrNull?.pos == 'name') {
+          continue;
+        }
+        // "Talk about it" is about "it".
+        if (part.last == 'about' &&
+            at + size < all.length &&
+            (objects['pronouns'] as Map).containsKey(all[at + size])) {
           continue;
         }
         // "He is about to come" is said in one word.
