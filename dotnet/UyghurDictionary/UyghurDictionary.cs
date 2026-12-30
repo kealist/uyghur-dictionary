@@ -73,7 +73,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Amount> _amountWords;
     private readonly Dictionary<string, string> _singular;
     private readonly HashSet<string> _mass;
-    private readonly HashSet<string> _states, _sourceVerbs;
+    private readonly HashSet<string> _states, _sourceVerbs, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
+    private readonly Dictionary<string, string> _timed, _timeEnds, _timeAfter, _howMany;
     private readonly Dictionary<string, string> _sources;
     private readonly (string Tag, HashSet<string> Verbs)[] _ruled;
     private readonly HashSet<string> _purposeVerbs, _wishVerbs;
@@ -240,6 +241,10 @@ public sealed partial class UyghurDictionary
         var what = english.GetProperty("saysWhat");
         Dictionary<string, string> Pairs(JsonElement of) => of.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.String).ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _beingWords = Pairs(what);
+        var timed = english.GetProperty("timed");
+        (_timed, _timeEnds, _timeAfter, _howMany) = (Pairs(timed), Pairs(timed.GetProperty("ends")), Pairs(timed.GetProperty("after")), Pairs(timed.GetProperty("howMany")));
+        HashSet<string> TimeWords(string name) => timed.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        (_timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces) = (TimeWords("to"), TimeWords("alone"), TimeWords("goneAfter"), TimeWords("leaving"), TimeWords("places"));
         _saysWhat = new Regex(_beingWords["pattern"], RegexOptions.CultureInvariant);
         _notSo = what.GetProperty("notSo").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _notAfterNoun = what.GetProperty("notAfterNoun").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -707,9 +712,75 @@ public sealed partial class UyghurDictionary
 
     private Entry InWords(string lemma, string meaning)
     {
-        // A pair such as ئاتا-ئانا is written one part at a time.
-        string Written(string script) => string.Join('-', lemma.Split('-').Select(part => _scripts.Write(Encode(part)!, script)));
+        // A pair such as ئاتا-ئانا is written one part at a time, and the year in 1990-يىلى in digits.
+        string Written(string script) => string.Join('-', lemma.Split('-').Select(part => part.All(char.IsAsciiDigit) ? part : _scripts.Write(Encode(part)!, script)));
         return new Entry("numeral", lemma, Written("latin"), Written("ipa"), lemma, [meaning], false);
+    }
+
+    /// <summary>Some words with an ending on the last.</summary>
+    private string EndedLast(string said, string tag)
+    {
+        var names = said.Split(' ');
+        names[^1] = Decline(names[^1], tag)[0];
+        return string.Join(' ', names);
+    }
+
+    /// <summary>When something is, "at nine", "from nine to five", "in 1990" and "in May", and "how many books are there".</summary>
+    private (int Size, List<Entry> Entries)? Timed(string[] all, int at)
+    {
+        var small = all[at];
+        string Word(int at) => at < all.Length ? all[at] : "";
+        Entry Made(string lemma, int end, string pos, string? stem = null) => InWords(lemma, AsSaid(all[at..end])) with { Pos = pos, Stem = stem ?? lemma };
+        bool Stops(int next) => next >= all.Length || _smallWords.Contains(all[next]) || _times.Contains(all[next]);
+        if (small == "how" && _howMany.TryGetValue(Word(at + 1), out var howMany))
+        {
+            if (at + 2 >= all.Length || _smallWords.Contains(all[at + 2]) || NounAt(all, at + 2, false) is not { } thing) return null;
+            var next = at + 2 + thing.Size;
+            var (asks, who) = (Word(next), Word(next + 1));
+            var hasOwner = asks is "do" or "does" or "did" && Word(next + 2) == "have" && _persons.ContainsKey(who);
+            var end = next + (hasOwner ? 3 : 2);
+            if ((!hasOwner && !(asks is "are" or "is" or "were" or "was" && who == "there")) || !Stops(end)) return null;
+            var lemma = hasOwner ? Decline(thing.Entry.Stem, _havers[who]).FirstOrDefault() : thing.Entry.Lemma;
+            return lemma is null ? null : (end - at, [Made($"{howMany} {lemma} {_having["yes"]}{(asks is "did" or "were" or "was" ? " " + _having["past"] : "")}", end, "noun", thing.Entry.Stem)]);
+        }
+        if (!_timeEnds.TryGetValue(small, out var tag)) return null;
+        string After(string lemma) => _timeAfter.TryGetValue(small, out var word) ? $"{lemma} {word}" : lemma;
+        if (Word(at + 1) == "may" && Stops(at + 2) && !_persons.ContainsKey(Word(at + 2))) return (2, [Made(After(Decline(_timed["may"], tag)[0]), at + 2, "noun", _timed["may"])]);
+        if (Regex.IsMatch(Word(at + 1), "^(1[0-9]|20)[0-9][0-9]$") && small != "at" && Stops(at + 2))
+        {
+            string[] own = small == "in" ? ["his-her-its-their"] : ["his-her-its-their", tag];
+            return (2, [Made(After($"{all[at + 1]}-{Decline(_timed["year"], own)[0]}"), at + 2, "noun", _timed["year"])]);
+        }
+        if (small == "in") return null;
+        // The clock time that begins here: where it ends, what is said, and whether it is only a number.
+        (int End, string Said, bool IsBare)? Clock(int from)
+        {
+            for (var size = Math.Min(4, all.Length - from); size > 0; size--)
+            {
+                var text = string.Join(' ', all[from..(from + size)]);
+                if (!Stops(from + size) || text.Contains(" past ", StringComparison.Ordinal) || text.Contains(" to ", StringComparison.Ordinal)) continue;
+                if (SearchTime(text) is { } said) return (from + size, said.Lemma, false);
+                if (size == 1 && CountOf(text) is > 0 and < 13 and var number) return (from + 1, Spell(number), true);
+            }
+            return null;
+        }
+        if (Clock(at + 1) is not { } time) return null;
+        var until = small == "from" && _timeTo.Contains(Word(time.End)) ? Clock(time.End + 1) : null;
+        if (time.IsBare && until is null && !_timeAlone.Contains(small)) return null;
+        var first = Made(After(EndedLast(time.IsBare && until is null ? $"{_amounts["hour"]} {time.Said}" : time.Said, tag)), time.End, "numeral");
+        return until is { } last ? (last.End - at, [first, InWords(EndedLast(last.Said, "up-to"), AsSaid(all[time.End..last.End]))]) : (time.End - at, [first]);
+    }
+
+    /// <summary>"Twenty years old" as a place in life, يىگىرمە ياشتا.</summary>
+    private (int Size, List<Entry?> Entries, int Over, bool IsPlain)? Aged(string[] words, int at)
+    {
+        for (var end = at + 2; end < words.Length; end++)
+        {
+            if (words[end] != "old" || words[end - 1] is not ("year" or "years")) continue;
+            var number = CountOf(string.Join(' ', words[at..(end - 1)]));
+            return number == 0 ? null : (end + 1 - at, [InWords($"{Spell(number)} {Decline(_amounts["old"], "locative")[0]}", "") with { Pos = "noun", Stem = _amounts["old"] }], 0, false);
+        }
+        return null;
     }
 
     /// <summary>What an English number is worth, in digits or words; 0 if it is none.</summary>
@@ -766,6 +837,8 @@ public sealed partial class UyghurDictionary
     /// <summary>An English time: five o'clock, 5:30, half past three, quarter to five, at ten past six, 5 pm.</summary>
     private Entry? SearchTime(string text)
     {
+        // "At nine o'clock" is سائەت توققۇزدا.
+        Entry Whole(string at, string said, string meaning) => InWords(at == "" ? said : EndedLast(said, "locative"), at + meaning);
         if (TimeParts().Match(text) is not { Success: true } parts) return null;
         var at = parts.Groups[1].Value;
         var rest = parts.Groups[2].Value;
@@ -792,8 +865,8 @@ public sealed partial class UyghurDictionary
         if (hour == 0 || hour > (half is not null || before is not null || left == "thirty" ? 12 : 24)) return null;
         static string Digits(int number) => number.ToString(CultureInfo.InvariantCulture);
         var clock = $"{day}{_amounts["hour"]} ";
-        if (minutes == 0) return InWords(clock + Spell(hour), half is null ? $"{Digits(hour)} o'clock" : Digits(hour) + tail);
-        if (minutes == 30) return InWords($"{clock}{Spell(hour)} {_amounts["half"]}", before is null ? $"{Digits(hour)}:30{tail}" : $"half past {Digits(hour)}{tail}");
+        if (minutes == 0) return Whole(at, clock + Spell(hour), half is null ? $"{Digits(hour)} o'clock" : Digits(hour) + tail);
+        if (minutes == 30) return Whole(at, $"{clock}{Spell(hour)} {_amounts["half"]}", before is null ? $"{Digits(hour)}:30{tail}" : $"half past {Digits(hour)}{tail}");
         var names = Spell(hour).Split(' ');
         names[^1] = Decline(names[^1], way == "to" ? "dative" : "ablative")[0];
         var said = minutes == 15 ? _amounts["quarter"] : $"{Spell(minutes)} {_amounts["minutes"]}";
@@ -1587,7 +1660,7 @@ public sealed partial class UyghurDictionary
         if (person == "3" && not == "" && !isAsked && !isPast && !isIf && !afterNoun) return null;
         var next = at + match.Value.Trim().Split(' ').Length;
         // "I am at home" is ئۆيدىمەن, "he is not at home" ئۆيدە ئەمەس.
-        if (how == "" && much == "" && !isIf && next < words.Length && words[next] != "out" && Ended(words, next) is { IsPlain: false } where && !where.Entries.Contains(null)
+        if (how == "" && much == "" && !isIf && next < words.Length && words[next] != "out" && (Ended(words, next) ?? Aged(words, next)) is { IsPlain: false } where && !where.Entries.Contains(null)
             && Regex.IsMatch(where.Entries[^1]!.Lemma, "([دت][اە]|[دت]ىن)$"))
         {
             var (spot, last, isShort) = (where.Entries[^1]!, next + where.Size, not == "" && !isPast);
@@ -1914,6 +1987,13 @@ public sealed partial class UyghurDictionary
                     continue;
                 }
             }
+            if (Timed(all, at) is { } when)
+            {
+                size = when.Size;
+                answers.AddRange(when.Entries);
+                (nounEnd, clausePlace, takes, gives) = (-1, -1, null, false);
+                continue;
+            }
             if (mode is null && nounEnd == at && AfterNoun(words, at) is { } after)
             {
                 if (after.HasIt && answers.Count > 0 && answers[^1] is { } owner)
@@ -1939,7 +2019,9 @@ public sealed partial class UyghurDictionary
             // "Does your father work" asks for a verb after the noun.
             var isAsked = nounEnd == at && all.Take(2).Any(word => _asking.ContainsKey(word) && !_being.Contains(word));
             var isWished = before == "to" && at > 1 && _wishes.Contains(all[at - 2]);
-            var asked = isDoing || isWished || isAsked || (mode is null ? _subjects.Contains(before) : mode is not ("be" or "have")) ? "to " : "";
+            // "The woman left" and "she had already left" are no "left hand".
+            var isGone = all[at] == _timed["gone"] && (nounEnd == at || _goneAfter.Contains(before));
+            var asked = isDoing || isWished || isAsked || isGone || (mode is null ? _subjects.Contains(before) : mode is not ("be" or "have")) ? "to " : "";
             for (size = Math.Min(6, all.Length - at); size > 1; size--)
             {
                 var part = all[at..(at + size)];
@@ -2037,7 +2119,7 @@ public sealed partial class UyghurDictionary
                 var isAction = ((at == 0 && !followsThe) || before is "to" or "please") && at + 1 < all.Length && _afterAction.Contains(all[at + 1]);
                 if (found?.Pos == "verb" && asked == "" && (at == 0 ? followsThe : _beforeThing.Contains(before))
                     && SearchPhrase("the " + all[at], all[at]).FirstOrDefault() is { Pos: "noun" } thing) found = thing;
-                if (((asked.Length > 0 || isAfterNoun || isAction) && found?.Pos == "noun") || (asked.Length > 0 && (mode is not null || _persons.ContainsKey(before)) && found?.Pos == "adjective" && _irregular.ContainsKey(all[at])))
+                if (((asked.Length > 0 || isAfterNoun || isAction) && found?.Pos == "noun") || (asked.Length > 0 && (mode is not null || isGone || _persons.ContainsKey(before)) && found?.Pos == "adjective" && _irregular.ContainsKey(all[at])))
                     found = (found.Pos == "adjective" ? [Spelt(_irregular[all[at]])] : FormsOf(all[at]).Skip(asked.Length > 0 || isAction ? 0 : 1)).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }
@@ -2103,6 +2185,10 @@ public sealed partial class UyghurDictionary
                 var acts = found.Pos == "verb" && saying?.IsDone != true;
                 takes = !acts ? ((takes is not null || gives) && given ? "accusative" : null) : _objectVerbs.Contains(found.Stem) ? "accusative" : _goalVerbs.Contains(found.Stem) ? "dative" : _sourceVerbs.Contains(found.Stem) ? "ablative" : null;
                 gives = acts && _givers.Contains(found.Stem);
+                // "He left the room" and "he came out of the room" are ئۆيدىن.
+                var target = all.Skip(at + size).FirstOrDefault(word => !_beforeThing.Contains(word));
+                if (acts && ((_leaving.Contains(all[at + size - 1]) && target is not null && _leftPlaces.Contains(target))
+                    || (all[at + size - 1] == "out" && at + size < all.Length && all[at + size] == "of"))) takes = "ablative";
             }
             joined = isObject && IsAnd(at + size) ? had : null;
             if (found?.Pos is "noun" or "name" || _someone.Contains(whole)) (nounFrom, nounEnd) = (at, at + size);

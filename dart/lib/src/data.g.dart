@@ -272,6 +272,16 @@ const grammarJson = r'''
     "beforeThing": ["a","an","the","my","your","his","our","their"],
     "afterAction": ["a","an","the","my","your","his","her","our","their","me","him","us","them","some"],
     "degrees": ["very","so","really","too","quite"],
+    "timed": {
+      "about": "'At nine' is سائەت توققۇزدا and 'from nine to five' توققۇزدىن بەشكىچە. 'May' alone may be a verb. 'How many books are there' is قانچە كىتاب بار.",
+      "ends": {"at":"locative","in":"locative","from":"ablative","since":"ablative","before":"ablative","after":"ablative","until":"up-to","till":"up-to","by":"up-to"},
+      "after": {"before":"بۇرۇن","after":"كېيىن","since":"تارتىپ"},
+      "to": ["to","until","till"], "alone": ["at","before","after","until","till"],
+      "may": "ماي", "year": "يىل", "howMany": {"many":"قانچە","much":"قانچىلىك"},
+      "gone": "left", "goneAfter": ["had","has","have","ve","already","just"],
+      "leaving": ["leave","leaves","left","leaving"],
+      "places": ["room","house","home","city","country","village","town","school","office","building","hospital","hotel","shop","store","university","market","library","party","meeting","table","airport","station","garden","class","classroom","prison","world","restaurant","kitchen","army","hall","street","road"]
+    },
     "having": {
       "about": "'I have a book' is كىتابىم بار, my book exists, and 'there is no water' سۇ يوق.",
       "patterns": [

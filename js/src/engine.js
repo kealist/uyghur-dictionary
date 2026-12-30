@@ -560,8 +560,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   const inWords = (lemma, meaning) => {
-    // A pair such as ئاتا-ئانا is written one part at a time.
-    const written = (script) => lemma.split("-").map((part) => write(encode(part), script)).join("-");
+    // A pair such as ئاتا-ئانا is written one part at a time, and the year in 1990-يىلى in digits.
+    const written = (script) => lemma.split("-").map((part) => /^[0-9]+$/.test(part) ? part : write(encode(part), script)).join("-");
     return { pos: "numeral", lemma, latin: written("latin"), ipa: written("ipa"), stem: lemma, meanings: [meaning], uncertain: false };
   };
 
@@ -620,6 +620,46 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return said && inWords([spell(number), ...names, said, ...(when ? [amounts[when]] : [])].join(" "), meaning);
   }
 
+  /** Some words with an ending on the last. */
+  const endedLast = (said, tag) => { const names = said.split(" "); return [...names.slice(0, -1), decline(names.at(-1), [tag])[0]].join(" "); };
+
+  /** When something is, "at nine", "from nine to five", "in 1990" and "in May", and "how many books are there". */
+  function timed(all, at) {
+    const { timed: rules, skip, times, having, told: { persons } } = grammar.english, { hour } = grammar.numbers.amounts, small = all[at];
+    const made = (lemma, end, pos, stem) => ({ ...inWords(lemma, asSaid(all.slice(at, end))), pos, ...(stem && { stem }) });
+    if (small === "how" && Object.hasOwn(rules.howMany, all[at + 1] ?? "")) {
+      const thing = at + 2 < all.length && !skip.includes(all[at + 2]) ? nounAt(all, at + 2, false) : undefined, next = at + 2 + (thing?.size ?? 0);
+      const who = ["do", "does", "did"].includes(all[next]) && all[next + 2] === "have" && Object.hasOwn(persons, all[next + 1]) ? all[next + 1] : undefined, end = next + (who ? 3 : 2);
+      if (!thing || !(who || (["are", "is", "were", "was"].includes(all[next]) && all[next + 1] === "there")) || (end < all.length && !skip.includes(all[end]) && !times.includes(all[end]))) return undefined;
+      const lemma = who ? decline(thing.entry.stem, [having.owners[who]])[0] : thing.entry.lemma;
+      return lemma && { size: end - at, entries: [made([rules.howMany[all[at + 1]], lemma, having.yes, ["did", "were", "was"].includes(all[next]) && having.past].filter(Boolean).join(" "), end, "noun", thing.entry.stem)] };
+    }
+    if (!Object.hasOwn(rules.ends, small)) return undefined;
+    const stops = (next) => next >= all.length || skip.includes(all[next]) || times.includes(all[next]);
+    const after = (tag, lemma) => tag && [lemma, rules.after[small]].filter(Boolean).join(" ");
+    const tag = rules.ends[small], word = all[at + 1] ?? "";
+    if (word === "may" && stops(at + 2) && !Object.hasOwn(persons, all[at + 2] ?? "")) return { size: 2, entries: [made(after(tag, decline(rules.may, [tag])[0]), at + 2, "noun", rules.may)] };
+    if (/^(1[0-9]|20)[0-9][0-9]$/.test(word) && small !== "at" && stops(at + 2)) {
+      const own = ["his-her-its-their", ...(small === "in" ? [] : [tag])];
+      return { size: 2, entries: [made(after(tag, `${word}-${decline(rules.year, own)[0]}`), at + 2, "noun", rules.year)] };
+    }
+    if (small === "in") return undefined;
+    /** The clock time that begins here: how many words, and what is said. */
+    const clock = (from) => {
+      for (let size = Math.min(4, all.length - from); size > 0; size--) {
+        const text = all.slice(from, from + size).join(" ");
+        if (!stops(from + size) || / (past|to) /.test(text)) continue;
+        const said = searchTime(text)?.lemma, number = said ? 0 : count(text);
+        if (said || (size === 1 && number > 0 && number < 13)) return { end: from + size, said: said ?? spell(number), isBare: !said };
+      }
+    };
+    const time = clock(at + 1), until = small === "from" && time && rules.to.includes(all[time.end]) ? clock(time.end + 1) : undefined;
+    if (!time || (time.isBare && !until && !rules.alone.includes(small))) return undefined;
+    const first = made(after(tag, endedLast((time.isBare && !until ? `${hour} ` : "") + time.said, tag)), time.end, "numeral");
+    if (!until) return { size: time.end - at, entries: [first] };
+    return { size: until.end - at, entries: [first, { ...inWords(endedLast(until.said, "up-to"), asSaid(all.slice(time.end, until.end))), pos: "numeral" }] };
+  }
+
   /** An English time: five o'clock, 5:30, half past three, quarter to five, at ten past six, 5 pm. */
   function searchTime(text) {
     const { amounts } = grammar.numbers;
@@ -640,8 +680,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     } else if (left && left !== "o clock") minutes = left === "thirty" ? 30 : Number(left);
     if (!hour || hour > (half || before || left === "thirty" ? 12 : 24)) return undefined;
     const clock = `${day}${amounts.hour} `, digits = String(minutes).padStart(2, "0");
-    if (!minutes) return inWords(clock + spell(hour), half ? hour + tail : `${hour} o'clock`);
-    if (minutes === 30) return inWords(`${clock}${spell(hour)} ${amounts.half}`, before ? `half past ${hour}${tail}` : `${hour}:30${tail}`);
+    // "At nine o'clock" is سائەت توققۇزدا.
+    const whole = (said, meaning) => inWords(at ? endedLast(said, "locative") : said, (at ?? "") + meaning);
+    if (!minutes) return whole(clock + spell(hour), half ? hour + tail : `${hour} o'clock`);
+    if (minutes === 30) return whole(`${clock}${spell(hour)} ${amounts.half}`, before ? `half past ${hour}${tail}` : `${hour}:30${tail}`);
     const names = spell(hour).split(" ");
     names.push(decline(names.pop(), [way === "to" ? "dative" : "ablative"])[0]);
     const said = minutes === 15 ? amounts.quarter : `${spell(minutes)} ${amounts.minutes}`;
@@ -1183,6 +1225,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * What someone is: "I am a student" is ئوقۇغۇچىمەن, "are you ready" تەييارمۇسىز and "he is not tired" ھارغىن ئەمەس. For "she is beautiful"
    * the adjective is enough.
    */
+  /** "Twenty years old" as a place in life, يىگىرمە ياشتا. */
+  const aged = (words, at) => {
+    const end = words.findIndex((word, i) => i > at && word === "old" && /^years?$/.test(words[i - 1])), number = end > at + 1 ? count(words.slice(at, end - 1).join(" ")) : 0;
+    const { old } = grammar.numbers.amounts;
+    return number ? { size: end + 1 - at, isPlain: false, entries: [{ ...inWords(`${spell(number)} ${decline(old, ["locative"])[0]}`, ""), pos: "noun", stem: old }] } : undefined;
+  };
   function isThing(words, at, afterNoun = false) {
     const { saysWhat, skip, irregular, owners, times, told: { notAfter, asking } } = grammar.english, before = words[at - 1] ?? "";
     const match = words.slice(at).join(" ").match(new RegExp(saysWhat.pattern));
@@ -1194,7 +1242,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     let next = at + match[0].trim().split(" ").length;
     const word = words[next];
     // "I am at home" is ئۆيدىمەن, "he is not at home" ئۆيدە ئەمەس.
-    const place = !how && !much && !isIf && next < words.length && word !== "out" ? ended(words, next) : undefined, spot = place?.entries.at(-1);
+    const place = !how && !much && !isIf && next < words.length && word !== "out" ? ended(words, next) ?? aged(words, next) : undefined, spot = place?.entries.at(-1);
     if (spot && !place.isPlain && place.entries.every(Boolean) && /([دت][اە]|[دت]ىن)$/.test(spot.lemma)) {
       const isShort = !not && !isPast, stem = isShort && (isAsked || person !== "3") ? spot.lemma.replace(/[اە]$/, "ى") : spot.lemma, asks = isAsked ? "مۇ" : "";
       const copula = isShort ? undefined : isPast ? decline(saysWhat.past, ["past", person, ...(isAsked ? ["also-or-question"] : [])])[0] : decline(saysWhat.not, [person, ...(isAsked ? ["also-or-question"] : [])])[0];
@@ -1474,6 +1522,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           continue;
         }
       }
+      const when = timed(all, at);
+      if (when) {
+        size = when.size;
+        answers.push(...when.entries);
+        [nounEnd, clausePlace, takes, gives] = [-1, -1, undefined, false];
+        continue;
+      }
       const has = mode ? undefined : (nounEnd === at ? afterNoun(words, at) : undefined) ?? hasThing(words, at) ?? isThing(words, at);
       if (has) {
         const owner = answers.at(-1), whose = has.hasIt && owner && withEnding(owner, "genitive");
@@ -1489,7 +1544,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const isAsked = nounEnd === at && all.slice(0, 2).some((word) => Object.hasOwn(asking, word) && !being.includes(word));
       const isBeing = all[at] === "being" && being.includes(all[at - 1]) && at + 1 < all.length;
       const isWished = all[at - 1] === "to" && wishes.includes(all[at - 2]);
-      const asked = isDoing || isWished || isAsked || (mode ? !["be", "have"].includes(mode) : subjects.includes(all[at - 1])) ? "to " : "";
+      // "The woman left" and "she had already left" are no "left hand".
+      const { timed: { gone, goneAfter, leaving, places } } = grammar.english, isGone = all[at] === gone && (nounEnd === at || goneAfter.includes(all[at - 1]));
+      const asked = isDoing || isWished || isAsked || isGone || (mode ? !["be", "have"].includes(mode) : subjects.includes(all[at - 1])) ? "to " : "";
       for (size = Math.min(6, all.length - at); size > 1; size--) {
         const part = all.slice(at, at + size), phrase = part.join(" ");
         if ((part.every((word) => skip.includes(word)) && !Object.hasOwn(first, phrase)) || Object.hasOwn(helpers, phrase) || cutsHelper(at + 1, at + size) || hidesCompared(all, at + size - 1, phrase)) continue;
@@ -1580,7 +1637,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           const thing = searchPhrase(`the ${all[at]}`, all[at])[0];
           if (thing?.pos === "noun") found = thing;
         }
-        if (((asked || isAfterNoun || isAction) && found?.pos === "noun") || (asked && (mode || isPerson(at - 1)) && found?.pos === "adjective" && Object.hasOwn(grammar.english.irregular, all[at])))
+        if (((asked || isAfterNoun || isAction) && found?.pos === "noun") || (asked && (mode || isGone || isPerson(at - 1)) && found?.pos === "adjective" && Object.hasOwn(grammar.english.irregular, all[at])))
           found = (found.pos === "adjective" ? [spelt(grammar.english.irregular[all[at]])] : formsOf(all[at]).slice(asked || isAction ? 0 : 1)).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
       }
       const hadVerb = answers.some((answer) => answer?.pos === "verb"), need = mode && found && needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd, hadVerb), clause = !need && relative && found?.pos === "verb" && related(found, words, at, size, nounEnd, relative.at, relative.isBare);
@@ -1646,6 +1703,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const acts = found.pos === "verb" && !saying?.isDone;
         takes = !acts ? ((takes || gives) && isGiven(at + size) ? "accusative" : undefined) : objects.verbs.includes(found.stem) ? "accusative" : objects.goalVerbs.includes(found.stem) ? "dative" : objects.sourceVerbs.includes(found.stem) ? "ablative" : undefined;
         gives = acts && objects.givers.includes(found.stem);
+        // "He left the room" and "he came out of the room" are ئۆيدىن.
+        const target = all.slice(at + size).findIndex((word) => !beforeThing.includes(word));
+        if (acts && ((leaving.includes(all[at + size - 1]) && target >= 0 && places.includes(all[at + size + target])) || (all[at + size - 1] === "out" && all[at + size] === "of"))) takes = "ablative";
       }
       joined = isObject && all[at + size] === "and" ? had : undefined;
       if (["noun", "name"].includes(found?.pos) || someone.includes(phrase)) [nounFrom, nounEnd] = [at, at + size];

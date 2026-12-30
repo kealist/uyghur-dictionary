@@ -1260,10 +1260,13 @@ class UyghurDictionary {
 
   Entry _inWords(String lemma, String meaning,
       [String pos = 'numeral', String? stem]) {
-    // A pair such as ئاتا-ئانا is written one part at a time.
+    // A pair such as ئاتا-ئانا is written one part at a time, and the year in
+    // 1990-يىلى in digits.
     String written(String script) => lemma
         .split('-')
-        .map((part) => _scripts.write(_encode(part)!, script))
+        .map((part) => _onlyDigits.hasMatch(part)
+            ? part
+            : _scripts.write(_encode(part)!, script))
         .join('-');
     return Entry(
       pos: pos,
@@ -1273,6 +1276,136 @@ class UyghurDictionary {
       stem: stem ?? lemma,
       meanings: [meaning],
       uncertain: false,
+    );
+  }
+
+  static final _onlyDigits = RegExp(r'^[0-9]+$');
+  static final _yearDigits = RegExp(r'^(1[0-9]|20)[0-9][0-9]$');
+
+  /// Some words with an ending on the last.
+  String _endedLast(String said, String tag) {
+    final names = said.split(' ');
+    names.add(decline(names.removeLast(), [tag]).first);
+    return names.join(' ');
+  }
+
+  /// When something is, "at nine", "from nine to five", "in 1990" and "in May", and
+  /// "how many books are there": how many words, and the answers.
+  (int, List<Entry>)? _timed(List<String> all, int at) {
+    final rules = _english['timed'] as Map, small = all[at];
+    final skip = _english['skip'] as List, times = _english['times'] as List;
+    final persons = (_english['told'] as Map)['persons'] as Map;
+    String word(int at) => at < all.length ? all[at] : '';
+    Entry made(String lemma, int end, String pos, [String? stem]) =>
+        _inWords(lemma, _asSaid(all.sublist(at, end)), pos, stem);
+    bool stops(int next) =>
+        next >= all.length ||
+        skip.contains(all[next]) ||
+        times.contains(all[next]);
+    final howMany = (rules['howMany'] as Map)[word(at + 1)] as String?;
+    if (small == 'how' && howMany != null) {
+      final having = _english['having'] as Map;
+      final thing = at + 2 < all.length && !skip.contains(all[at + 2])
+          ? _nounAt(all, at + 2, false)
+          : null;
+      if (thing == null) return null;
+      final next = at + 2 + thing.$2, asks = word(next), who = word(next + 1);
+      final hasOwner = const ['do', 'does', 'did'].contains(asks) &&
+          word(next + 2) == 'have' &&
+          persons.containsKey(who);
+      final end = next + (hasOwner ? 3 : 2);
+      if (!hasOwner &&
+              !(const ['are', 'is', 'were', 'was'].contains(asks) &&
+                  who == 'there') ||
+          !stops(end)) {
+        return null;
+      }
+      final lemma = hasOwner
+          ? decline(thing.$1.stem, [(having['owners'] as Map)[who] as String])
+              .firstOrNull
+          : thing.$1.lemma;
+      if (lemma == null) return null;
+      return (
+        end - at,
+        [
+          made(
+              [
+                howMany,
+                lemma,
+                having['yes'],
+                if (const ['did', 'were', 'was'].contains(asks)) having['past'],
+              ].join(' '),
+              end,
+              'noun',
+              thing.$1.stem)
+        ]
+      );
+    }
+    final tag = (rules['ends'] as Map)[small] as String?;
+    if (tag == null) return null;
+    final follows = (rules['after'] as Map)[small];
+    String after(String lemma) => follows == null ? lemma : '$lemma $follows';
+    if (word(at + 1) == 'may' &&
+        stops(at + 2) &&
+        !persons.containsKey(word(at + 2))) {
+      final may = rules['may'] as String;
+      return (
+        2,
+        [
+          made(after(decline(may, [tag]).first), at + 2, 'noun', may)
+        ]
+      );
+    }
+    if (_yearDigits.hasMatch(word(at + 1)) && small != 'at' && stops(at + 2)) {
+      final year = rules['year'] as String;
+      final own =
+          decline(year, ['his-her-its-their', if (small != 'in') tag]).first;
+      return (2, [made(after('${all[at + 1]}-$own'), at + 2, 'noun', year)]);
+    }
+    if (small == 'in') return null;
+    // The clock time that begins here: where it ends, what is said, and whether it
+    // is only a number.
+    (int, String, bool)? clock(int from) {
+      for (var size = all.length - from < 4 ? all.length - from : 4;
+          size > 0;
+          size--) {
+        final text = all.sublist(from, from + size).join(' ');
+        if (!stops(from + size) ||
+            text.contains(' past ') ||
+            text.contains(' to ')) {
+          continue;
+        }
+        final said = _searchTime(text)?.lemma;
+        if (said != null) return (from + size, said, false);
+        final number = size == 1 ? _count(text) : 0;
+        if (number > 0 && number < 13) return (from + 1, _spell(number), true);
+      }
+      return null;
+    }
+
+    final time = clock(at + 1);
+    if (time == null) return null;
+    final (timeEnd, said, isBare) = time;
+    final until =
+        small == 'from' && (rules['to'] as List).contains(word(timeEnd))
+            ? clock(timeEnd + 1)
+            : null;
+    if (isBare && until == null && !(rules['alone'] as List).contains(small)) {
+      return null;
+    }
+    final hour = (_numbers['amounts'] as Map)['hour'];
+    final from = made(
+        after(_endedLast(isBare && until == null ? '$hour $said' : said, tag)),
+        timeEnd,
+        'numeral');
+    if (until == null) return (timeEnd - at, [from]);
+    return (
+      until.$1 - at,
+      [
+        from,
+        _inWords(_endedLast(until.$2, 'up-to'),
+            _asSaid(all.sublist(timeEnd, until.$1)))
+      ]
     );
   }
 
@@ -1434,12 +1567,15 @@ class UyghurDictionary {
     if (hour == 0 || hour > most) return null;
     final clock = '$day${amounts['hour']} ';
     final digits = '$minutes'.padLeft(2, '0');
+    // "At nine o'clock" is سائەت توققۇزدا.
+    Entry whole(String said, String meaning) =>
+        _inWords(at == '' ? said : _endedLast(said, 'locative'), '$at$meaning');
     if (minutes == 0) {
-      return _inWords(
+      return whole(
           clock + _spell(hour), half != null ? '$hour$tail' : "$hour o'clock");
     }
     if (minutes == 30) {
-      return _inWords('$clock${_spell(hour)} ${amounts['half']}',
+      return whole('$clock${_spell(hour)} ${amounts['half']}',
           before != null ? 'half past $hour$tail' : '$hour:30$tail');
     }
     final names = _spell(hour).split(' ');
@@ -2807,7 +2943,7 @@ class UyghurDictionary {
             !isIf &&
             next < words.length &&
             words[next] != 'out'
-        ? _ended(words, next)
+        ? _ended(words, next) ?? _aged(words, next)
         : null;
     if (place case (final size, final entries, _, false)
         when !entries.contains(null) &&
@@ -2996,6 +3132,22 @@ class UyghurDictionary {
   }
 
   static final _infinitive = RegExp(r'م[اە][قك]$');
+
+  /// "Twenty years old" as a place in life, يىگىرمە ياشتا.
+  (int, List<Entry?>, int, bool)? _aged(List<String> words, int at) {
+    for (var end = at + 2; end < words.length; end++) {
+      if (words[end] != 'old' ||
+          words[end - 1] != 'year' && words[end - 1] != 'years') {
+        continue;
+      }
+      final number = _count(words.sublist(at, end - 1).join(' '));
+      if (number == 0) return null;
+      final old = (_numbers['amounts'] as Map)['old'] as String;
+      final lemma = '${_spell(number)} ${decline(old, ['locative']).first}';
+      return (end + 1 - at, [_inWords(lemma, '', 'noun', old)], 0, false);
+    }
+    return null;
+  }
 
   /// Whether the "I" here is one of us, as in "my friend and I".
   bool _isUs(List<String> words, int at, int nounEnd) =>
@@ -3581,6 +3733,14 @@ class UyghurDictionary {
           continue;
         }
       }
+      if (_timed(all, at) case (final size, final entries)) {
+        answers.addAll(entries);
+        at += size;
+        nounEnd = clausePlace = -1;
+        takes = null;
+        gives = false;
+        continue;
+      }
       if (mode == null) {
         final after = nounEnd == at ? _afterNoun(words, at) : null;
         final owner = answers.lastOrNull;
@@ -3627,9 +3787,14 @@ class UyghurDictionary {
       final isWished = before == 'to' &&
           at > 1 &&
           (_english['wishes'] as List).contains(all[at - 2]);
+      // "The woman left" and "she had already left" are no "left hand".
+      final timed = _english['timed'] as Map;
+      final isGone = all[at] == timed['gone'] &&
+          (nounEnd == at || (timed['goneAfter'] as List).contains(before));
       final asksVerb = isDoing ||
           isWished ||
           isAsked ||
+          isGone ||
           (mode == null
               ? (_english['subjects'] as List).contains(before)
               : mode != 'be' && mode != 'have');
@@ -3855,7 +4020,7 @@ class UyghurDictionary {
         }
         if ((asksVerb || isAfterNoun || isAction) && found?.pos == 'noun' ||
             asksVerb &&
-                (mode != null || persons.containsKey(before)) &&
+                (mode != null || isGone || persons.containsKey(before)) &&
                 found?.pos == 'adjective' &&
                 (_english['irregular'] as Map).containsKey(all[at])) {
           found = (found?.pos == 'adjective'
@@ -4016,6 +4181,17 @@ class UyghurDictionary {
                         ? 'ablative'
                         : null;
         gives = acts && (objects['givers'] as List).contains(found.stem);
+        // "He left the room" and "he came out of the room" are ئۆيدىن.
+        final word = all[at + size - 1], rest = all.skip(at + size);
+        final target = rest
+            .where((word) => !(_english['beforeThing'] as List).contains(word))
+            .firstOrNull;
+        if (acts &&
+            ((timed['leaving'] as List).contains(word) &&
+                    (timed['places'] as List).contains(target) ||
+                word == 'out' && rest.firstOrNull == 'of')) {
+          takes = 'ablative';
+        }
       }
       joined = isObject && isAnd(at + size) ? had : null;
       if (size == 1 && clauses.containsKey(all[at])) {
