@@ -2446,6 +2446,57 @@ class UyghurDictionary {
       _allParts.contains(form) ||
       _pairParts.contains(form));
 
+  /// "He came and sat down" becomes "he came and he sat down", and "I have a brother
+  /// and a sister" "… and I have a sister".
+  void _carrySubject(List<String> all) {
+    final told = _english['told'] as Map, persons = told['persons'] as Map;
+    final joinedNot = told['joinedNot'] as List;
+    final skip = _english['skip'] as List, helpers = _english['helpers'] as Map;
+    final irregular = _english['irregular'] as Map;
+    if (all.length < 4 ||
+        !persons.containsKey(all[0]) ||
+        (_english['being'] as List).contains(all[1])) {
+      return;
+    }
+    final size = [4, 3, 2, 1].firstWhere(
+        (n) =>
+            n + 1 < all.length &&
+            helpers.containsKey(all.sublist(1, n + 1).join(' ')),
+        orElse: () =>
+            const ['will', 'll', 'would', 'd'].contains(all[1]) ? 1 : 0);
+    final opening = all.sublist(0, size + 1);
+    bool isVerb(String word) =>
+        _searchPhrase('to $word', word).firstOrNull?.pos == 'verb';
+    bool isPast(String word) => irregular.containsKey(word)
+        ? irregular[word] != word && isVerb(irregular[word] as String)
+        : word.endsWith('ed') && _formsOf(word).skip(1).any(isVerb);
+    final owns = size == 0 && const ['have', 'has', 'had'].contains(all[1]);
+    for (var i = opening.length + 1; i + 1 < all.length; i++) {
+      final next = all[i + 1];
+      if (joinedNot.contains(all[i]) ||
+          persons.containsKey(next) && all[i] == 'and') {
+        return;
+      }
+      if (all[i] != 'and') continue;
+      if (owns &&
+          _hasThing(all.sublist(0, i), 0)?.$1 == i &&
+          _hasThing([all[0], all[1], ...all.sublist(i + 1)], 0) != null) {
+        all.insertAll(i + 1, [all[0], all[1]]);
+      } else {
+        if (skip.contains(next)) return;
+        // "I will eat and sleep" and "I ate and slept", but "I will eat bread and
+        // fish".
+        final goesOn = size > 0 || !isPast(all[1])
+            ? i == size + 2 && isVerb(all[i - 1]) && isVerb(next) ||
+                size > 0 && _searchPhrase(next, next).firstOrNull?.pos == 'verb'
+            : isPast(next);
+        if (!goesOn) return;
+        all.insertAll(i + 1, opening);
+      }
+      i += opening.length;
+    }
+  }
+
   /// "Throw it away" as "throw away it", and "turn the light off" as "turn off the
   /// light", if the dictionary has that verb.
   List<String> _rejoined(List<String> words) {
@@ -2470,6 +2521,7 @@ class UyghurDictionary {
         break;
       }
     }
+    _carrySubject(all);
     // "I stay home" is "I stay at home".
     final staying = (_english['told'] as Map)['staying'] as List;
     for (var i = 1; i < all.length; i++) {
@@ -2972,7 +3024,7 @@ class UyghurDictionary {
         !isIf && (told['notAfter'] as List).contains(before) ||
         (told['asking'] as Map).containsKey(before) ||
         before == 't' ||
-        who == 'i' && before == 'and') {
+        who == 'i' && before == 'and' && !words.take(at).contains('i')) {
       return null;
     }
     var next = at + match[0]!.trim().split(' ').length;
@@ -3703,6 +3755,7 @@ class UyghurDictionary {
         kind == null &&
         (isNoun ||
             (subject == 'you' || subject == 'it') &&
+                before != 'and' &&
                 clauseOf(start - 1) == null)) {
       return null;
     }
@@ -3717,7 +3770,7 @@ class UyghurDictionary {
     if ((verb == 'have' || verb == 'has') &&
         at + 1 < words.length &&
         (words[at + 1] == 'a' || words[at + 1] == 'an') &&
-        !(size > 2 && (_isOwnNoun(entry) || isIll))) {
+        size < 3) {
       return null;
     }
     // "Did you see" and "where does your brother live": the helper stands before
@@ -4366,6 +4419,10 @@ class UyghurDictionary {
       }
       // "He works", "is cooking" and "can work" ask for a verb.
       final before = at > 0 ? all[at - 1] : '';
+      // A verb in -ed right after its subject, as in "I cooked".
+      final hasCooked = all[at].endsWith('ed') &&
+          persons.containsKey(before) &&
+          !(_english['irregular'] as Map).containsKey(all[at]);
       final isDoing = all[at].endsWith('ing') &&
           (mode == 'be'
               ? !_article.hasMatch(before)
@@ -4404,7 +4461,8 @@ class UyghurDictionary {
       var size = all.length - at < 6 ? all.length - at : 6;
       for (; size > 1; size--) {
         final part = all.sublist(at, at + size), phrase = part.join(' ');
-        if (part.every(skip.contains) && !first.containsKey(phrase) ||
+        if (part.every(skip.contains) &&
+                !_formsOf(phrase).any(first.containsKey) ||
             helpers.containsKey(phrase) ||
             phrase == 'got to' && isGoingToDo(at + 2) ||
             cutsHelper(at + 1, at + size) ||
@@ -4449,6 +4507,11 @@ class UyghurDictionary {
             (asking.containsKey(before) ||
                     at == 1 && askingDone.contains(all[0])) &&
                 persons.containsKey(all[at])) {
+          continue;
+        }
+        // "She cooked rice" is not about cooked rice.
+        if (hasCooked &&
+            _searchPhrase(phrase, phrase).firstOrNull?.pos == 'noun') {
           continue;
         }
         // "I like this song" is not about songs like this.
@@ -4587,6 +4650,20 @@ class UyghurDictionary {
         nounFrom = at;
         at += words;
         nounEnd = isPlain ? at : -1;
+        continue;
+      }
+      // "Next Monday" is كېلەر دۈشەنبە.
+      final days = _english['days'] as Map, which = days['which'] as Map;
+      if (which.containsKey(all[at]) &&
+          at + 1 < all.length &&
+          (days['names'] as List).contains(all[at + 1])) {
+        final day = _searchPhrase(all[at + 1], all[at + 1]).first.lemma;
+        answers.add(_inWords(
+            '${which[all[at]]} $day', '${all[at]} ${all[at + 1]}', 'noun'));
+        at += 2;
+        nounEnd = -1;
+        takes = null;
+        gives = false;
         continue;
       }
       if (_amountAt(all, at, at == 0 && article == 'a')
@@ -4754,8 +4831,9 @@ class UyghurDictionary {
             asksVerb &&
                 (mode != null || isGone || persons.containsKey(before)) &&
                 found?.pos == 'adjective' &&
-                (_english['irregular'] as Map).containsKey(all[at])) {
-          found = (found?.pos == 'adjective'
+                (hasCooked ||
+                    (_english['irregular'] as Map).containsKey(all[at]))) {
+          found = (found?.pos == 'adjective' && !hasCooked
                       ? [
                           _spelt(
                               (_english['irregular'] as Map)[all[at]] as String)
