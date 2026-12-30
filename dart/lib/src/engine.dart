@@ -3814,7 +3814,8 @@ class UyghurDictionary {
       final whoseIs = (_english['split'] as Map)['whose'] as List;
       final thing = i + (whom.containsKey(wordAt(i + 1)) ? 2 : 1);
       final given = thing +
-          (const ['the', 'some', 'a'].contains(wordAt(thing)) ||
+          (const ['the', 'some', 'a', 'these', 'those', 'this', 'that']
+                      .contains(wordAt(thing)) ||
                   whoseIs.contains(wordAt(thing))
               ? 1
               : 0);
@@ -4321,6 +4322,9 @@ class UyghurDictionary {
         who == 'i' && before == 'and' && !words.take(at).contains('i')) {
       return null;
     }
+    // "I need a key" is said much as "I have a key" is: ماڭا ئاچقۇچ كېرەك.
+    final isNeed = have != null && have.startsWith('need');
+    final saying = isNeed ? having['needing'] as Map : having;
     var next = at + match[0]!.trim().split(' ').length;
     // "There is no one" is not "no" with "one".
     final isNoOne = who == 'there' &&
@@ -4358,7 +4362,7 @@ class UyghurDictionary {
       return null;
     }
     final word = words[next];
-    if (who != 'there') {
+    if (who != 'there' && !isNeed) {
       if (how.isEmpty &&
           !(_english['plurals'] as List).contains(word) &&
           (word.endsWith('ed') ||
@@ -4431,14 +4435,14 @@ class UyghurDictionary {
     final owner = (having['owners'] as Map)[who] as String?;
     final tags = [
       if (isPlural && lead.isEmpty && !isNo && !isAsked && !isIf) 'plural',
-      if (owner != null) owner,
+      if (owner != null && !isNeed) owner,
     ];
     final lemma =
         tags.isEmpty ? entry.lemma : decline(entry.stem, tags).firstOrNull;
     if (lemma == null || isAsked && isNo) return null;
-    final isPast = RegExp(r'\b(did|had|was|were)')
+    final isPast = RegExp(r'\b(did|had|was|were|needed)')
         .hasMatch('${ask ?? ''} ${not ?? ''} ${have ?? ''}');
-    final being = having[isIf
+    final being = saying[isIf
         ? (isNo ? 'ifNot' : 'if')
         : isNo
             ? 'no'
@@ -4446,6 +4450,7 @@ class UyghurDictionary {
                 ? (isPast ? 'askedPast' : 'asked')
                 : 'yes'] as String;
     final uyghur = [
+      if (isNeed) (saying['whom'] as Map)[who],
       if (lead.isNotEmpty) lead,
       '$glue$lemma',
       isYet ? being.replaceFirst(RegExp(r'ا$'), 'ىمۇ') : being,
@@ -4988,6 +4993,14 @@ class UyghurDictionary {
               : null;
     }
     if (!isTo) return null;
+    // "It is time to eat" is one thing: يەيدىغان ۋاقىت بولدى.
+    if (at == 4 && (leads['time'] as List).contains(words.take(3).join(' '))) {
+      final lemma =
+          conjugate(entry.stem, ['participle', 'present-future']).first;
+      answers.clear();
+      return _inWords('$lemma ${leads['timed']}',
+          _asSaid(words.sublist(0, at + size)), 'verb', entry.stem);
+    }
     void instead(int place) {
       final old = answers[place]!, word = (leads['instead'] as Map)[old.stem];
       if (word is String) {

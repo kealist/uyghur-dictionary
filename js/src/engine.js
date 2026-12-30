@@ -1445,6 +1445,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const match = havingPatterns.map((pattern) => text.match(pattern)).find(Boolean), before = words[at - 1] ?? "";
     if (!match) return undefined;
     const { ask, who, not, have, how } = match.groups, isYet = grammar.english.told.yet.includes(before), isIf = before === "if" || isYet, isMany = /lot|m[au]/.test(how ?? ""), helper = `${ask ?? ""} ${not ?? ""} ${have ?? ""}`;
+    // "I need a key" is said much as "I have a key" is: ماڭا ئاچقۇچ كېرەك.
+    const isNeed = have?.startsWith("need") ?? false, saying = isNeed ? having.needing : having;
     if (!(ask || have) || (not && isMany) || (!isIf && notAfter.includes(before)) || (before && Object.hasOwn(asking, before)) || before === "t" || (who === "i" && before === "and" && !words.slice(0, at).includes("i"))) return undefined;
     let next = at + match[0].trim().split(" ").length;
     const isNoOne = who === "there" && how === "no" && words[next] === "one";
@@ -1455,7 +1457,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       return { size: end - at, entry: { ...inWords([there[words.slice(next, end).join(" ")], isIf ? having.ifNot : having.no, isPast && !isIf && having.past].filter(Boolean).join(" "), asSaid(words.slice(at, end))), pos: "pronoun" } };
     }
     if (next >= words.length || skip.includes(word) || word === "twice" || having.notOwned.includes(word)) return undefined;
-    if (who !== "there") {
+    if (who !== "there" && !isNeed) {
       if (!how && !plurals.includes(word) && ((/(ed|ing)$/.test(word) && !word.endsWith("thing")) || sameInPast.includes(word) || Object.hasOwn(irregular, word))) return undefined;
       // "To have a cold" and "to have lunch" are verbs.
       for (let size = 1; size <= 3 && next + size <= words.length; size++) {
@@ -1481,11 +1483,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "I have a school bag" is about the bag, and "a cup of tea" about the tea.
     if (["s", "of"].includes(after) || (after && after !== "here" && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !grammar.english.times.includes(after))) return undefined;
     const isNo = Boolean(not) || how === "no" || isNone, isAsked = Boolean(ask) && !isIf;
-    const tags = [thing.isPlural && !lead && !isNo && !isAsked && !isIf && "plural", having.owners[who]].filter(Boolean);
+    const tags = [thing.isPlural && !lead && !isNo && !isAsked && !isIf && "plural", !isNeed && having.owners[who]].filter(Boolean);
     const lemma = tags.length ? decline(thing.entry.stem, tags)[0] : thing.entry.lemma;
-    const isPast = /\b(did|had|was|were)/.test(helper), is = isIf ? (isNo ? having.ifNot : having.if) : isNo ? having.no : isAsked ? (isPast ? having.askedPast : having.asked) : having.yes;
+    const isPast = /\b(did|had|was|were|needed)/.test(helper), is = isIf ? (isNo ? saying.ifNot : saying.if) : isNo ? saying.no : isAsked ? (isPast ? saying.askedPast : saying.asked) : saying.yes;
     if (!lemma || (isAsked && isNo)) return undefined;
-    const uyghur = [lead, glue + lemma, isYet ? is.replace(/ا$/, "ىمۇ") : is, isPast && !isIf && !isAsked && having.past].filter(Boolean).join(" ");
+    const uyghur = [isNeed && saying.whom[who], lead, glue + lemma, isYet ? is.replace(/ا$/, "ىمۇ") : is, isPast && !isIf && !isAsked && having.past].filter(Boolean).join(" ");
     return { size: end - at, entry: { ...inWords(uyghur, asSaid(words.slice(at, end))), pos: thing.entry.pos, stem: thing.entry.stem } };
   }
 
@@ -1679,6 +1681,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       return tag ? said(["verbal-noun", tag]) : isTo && rules.purpose.includes(last.stem) ? said(["converb", "in-order-to"]) : undefined;
     }
     if (!isTo) return undefined;
+    // "It is time to eat" is one thing: يەيدىغان ۋاقىت بولدى.
+    if (at === 4 && leads.time.includes(words.slice(0, 3).join(" "))) {
+      const lemma = conjugate(entry.stem, ["participle", "present-future"])[0];
+      answers.length = 0;
+      return { ...inWords(`${lemma} ${leads.timed}`, asSaid(words.slice(0, at + size))), pos: "verb", stem: entry.stem };
+    }
     const instead = (place) => {
       const { lemma, stem, pos, meanings } = answers[place], word = Object.keys(leads.instead).find((word) => word === stem);
       if (word) answers[place] = { ...inWords(lemma.replace(word, leads.instead[word]), meanings[0]), pos, stem: leads.instead[word] };
@@ -1969,7 +1977,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       // "He got me a book" is ئېلىپ بەردى, got it for me.
       if (typeof gets[all[i]] === "string" && all[i] !== "about" && all[i + 1] !== "it" && Object.hasOwn(objects.pronouns, all[i + 1] ?? "") && ["a", "an", "some"].includes(all[i + 2]) && all[i + 3]) all.splice(i, 1, ...(gets[all[i]] ? [gets[all[i]]] : []), "get==");
       // "They won" is no "won't", and "she grew flowers" is about growing them.
-      const { acting } = grammar.english, thing = i + (Object.hasOwn(objects.pronouns, all[i + 1] ?? "") ? 2 : 1), named2 = thing + (["the", "some", "a"].includes(all[thing]) || split.whose.includes(all[thing]) ? 1 : 0);
+      const { acting } = grammar.english, thing = i + (Object.hasOwn(objects.pronouns, all[i + 1] ?? "") ? 2 : 1), named2 = thing + (["the", "some", "a", "these", "those", "this", "that"].includes(all[thing]) || split.whose.includes(all[thing]) ? 1 : 0);
       if (Array.isArray(acting[all[i]]) && all[i] !== "passing" && (all[i] === "won" ? all[i + 1] !== "t" : all[i].startsWith("pass") ? acting.passing.includes(all[named2]) : named2 < all.length && !skip.includes(all[named2]) && nounAt(all, named2, true))) all.splice(i, 1, ...acting[all[i]]);
       // "Two glasses of water" are not for the eyes.
       if (i > 0 && ["glass", "glasses"].includes(all[i]) && all[i + 1] === "of" && count(all[i - 1])) all.splice(i++, 0, "drinking");

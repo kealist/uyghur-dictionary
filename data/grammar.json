@@ -93,7 +93,7 @@
       "secure": ["adjective|بىخەتەر","verb|قامدا"], "upset": ["adjective|خاپا","verb|خاپا قىل"], "bathe": ["verb|يۇيۇن"], "major": ["adjective|مۇھىم","noun|مايور"],
       "whip": ["noun|قامچا","verb|قامچا سال"], "manure": ["noun|قىغ"], "thunder": ["noun|گۈلدۈرماما","verb|گۈلدۈرلە"], "drought": ["noun|قۇرغاقچىلىق"], "handwriting": ["noun|پوچېركا"],
       "gymnasium": ["noun|تەنتەربىيە زالى"], "suburb": ["noun|شەھەر ئەتراپى"],
-      "badly": ["adjective|ناچار"], "different": ["adjective|پەرقلىق"], "so many": ["adjective|شۇنچە كۆپ"], "did it": ["verb|قىل"], "having the name": ["adjective|ئىسىملىك"], "glass of": ["noun|ئىستاكان"], "glasses of": ["noun|ئىستاكان"], "you are welcome": ["noun|ھېچقىسى يوق"], "get divorced": ["verb|ئاجراش"], "be divorced": ["verb|ئاجراش"],
+      "badly": ["adjective|ناچار"], "different": ["adjective|پەرقلىق"], "so many": ["adjective|شۇنچە كۆپ"], "closed": ["adjective|يېپىق"], "did it": ["verb|قىل"], "having the name": ["adjective|ئىسىملىك"], "glass of": ["noun|ئىستاكان"], "glasses of": ["noun|ئىستاكان"], "you are welcome": ["noun|ھېچقىسى يوق"], "get divorced": ["verb|ئاجراش"], "be divorced": ["verb|ئاجراش"],
       "double": ["noun|ئىككى ھەسسە","adjective|قوش"],
       "hostage": ["noun|گۆرۈ"], "incident": ["noun|ۋەقە"], "monitor": ["verb|كۆزەت"], "moderate": ["adjective|مۆتىدىل"], "trial": ["noun|سوت"], "impact": ["noun|تەسىر"], "commitment": ["noun|ۋەدە"], "access": ["noun|كىرىش"], "visible": ["adjective|كۆرۈنەرلىك"], "strike": ["verb|ئۇر","noun|ئىش تاشلاش"], "abuse": ["verb|خورلا"],
       "stable": ["adjective|مۇقىم","noun|ئېغىل"], "sow": ["verb|تېرى","noun|مېكىجىن"], "frost": ["noun|قىرو"], "peak": ["noun|چوققا"], "shocked": ["verb|چۆچۈ"], "shiver": ["verb|تىترە"], "drag": ["verb|سۆرە"], "lean": ["verb|يۆلەن"], "confused": ["verb|گاڭگىرا"], "hail": ["noun|مۆلدۈر"], "swing": ["noun|ئىلەڭگۈچ"], "patient": ["noun|كېسەل","adjective|سەۋرچان"], "trip over": ["verb|پۇتلاش"], "stem": ["noun|ساپاق"], "salty": ["adjective|تۇزلۇق"], "tusk": ["noun|پىل چىشى"], "milk a cow": ["verb|ساغ"], "sunflower seed": ["noun|گازىر"],
@@ -405,8 +405,10 @@
       "about": "'I have a book' is كىتابىم بار, my book exists, and 'there is no water' سۇ يوق.",
       "patterns": [
         "^(?:(?<ask>do|does|did) )?(?<who>i|you|he|she|it|we|they|=) (?:(?<not>(?:do|does|did) not|(?:don|doesn|didn) t) )?(?<have>have|has|had) (?:(?<how>a lot of|lots of|many|much|no|any|some|an?) )?",
-        "^(?:(?<ask>is|are|was|were) )?(?<who>there) (?:(?<have>isn|aren|wasn|weren|is|are|was|were|s)(?<not> not| t)? )?(?:(?<how>a lot of|lots of|many|much|no|any|some|an?) )?"
+        "^(?:(?<ask>is|are|was|were) )?(?<who>there) (?:(?<have>isn|aren|wasn|weren|is|are|was|were|s)(?<not> not| t)? )?(?:(?<how>a lot of|lots of|many|much|no|any|some|an?) )?",
+        "^(?:(?<ask>do|does|did) )?(?<who>i|you|he|she|we|they) (?:(?<not>(?:do|does|did) not|(?:don|doesn|didn) t) )?(?<have>needed|needs|need) (?:(?<how>a lot of|lots of|many|much|no|any|some|the|an?) )?"
       ],
+      "needing": {"about":"'I need a key' is ماڭا ئاچقۇچ كېرەك: a key is needed to me.","whom":{"i":"ماڭا","you":"سىزگە","he":"ئۇنىڭغا","she":"ئۇنىڭغا","we":"بىزگە","they":"ئۇلارغا"},"yes":"كېرەك","no":"كېرەك ئەمەس","asked":"كېرەكمۇ","askedPast":"كېرەكمىدى","past":"ئىدى","if":"كېرەك بولسا","ifNot":"كېرەك بولمىسا"},
       "owners": {"i":"my","you":"your-polite","he":"his-her-its-their","she":"his-her-its-their","it":"his-her-its-their","they":"his-her-its-their","we":"our","=":"his-her-its-their"},
       "yes": "بار", "no": "يوق", "asked": "بارمۇ", "askedPast": "بارمىدى", "past": "ئىدى", "if": "بولسا", "ifNot": "بولمىسا", "many": "نۇرغۇن",
       "notOwned": ["look","dream","rest","shower","party","bath","nap","try","fun","go","drink","meal","walk","swim","chat","talk","word","seat","come","become","run"]
@@ -435,7 +437,7 @@
       "owners": {"me":["my","مېنىڭ"],"you":["your-polite","سىزنىڭ"],"him":["his-her-its-their","ئۇنىڭ"],"her":["his-her-its-their","ئۇنىڭ"],"it":["his-her-its-their","ئۇنىڭ"],"us":["our","بىزنىڭ"],"them":["his-her-its-their","ئۇلارنىڭ"]}
     },
     "leads": {"about":"What a word before 'to do' asks of it: 'easy to learn' is ئۆگىنىش ئاسان, 'ready to go' كېتىشكە تەييار, 'too heavy to carry' ئاپىرالمىغۇدەك ئېغىر, 'old enough to go' كەتكۈدەك چوڭ and 'a book to read' ئوقۇيدىغان كىتاب.",
-      "plain":["ئاسان","ئوڭاي","تەس","قىيىن","قاتتىق","مۇھىم","زۆرۈر","ياخشى","پايدىلىق","خەتەرلىك","مۇمكىن","قىزىقارلىق"],"dative":["تەييار","رازى"],"very":"بەك","enough":"يېتەرلىك","instead":{"قاتتىق":"تەس","كونا":"چوڭ"}},
+      "plain":["ئاسان","ئوڭاي","تەس","قىيىن","قاتتىق","مۇھىم","زۆرۈر","ياخشى","پايدىلىق","خەتەرلىك","مۇمكىن","قىزىقارلىق"],"dative":["تەييار","رازى"],"time":["it is time","it s time"],"timed":"ۋاقىت بولدى","very":"بەك","enough":"يېتەرلىك","instead":{"قاتتىق":"تەس","كونا":"چوڭ"}},
     "relative": {
       "about": "'The house that he built' is ئۇ سالغان ئۆي: the clause is a participle and stands before its noun. After the verbs of notAfter, as in 'I told him that', there is no such clause.",
       "words": ["who","that","which","where"],
