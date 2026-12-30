@@ -1274,7 +1274,7 @@ class UyghurDictionary {
       latin: written('latin'),
       ipa: written('ipa'),
       stem: stem ?? lemma,
-      meanings: [meaning],
+      meanings: [meaning.replaceAll(_markInside, '')],
       uncertain: false,
     );
   }
@@ -2369,7 +2369,7 @@ class UyghurDictionary {
     final found = wanted.isEmpty ? <Entry>[] : _searchPhrase(english, wanted);
     final skip = _english['skip'] as List;
     final each = {...wanted.split(' ')}.where((word) => !skip.contains(word));
-    final parted = wanted.split(' ');
+    final parted = _agedOf(wanted.split(' '));
     if (wanted.isNotEmpty &&
         !RegExp('^ *to ', caseSensitive: false).hasMatch(english)) {
       if (_compared(parted, 0) case (final size, final entry)
@@ -2687,7 +2687,7 @@ class UyghurDictionary {
         .nonNulls
         .firstOrNull;
     if (plain?.pos != 'adjective' && plain?.pos != 'adverb') return null;
-    final lemma = asked.startsWith('most ') || word.endsWith('st')
+    final lemma = asked.startsWith('most ') || _unmarked(word).endsWith('st')
         ? '${rules['most']} ${plain!.lemma}'
         : decline(plain!.stem, ['comparative']).firstOrNull;
     return lemma == null
@@ -3051,11 +3051,58 @@ class UyghurDictionary {
         : (end - at, entries..add(whole), over, !isMarked);
   }
 
+  static final _mark = RegExp(r'=+$');
+  static final _markInside = RegExp('(?<=[a-z])=+');
+
+  /// A word without the "=" that says more of it: "old=" is "old", and "=" alone is
+  /// nothing.
+  String _unmarked(String word) => word.replaceFirst(_mark, '');
+
+  /// "Old" with a mark where it is about a person: "old=" in "he is old" and "old==" in
+  /// "as old as me".
+  List<String> _agedOf(List<String> words) {
+    final rules = _english['aged'] as Map;
+    final people = rules['people'] as List, between = rules['between'] as List;
+    final persons = (_english['told'] as Map)['persons'] as Map;
+    final pronouns = (_english['objects'] as Map)['pronouns'] as Map;
+    bool isPerson(String word) =>
+        people.contains(word) ||
+        persons.containsKey(word) && !const ['it', 'they', '='].contains(word);
+    String marked(int i) {
+      final word = words[i], isOld = word == 'old';
+      if (!isOld && word != 'oldest') return word;
+      final next = i + 1 < words.length ? words[i + 1] : null;
+      if (isOld && i > 0 && words[i - 1] == 'as' && next == 'as') {
+        return words.skip(i + 2).take(2).any((one) =>
+                isPerson(one) ||
+                one != 'it' && one != 'them' && pronouns.containsKey(one))
+            ? 'old=='
+            : word;
+      }
+      final isNamed = people.contains(next) &&
+          !_isExact('$word $next') &&
+          !(isOld && (rules['former'] as List).contains(next));
+      var subject = i - 1;
+      while (subject >= 0 && between.contains(words[subject])) {
+        subject--;
+      }
+      final isSaid = subject >= 0 &&
+          (subject < i - 1 || (_english['being'] as List).contains(words[0])) &&
+          isPerson(words[subject]) &&
+          (next == null ||
+              (_english['skip'] as List).contains(next) && next != 'as');
+      return isNamed || isSaid ? '$word=' : word;
+    }
+
+    return [for (var i = 0; i < words.length; i++) marked(i)];
+  }
+
   /// Words as they were typed, with "don t" as "don't" again.
   String _asSaid(List<String> words) {
     final short = (_english['told'] as Map)['short'] as List;
     return words
-        .where((word) => word != '=')
+        .map(_unmarked)
+        .where((word) => word.isNotEmpty)
         .map((word) => short.contains(word)
             ? "'$word"
             : word == 'i'
@@ -4962,7 +5009,9 @@ class UyghurDictionary {
           at += size;
           continue;
         }
-        found = _searchPhrase(asked + all[at], _bare(all[at])).firstOrNull;
+        found = _searchPhrase(asked + all[at],
+                all[at].endsWith('=') ? all[at] : _bare(all[at]))
+            .firstOrNull;
         // In "the train leaves", the first verb after a noun is no noun.
         final isAfterNoun = found?.pos == 'noun' &&
             (answers.lastOrNull?.pos == 'noun' ||
@@ -5516,6 +5565,21 @@ class UyghurDictionary {
   static final _asksFor = RegExp(r'^ *(to|an?|the) ', caseSensitive: false);
 
   List<Entry> _searchPhrase(String english, String wanted) {
+    final aged = ((_english['aged'] as Map)['says'] as Map)[wanted] as String?;
+    if (aged != null) {
+      final entry = lookup(aged).firstWhere((one) => one.pos == 'adjective');
+      return [
+        Entry(
+          pos: entry.pos,
+          lemma: entry.lemma,
+          latin: entry.latin,
+          ipa: entry.ipa,
+          stem: entry.stem,
+          meanings: ['old', ...entry.meanings],
+          uncertain: entry.uncertain,
+        ),
+      ];
+    }
     final irregular = (_english['irregular'] as Map)[wanted] as String?;
     final terms = _formsOf(wanted);
     final first = _english['first'] as Map;

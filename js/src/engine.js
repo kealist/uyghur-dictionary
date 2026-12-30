@@ -562,7 +562,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const inWords = (lemma, meaning) => {
     // A pair such as ئاتا-ئانا is written one part at a time, and the year in 1990-يىلى in digits.
     const written = (script) => lemma.split("-").map((part) => /^[0-9]+$/.test(part) ? part : write(encode(part), script)).join("-");
-    return { pos: "numeral", lemma, latin: written("latin"), ipa: written("ipa"), stem: lemma, meanings: [meaning], uncertain: false };
+    return { pos: "numeral", lemma, latin: written("latin"), ipa: written("ipa"), stem: lemma, meanings: [meaning.replace(/([a-z])=+/g, "$1")], uncertain: false };
   };
 
   /** The entry for an English number, in digits (21, 21st) or in several words. */
@@ -1026,7 +1026,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const wanted = bare(english);
     const found = wanted ? searchPhrase(english, wanted) : [];
     const each = [...new Set(wanted.split(" "))].filter((word) => !grammar.english.skip.includes(word));
-    const parted = wanted.split(" "), more = wanted && !/^ *to /i.test(english) && compared(parted, 0);
+    const parted = agedOf(wanted.split(" ")), more = wanted && !/^ *to /i.test(english) && compared(parted, 0);
     if (more && more.size === parted.length) return [more.entry, ...found];
     // "To the city" and "to me" have lost their "to", as "to go" does.
     const { beforeThing, split } = grammar.english;
@@ -1151,7 +1151,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const plain = (isLong ? [all[at + 1]] : changed ? [irregular[word]] : formsOf(word).slice(1))
       .map((form) => searchPhrase(form, form)[0]).find(Boolean);
     if (!["adjective", "adverb"].includes(plain?.pos)) return undefined;
-    const lemma = asked.startsWith("most ") || word.endsWith("st") ? `${most} ${plain.lemma}` : decline(plain.stem, ["comparative"])[0];
+    const lemma = asked.startsWith("most ") || /st=?$/.test(word) ? `${most} ${plain.lemma}` : decline(plain.stem, ["comparative"])[0];
     return lemma && { size, entry: { ...inWords(lemma, asked), pos: plain.pos, stem: plain.stem } };
   }
 
@@ -1276,8 +1276,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return entries.at(-1) && { size: end - at, entries, over, isPlain: !isMarked };
   }
 
+  /** A word without the "=" that says more of it: "old=" is "old", and "=" alone is nothing. */
+  const unmarked = (word) => word.replace(/=+$/, "");
   /** Words as they were typed, with "don t" as "don't" again. */
-  const asSaid = (words) => words.filter((word) => word !== "=").map((word) => (grammar.english.told.short.includes(word) ? `'${word}` : word === "i" ? " I" : ` ${word}`)).join("").trim();
+  const asSaid = (words) => words.map(unmarked).filter(Boolean).map((word) => (grammar.english.told.short.includes(word) ? `'${word}` : word === "i" ? " I" : ` ${word}`)).join("").trim();
 
   /**
    * What someone has, or what there is: "I have a book" is كىتابىم بار and "is there water" سۇ بارمۇ. "I have eaten", "I have to go" and "I have
@@ -1619,6 +1621,23 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return had && decline(entry.stem, [...had, tag])[0];
   }
 
+  /** "Old" with a mark where it is about a person: "old=" in "he is old" and "old==" in "as old as me". */
+  function agedOf(words) {
+    const { aged: { people, former, between }, skip, objects, being, told: { persons } } = grammar.english;
+    const isPerson = (word) => people.includes(word) || (Object.hasOwn(persons, word) && !["it", "they", "="].includes(word));
+    return words.map((word, i) => {
+      if (word !== "old" && word !== "oldest") return word;
+      const next = words[i + 1], mark = word === "old" ? "=" : "";
+      if (word === "old" && words[i - 1] === "as" && next === "as")
+        return words.slice(i + 2, i + 4).some((one) => isPerson(one) || (one !== "it" && one !== "them" && Object.hasOwn(objects.pronouns, one))) ? "old==" : word;
+      const isNamed = people.includes(next) && !isExact(`${word} ${next}`) && !(mark && former.includes(next));
+      let subject = i - 1;
+      while (subject >= 0 && between.includes(words[subject])) subject--;
+      const isSaid = subject >= 0 && (subject < i - 1 || being.includes(words[0])) && isPerson(words[subject]) && (!next || (skip.includes(next) && next !== "as"));
+      return isNamed || isSaid ? (mark ? "old=" : "oldest=") : word;
+    });
+  }
+
   /** "Twice as" before "big" and "three times" before "bigger": ئىككى ھەسسە. "Three times more" is ئۈچ ھەسسە كۆپ. */
   function manyTimes(all, at) {
     const { fold } = grammar.english, size = all[at] === "twice" ? 1 : [5, 4, 3, 2].find((size) => all[at + size - 1] === "times" && count(all.slice(at, at + size - 1).join(" ")) > 1);
@@ -1937,7 +1956,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         else if (skip.includes(all[at]) && !articles.includes(all[at]) && !(takes === "ablative" && all[at] === "of")) [takes, gives] = [all[at] === "and" ? joined : undefined, false];
         if (ruler?.end === at && Object.hasOwn(grammar.english.ruled.owners, all[at]) && all[at + 1] === "to") ruler = { ...ruler, end: at + 1, who: all[at] };
         if (skip.includes(all[at]) || isBeing) continue;
-        found = searchPhrase(asked + all[at], bare(all[at]))[0];
+        found = searchPhrase(asked + all[at], all[at].endsWith("=") ? all[at] : bare(all[at]))[0];
         // In "the train leaves", the first verb after a noun is no noun.
         const isAfterNoun = found?.pos === "noun" && (answers.at(-1)?.pos === "noun" || (nounEnd === at && answers.at(-1)?.pos === "pronoun")) && !answers.some((answer) => answer?.pos === "verb")
           && !skip.includes(all[at - 1]) && !Object.hasOwn(first, all[at]) && formsOf(all[at])[1] && !being.includes(all[at + 1]);
@@ -2078,7 +2097,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   function searchPhrase(english, wanted) {
     if (!meaningParts) readMeanings();
-    const { irregular } = grammar.english;
+    const { irregular, aged } = grammar.english;
+    if (Object.hasOwn(aged.says, wanted)) {
+      const entry = lookup(aged.says[wanted]).find((one) => one.pos === "adjective");
+      return [{ ...entry, meanings: ["old", ...entry.meanings] }];
+    }
     const terms = formsOf(wanted);
     const { first } = grammar.english;
     // "Flowers" is first of all "flower"; the pair that means just "flowers" comes after.
