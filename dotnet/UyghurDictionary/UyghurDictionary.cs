@@ -1963,6 +1963,14 @@ public sealed partial class UyghurDictionary
             }
             if (all[i] == "to" && all[i + 1] == "book" && (all[i + 2] is "a" or "an" or "the" or "two" or "this" or "my")) all[i + 1] = "book=";
         }
+        // "After the guests left" is about leaving, not about a left hand.
+        for (var i = 3; i < all.Count; i++)
+        {
+            if (all[i] != "left" || all[i - 3] is not ("before" or "after" or "until") || !_beforeThing.Contains(all[i - 2])
+                || !(i + 1 == all.Count || _persons.ContainsKey(all[i + 1]) || _beforeThing.Contains(all[i + 1]))) continue;
+            all[i] = "went";
+            all.Insert(i + 1, "away");
+        }
         // "He went in" is كىردى.
         for (var i = 0; i + 1 < all.Count; i++)
         {
@@ -2971,6 +2979,18 @@ public sealed partial class UyghurDictionary
         var glue = own is null ? "" : own[from];
         var found = needed is not null ? (InWords(needed, word) with { Pos = "pronoun", Stem = needed }, 1, false) : own is null ? isMore ? toDo : NounAt(words, next, false) : (Lookup(own[from + 1])[0] with { Pos = "pronoun" }, 1, false);
         var lead = isMany ? _having["many"] : how == "one" ? "بىر" : how == "any more" ? (not == "" ? "يەنە" : "") : how == "more" ? "تېخىمۇ كۆپ" : "";
+        // "I have a bigger one" is چوڭرىقى بار.
+        var isOne = false;
+        if (found is null && (how is "a" or "an") && next + 1 < words.Length && words[next + 1] == "one")
+        {
+            var better = Compared(words, next);
+            var quality = better is { } known ? known.Size == 1 ? known.Entry : null : SearchPhrase(word, word).FirstOrDefault();
+            if (quality is { Pos: "adjective" } && WithEnding(quality, "his-her-its-their") is { } whichOne)
+            {
+                found = (InWords(whichOne, word + " one") with { Pos = "adjective", Stem = quality.Stem }, 2, false);
+                isOne = true;
+            }
+        }
         if (found is null)
         {
             // "I have more interesting books" is about how interesting they are.
@@ -2988,7 +3008,7 @@ public sealed partial class UyghurDictionary
         bool isNo = not != "" || how == "no" || isNone, isAsked = ask != "" && !isIf, isPast = Regex.IsMatch($"{ask} {not} {have}", @"\b(did|had|was|were|needed)");
         List<string> tags = thing.IsPlural && lead == "" && !isNo && !isAsked && !isIf ? ["plural"] : [];
         if (giving is { Length: > 0 }) tags.Add(giving);
-        else if (giving is null && !isNeed && _havers.TryGetValue(who, out var owner)) tags.Add(owner);
+        else if (giving is null && !isNeed && !isOne && _havers.TryGetValue(who, out var owner)) tags.Add(owner);
         var lemma = tags.Count == 0 ? thing.Entry.Lemma : Decline(thing.Entry.Stem, [.. tags]).FirstOrDefault();
         if (lemma is null || (isAsked && isNo) || (later is not null && (isNo || isIf))) return null;
         var uyghur = $"{lead} {glue}{lemma} {later ?? saying[isWhen ? (isNo ? "whenNot" : "when") : isIf ? (isNo ? "ifNot" : "if") : isNo ? "no" : isAsked ? (isPast ? "askedPast" : "asked") : "yes"]}".Trim();
@@ -3374,11 +3394,14 @@ public sealed partial class UyghurDictionary
     private string[]? Anew(string[] words, int nounFrom, (string Stem, int End)? teller)
     {
         var from = nounFrom > 0 && _beforeThing.Contains(words[nounFrom - 1]) ? nounFrom - 1 : nounFrom;
-        if (teller is not { } last || last.End > from || !_beforeThing.Contains(words[from])) return null;
+        var last = teller ?? ("", 0);
+        if (last.End > from || !_beforeThing.Contains(words[from])) return null;
+        // "She cried when the dog died" has a clause of its own.
+        var isInner = from > 1 && last.End < from && _clauses.ContainsKey(words[from - 1]);
         var led = words[last.End..from];
-        var begins = (led.Length > 0 && led[^1] is "and" or "but")
+        var begins = (led.Length > 0 && led[^1] is "and" or "but" or "because") || isInner
             || ((words[0] == "if" || _clauses.ContainsKey(words[0])) && (led.Length > 0 || !_objectVerbs.Contains(last.Stem) || words[last.End - 1].EndsWith("ing")) && !led.Any(word => word is "that" or "who" or "which" or "or" or "and" or "to" || _notAfter.Contains(word)));
-        return begins ? [.. words.Select((word, i) => i < from ? "" : word)] : null;
+        return begins ? [.. words.Select((word, i) => i < (isInner ? from - 1 : from) ? "" : word)] : null;
     }
 
     /// <summary>
@@ -4065,9 +4088,9 @@ public sealed partial class UyghurDictionary
                 continue;
             }
             var hadVerb = answers.Exists(answer => answer?.Pos == "verb");
-            var fresh = nounEnd > nounFrom && hadVerb ? Anew(words, nounFrom, lastVerb) : null;
+            var fresh = nounEnd > nounFrom ? Anew(words, nounFrom, lastVerb) : null;
             var saying = need is not null || found?.Pos != "verb" ? null
-                : (fresh is null ? null : Told(found, fresh, at, size, nounEnd, false, 0, null, nounFrom)) ?? Told(found, words, at, size, nounEnd, hadVerb, clauseEnd, lastVerb, nounFrom);
+                : Told(found, words, at, size, nounEnd, hadVerb, clauseEnd, lastVerb, nounFrom) ?? (fresh is null ? null : Told(found, fresh, at, size, nounEnd, false, 0, null, nounFrom));
             var isOrder = need is null && saying is null && mode is null && found?.Pos == "verb" && IsOrdered(at, size);
             if (need is not null) (found, mode) = (need, null);
             else if (saying is { } said)

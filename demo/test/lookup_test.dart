@@ -408,6 +408,20 @@ void main() {
       ),
       ('he sat down and the dog barked', 'ئولتۇردى، ئىت قاۋىدى'),
       ('I would like to book a room', 'ئۆي زاكاز قىلىشنى خالايمەن'),
+      ('she cried when the dog died', 'ئىت ئۆلگەندە، يىغلىدى'),
+      ('I am happy because my son came', 'خۇشالمەن، چۈنكى ئوغلۇم كەلدى'),
+      ('we will go if the weather is good', 'ئەگەر ھاۋا ياخشى بولسا، كېتىمىز'),
+      (
+        'the school is between the river and the road',
+        'مەكتەپ دەريا بىلەن يولنىڭ ئارىسىدا'
+      ),
+      ('both my brother and my sister came', 'ئاكام ۋە ئاچام ئىككىلىسى كەلدى'),
+      ('neither my brother nor my sister came', 'نە ئاكام نە ئاچام كەلمىدى'),
+      (
+        'my father is a doctor and my mother is a teacher',
+        'ئاتام دوختۇر، ئانام ئوقۇتقۇچى'
+      ),
+      ('tomorrow we will be at home', 'ئەتە ئۆيدە بولىمىز'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

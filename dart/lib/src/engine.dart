@@ -3306,6 +3306,18 @@ class UyghurDictionary {
         all[i + 1] = 'book=';
       }
     }
+    // "After the guests left" is about leaving, not about a left hand.
+    for (var i = 3; i < all.length; i++) {
+      final beforeThing = _english['beforeThing'] as List;
+      if (all[i] == 'left' &&
+          const ['before', 'after', 'until'].contains(all[i - 3]) &&
+          beforeThing.contains(all[i - 2]) &&
+          (i + 1 == all.length ||
+              persons.containsKey(all[i + 1]) ||
+              beforeThing.contains(all[i + 1]))) {
+        all.replaceRange(i, i + 1, const ['went', 'away']);
+      }
+    }
     // "He went in" is كىردى.
     for (var i = 0; i + 1 < all.length; i++) {
       final entered = const {
@@ -5526,6 +5538,30 @@ class UyghurDictionary {
                 : how == 'more'
                     ? 'تېخىمۇ كۆپ'
                     : '';
+    // "I have a bigger one" is چوڭرىقى بار.
+    var isOne = false;
+    if (thing == null &&
+        const ['a', 'an'].contains(how) &&
+        next + 1 < words.length &&
+        words[next + 1] == 'one') {
+      final more = _compared(words, next);
+      final quality = more == null
+          ? _searchPhrase(word, word).firstOrNull
+          : more.$1 == 1
+              ? more.$2
+              : null;
+      final lemma = quality?.pos == 'adjective'
+          ? _withEnding(quality!, 'his-her-its-their')
+          : null;
+      if (lemma != null) {
+        thing = (
+          _inWords(lemma, '$word one', 'adjective', quality!.stem),
+          2,
+          false
+        );
+        isOne = true;
+      }
+    }
     if (thing == null) {
       // "I have more interesting books" is about how interesting they are.
       if (how.endsWith('more')) return null;
@@ -5567,7 +5603,7 @@ class UyghurDictionary {
         : giving ?? (having['owners'] as Map)[who] as String?;
     final tags = [
       if (isPlural && lead.isEmpty && !isNo && !isAsked && !isIf) 'plural',
-      if (owner != null && !isNeed) owner,
+      if (owner != null && !isNeed && !isOne) owner,
     ];
     final lemma =
         tags.isEmpty ? entry.lemma : decline(entry.stem, tags).firstOrNull;
@@ -6518,32 +6554,40 @@ class UyghurDictionary {
 
   /// The words with those before a new sentence left empty: "the door opened" in "when I
   /// came the door opened".
-  List<String>? _anew(List<String> words, int nounFrom, (String, int)? teller) {
+  List<String>? _anew(List<String> words, int nounFrom, (String, int)? last) {
+    final teller = last ?? ('', 0);
     final beforeThing = _english['beforeThing'] as List;
     final told = _english['told'] as Map;
     final from = nounFrom > 0 && beforeThing.contains(words[nounFrom - 1])
         ? nounFrom - 1
         : nounFrom;
-    if (teller == null ||
-        teller.$2 > from ||
-        !beforeThing.contains(words[from])) {
+    if (teller.$2 > from || !beforeThing.contains(words[from])) {
       return null;
     }
+    // "She cried when the dog died" has a clause of its own.
+    final isInner = from > 1 &&
+        teller.$2 < from &&
+        (told['clauses'] as Map).containsKey(words[from - 1]);
     final led = words.sublist(teller.$2, from);
     final isClause =
         words[0] == 'if' || (told['clauses'] as Map).containsKey(words[0]);
-    final begins = led.isNotEmpty && const ['and', 'but'].contains(led.last) ||
-        isClause &&
-            (led.isNotEmpty ||
-                !((_english['objects'] as Map)['verbs'] as List)
-                    .contains(teller.$1) ||
-                words[teller.$2 - 1].endsWith('ing')) &&
-            !led.any((word) =>
-                const ['that', 'who', 'which', 'or', 'and', 'to']
-                    .contains(word) ||
-                (told['notAfter'] as List).contains(word));
+    final begins =
+        led.isNotEmpty && const ['and', 'but', 'because'].contains(led.last) ||
+            isInner ||
+            isClause &&
+                (led.isNotEmpty ||
+                    !((_english['objects'] as Map)['verbs'] as List)
+                        .contains(teller.$1) ||
+                    words[teller.$2 - 1].endsWith('ing')) &&
+                !led.any((word) =>
+                    const ['that', 'who', 'which', 'or', 'and', 'to']
+                        .contains(word) ||
+                    (told['notAfter'] as List).contains(word));
     return begins
-        ? [for (final (i, word) in words.indexed) i < from ? '' : word]
+        ? [
+            for (final (i, word) in words.indexed)
+              i < (isInner ? from - 1 : from) ? '' : word
+          ]
         : null;
   }
 
@@ -8463,15 +8507,14 @@ class UyghurDictionary {
         continue;
       }
       final hadVerb = answers.any((answer) => answer?.pos == 'verb');
-      final fresh =
-          nounEnd > nounFrom && hadVerb ? _anew(words, nounFrom, teller) : null;
+      final fresh = nounEnd > nounFrom ? _anew(words, nounFrom, teller) : null;
       final saying = need == null && found?.pos == 'verb'
-          ? (fresh == null
+          ? _told(found!, words, at, size, nounEnd, hadVerb, clauseEnd, teller,
+                  nounFrom) ??
+              (fresh == null
                   ? null
-                  : _told(found!, fresh, at, size, nounEnd, false, 0, null,
-                      nounFrom)) ??
-              _told(found!, words, at, size, nounEnd, hadVerb, clauseEnd,
-                  teller, nounFrom)
+                  : _told(found, fresh, at, size, nounEnd, false, 0, null,
+                      nounFrom))
           : null;
       final isOrder = need == null &&
           saying == null &&

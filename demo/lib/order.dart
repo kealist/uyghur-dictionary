@@ -117,6 +117,7 @@ String? inUyghurOrder(String text, List<Entry> parts) {
     return '${one.substring(0, one.length - 4)} ۋە ${answers.last.lemma}';
   }
   if (_twoParts(low, answers) case final said?) return said;
+  if (_paired(low, answers) case final said?) return said;
   // "I think this is a good book" has "this" in no answer.
   final pointed = RegExp(r' think (?:that )?(this|that) is ').firstMatch(low);
   if (pointed != null && answers.last.lemma.endsWith(' دەپ')) {
@@ -244,7 +245,7 @@ String? _twoParts(String text, List<Entry> answers) {
   if (thing.pos != 'noun' ||
       !const ['verb', 'adjective'].contains(does.pos) ||
       _starts.hasMatch(_meaning(does)) ||
-      _meaning(does).startsWith(RegExp('to |when |if '))) {
+      _meaning(does).startsWith('to ')) {
     return null;
   }
   final then = '${thing.lemma} ${does.lemma}';
@@ -261,12 +262,95 @@ String? _twoParts(String text, List<Entry> answers) {
         ? '${_lemmas(before)}، $then'
         : null;
   }
+  // "She cried when the dog died" is ئىت ئۆلگەندە، يىغلىدى.
+  final inner = RegExp(
+          r'^(.*) (when|while|before|after|until|if) (the|my|your|his|her|our|their) [a-z]+ ')
+      .firstMatch(text);
+  if (inner != null &&
+      (_meaning(does).startsWith('${inner[2]} ') ||
+          last.lemma == 'ئەگەر' && does.lemma.endsWith(' بولسا'))) {
+    final isIf = last.lemma == 'ئەگەر';
+    final main = isIf ? before.sublist(0, before.length - 1) : before;
+    final said = main.isEmpty ? null : _sentence(inner[1]!, main);
+    return said == null ? null : '${isIf ? 'ئەگەر ' : ''}$then، $said';
+  }
   final joined = RegExp(r'^(.*) and (the|my|your|his|her|our|their) [a-z]+ ')
       .firstMatch(text);
   if (joined == null || last.pos != 'verb' || does.pos != 'verb') return null;
   final first = _sentence(joined[1]!, before);
   return first == null ? null : '$first، $then';
 }
+
+/// Sentences with two things that belong together, or with a word order of their own:
+/// "both my brother and my sister came", "neither he nor I" and "how much is the bread".
+String? _paired(String text, List<Entry> answers) {
+  final words = [for (final one in answers) one.lemma];
+  // "My brother and my sister, both of them, came."
+  if (words.length == 5 &&
+      words[0] == 'ئىككىلىسى' &&
+      words[2] == 'ۋە' &&
+      text.startsWith('both ')) {
+    return [...words.sublist(1, 4), words[0], words[4]].join(' ');
+  }
+  // "My father is a doctor and my mother is a teacher"
+  if (words.length == 5 &&
+      words[2] == 'ۋە' &&
+      answers[0].pos == 'noun' &&
+      answers[3].pos == 'noun' &&
+      [answers[1], answers[4]]
+          .every((one) => _meaning(one).startsWith(RegExp('(is|are) ')))) {
+    return '${words[0]} ${words[1]}، ${words[3]} ${words[4]}';
+  }
+  // نە ئاكام نە ئاچام كەلمىدى
+  if (words.length == 4 && text.contains(' nor ')) {
+    if (words[0] == 'نە' && text.startsWith('neither ')) {
+      return 'نە ${words[1]} نە ${words[2]} ${words[3]}';
+    }
+    if (words[1] == 'نە' && _starts.hasMatch(_meaning(answers[0]))) {
+      return 'نە ${words[2]} نە ${words[3]} ${words[0]}';
+    }
+  }
+  // "Between the house and the road" is ئۆي بىلەن يولنىڭ ئارىسىدا.
+  final at = words.indexOf('ئارىسىدا');
+  if (at == 1 && words.length == 4 && text.contains(' between ')) {
+    final [first, last] = answers.sublist(2);
+    final tags = _tagsOf(last);
+    final whose = tags == null
+        ? null
+        : uyghur.decline(last.stem, [...tags, 'genitive']).firstOrNull;
+    if (whose == null || first.pos != 'noun' || last.pos != 'noun') return null;
+    final place = '${first.lemma} بىلەن $whose ئارىسىدا';
+    if (answers[0].pos == 'verb' || words[0].endsWith(' بار')) {
+      return '$place ${words[0]}';
+    }
+    return RegExp(r'^(the|my|your|his|her|our|their) [a-z ]+ (is|are) between ')
+            .hasMatch(text)
+        ? '${words[0]} $place'
+        : null;
+  }
+  if (words.length != 2) return null;
+  // "How much do the apples cost" is ئالمىلار قانچە پۇل.
+  if (words[1] == 'قانچە پۇل' && answers[0].pos == 'noun') {
+    return words.join(' ');
+  }
+  // "Next week I will be in Kashgar"
+  if (RegExp('^((next|this|last) (week|month|year)|today|tomorrow|tonight|yesterday) $_person ')
+          .hasMatch(text) &&
+      _starts.hasMatch(_meaning(answers[1])) &&
+      RegExp(' (بول|ئىدى)').hasMatch(words[1])) {
+    return words.join(' ');
+  }
+  return null;
+}
+
+/// How an entry's word was built: ئاتىسى is ئاتا with an owner.
+List<String>? _tagsOf(Entry entry) => entry.lemma == entry.stem
+    ? const []
+    : uyghur
+        .analyze(entry.lemma)
+        .where((reading) => reading.entry.stem == entry.stem)
+        .firstOrNull
+        ?.tags;
 
 /// The [entry] written as [lemma], or said of something with a [meaning] of its own.
 Entry _as(Entry entry, String lemma, [String? meaning]) => Entry(
