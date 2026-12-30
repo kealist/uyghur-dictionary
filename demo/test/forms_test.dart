@@ -19,6 +19,41 @@ void main() {
     }
   });
 
+  test('every whole tense has a form for every person', () {
+    for (final (name, says, saysNot, before, after) in wholeTenses) {
+      for (final person in persons.keys) {
+        for (final tags in [
+          [...before, ...after, person],
+          [...before, 'negative', ...after, person],
+        ]) {
+          expect(uyghur.conjugate('كەلمەك', tags), isNotEmpty,
+              reason: '$name $tags');
+        }
+      }
+      expect(verbLabel(says, 'to come'), isNot(contains('[')));
+      expect(verbLabel(saysNot, 'to be late'), isNot(contains('do not be')));
+    }
+    expect(verbLabel(wholeTenses[1].$3, 'to be late'),
+        'I am not, will not be late');
+  });
+
+  testWidgets('a tense can be seen for every person', (tester) async {
+    await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: FormsPage(script: 'arabic'))));
+    await tester.pumpAndSettle();
+    expect(find.text('The first is “I came”.'), findsOneWidget);
+    expect(find.text('كەلدىڭلار'), findsOneWidget);
+    await tester.tap(find.text('Right now'));
+    await tester.tap(find.text('with “not”'));
+    await tester.pumpAndSettle();
+    expect(find.text('The first is “I am not coming”.'), findsOneWidget);
+    expect(find.text('كەلمەيۋاتىمىز'), findsOneWidget);
+    // A noun has no tenses.
+    await tester.enterText(find.byType(TextField), 'بالا');
+    await tester.pumpAndSettle();
+    expect(find.text('One tense, every person'), findsNothing);
+  });
+
   test('the verb table has the meaning of the word in it', () {
     List<String> rows(String verb) =>
         [for (final label in verbTable.keys) verbLabel(label, verb)];

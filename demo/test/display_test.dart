@@ -18,7 +18,8 @@ void main() {
     expect(find.text('+ present or future + I'), findsOneWidget);
     await tester.tap(find.text('Forms'));
     await tester.pumpAndSettle();
-    expect(find.text('كەلدىم'), findsOneWidget);
+    // Once in its tense and once in the list.
+    expect(find.text('كەلدىم'), findsNWidgets(2));
   });
 
   testWidgets('text can be made larger and smaller', (tester) async {

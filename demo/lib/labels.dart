@@ -113,6 +113,59 @@ const verbTable = {
   '[ing] (noun)': ['verbal-noun'],
 };
 
+/// The tenses that can be seen whole: the name, what "I" would say with and without a
+/// "not", for [verbLabel], and the tags before and after the one for "not".
+const List<(String, String, String, List<String>, List<String>)> wholeTenses = [
+  ('Past', 'I [past]', 'I did not [base]', [], ['past']),
+  (
+    'Present, future',
+    'I [base], will [base]',
+    'I do not [base], will not [base]',
+    [],
+    ['present-future']
+  ),
+  (
+    'Right now',
+    'I am [ing]',
+    'I am not [ing]',
+    [],
+    ['progressive', 'present-future']
+  ),
+  (
+    'Was doing',
+    'I was [ing]',
+    'I was not [ing]',
+    [],
+    ['progressive', 'past-habitual']
+  ),
+  (
+    'Used to',
+    'I used to [base]',
+    'I did not use to [base]',
+    [],
+    ['past-habitual']
+  ),
+  (
+    'Has done',
+    'I have [perfect]',
+    'I have not [perfect]',
+    [],
+    ['past-perfect']
+  ),
+  ('If', 'if I [base]', 'if I do not [base]', [], ['conditional']),
+  ('Can', 'I can [base]', 'I cannot [base]', ['ability'], ['present-future']),
+];
+
+/// Who does it, by the tag of the ending.
+const persons = {
+  '1sg': 'I',
+  '2sg': 'you (to a friend or child)',
+  '2sg-polite': 'you (polite)',
+  '3': 'he, she, it, they',
+  '1pl': 'we',
+  '2pl': 'you (to several people)',
+};
+
 /// The rows of the noun table; [nounLabel] puts the word's own meaning in them.
 const nounTable = {
   'plural': ['plural'],

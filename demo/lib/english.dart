@@ -116,6 +116,9 @@ const _be = {
   'he or she has [perfect]': 'he or she has been',
   'apparently he or she [past]': 'apparently he or she was',
   'if we [base]': 'if we are',
+  'I do not [base], will not [base]': 'I am not, will not be',
+  'if I [base]': 'if I am',
+  'if I do not [base]': 'if I am not',
 };
 
 /// The first of [meanings] that can be put through the forms, without its notes:
