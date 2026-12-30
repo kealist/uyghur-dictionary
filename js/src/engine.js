@@ -1268,7 +1268,22 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const { old } = grammar.numbers.amounts;
     return number ? { size: end + 1 - at, isPlain: false, entries: [{ ...inWords(`${spell(number)} ${decline(old, ["locative"])[0]}`, ""), pos: "noun", stem: old }] } : undefined;
   };
-  function isThing(words, at, afterNoun = false) {
+  /** "It will be hot" is ئىسسىق بولىدۇ, and "it may be true" راست بولۇشى مۇمكىن: what stands after the word. */
+  function laterBe(words, at) {
+    const { saysWhat, helpers, modes, told: { plain, reported } } = grammar.english, match = words.slice(at).join(" ").match(new RegExp(saysWhat.later));
+    if (!match || Boolean(match.groups.asks) === Boolean(match.groups.helper)) return undefined;
+    const { asks, who, helper, no } = match.groups, said = `${asks ?? helper}${no ? " not" : ""}`, person = saysWhat.persons[who] ?? "3", tags = plain[said], mode = modes[helpers[said]];
+    const isNow = tags?.at(-1) === "present-future";
+    const become = tags ? conjugate(saysWhat.become, [...tags, ...(asks && isNow ? ["question"] : []), person, ...(asks && !isNow ? ["also-or-question"] : [])])[0]
+      : mode?.after && !asks ? [conjugate(saysWhat.become, [...mode.tags, reported.owners[person]])[0], mode.after].join(" ") : undefined;
+    return become && { size: match[0].trim().split(" ").length, become, asked: [...words.slice(0, at), who, who === "i" ? "am" : saysWhat.persons[who] || who === "they" ? "are" : "is"] };
+  }
+  function isThing(words, at, afterNoun = false, later = undefined) {
+    const willBe = later ? undefined : laterBe(words, at);
+    if (willBe) {
+      const found = isThing([...willBe.asked, ...words.slice(at + willBe.size)], at, afterNoun, willBe.become), size = found && found.size - 2 + willBe.size;
+      return found && { size, entry: { ...found.entry, meanings: [asSaid(words.slice(at, at + size))] } };
+    }
     const { saysWhat, skip, irregular, owners, times, told: { notAfter, asking } } = grammar.english, before = words[at - 1] ?? "";
     const match = words.slice(at).join(" ").match(new RegExp(saysWhat.pattern));
     if (!match) return undefined;
@@ -1277,18 +1292,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const isPast = /^was|^were/.test(ask ?? be ?? not), isWhen = before === "when";
     if (isWhen && (!isPast || not || ask)) return undefined;
     const isAsked = Boolean(ask);
-    if (person === "3" && !not && !isAsked && !isPast && !isIf && !afterNoun) return undefined;
+    if (person === "3" && !not && !isAsked && !isPast && !isIf && !afterNoun && !later) return undefined;
     let next = at + match[0].trim().split(" ").length;
     const word = words[next];
     // "I am at home" is ئۆيدىمەن, "he is not at home" ئۆيدە ئەمەس.
     const place = !how && !much && !isIf && !isWhen && next < words.length && word !== "out" ? ended(words, next) ?? aged(words, next) : undefined, spot = place?.entries.at(-1);
     if (spot && !place.isPlain && place.entries.every(Boolean) && /([دت][اە]|[دت]ىن)$/.test(spot.lemma)) {
-      const isShort = !not && !isPast, stem = isShort && (isAsked || person !== "3") ? spot.lemma.replace(/[اە]$/, "ى") : spot.lemma, asks = isAsked ? "مۇ" : "";
-      const copula = isShort ? undefined : isPast ? decline(saysWhat.past, ["past", person, ...(isAsked ? ["also-or-question"] : [])])[0] : decline(saysWhat.not, [person, ...(isAsked ? ["also-or-question"] : [])])[0];
+      const isShort = !not && !isPast && !later, stem = isShort && (isAsked || person !== "3") ? spot.lemma.replace(/[اە]$/, "ى") : spot.lemma, asks = isAsked ? "مۇ" : "";
+      const copula = later ?? (isShort ? undefined : isPast ? decline(saysWhat.past, ["past", person, ...(isAsked ? ["also-or-question"] : [])])[0] : decline(saysWhat.not, [person, ...(isAsked ? ["also-or-question"] : [])])[0]);
       const uyghur = [saysWhat.pointers[who], ...place.entries.slice(0, -1).map((entry) => entry.lemma), isShort ? stem + asks + (saysWhat.personal[person] ?? "") : stem, not && isPast && saysWhat.not, copula].filter(Boolean).join(" ");
       return { size: next + place.size - at, entry: { ...inWords(uyghur, asSaid(words.slice(at, next + place.size))), pos: spot.pos, stem: spot.stem } };
     }
     if (next >= words.length || skip.includes(word) || (afterNoun ? saysWhat.notAfterNoun : ["it", "this", "that"].includes(who) ? [] : saysWhat.notSo).includes(word)) return undefined;
+    // "It will be built" is what is done, and "he will be tired" has a verb of its own.
+    if (later && (wasDone(word) || !how && (saysWhat.persons[who] ?? (afterNoun || ["it", "this", "that"].includes(who) ? undefined : who)) && ((verb) => verb?.pos === "verb" && !verb.stem.endsWith(` ${saysWhat.become}`))(searchPhrase(`to be ${word}`, word)[0]))) return undefined;
     const more = compared(words, next), quality = more?.entry ?? searchPhrase(word, word)[0];
     const isQuality = Boolean(more) || (quality?.pos === "adjective" && !Object.hasOwn(irregular, word)), past = next + (more?.size ?? 1), lead = much ? [saysWhat.much[much]] : [];
     let thing = nounAt(words, isQuality ? past : next, true);
@@ -1300,7 +1317,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     } else if (!thing || much || isQuality) return undefined;
     const end = next + thing.size, after = words[end];
     if (["s", "of"].includes(after) || (after === "by" && word.endsWith("ed")) || (after && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !times.includes(after))) return undefined;
-    if (!afterNoun && isKnown(words.slice(at, end).join(" "))) return undefined;
+    if (!afterNoun && !later && isKnown(words.slice(at, end).join(" "))) return undefined;
     // "Taller" has an ending of its own, ئېگىزرەك, and "tallest" a word, ئەڭ ئېگىز.
     const { entry } = thing, isMore = entry === more?.entry, isMost = isMore && entry.lemma.includes(" ");
     const stem = isMost ? entry.lemma : entry.stem, tags = [isMore && !isMost && "comparative", thing.isPlural && person === "3" && "plural", owners[how]].filter(Boolean), question = isAsked && !isIf;
@@ -1309,9 +1326,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const { reported, time } = grammar.english.told, when = decline(time, [reported.owners[person], "locative"])[0];
       return { size: end - at, drops: true, entry: { ...inWords([...lead, tags.length ? decline(stem, tags)[0] : entry.lemma, when].filter(Boolean).join(" "), asSaid(words.slice(at - 1, end))), pos: entry.pos, stem: entry.stem } };
     }
-    const isBare = isIf || not || isPast, ending = isBare ? [] : person === "3" ? (question ? ["also-or-question"] : []) : ["is", ...(question ? ["question"] : []), person];
+    const isBare = isIf || not || isPast || later, ending = isBare ? [] : person === "3" ? (question ? ["also-or-question"] : []) : ["is", ...(question ? ["question"] : []), person];
     const said = tags.length + ending.length ? decline(stem, [...tags, ...ending])[0] : entry.lemma, asks = question ? ["also-or-question"] : [];
-    const copula = isIf ? conjugate(saysWhat.become, [...(not ? ["negative"] : []), "conditional", person])[0]
+    const copula = later ? later : isIf ? conjugate(saysWhat.become, [...(not ? ["negative"] : []), "conditional", person])[0]
       : isPast ? decline(saysWhat.past, ["past", person, ...asks])[0] : not ? decline(saysWhat.not, [person, ...asks])[0] : "";
     if (!said || copula === undefined) return undefined;
     const uyghur = [saysWhat.pointers[who], not === "never" && saysWhat.never, ...lead, said, isPast && not && !isIf && saysWhat.not, copula].filter(Boolean).join(" ");
@@ -1323,7 +1340,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * تاماق ياخشىمۇ. The rules are those for "it".
    */
   function afterNoun(words, at) {
-    const { being, told: { asking, notAfter } } = grammar.english, isBe = being.includes(words[0]), asks = Object.hasOwn(asking, words[0]) && (isBe ? !being.includes(words[at]) : words[at] === "have");
+    const { being, told: { asking, notAfter } } = grammar.english, isBe = being.includes(words[0]), asks = Object.hasOwn(asking, words[0]) && (isBe ? !being.includes(words[at]) : words[at] === "have" || (words[at] === "be" && ["will", "would"].includes(words[0])));
     const isIf = words.slice(0, at).findLast((word) => notAfter.includes(word)) === "if", added = [...(isIf ? ["if"] : []), ...(asks ? [words[0]] : []), "it"], start = isIf ? 1 : 0;
     // "Nobody has a car" is as "nobody does not have a car".
     const verb = words[at], isNot = !isDenied(words, at) ? [verb] : verb === "had" ? ["did", "not", "have"] : verb === "has" || (verb === "have" && !asks) ? ["does", "not", "have"] : being.includes(verb) ? [verb, "not"] : [verb];
@@ -1447,8 +1464,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     let helper = words.slice(start + 1, at).filter((word) => !adverbs.includes(word)).join(" ");
     const isNoun = nounEnd === start + 1 && start >= 0, subject = words[start], isPast = isPastForm(verb);
     // "I know that he came" and "I think my father came" tell of something else that is done.
-    const { reported, askingDone, doneAlike, nowToo } = grammar.english.told, isTold = teller && start >= 0 && words.slice(teller.end, isNoun ? nounFrom : start).every((word) => word === "that" || word === "the" || grammar.english.beforeThing.includes(word));
-    const kind = !isTold || teller.end > start ? undefined : reported.facts.includes(teller.stem) ? "fact" : reported.thoughts.includes(teller.stem) ? "thought" : reported.words.includes(teller.stem) ? "word" : undefined;
+    const { reported, askingDone, doneAlike, nowToo } = grammar.english.told, led = teller && start >= 0 ? words.slice(teller.end, isNoun ? nounFrom : start) : [];
+    // "I know what he did" and "tell me where he lives".
+    const isAbout = led.some((word) => reported.asks.includes(word)), isToSomeone = reported.toSomeone.includes(teller?.stem);
+    const isTold = teller && start >= 0 && led.every((word, i) => word === "that" || word === "the" || grammar.english.beforeThing.includes(word) || reported.asks.includes(word) || (i === 0 && isToSomeone && Object.hasOwn(grammar.english.objects.pronouns, word)));
+    const kind = !isTold || teller.end > start ? undefined : reported.facts.includes(teller.stem) || (isAbout && [...reported.asked, ...reported.words].includes(teller.stem)) ? "fact" : isAbout ? undefined : reported.thoughts.includes(teller.stem) ? "thought" : reported.words.includes(teller.stem) ? "word" : undefined;
     if (hadVerb && !kind && (isNoun || ((subject === "you" || subject === "it") && !clauseOf(start - 1)))) return undefined;
     const person = isNoun || subject === "who" ? "3" : !hadVerb && isUs(words, start, nounEnd) ? "1pl" : start >= 0 && Object.hasOwn(persons, subject) ? persons[subject] : undefined;
     if (!person || words[start - 1] === "t") return undefined;
@@ -1576,6 +1596,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         && (!["may", "might"].includes(words) || (start + 1 < all.length && (isPerson(start - 1) || nounEnd === start))));
     /** Whether a helper that begins in this part goes on after it, as "need to" does after "I need". */
     const cutsHelper = (from, to) => all.slice(from, to).some((_, i) => from + i + (helperAt(from + i)?.split(" ").length ?? 0) > to);
+    /** Whether a "do" is a verb, as in "he did it" and "what do you do". */
+    const isDone = (at) => {
+      const { didIt: doing, reported } = grammar.english.told, before = all[at - 1], next = all[at + 1];
+      if (!doing.words.includes(all[at])) return false;
+      if (at === 0) return next === "it" || (all.length === 2 && ["this", "that"].includes(next));
+      if (!(isPerson(at - 1) || nounEnd === at || mode || doing.after.includes(before))) return false;
+      if (next === undefined) return Boolean(mode) || all.some((word) => reported.asks.includes(word));
+      return doing.before.includes(next) || Object.hasOwn(grammar.english.owners, next) || (!skip.includes(next) && !isPerson(at + 1) && ["noun", "pronoun"].includes(searchPhrase(`to ${next}`, next)[0]?.pos));
+    };
     const standsAlone = () => {
       const { alone } = modes[mode];
       if (alone !== undefined) answers.splice(place, 0, alone ? searchPhrase(alone, alone)[0] : undefined);
@@ -1673,7 +1702,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const pronoun = (takes || gives) && !(found && size > 1) && Object.hasOwn(objects.pronouns, all[at]) && (all[at] !== "her" || after === undefined || !nounAt(all, at + 1, true))
         && (!["you", "it", "her"].includes(all[at]) || after === undefined || after === "and" || isGiven(at + 1) || Object.hasOwn(small, after) || Object.hasOwn(relations, after) || Object.hasOwn(clauses, after) || times.includes(after));
       if (pronoun) {
-        const isGoal = takes === "dative" || ((gives || isGiven(at + 1)) && all[at] !== "it"), lemma = (takes === "ablative" ? objects.sources : isGoal ? objects.goals : objects.pronouns)[all[at]], [reading] = analyze(lemma);
+        // "Show me what you bought" shows it to me.
+        const { reported } = grammar.english.told, isShown = reported.toSomeone.includes(teller?.stem) && reported.asks.includes(all[at + 1]);
+        const isGoal = takes === "dative" || ((gives || isShown || isGiven(at + 1)) && all[at] !== "it"), lemma = (takes === "ablative" ? objects.sources : isGoal ? objects.goals : objects.pronouns)[all[at]], [reading] = analyze(lemma);
         answers.push({ ...inWords(lemma, all[at]), pos: "pronoun", stem: reading?.stem ?? lemma });
         joined = takes && all[at + 1] === "and" ? takes : undefined;
         ruler = ruler?.end === at ? { ...ruler, end: at + 1, who: all[at], place: answers.length - 1 } : undefined;
@@ -1703,6 +1734,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
       const more = compared(all, at);
       if (more && (!found || size <= more.size)) ({ size, entry: found } = more);
+      if (!found && isDone(at)) found = searchPhrase(grammar.english.told.didIt.verb, "do")[0];
       if (!found) {
         // "A can" is no helper.
         const helper = articles.includes(all[at - 1]) ? undefined : helperAt(at);

@@ -165,6 +165,8 @@ there is an answer to most of them. The parts have the endings that English says
 | I was told, the man who has a car | ماڭا ئېيتىلدى، ماشىنىسى بار ئادەم |
 | I know that he came | مەن بىلىمەن، ئۇنىڭ كەلگەنلىكىنى |
 | when I was a child | بالا چېغىمدا |
+| it will be hot, it may be true | ئىسسىق بولىدۇ، راست بولۇشى مۇمكىن |
+| I know what he did | مەن بىلىمەن، نېمە، ئۇنىڭ قىلغانلىقىنى |
 | the children are tired | بالىلار ھارغىن |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |
