@@ -75,6 +75,7 @@ add("adverb", "نېمىشقىدۇر", ["for some reason"], { fixed: true });
 add("adverb", "نېمىگىدۇر", ["for some reason"], { fixed: true });
 add("pronoun", "كىمدۇر", ["someone"], { fixed: true });
 add("pronoun", "نېمىدۇر", ["something"], { fixed: true });
+add("interjection", "سىزچۇ", ["what about you? how about you? and you?"], { fixed: true });
 add("interjection", "ياشىسۇن", ["long live!"], { fixed: true });
 add("interjection", "يارايدۇ", ["well done","all right"], { fixed: true });
 add("interjection", "ئوھۇي", ["oh, wow"], { fixed: true });

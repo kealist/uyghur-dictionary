@@ -505,6 +505,7 @@
 {"stem":"سىزسىز","pos":"pronoun","harmony":"front","lemma":"سىز","tags":["without"],"start":"clitic","meanings":["without you (polite)"]},
 {"stem":"سىزلەر","pos":"pronoun","harmony":"front","start":"case","meanings":["you (plural, polite)"],"common":1},
 {"stem":"سىزنىڭچە","pos":"adverb","harmony":"front","meanings":["in your opinion (polite)"]},
+{"stem":"سىزچۇ","pos":"interjection","harmony":"back","fixed":true,"meanings":["what about you? how about you? and you?"]},
 {"stem":"سىلى","pos":"pronoun","harmony":"front","start":"case","meanings":["you (respectful, spoken)"],"common":6},
 {"stem":"سىلەر","pos":"pronoun","harmony":"front","start":"case","meanings":["you (plural)"],"common":8},
 {"stem":"سىلەرسىز","pos":"pronoun","harmony":"front","lemma":"سىلەر","tags":["without"],"start":"clitic","meanings":["without you (plural)"]},

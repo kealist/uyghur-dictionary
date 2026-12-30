@@ -1239,6 +1239,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (home > 0) all.splice(home, 0, "at");
     // "This tastes good" has a verb, but "this bus" is a thing.
     if (["this", "that"].includes(all[0]) && all[1]?.endsWith("s") && !skip.includes(all[1]) && !grammar.english.being.includes(all[1]) && !["has", "does"].includes(all[1]) && formsOf(all[1]).slice(1).some((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb") && !(all.length > 2 && isPastForm(all[2]))) all.splice(0, 1, `${all[0]}=`, "=");
+    // "She smiled at him" is ئۇنىڭغا.
+    for (let i = 0; i + 2 < all.length; i++) if (/^(smil(e|es|ed|ing)|bark(s|ed|ing)?)$/.test(all[i]) && all[i + 1] === "at") all[i + 1] = "to";
+    // "He is asleep" is ئۇخلاۋاتىدۇ.
+    for (let i = 1; i < all.length; i++) if (all[i] === "asleep" && all.slice(0, i).some((word) => ["am", "is", "are", "was", "were", "m", "s", "re"].includes(word))) all[i] = "sleeping";
     // "He died of hunger" is ئاچلىقتىن.
     for (let i = 0; i + 2 < all.length; i++) if (["die", "dies", "died", "dying"].includes(all[i]) && all[i + 1] === "of") all[i + 1] = "from";
     // "Would you like tea" is "do you want tea".
@@ -2067,11 +2071,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (!rules.kinds.includes(last.pos) && !wasSo && !isNot) return;
     // Without its ending بۇ يەردىسىز is بۇ يەردە again.
     const bare = (lemma, ending) => (ending && lemma.endsWith(ending) ? lemma.slice(0, -ending.length).replace(/([دت])ى$/, "$1ە") : lemma);
-    const plain = isFact ? bare(bare(bare(last.lemma, rules.was), rules.endings[subject]), rules.not) : last.lemma + (denied >= 0 ? rules.not : "");
+    // "He thinks that I am rich" is مېنى باي دەپ: with مەن it would be himself.
+    const isOther = !isFact && ["i", "we"].includes(subject) && !words.slice(0, opens).some((word) => word === "i" || word === "we");
+    const plain = isFact ? bare(bare(bare(last.lemma, rules.was), rules.endings[subject]), rules.not) : (isOther ? bare(last.lemma, rules.endings[subject]) : last.lemma) + (denied >= 0 ? rules.not : "");
     const fact = () => (isNot ? rules.not.trim() : rules.fact) + (rules.facts[persons[subject]] ?? rules.facts["3"]);
     const set = (at, lemma, meaning) => { parts[at] = { ...inWords(lemma, meaning), pos: parts[at].pos, stem: parts[at].stem }; };
     // One answer for all of it means all of it.
     set(parts.length - 1, `${plain} ${isFact ? fact() : reported.as}`, told + whom + 2 === parts.length ? asSaid(["that", ...words.slice(start)]) : last.meanings[0]);
+    if (isOther) set(told + whom + 1, `${grammar.english.objects.pronouns[subject === "i" ? "me" : "us"]} ${parts[told + whom + 1].lemma}`, parts[told + whom + 1].meanings[0]);
     if (isFact && reported.whose[subject]) set(told + whom + 1, `${reported.whose[subject]} ${parts[told + whom + 1].lemma}`, parts[told + whom + 1].meanings[0]);
   }
 

@@ -223,9 +223,7 @@ String? _sentence(String text, List<Entry> answers) {
   // that is said in no answer.
   final being = RegExp(r"\b(is|are|was|were|am)\b");
   if (main.isNotEmpty &&
-      (main.first.stem == 'ئويلا' &&
-              (tied.isEmpty && text.contains(' that ') ||
-                  RegExp(r'^(he|she|they|you) .* i am ').hasMatch(text)) ||
+      (main.first.stem == 'ئويلا' && tied.isEmpty && text.contains(' that ') ||
           being.hasMatch(text) &&
               !answers.any((e) => being.hasMatch(_meaning(e))))) {
     return null;
@@ -266,6 +264,11 @@ String? _sentence(String text, List<Entry> answers) {
     for (final e in answers)
       if (!last.contains(e) && !tied.contains(e)) e,
   ];
+  // "He runs faster than me" is مەندىن تېزرەك.
+  final than = rest.indexWhere((e) => _meaning(e).startsWith('than '));
+  if (than > 0 && const ['adjective', 'adverb'].contains(rest[than - 1].pos)) {
+    rest.insert(than - 1, rest.removeAt(than));
+  }
   final asks = rest.indexWhere((e) => _asks.hasMatch(_meaning(e)));
   if (asks >= 0) {
     final asked = rest.removeAt(asks);

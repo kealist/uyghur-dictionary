@@ -2758,6 +2758,9 @@ class UyghurDictionary {
           _allParts.contains(form) ||
           _pairParts.contains(form));
 
+  /// Verbs whose "at" is where they go: "she smiled at him".
+  static final _smiles = RegExp(r'^(smil(e|es|ed|ing)|bark(s|ed|ing)?)$');
+
   /// "Make laugh" in one word.
   static final _makes = RegExp(r'^(?:to )?make_([a-z]+)$');
 
@@ -2946,6 +2949,19 @@ class UyghurDictionary {
             _searchPhrase('to $form', form).firstOrNull?.pos == 'verb') &&
         !(all.length > 2 && _isPastForm(all[2]))) {
       all.replaceRange(0, 1, ['${all[0]}=', '=']);
+    }
+    // "She smiled at him" is ئۇنىڭغا.
+    for (var i = 0; i + 2 < all.length; i++) {
+      if (_smiles.hasMatch(all[i]) && all[i + 1] == 'at') all[i + 1] = 'to';
+    }
+    // "He is asleep" is ئۇخلاۋاتىدۇ.
+    for (var i = 1; i < all.length; i++) {
+      if (all[i] == 'asleep' &&
+          all.take(i).any(const [
+                'am', 'is', 'are', 'was', 'were', 'm', 's', 're' //
+              ].contains)) {
+        all[i] = 'sleeping';
+      }
     }
     // "He died of hunger" is ئاچلىقتىن.
     for (var i = 0; i + 2 < all.length; i++) {
@@ -3787,9 +3803,14 @@ class UyghurDictionary {
             .replaceFirstMapped(RegExp(r'([دت])ى$'), (match) => '${match[1]}ە')
         : lemma;
     final ending = (rules['endings'] as Map)[subject] as String?;
+    // "He thinks that I am rich" is مېنى باي دەپ: with مەن it would be himself.
+    final isOther = !isFact &&
+        (subject == 'i' || subject == 'we') &&
+        !words.take(opens).any((word) => word == 'i' || word == 'we');
     final plain = isFact
         ? bare(bare(bare(last.lemma, was), ending), not)
-        : '${last.lemma}${isDenied ? not : ''}';
+        : '${isOther ? bare(last.lemma, ending) : last.lemma}'
+            '${isDenied ? not : ''}';
     String fact() {
       final endings = rules['facts'] as Map;
       final ending = endings[(told['persons'] as Map)[subject]] ?? endings['3'];
@@ -3806,6 +3827,12 @@ class UyghurDictionary {
         isWhole
             ? _asSaid(['that', ...words.sublist(start)])
             : last.meanings[0]);
+    if (isOther) {
+      final next = parts[at + whom + 1]!;
+      final object = ((_english['objects'] as Map)['pronouns']
+          as Map)[subject == 'i' ? 'me' : 'us'];
+      set(at + whom + 1, '$object ${next.lemma}', next.meanings[0]);
+    }
     if (isFact && whose[subject] != null) {
       final next = parts[at + whom + 1]!;
       set(at + whom + 1, '${whose[subject]} ${next.lemma}', next.meanings[0]);

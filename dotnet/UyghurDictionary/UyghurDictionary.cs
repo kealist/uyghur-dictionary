@@ -1851,6 +1851,10 @@ public sealed partial class UyghurDictionary
             all[0] += "=";
             all.Insert(1, "=");
         }
+        // "She smiled at him" is ئۇنىڭغا.
+        for (var i = 0; i + 2 < all.Count; i++) if (all[i + 1] == "at" && Regex.IsMatch(all[i], "^(smil(e|es|ed|ing)|bark(s|ed|ing)?)$")) all[i + 1] = "to";
+        // "He is asleep" is ئۇخلاۋاتىدۇ.
+        for (var i = 1; i < all.Count; i++) if (all[i] == "asleep" && all.Take(i).Any(word => word is "am" or "is" or "are" or "was" or "were" or "m" or "s" or "re")) all[i] = "sleeping";
         // "He died of hunger" is ئاچلىقتىن.
         for (var i = 0; i + 2 < all.Count; i++) if (all[i] is "die" or "dies" or "died" or "dying" && all[i + 1] == "of") all[i + 1] = "from";
         // "Would you like tea" is "do you want tea".
@@ -2222,10 +2226,13 @@ public sealed partial class UyghurDictionary
         if (!_saidKinds.Contains(last.Pos) && !wasSo && !isNot) return;
         // Without its ending بۇ يەردىسىز is بۇ يەردە again.
         static string Bare(string lemma, string? ending) => ending is not null && lemma.EndsWith(ending, StringComparison.Ordinal) ? Regex.Replace(lemma[..^ending.Length], "([دت])ى$", "$1ە") : lemma;
-        var plain = isFact ? Bare(Bare(Bare(last.Lemma, was), _saidEndings.GetValueOrDefault(subject)), not) : last.Lemma + (isDenied ? not : "");
+        // "He thinks that I am rich" is مېنى باي دەپ: with مەن it would be himself.
+        var isOther = !isFact && (subject is "i" or "we") && !words.Take(opens).Any(word => word is "i" or "we");
+        var plain = isFact ? Bare(Bare(Bare(last.Lemma, was), _saidEndings.GetValueOrDefault(subject)), not) : (isOther ? Bare(last.Lemma, _saidEndings.GetValueOrDefault(subject)) : last.Lemma) + (isDenied ? not : "");
         string Fact() => (isNot ? not.Trim() : _saidSo["fact"]) + (_saidFacts.GetValueOrDefault(_persons.GetValueOrDefault(subject) ?? "3") ?? _saidFacts["3"]);
         void Set(int i, string lemma, string meaning) => parts[i] = InWords(lemma, meaning) with { Pos = parts[i]!.Pos, Stem = parts[i]!.Stem };
         Set(parts.Count - 1, $"{plain} {(isFact ? Fact() : _reportedAs)}", at + whom + 2 == parts.Count ? AsSaid(["that", .. words[start..]]) : last.Meanings[0]); // One answer for all of it means all of it.
+        if (isOther) Set(at + whom + 1, $"{_objectPronouns[subject == "i" ? "me" : "us"]} {parts[at + whom + 1]!.Lemma}", parts[at + whom + 1]!.Meanings[0]);
         if (isFact && _reportedWhose.TryGetValue(subject, out var whose)) Set(at + whom + 1, $"{whose} {parts[at + whom + 1]!.Lemma}", parts[at + whom + 1]!.Meanings[0]);
     }
 
