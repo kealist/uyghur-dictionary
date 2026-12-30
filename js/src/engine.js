@@ -1440,7 +1440,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * What someone has, or what there is: "I have a book" is كىتابىم بار and "is there water" سۇ بارمۇ. "I have eaten", "I have to go" and "I have
    * a cold" are none of these.
    */
-  function hasThing(words, at) {
+  function hasThing(words, at, later = undefined) {
+    // "There must be a way" is يول بولۇشى كېرەك.
+    const willBe = later || !words.includes("there") ? undefined : laterBe(words, at);
+    if (willBe?.asked[at] === "there") {
+      const found = hasThing([...willBe.asked, ...words.slice(at + willBe.size)], at, willBe.become), size = found && found.size - 2 + willBe.size;
+      return found && { size, entry: { ...found.entry, meanings: [asSaid(words.slice(at, at + size))] } };
+    }
     const { having, skip, plurals, irregular, told: { notAfter, sameInPast, asking } } = grammar.english, text = words.slice(at).join(" ");
     const match = havingPatterns.map((pattern) => text.match(pattern)).find(Boolean), before = words[at - 1] ?? "";
     if (!match) return undefined;
@@ -1452,13 +1458,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const isNoOne = who === "there" && how === "no" && words[next] === "one";
     if (isNoOne) next--;
     const word = words[next], { there } = grammar.english.none, none = who === "there" ? [2, 1].find((size) => next + size <= words.length && Object.hasOwn(there, words.slice(next, next + size).join(" "))) : undefined;
+    if (none && later) return undefined;
     if (none && have && !not && (!how || isNoOne)) {
       const end = next + none, isPast = ["was", "were"].includes(have);
       return { size: end - at, entry: { ...inWords([there[words.slice(next, end).join(" ")], isIf ? having.ifNot : having.no, isPast && !isIf && having.past].filter(Boolean).join(" "), asSaid(words.slice(at, end))), pos: "pronoun" } };
     }
     // "I need you" is ماڭا سىز كېرەك.
     const needed = isNeed && !how && Object.hasOwn(saying.who, word ?? "") && (next + 1 === words.length || skip.includes(words[next + 1])) ? saying.who[word] : undefined;
-    if (next >= words.length || (skip.includes(word) && !needed) || word === "twice" || having.notOwned.includes(word)) return undefined;
+    if (next >= words.length || (skip.includes(word) && !needed) || word === "twice" || (!later && having.notOwned.includes(word))) return undefined;
     if (who !== "there" && !isNeed) {
       if (!how && !plurals.includes(word) && ((/(ed|ing)$/.test(word) && !word.endsWith("thing")) || sameInPast.includes(word) || Object.hasOwn(irregular, word))) return undefined;
       // "To have a cold" and "to have lunch" are verbs.
@@ -1487,8 +1494,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const isNo = Boolean(not) || how === "no" || isNone, isAsked = Boolean(ask) && !isIf;
     const tags = [thing.isPlural && !lead && !isNo && !isAsked && !isIf && "plural", !isNeed && having.owners[who]].filter(Boolean);
     const lemma = tags.length ? decline(thing.entry.stem, tags)[0] : thing.entry.lemma;
-    const isPast = /\b(did|had|was|were|needed)/.test(helper), is = isIf ? (isNo ? saying.ifNot : saying.if) : isNo ? saying.no : isAsked ? (isPast ? saying.askedPast : saying.asked) : saying.yes;
-    if (!lemma || (isAsked && isNo)) return undefined;
+    const isPast = /\b(did|had|was|were|needed)/.test(helper), is = later && !isNo && !isIf ? later : isIf ? (isNo ? saying.ifNot : saying.if) : isNo ? saying.no : isAsked ? (isPast ? saying.askedPast : saying.asked) : saying.yes;
+    if (!lemma || (isAsked && isNo) || (later && (isNo || isIf))) return undefined;
     const uyghur = [isNeed && saying.whom[who], lead, glue + lemma, isYet ? is.replace(/ا$/, "ىمۇ") : is, isPast && !isIf && !isAsked && having.past].filter(Boolean).join(" ");
     return { size: end - at, entry: { ...inWords(uyghur, asSaid(words.slice(at, end))), pos: thing.entry.pos, stem: thing.entry.stem } };
   }
@@ -1507,10 +1514,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function laterBe(words, at) {
     const { saysWhat, helpers, modes, told: { plain, reported } } = grammar.english, match = words.slice(at).join(" ").match(laterPattern);
     if (!match || Boolean(match.groups.asks) === Boolean(match.groups.helper)) return undefined;
-    const { asks, who, helper, no } = match.groups, said = `${asks ?? helper}${no ? " not" : ""}`, person = saysWhat.persons[who] ?? "3", tags = plain[said], mode = modes[helpers[said]];
+    const { asks, who, helper, no } = match.groups, said = `${asks ?? (helper === "could" ? "might" : helper)}${no ? " not" : ""}`, person = saysWhat.persons[who] ?? "3", tags = plain[said], mode = modes[helpers[said]];
     const isNow = tags?.at(-1) === "present-future";
-    const become = tags ? conjugate(saysWhat.become, [...tags, ...(asks && isNow ? ["question"] : []), person, ...(asks && !isNow ? ["also-or-question"] : [])])[0]
-      : mode?.after && !asks ? [conjugate(saysWhat.become, [...mode.tags, reported.owners[person]])[0], mode.after].join(" ") : undefined;
+    // "He used to be a teacher" is what he was, and "there used to be a school" what there was.
+    const { having } = grammar.english, become = said === "used to" ? (who === "there" ? `${having.yes} ${having.past}` : decline(saysWhat.past, ["past", person])[0]) : tags ? conjugate(saysWhat.become, [...tags, ...(asks && isNow ? ["question"] : []), person, ...(asks && !isNow ? ["also-or-question"] : [])])[0]
+      // "He must have been ill" is بولغان بولسا كېرەك, whoever it is about.
+      : mode?.after && !asks ? [conjugate(saysWhat.become, mode.tags.includes("3") ? mode.tags : [...mode.tags, reported.owners[person]])[0], mode.after, grammar.english.needs.past.includes(said) && saysWhat.past].filter(Boolean).join(" ") : undefined;
     return become && { size: match[0].trim().split(" ").length, become, asked: [...words.slice(0, at), who, who === "i" ? "am" : saysWhat.persons[who] || who === "they" ? "are" : "is"] };
   }
   function isThing(words, at, afterNoun = false, later = undefined) {

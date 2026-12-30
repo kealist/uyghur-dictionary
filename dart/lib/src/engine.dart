@@ -4312,7 +4312,23 @@ class UyghurDictionary {
   /// What someone has, or what there is: "I have a book" is كىتابىم بار and "is there
   /// water" سۇ بارمۇ. "I have eaten", "I have to go" and "I have a cold" are none of
   /// these.
-  (int, Entry)? _hasThing(List<String> words, int at) {
+  (int, Entry)? _hasThing(List<String> words, int at, {String? later}) {
+    // "There must be a way" is يول بولۇشى كېرەك.
+    if (later == null && words.contains('there')) {
+      if (_laterBe(words, at) case (final said, final become, final asked)
+          when asked[at] == 'there') {
+        final found = _hasThing([...asked, ...words.sublist(at + said)], at,
+            later: become);
+        if (found == null) return null;
+        final (length, entry) = found;
+        final size = length - 2 + said;
+        return (
+          size,
+          _inWords(entry.lemma, _asSaid(words.sublist(at, at + size)),
+              entry.pos, entry.stem)
+        );
+      }
+    }
     final having = _english['having'] as Map, told = _english['told'] as Map;
     final skip = _english['skip'] as List;
     final text = words.sublist(at).join(' ');
@@ -4355,6 +4371,7 @@ class UyghurDictionary {
         if (next + size > words.length) continue;
         final none = there[words.sublist(next, next + size).join(' ')];
         if (none == null) continue;
+        if (later != null) return null;
         final end = next + size;
         return (
           end - at,
@@ -4379,7 +4396,7 @@ class UyghurDictionary {
     if (next >= words.length ||
         skip.contains(words[next]) && needed == null ||
         words[next] == 'twice' ||
-        (having['notOwned'] as List).contains(words[next])) {
+        later == null && (having['notOwned'] as List).contains(words[next])) {
       return null;
     }
     final word = words[next];
@@ -4463,15 +4480,17 @@ class UyghurDictionary {
     final lemma =
         tags.isEmpty ? entry.lemma : decline(entry.stem, tags).firstOrNull;
     if (lemma == null || isAsked && isNo) return null;
+    if (later != null && (isNo || isIf)) return null;
     final isPast = RegExp(r'\b(did|had|was|were|needed)')
         .hasMatch('${ask ?? ''} ${not ?? ''} ${have ?? ''}');
-    final being = saying[isIf
-        ? (isNo ? 'ifNot' : 'if')
-        : isNo
-            ? 'no'
-            : isAsked
-                ? (isPast ? 'askedPast' : 'asked')
-                : 'yes'] as String;
+    final being = later ??
+        saying[isIf
+            ? (isNo ? 'ifNot' : 'if')
+            : isNo
+                ? 'no'
+                : isAsked
+                    ? (isPast ? 'askedPast' : 'asked')
+                    : 'yes'] as String;
     final uyghur = [
       if (isNeed) (saying['whom'] as Map)[who],
       if (lead.isNotEmpty) lead,
@@ -4502,7 +4521,7 @@ class UyghurDictionary {
     final helper = match.namedGroup('helper');
     if ((asks == null) == (helper == null)) return null;
     final said =
-        '${asks ?? helper}${match.namedGroup('no') == null ? '' : ' not'}';
+        '${asks ?? (helper == 'could' ? 'might' : helper)}${match.namedGroup('no') == null ? '' : ' not'}';
     final told = _english['told'] as Map, persons = _saysWhat['persons'] as Map;
     final person = persons[who] as String? ?? '3';
     final tags = ((told['plain'] as Map)[said] as List?)?.cast<String>();
@@ -4510,7 +4529,14 @@ class UyghurDictionary {
         (_english['modes'] as Map)[(_english['helpers'] as Map)[said]] as Map?;
     final verb = _saysWhat['become'] as String;
     String? become;
-    if (tags != null) {
+    if (said == 'used to') {
+      // "He used to be a teacher" is what he was, and "there used to be a school"
+      // what there was.
+      final having = _english['having'] as Map;
+      become = who == 'there'
+          ? '${having['yes']} ${having['past']}'
+          : decline(_saysWhat['past'] as String, ['past', person]).firstOrNull;
+    } else if (tags != null) {
       final isNow = tags.last == 'present-future';
       become = conjugate(verb, [
         ...tags,
@@ -4519,11 +4545,19 @@ class UyghurDictionary {
         if (asks != null && !isNow) 'also-or-question',
       ]).firstOrNull;
     } else if (mode?['after'] != null && asks == null) {
+      // "He must have been ill" is بولغان بولسا كېرەك, whoever it is about.
+      final modeTags = (mode!['tags'] as List).cast<String>();
       final form = conjugate(verb, [
-        ...(mode!['tags'] as List).cast<String>(),
-        ((told['reported'] as Map)['owners'] as Map)[person] as String,
+        ...modeTags,
+        if (!modeTags.contains('3'))
+          ((told['reported'] as Map)['owners'] as Map)[person] as String,
       ]).firstOrNull;
-      become = [if (form != null) form, mode['after']].join(' ');
+      become = [
+        if (form != null) form,
+        mode['after'],
+        if (((_english['needs'] as Map)['past'] as List).contains(said))
+          _saysWhat['past'],
+      ].join(' ');
     }
     if (become == null) return null;
     final be = who == 'i'

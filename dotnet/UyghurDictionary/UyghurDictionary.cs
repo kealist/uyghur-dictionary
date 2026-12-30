@@ -2430,8 +2430,15 @@ public sealed partial class UyghurDictionary
     /// What someone has, or what there is: "I have a book" is كىتابىم بار and "is there water" سۇ بارمۇ. "I have eaten", "I have to go" and
     /// "I have a cold" are none of these.
     /// </summary>
-    private (int Size, Entry Entry)? HasThing(string[] words, int at)
+    private (int Size, Entry Entry)? HasThing(string[] words, int at, string? later = null)
     {
+        // "There must be a way" is يول بولۇشى كېرەك.
+        if (later is null && words.Contains("there") && LaterBe(words, at) is { } willBe && willBe.Asked[at] == "there")
+        {
+            if (HasThing([.. willBe.Asked, .. words[(at + willBe.Size)..]], at, willBe.Become) is not { } same) return null;
+            var length = same.Size - 2 + willBe.Size;
+            return (length, same.Entry with { Meanings = [AsSaid(words[at..(at + length)])] });
+        }
         var text = string.Join(' ', words[at..]);
         if (_havingPatterns.Select(pattern => pattern.Match(text)).FirstOrDefault(m => m.Success) is not { } match) return null;
         string Group(string name) => match.Groups[name].Value;
@@ -2448,12 +2455,13 @@ public sealed partial class UyghurDictionary
         for (var size = 2; size > 0 && who == "there" && have != "" && not == "" && (how == "" || isNoOne); size--)
         {
             if (next + size > words.Length || !_nobodyThere.TryGetValue(string.Join(' ', words[next..(next + size)]), out var none)) continue;
+            if (later is not null) return null;
             var there = $"{none} {_having[isIf ? "ifNot" : "no"]}{(have is "was" or "were" && !isIf ? " " + _having["past"] : "")}";
             return (next + size - at, InWords(there, AsSaid(words[at..(next + size)])) with { Pos = "pronoun" });
         }
         // "I need you" is ماڭا سىز كېرەك.
         var needed = isNeed && how == "" && next < words.Length && (next + 1 == words.Length || _smallWords.Contains(words[next + 1])) ? _neededWho.GetValueOrDefault(words[next]) : null;
-        if (next >= words.Length || (_smallWords.Contains(words[next]) && needed is null) || words[next] == "twice" || _notOwned.Contains(words[next])) return null;
+        if (next >= words.Length || (_smallWords.Contains(words[next]) && needed is null) || words[next] == "twice" || (later is null && _notOwned.Contains(words[next]))) return null;
         var word = words[next];
         if (who != "there" && !isNeed)
         {
@@ -2493,8 +2501,8 @@ public sealed partial class UyghurDictionary
         List<string> tags = thing.IsPlural && lead == "" && !isNo && !isAsked && !isIf ? ["plural"] : [];
         if (!isNeed && _havers.TryGetValue(who, out var owner)) tags.Add(owner);
         var lemma = tags.Count == 0 ? thing.Entry.Lemma : Decline(thing.Entry.Stem, [.. tags]).FirstOrDefault();
-        if (lemma is null || (isAsked && isNo)) return null;
-        var uyghur = $"{lead} {glue}{lemma} {saying[isIf ? (isNo ? "ifNot" : "if") : isNo ? "no" : isAsked ? (isPast ? "askedPast" : "asked") : "yes"]}".Trim();
+        if (lemma is null || (isAsked && isNo) || (later is not null && (isNo || isIf))) return null;
+        var uyghur = $"{lead} {glue}{lemma} {later ?? saying[isIf ? (isNo ? "ifNot" : "if") : isNo ? "no" : isAsked ? (isPast ? "askedPast" : "asked") : "yes"]}".Trim();
         if (isYet) uyghur = Regex.Replace(uyghur, "ا$", "ىمۇ");
         if (isPast && !isIf && !isAsked) uyghur += " " + _having["past"];
         if (isNeed) uyghur = $"{_needing[who]} {uyghur}";
@@ -2511,16 +2519,19 @@ public sealed partial class UyghurDictionary
         if (!match.Success) return null;
         string asks = match.Groups["asks"].Value, who = match.Groups["who"].Value, helper = match.Groups["helper"].Value;
         if (asks == "" == (helper == "")) return null;
-        var said = asks + helper + (match.Groups["no"].Success ? " not" : "");
+        var said = asks + (helper == "could" ? "might" : helper) + (match.Groups["no"].Success ? " not" : "");
         var person = _beingPersons.GetValueOrDefault(who, "3");
         string? become = null;
-        if (_plainTenses.TryGetValue(said, out var tags))
+        // "He used to be a teacher" is what he was, and "there used to be a school" what there was.
+        if (said == "used to") become = who == "there" ? $"{_having["yes"]} {_having["past"]}" : Decline(_beingWords["past"], "past", person).FirstOrDefault();
+        else if (_plainTenses.TryGetValue(said, out var tags))
         {
             string[] ending = asks == "" ? [person] : tags[^1] == "present-future" ? ["question", person] : [person, "also-or-question"];
             become = Conjugate(_beingWords["become"], [.. tags, .. ending]).FirstOrDefault();
         }
         else if (asks == "" && _helpers.TryGetValue(said, out var name) && _modes[name] is { After: { } after, Tags: { } modeTags })
-            become = $"{Conjugate(_beingWords["become"], [.. modeTags, _reportedOwners[person]]).FirstOrDefault()} {after}".Trim();
+            // "He must have been ill" is بولغان بولسا كېرەك, whoever it is about.
+            become = $"{Conjugate(_beingWords["become"], modeTags.Contains("3") ? modeTags : [.. modeTags, _reportedOwners[person]]).FirstOrDefault()} {after}{(_needPast.Contains(said) ? " " + _beingWords["past"] : "")}".Trim();
         if (become is null) return null;
         return (match.Value.Trim().Split(' ').Length, become, [.. words[..at], who, who == "i" ? "am" : _beingPersons.ContainsKey(who) || who == "they" ? "are" : "is"]);
     }
