@@ -187,7 +187,9 @@ there is an answer to most of them. The parts have the endings that English says
 
 A verb stays an infinitive when its subject or tense is not clear, as in "my friend and I went". "You" is
 the polite سىز. For an answer with endings, `stem` is that of the dictionary word, so you can look
-it up. The parts come in the order of the English. It is not a translation.
+it up. The parts come in the order of the English. Each shows first the
+meaning you asked for: `ئوچۇق` is "clear" and "open", and open in "the door is open".
+It is not a translation.
 
 ```js
 search("I am very tired")[0].lemma; // → "بەك ھارغىنمەن"

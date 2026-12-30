@@ -1371,6 +1371,12 @@
     ["كېپلېر", "", []],
     ["كىتابنى", "", []]
   ],
+  "gloss": [
+    ["the door is open", "ئوچۇق", "open"],
+    ["he moved the table", "ئۈستەلنى", "table"],
+    ["I bought a table", "ئۈستەل", "table"],
+    ["the big door", "چوڭ", "large, big"]
+  ],
   "suggestEnglish": [
     ["recieve","receive"],
     ["freind","friend"],

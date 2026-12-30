@@ -102,6 +102,10 @@ test("a long text is not guessed at", () => {
 for (const [word, best] of shared.suggest)
   test(`suggests "${best}" for "${word}"`, () => assert.ok(best ? suggest(word).includes(best) : !suggest(word).length));
 
+// In a sentence, a word shows the meaning that was asked for first.
+for (const [english, lemma, meaning] of shared.gloss)
+  test(`"${lemma}" in "${english}" is "${meaning}"`, () => assert.equal(search(english).find((e) => e.lemma === lemma)?.meanings[0], meaning));
+
 for (const [typed, best] of shared.suggestEnglish)
   test(`suggests "${best}" for the English "${typed}"`, () => assert.equal(suggestEnglish(typed)[0] ?? "", best));
 

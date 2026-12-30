@@ -1619,6 +1619,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return had && decline(entry.stem, [...had, tag])[0];
   }
 
+  /** An entry with the meaning that was asked for first: ئوچۇق is "clear" and "open", but in "the door is open" it is open. */
+  function askedFirst(entry, phrase) {
+    if (entry.meanings.length < 2) return entry;
+    const said = entry.meanings.map((meaning) => meaning.replace(/\([^)]*\)/g, "").split(/[,;]/).map((part) => part.trim().replace(/^to /, "")));
+    for (const form of formsOf(phrase)) {
+      const at = said.findIndex((parts) => parts.includes(form));
+      if (at >= 0) return at === 0 ? entry : { ...entry, meanings: [entry.meanings[at], ...entry.meanings.filter((_, i) => i !== at)] };
+    }
+    return entry;
+  }
+
   function partsKnown(words, began) {
     const followsThe = began === "to" ? undefined : began;
     const { skip, helpers, commands, notBefore, modes, subjects, being, wishes, beforeAdjective, beforeDoing, beforeThing, afterAction, degrees, first, definite, spans } = grammar.english, answers = [];
@@ -1980,6 +1991,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const whoever = found?.pos === "name" || (found?.pos === "noun" && all[at - 1] === "the") ? ownerOf(found, at, at + size) : undefined;
       ruler = whoever ? { ...whoever, place: answers.length } : ["verb", "interjection"].includes(found?.pos) && !/م[اە][قك]$/.test(found.lemma) ? { stem: found.stem, end: at + size } : undefined;
       if (found?.pos === "verb" || (found && ruler)) teller = { stem: found.stem, end: at + size };
+      if (found) found = askedFirst(found, phrase);
       const had = takes;
       let isObject = false;
       if ((takes || (gives && isGiven(at + size))) && (((isPointed || (takes && takes !== "accusative")) && found?.pos === "noun") || found?.pos === "name" || isSomeone) && endsHere(at + size)) {

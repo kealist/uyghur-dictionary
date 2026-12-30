@@ -2567,6 +2567,7 @@ public sealed partial class UyghurDictionary
             ruler = whoever is not null ? new Ruler(ruler!.Stem, at + size, "him", answers.Count, whoever)
                 : found?.Pos is "verb" or "interjection" && !Regex.IsMatch(found.Lemma, "م[اە][قك]$") ? new Ruler(found.Stem, at + size) : null;
             if (found is not null && (found.Pos == "verb" || ruler is not null)) lastVerb = (found.Stem, at + size);
+            if (found is not null) found = AskedFirst(found, string.Join(' ', all[at..(at + size)]));
             var had = takes;
             var isObject = false;
             var given = IsGiven(at + size);
@@ -2672,6 +2673,21 @@ public sealed partial class UyghurDictionary
         var meaning = meanings.Find(forms.Contains) ?? meanings.FirstOrDefault();
         return lemma is null || meaning is null ? null
             : InWords(mode.After is null ? lemma : $"{lemma} {mode.After}", $"{mode.English} {meaning}".Trim()) with { Pos = "verb", Stem = entry.Stem };
+    }
+
+    /// <summary>An entry with the meaning that was asked for first: ئوچۇق is "clear" and "open", but in "the door is open" it is open.</summary>
+    private Entry AskedFirst(Entry entry, string phrase)
+    {
+        if (entry.Meanings.Count < 2) return entry;
+        var said = entry.Meanings.Select(meaning => Regex.Replace(meaning, @"\([^)]*\)", "").Split(',', ';')
+            .Select(part => part.Trim()).Select(part => part.StartsWith("to ", StringComparison.Ordinal) ? part[3..] : part).ToList()).ToList();
+        foreach (var form in FormsOf(phrase))
+        {
+            var at = said.FindIndex(parts => parts.Contains(form));
+            if (at == 0) return entry;
+            if (at > 0) return entry with { Meanings = [entry.Meanings[at], .. entry.Meanings.Where((_, i) => i != at)] };
+        }
+        return entry;
     }
 
     /// <summary>

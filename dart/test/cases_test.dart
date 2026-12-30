@@ -125,6 +125,15 @@ void main() {
     }
   });
 
+  // In a sentence, a word shows the meaning that was asked for first.
+  for (final [String english, String lemma, String meaning]
+      in shared['gloss']) {
+    test('"$lemma" in "$english" is "$meaning"', () {
+      final found = uyghur.search(english).where((e) => e.lemma == lemma);
+      expect(found.first.meanings.first, meaning);
+    });
+  }
+
   for (final [String typed, String best] in shared['suggestEnglish']) {
     test('suggests "$best" for the English "$typed"', () {
       expect(uyghur.suggestEnglish(typed).firstOrNull ?? '', best);

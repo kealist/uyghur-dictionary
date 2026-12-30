@@ -5163,6 +5163,9 @@ class UyghurDictionary {
       if (found != null && (found.pos == 'verb' || ruler != null)) {
         teller = (found.stem, at + size);
       }
+      if (found != null) {
+        found = _askedFirst(found, all.sublist(at, at + size).join(' '));
+      }
       final had = takes;
       var isObject = false;
       final given = isGiven(at + size);
@@ -5362,6 +5365,44 @@ class UyghurDictionary {
     for (final [find as String, put as String] in _english['endings'] as List)
       (RegExp(find, unicode: true), put),
   ];
+
+  /// An entry with the meaning that was asked for first: ئوچۇق is "clear" and "open",
+  /// but in "the door is open" it is open.
+  Entry _askedFirst(Entry entry, String phrase) {
+    final meanings = entry.meanings;
+    if (meanings.length < 2) return entry;
+    final said = [
+      for (final meaning in meanings)
+        [
+          for (final part
+              in meaning.replaceAll(_notes, '').split(_betweenMeanings))
+            part.trim().replaceFirst(_toStart, ''),
+        ],
+    ];
+    for (final form in _formsOf(phrase)) {
+      final at = said.indexWhere((parts) => parts.contains(form));
+      if (at == 0) return entry;
+      if (at < 0) continue;
+      return Entry(
+        pos: entry.pos,
+        lemma: entry.lemma,
+        latin: entry.latin,
+        ipa: entry.ipa,
+        stem: entry.stem,
+        meanings: [
+          meanings[at],
+          for (final (i, meaning) in meanings.indexed)
+            if (i != at) meaning,
+        ],
+        uncertain: entry.uncertain,
+      );
+    }
+    return entry;
+  }
+
+  static final _notes = RegExp(r'\([^)]*\)');
+  static final _betweenMeanings = RegExp('[,;]');
+  static final _toStart = RegExp('^to ');
 
   /// What a word may be a form of, itself first: "cities" of "city", "went" of "go".
   /// In a phrase the first word may change as well: "made mistakes" is "make mistake".
