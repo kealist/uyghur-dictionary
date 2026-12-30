@@ -279,6 +279,8 @@ void main() {
       ('how old is your son', 'ئوغلىڭىز نەچچە ياش'),
       ('she thinks that I am rich', 'مېنى باي دەپ ئويلايدۇ'),
       ('my sister is older than me', 'ئاچام مەندىن چوڭ'),
+      ('I almost lost my passport', 'پاسپورتۇمنى يوقاتقىلى تاس قالدىم'),
+      ('I almost always eat bread', 'دائىم دېگۈدەك نان يەيمەن'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
       ('she earns a lot of money', 'كۆپ پۇل تاپىدۇ'),
       ('I got up and washed my face', 'ئورنۇمدىن تۇرۇپ يۈزۈمنى يۇدۇم'),

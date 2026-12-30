@@ -2739,6 +2739,7 @@ class UyghurDictionary {
               uncertain: part.uncertain),
       ];
     }
+    _almostDid(parts, wanted.split(' '));
     _saidToBe(parts, wanted.split(' '));
     // An unknown word or two is left out, but most of the sentence must be known.
     if (parts.nonNulls.length * 2 <= parts.length) return [];
@@ -2760,6 +2761,49 @@ class UyghurDictionary {
 
   /// Verbs whose "at" is where they go: "she smiled at him".
   static final _smiles = RegExp(r'^(smil(e|es|ed|ing)|bark(s|ed|ing)?)$');
+
+  /// "I almost fell" is چۈشكىلى تاس قالدىم, "almost always" دائىم دېگۈدەك and "I have
+  /// almost finished" ئاساسەن تۈگەتتىم.
+  void _almostDid(List<Entry?> parts, List<String> words) {
+    final at = words.indexWhere(const ['almost', 'nearly'].contains);
+    if (at < 0 || at + 1 >= words.length) return;
+    for (var i = 0; i + 1 < parts.length; i++) {
+      final next = parts[i + 1];
+      if (parts[i]?.pos != 'adverb' ||
+          parts[i]!.stem != 'تاس' ||
+          next == null) {
+        continue;
+      }
+      Entry almost(String stem) => _inWords(stem, words[at], 'adverb', stem);
+      if (next.pos != 'verb' && next.pos != 'adjective') {
+        // "Almost all of the students": ئوقۇغۇچىلارنىڭ ھەممىسى دېگۈدەك.
+        final isOwner = next.lemma.endsWith('نىڭ') &&
+            i + 2 < parts.length &&
+            parts[i + 2] != null;
+        parts.insert(i + (isOwner ? 3 : 2), almost('دېگۈدەك'));
+        parts.removeAt(i);
+        return;
+      }
+      final persons = (_english['told'] as Map)['persons'] as Map;
+      if (at > 0 &&
+          next.pos == 'verb' &&
+          _isPastForm(words[at + 1]) &&
+          (persons.containsKey(words[at - 1]) ||
+              !(_english['skip'] as List).contains(words[at - 1]))) {
+        final doing =
+            conjugate(next.stem, ['converb', 'in-order-to']).firstOrNull;
+        final person = persons[words[at - 1]] as String? ?? '3';
+        final failed = conjugate('تاس قال', ['past', person]).firstOrNull;
+        if (doing == null || failed == null) return;
+        parts.replaceRange(i, i + 2, [
+          _inWords('$doing $failed', next.meanings[0], 'verb', next.stem),
+        ]);
+        return;
+      }
+      parts[i] = almost('ئاساسەن');
+      return;
+    }
+  }
 
   /// "Make laugh" in one word.
   static final _makes = RegExp(r'^(?:to )?make_([a-z]+)$');

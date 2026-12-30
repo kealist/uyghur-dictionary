@@ -1162,6 +1162,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const wished = parts.slice(parts[0]?.lemma === grammar.english.wish.if ? 1 : 0).filter(Boolean);
       return [{ ...inWords(word, meaning), pos: "adverb" }, ...wished.map((part) => ({ ...part, meanings: part.meanings.map((one) => one.replace(/^if /, "")) }))];
     }
+    almostDid(parts, wanted.split(" "));
     saidToBe(parts, wanted.split(" "));
     const answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
@@ -2037,6 +2038,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const isPerson = Object.hasOwn(persons, words[from] ?? "");
     if (!from || !(isPerson || beforeThing.includes(words[from]) || split.whose.includes(words[from]))) return false;
     return words.slice(from + 1, from + (isPerson ? 2 : 4)).some((word) => past.includes(word) || isPastForm(word));
+  }
+  /** "I almost fell" is چۈشكىلى تاس قالدىم, "almost always" دائىم دېگۈدەك and "I have almost finished" ئاساسەن تۈگەتتىم. */
+  function almostDid(parts, words) {
+    const { persons } = grammar.english.told, at = words.findIndex((word, i) => i + 1 < words.length && ["almost", "nearly"].includes(word)), who = words[at - 1];
+    const place = parts.findIndex((part, i) => part?.pos === "adverb" && part.stem === "تاس" && parts[i + 1]), next = parts[place + 1];
+    if (at < 0 || place < 0) return;
+    const almost = (stem) => ({ ...inWords(stem, words[at]), pos: "adverb", stem });
+    // "Almost all of the students": ئوقۇغۇچىلارنىڭ ھەممىسى دېگۈدەك.
+    const size = next.lemma.endsWith("نىڭ") && parts[place + 2] ? 2 : 1;
+    if (!["verb", "adjective"].includes(next.pos)) parts.splice(place, size + 1, ...parts.slice(place + 1, place + 1 + size), almost("دېگۈدەك"));
+    else if (at > 0 && next.pos === "verb" && isPastForm(words[at + 1]) && (Object.hasOwn(persons, who) || !grammar.english.skip.includes(who))) {
+      const doing = conjugate(next.stem, ["converb", "in-order-to"])[0], failed = conjugate("تاس قال", ["past", persons[who] ?? "3"])[0];
+      if (doing && failed) parts.splice(place, 2, { ...inWords(`${doing} ${failed}`, next.meanings[0]), pos: "verb", stem: next.stem });
+    } else parts[place] = almost("ئاساسەن");
   }
   /** "I know that he is ill": what he is said to be gets its ending. */
   function saidToBe(parts, words) {

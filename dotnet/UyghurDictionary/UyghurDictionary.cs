@@ -1751,6 +1751,7 @@ public sealed partial class UyghurDictionary
         if (parts.Count > 1 && IsWish(wanted.Split(' ')))
             return [InWords(_wishWords["word"], _wishWords["meaning"]) with { Pos = "adverb" }, .. parts.Skip(parts[0]?.Lemma == _wishWords["if"] ? 1 : 0).OfType<Entry>()
                 .Select(part => part with { Meanings = [.. part.Meanings.Select(one => one.StartsWith("if ", StringComparison.Ordinal) ? one[3..] : one)] })];
+        AlmostDid(parts, wanted.Split(' '));
         SaidToBe(parts, wanted.Split(' '));
         // An unknown word or two is left out, but most of the sentence must be known.
         if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
@@ -2169,6 +2170,35 @@ public sealed partial class UyghurDictionary
     }
 
     /// <summary>"I disagree" as "I don't agree", and "is unable to" as "is not able to".</summary>
+    /// <summary>"I almost fell" is چۈشكىلى تاس قالدىم, "almost always" دائىم دېگۈدەك and "I have almost finished" ئاساسەن تۈگەتتىم.</summary>
+    private void AlmostDid(List<Entry?> parts, string[] words)
+    {
+        var at = Array.FindIndex(words, word => word is "almost" or "nearly");
+        if (at < 0 || at + 1 >= words.Length) return;
+        for (var i = 0; i + 1 < parts.Count; i++)
+        {
+            if (parts[i] is not { Pos: "adverb", Stem: "تاس" } || parts[i + 1] is not { } next) continue;
+            Entry Almost(string stem) => InWords(stem, words[at]) with { Pos = "adverb", Stem = stem };
+            if (next.Pos is not ("verb" or "adjective"))
+            {
+                // "Almost all of the students": ئوقۇغۇچىلارنىڭ ھەممىسى دېگۈدەك.
+                var isOwner = next.Lemma.EndsWith("نىڭ", StringComparison.Ordinal) && i + 2 < parts.Count && parts[i + 2] is not null;
+                parts.Insert(i + (isOwner ? 3 : 2), Almost("دېگۈدەك"));
+                parts.RemoveAt(i);
+            }
+            else if (at > 0 && next.Pos == "verb" && IsPastForm(words[at + 1]) && (_persons.ContainsKey(words[at - 1]) || !_smallWords.Contains(words[at - 1])))
+            {
+                var doing = Conjugate(next.Stem, "converb", "in-order-to").FirstOrDefault();
+                var failed = Conjugate("تاس قال", "past", _persons.GetValueOrDefault(words[at - 1]) ?? "3").FirstOrDefault();
+                if (doing is null || failed is null) return;
+                parts[i] = InWords($"{doing} {failed}", next.Meanings[0]) with { Pos = "verb", Stem = next.Stem };
+                parts.RemoveAt(i + 1);
+            }
+            else parts[i] = Almost("ئاساسەن");
+            return;
+        }
+    }
+
     /// <summary>"I know that he is ill": what he is said to be gets its ending.</summary>
     private void SaidToBe(List<Entry?> parts, string[] words)
     {
