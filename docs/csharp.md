@@ -181,6 +181,7 @@ there is an answer to most of them. The parts have the endings that English says
 | twice as big as this | ئىككى ھەسسە، چوڭ، بۇنىڭدىن |
 | my father is old, the house is old | ئاتام، قېرى; ئۆي، كونا |
 | one of my friends, all of us | دوستلىرىمنىڭ، بىرى; ھەممىمىز |
+| you may be right, I was wrong | ھەقلىق بولۇشىڭىز مۇمكىن; خاتالاشتىم |
 | the children are tired | بالىلار ھارغىن |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |

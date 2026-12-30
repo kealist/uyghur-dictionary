@@ -76,8 +76,8 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _states, _sourceVerbs, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
-    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany;
-    private readonly Dictionary<string, string> _partWords, _partMass, _partOwners, _partWhose, _agedSays, _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
+    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany, _notWhole, _rightWords, _rightBetween, _rightModes, _rightAfter;
+    private readonly Dictionary<string, string> _partWords, _partMass, _partOwners, _partWhose, _agedSays, _rightSays, _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
     private readonly string _fold, _foldMore, _mineEnding, _mineAsks;
     private readonly string _askedPlace;
     private readonly string _reportedAs, _time, _toDoIt;
@@ -284,6 +284,9 @@ public sealed partial class UyghurDictionary
         (_turns, _noObject, _still) = (Pairs(english.GetProperty("turns").GetProperty("pairs")), ListIn(english.GetProperty("turns"), "noObject"), ListIn(english.GetProperty("turns"), "being"));
         var parts = english.GetProperty("parts");
         (_partWords, _partMass, _partOwners, _partWhose, _partMany) = (Pairs(parts.GetProperty("words")), Pairs(parts.GetProperty("mass")), Pairs(parts.GetProperty("owners")), Pairs(parts.GetProperty("whose")), ListIn(parts, "many"));
+        var right = english.GetProperty("right");
+        (_rightSays, _rightWords, _rightBetween, _rightModes, _rightAfter) = (Pairs(right.GetProperty("says")), ListIn(right, "words"), ListIn(right, "between"), ListIn(right, "modes"), ListIn(right, "after"));
+        _notWhole = ListIn(english, "notWhole");
         var agedRules = english.GetProperty("aged");
         (_agedSays, _agedPeople, _former, _agedBetween) = (Pairs(agedRules.GetProperty("says")), ListIn(agedRules, "people"), ListIn(agedRules, "former"), ListIn(agedRules, "between"));
         var fold = english.GetProperty("fold");
@@ -1430,7 +1433,7 @@ public sealed partial class UyghurDictionary
         var wanted = Bare(english);
         List<Entry> found = wanted.Length == 0 ? [] : SearchPhrase(english, wanted);
         var each = wanted.Split(' ').Distinct().Where(word => !_smallWords.Contains(word)).ToList();
-        var parted = AgedOf(wanted.Split(' '));
+        var parted = AgedOf(RightOf(wanted.Split(' ')));
         if (wanted.Length > 0 && !Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
             && Compared(parted, 0) is { } more && more.Size == parted.Length) return [more.Entry, .. found];
         // "To the city" and "to me" have lost their "to", as "to go" does.
@@ -1448,7 +1451,8 @@ public sealed partial class UyghurDictionary
             return [.. things.Entries.OfType<Entry>(), .. found];
         if (found.Count > 0) return found;
         if (SearchCounted(wanted) is { } counted) return [counted];
-        var loosely = SearchLoosely(wanted);
+        // "I know her" is not only "I know".
+        var loosely = _notWhole.Any(opening => wanted.StartsWith(opening + " ", StringComparison.Ordinal) && IsObjectOnly(parted, opening.Split(' ').Length)) ? [] : SearchLoosely(wanted);
         if (loosely.Count > 0 || each.Count > 40)
         {
             // "She burst into tears" is one verb.
@@ -1806,6 +1810,48 @@ public sealed partial class UyghurDictionary
 
     /// <summary>A word without the "=" that says more of it: "old=" is "old", and "=" alone is nothing.</summary>
     private static string Unmarked(string word) => word.TrimEnd('=');
+
+    /// <summary>Whether the rest is only a thing or a person, as after "I know" in "I know him" and "I know the man", but not in "I know he came".</summary>
+    private bool IsObjectOnly(string[] all, int at)
+    {
+        var left = all.Length - at;
+        if (left < 1) return false;
+        if (_objectPronouns.ContainsKey(all[at]) && (left == 1 || all[at] is not ("you" or "it" or "her"))) return true;
+        if (left == 1 && (_any.ContainsKey(all[at]) || _someone.Contains(all[at]))) return true;
+        if (PartAt(all, at) is not null) return Ended(all, at)?.Size == left;
+        var start = at + (all[at] is "a" or "an" or "the" || _pointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]) ? 1 : 0);
+        return new[] { start, start + 1 }.Any(from => from < all.Length && from + (NounAt(all, from, true)?.Size ?? 0) == all.Length
+            && (from == start || SearchPhrase(all[start], all[start]).FirstOrDefault()?.Pos == "adjective"));
+    }
+
+    /// <summary>"Right" with a mark where it is about what is said or done, and "erred" for a person who was wrong.</summary>
+    private string[] RightOf(string[] words)
+    {
+        List<string> all = [.. words];
+        for (var i = 1; i < all.Count; i++)
+        {
+            if (!_rightWords.Contains(all[i]) || (i + 1 < all.Count && (!_smallWords.Contains(all[i + 1]) || _rightAfter.Contains(all[i + 1])))) continue;
+            var start = i;
+            while (start > 0 && (_agedBetween.Contains(all[start - 1]) || _rightModes.Contains(all[start - 1]) || _rightBetween.Contains(all[start - 1])) && all[start - 1] != "the") start--;
+            var isAsked = start == i && _being.Contains(all[0]);
+            var has = all.GetRange(start, i - start);
+            if (!isAsked && !has.Any(word => _being.Contains(word) || word == "be")) continue;
+            var isPerson = start > 0 && _persons.ContainsKey(all[start - 1]) && all[start - 1] is not ("it" or "they" or "=");
+            var isWrong = isPerson && all[i] == "wrong";
+            if (isWrong && !isAsked && has.Count == 1 && has[0] != "been")
+            {
+                all.RemoveRange(start, 2);
+                all.Insert(start, "erred");
+            }
+            else if (isWrong && has.Count == 2 && _rightModes.Contains(has[0]) && has[1] == "be")
+            {
+                all.RemoveRange(i - 1, 2);
+                all.Insert(i - 1, "err");
+            }
+            else all[i] += isPerson && !isWrong ? "==" : "=";
+        }
+        return [.. all];
+    }
 
     /// <summary>"Old" with a mark where it is about a person: "old=" in "he is old" and "old==" in "as old as me".</summary>
     private string[] AgedOf(string[] words)
@@ -2457,6 +2503,8 @@ public sealed partial class UyghurDictionary
                 if ((part.All(_smallWords.Contains) && !FormsOf(phrase).Any(_bestAnswers.ContainsKey)) || _helpers.ContainsKey(phrase) || (phrase == "got to" && IsGoingToDo(at + 2)) || CutsHelper(at + 1, at + size) || HidesCompared(all, at + size - 1, phrase)) continue;
                 // "You speak very well" is no "very well, I will".
                 if (answers.Count > 0 && answers[^1]?.Pos == "verb" && _apart.Contains(phrase)) continue;
+                // "I know him" is about knowing him, though "I know" is a phrase.
+                if (_notWhole.Any(opening => (phrase + " ").StartsWith(opening + " ", StringComparison.Ordinal) && IsObjectOnly(all, at + opening.Split(' ').Length))) continue;
                 // "I know nobody" is no "I know".
                 if (_persons.ContainsKey(all[at]) && IsDenied(all, at) && !IsExact(string.Join(' ', all)) && !part.Any(_none.Contains)) continue;
                 // Nor is "is being built" about being.
@@ -2853,10 +2901,11 @@ public sealed partial class UyghurDictionary
 
     private List<Entry> SearchPhrase(string english, string wanted)
     {
-        if (_agedSays.TryGetValue(wanted, out var aged))
+        if (_agedSays.TryGetValue(wanted, out var marked) || _rightSays.TryGetValue(wanted, out marked))
         {
-            var person = Lookup(aged).First(one => one.Pos == "adjective");
-            return [person with { Meanings = ["old", .. person.Meanings] }];
+            var meant = Lookup(marked);
+            var quality = meant.FirstOrDefault(one => one.Pos == "adjective") ?? meant[0];
+            return [quality with { Pos = "adjective", Meanings = [Unmarked(wanted), .. quality.Meanings] }];
         }
         var terms = FormsOf(wanted);
         var irregular = _irregular.GetValueOrDefault(wanted);

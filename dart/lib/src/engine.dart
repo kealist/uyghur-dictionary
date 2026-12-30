@@ -2369,7 +2369,7 @@ class UyghurDictionary {
     final found = wanted.isEmpty ? <Entry>[] : _searchPhrase(english, wanted);
     final skip = _english['skip'] as List;
     final each = {...wanted.split(' ')}.where((word) => !skip.contains(word));
-    final parted = _agedOf(wanted.split(' '));
+    final parted = _agedOf(_rightOf(wanted.split(' ')));
     if (wanted.isNotEmpty &&
         !RegExp('^ *to ', caseSensitive: false).hasMatch(english)) {
       if (_compared(parted, 0) case (final size, final entry)
@@ -2421,7 +2421,12 @@ class UyghurDictionary {
     if (found.isNotEmpty) return found;
     final counted = _searchCounted(wanted);
     if (counted != null) return [counted];
-    final loosely = _searchLoosely(wanted);
+    // "I know her" is not only "I know".
+    final isMore = (_english['notWhole'] as List).cast<String>().any(
+        (opening) =>
+            wanted.startsWith('$opening ') &&
+            _isObjectOnly(parted, opening.split(' ').length));
+    final loosely = isMore ? const <Entry>[] : _searchLoosely(wanted);
     if (loosely.isNotEmpty || each.length > 40) {
       // "She burst into tears" is one verb.
       final told = _english['told'] as Map;
@@ -3148,6 +3153,84 @@ class UyghurDictionary {
   /// A word without the "=" that says more of it: "old=" is "old", and "=" alone is
   /// nothing.
   String _unmarked(String word) => word.replaceFirst(_mark, '');
+
+  /// Whether the rest is only a thing or a person, as after "I know" in "I know him" and
+  /// "I know the man", but not in "I know he came".
+  bool _isObjectOnly(List<String> all, int at) {
+    final pronouns = (_english['objects'] as Map)['pronouns'] as Map;
+    final none = _english['none'] as Map, left = all.length - at;
+    if (left < 1) return false;
+    if (pronouns.containsKey(all[at]) &&
+        (left == 1 || !const ['you', 'it', 'her'].contains(all[at]))) {
+      return true;
+    }
+    if (left == 1 &&
+        ((none['any'] as Map).containsKey(all[at]) ||
+            (none['subjects'] as List).contains(all[at]))) {
+      return true;
+    }
+    if (_partAt(all, at) != null) return _ended(all, at)?.$1 == left;
+    final start = at +
+        (const ['a', 'an', 'the'].contains(all[at]) ||
+                (_english['pointers'] as List).contains(all[at]) ||
+                (_english['owners'] as Map).containsKey(all[at])
+            ? 1
+            : 0);
+    return [start, start + 1].any((from) =>
+        from < all.length &&
+        from + (_nounAt(all, from, true)?.$2 ?? 0) == all.length &&
+        (from == start ||
+            _searchPhrase(all[start], all[start]).firstOrNull?.pos ==
+                'adjective'));
+  }
+
+  /// "Right" with a mark where it is about what is said or done, and "erred" for a person
+  /// who was wrong.
+  List<String> _rightOf(List<String> words) {
+    final rules = _english['right'] as Map, all = [...words];
+    final modes = rules['modes'] as List, after = rules['after'] as List;
+    final adverbs = rules['between'] as List;
+    final between = (_english['aged'] as Map)['between'] as List;
+    final skip = _english['skip'] as List, being = _english['being'] as List;
+    final persons = (_english['told'] as Map)['persons'] as Map;
+    for (var i = 1; i < all.length; i++) {
+      if (!(rules['words'] as List).contains(all[i]) ||
+          i + 1 < all.length &&
+              (!skip.contains(all[i + 1]) || after.contains(all[i + 1]))) {
+        continue;
+      }
+      var start = i;
+      while (start > 0 &&
+          (between.contains(all[start - 1]) ||
+              modes.contains(all[start - 1]) ||
+              adverbs.contains(all[start - 1])) &&
+          all[start - 1] != 'the') {
+        start--;
+      }
+      final isAsked = start == i && being.contains(all[0]);
+      final has = all.sublist(start, i);
+      if (!isAsked &&
+          !has.any((word) => being.contains(word) || word == 'be')) {
+        continue;
+      }
+      final who = start > 0 ? all[start - 1] : null;
+      final isPerson = who != null &&
+          persons.containsKey(who) &&
+          !const ['it', 'they', '='].contains(who);
+      final isWrong = isPerson && all[i] == 'wrong';
+      if (isWrong && !isAsked && has.length == 1 && has[0] != 'been') {
+        all.replaceRange(start, start + 2, ['erred']);
+      } else if (isWrong &&
+          has.length == 2 &&
+          modes.contains(has[0]) &&
+          has[1] == 'be') {
+        all.replaceRange(i - 1, i + 1, ['err']);
+      } else {
+        all[i] += isPerson && !isWrong ? '==' : '=';
+      }
+    }
+    return all;
+  }
 
   /// "Old" with a mark where it is about a person: "old=" in "he is old" and "old==" in
   /// "as old as me".
@@ -4780,6 +4863,12 @@ class UyghurDictionary {
             (_english['apart'] as List).contains(phrase)) {
           continue;
         }
+        // "I know him" is about knowing him, though "I know" is a phrase.
+        if ((_english['notWhole'] as List).cast<String>().any((opening) =>
+            '$phrase '.startsWith('$opening ') &&
+            _isObjectOnly(all, at + opening.split(' ').length))) {
+          continue;
+        }
         // "I know nobody" is no "I know".
         if (persons.containsKey(all[at]) &&
             _isDenied(all, at) &&
@@ -5668,17 +5757,22 @@ class UyghurDictionary {
   static final _asksFor = RegExp(r'^ *(to|an?|the) ', caseSensitive: false);
 
   List<Entry> _searchPhrase(String english, String wanted) {
-    final aged = ((_english['aged'] as Map)['says'] as Map)[wanted] as String?;
-    if (aged != null) {
-      final entry = lookup(aged).firstWhere((one) => one.pos == 'adjective');
+    final marked = wanted.endsWith('=')
+        ? (((_english['aged'] as Map)['says'] as Map)[wanted] ??
+            ((_english['right'] as Map)['says'] as Map)[wanted]) as String?
+        : null;
+    if (marked != null) {
+      final known = lookup(marked);
+      final entry = known.firstWhere((one) => one.pos == 'adjective',
+          orElse: () => known.first);
       return [
         Entry(
-          pos: entry.pos,
+          pos: 'adjective',
           lemma: entry.lemma,
           latin: entry.latin,
           ipa: entry.ipa,
           stem: entry.stem,
-          meanings: ['old', ...entry.meanings],
+          meanings: [_unmarked(wanted), ...entry.meanings],
           uncertain: entry.uncertain,
         ),
       ];
