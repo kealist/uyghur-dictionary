@@ -3892,6 +3892,26 @@ class UyghurDictionary {
         all.insert(i + 1, 'to');
       }
     }
+    // "He kept talking" is گەپ قىلىۋەردى, one verb.
+    for (var i = 1; i + 1 < all.length; i++) {
+      if (!const ['keep', 'keeps', 'kept'].contains(all[i])) continue;
+      final doing = all[i + 1] == 'on' ? i + 2 : i + 1;
+      if (doing < all.length &&
+          all[doing].endsWith('ing') &&
+          !(told['notDoing'] as List).contains(all[doing])) {
+        all.replaceRange(i, doing, ['${all[i]}_doing']);
+      }
+    }
+    // "Would you have come" asks كەلگەن بولاتتىڭىزمۇ, and "what would you have done" has a word that asks.
+    final would = all.indexOf('would');
+    if (would >= 0 &&
+        would < 3 &&
+        would + 3 < all.length &&
+        persons.containsKey(all[would + 1]) &&
+        all[would + 2] == 'have') {
+      all.replaceRange(
+          would, would + 2, [all[would + 1], would > 0 ? 'would' : 'would_it']);
+    }
     // "If he had come" is ئەگەر ئۇ كەلگەن بولسا, and "if he had not come" كەلمىگەن بولسا.
     for (var i = 0; i + 3 < all.length; i++) {
       if (all[i] != 'if' ||
@@ -5652,7 +5672,10 @@ class UyghurDictionary {
         isTooMuch &&
         before?.lemma == leads['very']) {
       final found = said(const ['ability', 'negative', 'converb', 'enough-to']);
-      if (found != null) answers.removeAt(answers.length - 2);
+      if (found != null) {
+        answers.removeAt(answers.length - 2);
+        instead(answers.length - 1);
+      }
       return found;
     }
     // "The first to come" is بىرىنچى بولۇپ كەلگەن.
@@ -6488,12 +6511,12 @@ class UyghurDictionary {
                 helpers.containsKey(words) &&
                 (!words.endsWith('going to') ||
                     isGoingToDo(start + words.split(' ').length)) &&
-                (RegExp('^(will|ll|won|would|wouldn|d|must|may|might) ')
+                (RegExp('^(will|ll|won|would|would_it|wouldn|d|must|may|might) ')
                         .hasMatch(words) ||
                     !(words.endsWith(' have') &&
                         hasDone(start + words.split(' ').length - 1))) &&
                 // "He must have come", but "you must have a ticket".
-                (!RegExp(r'^(will|ll|won|would|wouldn|d|must|may|might)( not| t)? (have|ve)$')
+                (!RegExp(r'^(will|ll|won|would|would_it|wouldn|d|must|may|might)( not| t)? (have|ve)$')
                         .hasMatch(words) ||
                     isDoneAt(start + words.split(' ').length)) &&
                 // "In May" and "the might" are things.
@@ -7016,7 +7039,19 @@ class UyghurDictionary {
       final isGone = all[at] == timed['gone'] &&
           (nounEnd == at || (timed['goneAfter'] as List).contains(before));
       final isActed = _isActedOn(all, at);
-      final asksVerb = isActed != null ||
+      // "Too hot to drink" and "ready to work" are about doing so.
+      final leads = _english['leads'] as Map, led = answers.lastOrNull;
+      final isLed = at > 0 &&
+          all[at - 1] == 'to' &&
+          led?.pos == 'adjective' &&
+          (words.contains('too') &&
+                  answers.length > 1 &&
+                  answers[answers.length - 2]?.lemma == leads['very'] ||
+              words.contains('enough') ||
+              (leads['plain'] as List).contains(led!.stem) ||
+              (leads['dative'] as List).contains(led.stem));
+      final asksVerb = isLed ||
+          isActed != null ||
           isDoing ||
           isWished ||
           isAsked ||
@@ -7756,16 +7791,8 @@ class UyghurDictionary {
           !isOrder &&
           found?.pos == 'verb') {
         found = _askedHow(found!, all, at, size, teller) ??
-            _led(
-                found,
-                all,
-                at,
-                size,
-                answers,
-                teller != null || article == 'to',
-                at > 2 &&
-                    words.length == all.length &&
-                    words[at - 3] == 'too') ??
+            _led(found, all, at, size, answers,
+                teller != null || article == 'to', words.contains('too')) ??
             found;
       }
       // "The children" are بالىلار, but "apples", any apples, just ئالما.
@@ -7944,10 +7971,11 @@ class UyghurDictionary {
     bool isSmall(String word) => (told['adverbs'] as List).contains(word);
     // "He must have come" is كەلگەن بولسا كېرەك, and "you had better go" كەتسىڭىز
     // ياخشى بولاتتى.
-    final guess = RegExp(r'^(will|would|must|may)( not)? have$|^had better')
-            .hasMatch(mode)
-        ? (_english['guesses'] as Map)[mode.split(' ')[0]] as Map
-        : null;
+    final guess =
+        RegExp(r'^(will|would|would_it|must|may)( not)? have$|^had better')
+                .hasMatch(mode)
+            ? (_english['guesses'] as Map)[mode.split(' ')[0]] as Map
+            : null;
     if (entry.pos != 'verb' || guess == null && !said.containsKey(mode)) {
       return null;
     }

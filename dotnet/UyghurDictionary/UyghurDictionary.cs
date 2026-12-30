@@ -2279,6 +2279,16 @@ public sealed partial class UyghurDictionary
         if (all.Count > 4 && all[0] is ("if" or "when" or "whenever") && all[1] == "you" && all.IndexOf("you", 3) is > 0 and var second && second + 1 < all.Count && all[second - 1] is not ("so" or "then" or "and" or "or" or "but" or "that")) all.Insert(second, "so");
         // "Go there" is "go to there", ئۇ يەرگە بار.
         for (var i = 0; i + 1 < all.Count; i++) if (all[i] is ("go" or "goes" or "going" or "went" or "gone") && all[i + 1] == "there") all.Insert(i + 1, "to");
+        // "He kept talking" is گەپ قىلىۋەردى, one verb.
+        for (var i = 1; i + 1 < all.Count; i++)
+        {
+            if (all[i] is not ("keep" or "keeps" or "kept")) continue;
+            var doing = all[i + 1] == "on" ? i + 2 : i + 1;
+            if (doing < all.Count && all[doing].EndsWith("ing", StringComparison.Ordinal) && !_notDoing.Contains(all[doing])) Put(i, doing - i, [all[i] + "_doing"]);
+        }
+        // "Would you have come" asks كەلگەن بولاتتىڭىزمۇ, and "what would you have done" has a word that asks.
+        var would = all.IndexOf("would");
+        if (would is >= 0 and < 3 && would + 3 < all.Count && _persons.ContainsKey(all[would + 1]) && all[would + 2] == "have") Put(would, 2, [all[would + 1], would > 0 ? "would" : "would_it"]);
         // "If he had come" is ئەگەر ئۇ كەلگەن بولسا, and "if he had not come" كەلمىگەن بولسا.
         for (var i = 0; i + 3 < all.Count; i++)
         {
@@ -2965,6 +2975,7 @@ public sealed partial class UyghurDictionary
         {
             if (Said("ability", "negative", "converb", "enough-to") is not { } tooMuch) return null;
             answers.RemoveAt(answers.Count - 2);
+            Instead(answers.Count - 1);
             return tooMuch;
         }
         // "The first to come" is بىرىنچى بولۇپ كەلگەن.
@@ -3270,9 +3281,9 @@ public sealed partial class UyghurDictionary
             .Any(part => IsKnown(part) && SearchPhrase("to " + part, part).FirstOrDefault()?.Pos == "verb");
         string? HelperAt(int start) => new[] { 4, 3, 2, 1 }.Where(words => start + words <= all.Length).Select(words => string.Join(' ', all[start..(start + words)]))
             .FirstOrDefault(words => _helpers.ContainsKey(words) && (!words.EndsWith("going to", StringComparison.Ordinal) || IsGoingToDo(start + words.Split(' ').Length))
-                && (words.Split(' ')[0] is ("will" or "ll" or "won" or "would" or "wouldn" or "d" or "must" or "may" or "might") || !(words.EndsWith(" have", StringComparison.Ordinal) && HasDone(start + words.Split(' ').Length - 1)))
+                && (words.Split(' ')[0] is ("will" or "ll" or "won" or "would" or "would_it" or "wouldn" or "d" or "must" or "may" or "might") || !(words.EndsWith(" have", StringComparison.Ordinal) && HasDone(start + words.Split(' ').Length - 1)))
                 // "He must have come", but "you must have a ticket".
-                && (words is not ("would have" or "would not have" or "wouldn t have" or "d have" or "will have" or "ll have" or "will not have" or "won t have" or "must have" or "must ve" or "must not have" or "may have" or "might have" or "may not have" or "might not have")
+                && (words is not ("would_it have" or "would have" or "would not have" or "wouldn t have" or "d have" or "will have" or "ll have" or "will not have" or "won t have" or "must have" or "must ve" or "must not have" or "may have" or "might have" or "may not have" or "might not have")
                     || (start + words.Split(' ').Length is var done && done < all.Length && (IsPastForm(all[done]) || _sameInPast.Contains(all[done]) || all[done] is "come" or "become" or "run") && !(all[done] == "been" && done + 1 < all.Length && (all[done + 1] is "there" or "here"))))
                 // "In May" and "the might" are things.
                 && (words is not ("may" or "might") || (start + 1 < all.Length && (nounEnd == start || (start > 0 && _persons.ContainsKey(all[start - 1]))))));
@@ -3490,7 +3501,10 @@ public sealed partial class UyghurDictionary
             // "The woman left" and "she had already left" are no "left hand".
             var isGone = all[at] == _timed["gone"] && (nounEnd == at || _goneAfter.Contains(before));
             var isActed = IsActedOn(all, at);
-            var asked = isActed is not null || isDoing || isWished || isAsked || isGone || isToCome || (at > 2 && before == "not" && _persons.ContainsKey(all[at - 2]) && _asking.ContainsKey(all[at - 3]) && !_being.Contains(all[at - 3])) || (mode is null ? (_subjects.Contains(before) && !(_saidAdverbs.Contains(all[at]) && at + 1 < all.Length)) || (at > 1 && _subjects.Contains(all[at - 2]) && _saidAdverbs.Contains(before)) : mode is not ("be" or "have")) ? "to " : "";
+            // "Too hot to drink" and "ready to work" are about doing so.
+            var isLed = before == "to" && answers.LastOrDefault() is { Pos: "adjective" } led
+                && ((words.Contains("too") && answers.Count > 1 && answers[^2]?.Lemma == _leadsVery) || words.Contains("enough") || _leadsPlain.Contains(led.Stem) || _leadsDative.Contains(led.Stem));
+            var asked = isLed || isActed is not null || isDoing || isWished || isAsked || isGone || isToCome || (at > 2 && before == "not" && _persons.ContainsKey(all[at - 2]) && _asking.ContainsKey(all[at - 3]) && !_being.Contains(all[at - 3])) || (mode is null ? (_subjects.Contains(before) && !(_saidAdverbs.Contains(all[at]) && at + 1 < all.Length)) || (at > 1 && _subjects.Contains(all[at - 2]) && _saidAdverbs.Contains(before)) : mode is not ("be" or "have")) ? "to " : "";
             for (size = Math.Min(6, all.Length - at); size > 1; size--)
             {
                 var part = all[at..(at + size)];
@@ -3748,7 +3762,7 @@ public sealed partial class UyghurDictionary
                 if (ruled.Owner is not null && ruler.Place is { } whose && answers[whose] is { } who) answers[whose] = ruler.Owner ?? InWords(ruled.Owner, ruler.Who!) with { Pos = who.Pos, Stem = who.Stem };
             }
             // "What to do" is نېمە قىلىش, and "I know what to do" نېمە قىلىشنى بىلىمەن.
-            else if (need is null && saying is null && !isOrder && found?.Pos == "verb") found = AskedHow(found, all, at, size, lastVerb) ?? Led(found, all, at, size, answers, lastVerb is not null || article == "to", at > 2 && words.Length == all.Length && words[at - 3] == "too") ?? found;
+            else if (need is null && saying is null && !isOrder && found?.Pos == "verb") found = AskedHow(found, all, at, size, lastVerb) ?? Led(found, all, at, size, answers, lastVerb is not null || article == "to", words.Contains("too")) ?? found;
             // "The children" are بالىلار, but "apples", any apples, just ئالما.
             if (_definite.Contains(all[at])) isDefinite = true;
             var start = _definite.Contains(all[at]) ? at + 1 : at;
@@ -3838,7 +3852,7 @@ public sealed partial class UyghurDictionary
     private Entry? Needed(Entry entry, string[] words, int at, int size, string mode, int from, int to, int nounEnd, bool hadVerb)
     {
         // "He must have come" is كەلگەن بولسا كېرەك, and "you had better go" كەتسىڭىز ياخشى بولاتتى.
-        var guess = mode is "would have" or "would not have" or "will have" or "will not have" or "must have" or "must not have" or "may have" or "may not have" or "had better" or "had better not" ? _guesses[mode.Split(' ')[0]] : null;
+        var guess = mode is "would_it have" or "would have" or "would not have" or "will have" or "will not have" or "must have" or "must not have" or "may have" or "may not have" or "had better" or "had better not" ? _guesses[mode.Split(' ')[0]] : null;
         if (entry.Pos != "verb" || (guess is null && !_needSaid.ContainsKey(mode))) return null;
         var isTurned = to - from == 1 && to < at && _persons.ContainsKey(words[to]);
         if (!words[(isTurned ? to + 1 : to)..at].All(_saidAdverbs.Contains)) return null;
