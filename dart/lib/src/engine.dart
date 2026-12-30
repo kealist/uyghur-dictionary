@@ -2384,6 +2384,18 @@ class UyghurDictionary {
             ((_english['split'] as Map)['it'] as List).contains(parted[0]))) {
       parted.insert(0, 'to');
     }
+    // "Mine" is مېنىڭكى before كان, but "the mine" is a thing.
+    final mine = _english['mine'] as Map;
+    if (parted.length == 1 &&
+        wanted != 'his' &&
+        (mine['words'] as Map).containsKey(wanted) &&
+        !RegExp('^ *(an?|the|to) ', caseSensitive: false).hasMatch(english)) {
+      final lemma = '${(mine['words'] as Map)[wanted]}${mine['ending']}';
+      return [
+        _inWords(lemma, wanted, 'pronoun'),
+        ...found.where((entry) => entry.lemma != lemma),
+      ];
+    }
     // "At home" is ئۆيدە before the entries that only mention it.
     if (parted.length == 1 || _isExact(wanted)) return found;
     if (_hasThing(parted, 0) ?? _isThing(parted, 0)
@@ -2875,6 +2887,23 @@ class UyghurDictionary {
           return (last - at, entries, last - at - 1, !isMarked);
         }
       }
+    }
+    // "It is my father's" is ئاتامنىڭكى.
+    if (end + 1 == all.length &&
+        all[end] == 's' &&
+        !isMarked &&
+        at > 0 &&
+        (_english['being'] as List).contains(all[at - 1])) {
+      final ending = (_english['mine'] as Map)['ending'] as String;
+      return (
+        end + 1 - at,
+        [
+          ...entries,
+          made(thing.$1, [...tags, 'genitive'], from, end + 1, ending)
+        ],
+        0,
+        false
+      );
     }
     final own = end < all.length && all[end] == 's'
         ? _nounAt(all, end + 1, true)
@@ -3683,11 +3712,12 @@ class UyghurDictionary {
             ? '1pl'
             : persons[subject] as String?;
     if (person == null || before == 't') return null;
-    // "I have a fever" is how I am, not what I do.
+    // "I have a fever" is how I am, not what I do: I caught one.
+    final isIll = size == 3 && (rules['ill'] as List).contains(words[at + 2]);
     if ((verb == 'have' || verb == 'has') &&
         at + 1 < words.length &&
         (words[at + 1] == 'a' || words[at + 1] == 'an') &&
-        !(size > 2 && _isOwnNoun(entry))) {
+        !(size > 2 && (_isOwnNoun(entry) || isIll))) {
       return null;
     }
     // "Did you see" and "where does your brother live": the helper stands before
@@ -3851,6 +3881,11 @@ class UyghurDictionary {
       return null;
     } else if (!['am', 'is', 'are', 'be'].contains(verb)) {
       tags = [isPast ? 'past' : 'present-future'];
+    }
+    if (isIll &&
+        tags?.last == 'present-future' &&
+        !RegExp('will|ll|going').hasMatch(helper)) {
+      tags = [...tags!.take(tags.length - 1), 'past'];
     }
     if (tags == null) return null;
     if (denied && !tags.contains('negative')) {
@@ -4043,6 +4078,13 @@ class UyghurDictionary {
     // Where a noun that may be a subject ended, and where the answer for a "when" or
     // "after" stands.
     var nounEnd = -1, nounFrom = 0, clausePlace = -1;
+    // Whether "have a headache" or "have breakfast" is one verb.
+    bool hasDone(int at) => [4, 3, 2].any((size) {
+          if (at + size > all.length) return false;
+          final part = all.sublist(at, at + size).join(' ');
+          return _isKnown(part) &&
+              _searchPhrase('to $part', part).firstOrNull?.pos == 'verb';
+        });
     String? helperAt(int start) => [
           for (final words in [4, 3, 2, 1])
             if (start + words <= all.length)
@@ -4052,6 +4094,8 @@ class UyghurDictionary {
                 helpers.containsKey(words) &&
                 (!words.endsWith('going to') ||
                     isGoingToDo(start + words.split(' ').length)) &&
+                !(words.endsWith(' have') &&
+                    hasDone(start + words.split(' ').length - 1)) &&
                 // "In May" and "the might" are things.
                 (words != 'may' && words != 'might' ||
                     start + 1 < all.length &&
@@ -4247,6 +4291,44 @@ class UyghurDictionary {
         answers.addAll(entries);
         at += size;
         nounEnd = clausePlace = -1;
+        takes = null;
+        gives = false;
+        continue;
+      }
+      // "It is mine" is مېنىڭكى and "a friend of mine" دوستۇم, but "the gold mine" is a
+      // thing.
+      final mine = _english['mine'] as Map, mineWords = mine['words'] as Map;
+      final isLast = at + 1 == all.length;
+      final isMine = mineWords.containsKey(all[at]) &&
+          (at == 0
+              ? !isLast && being.contains(all[1]) && article == null
+              : !_article.hasMatch(all[at - 1]) &&
+                  (skip.contains(all[at - 1]) ||
+                      answers.lastOrNull?.pos == 'verb') &&
+                  (isLast || all[at] != 'his' && skip.contains(all[at + 1])));
+      if (isMine) {
+        final last = answers.lastOrNull;
+        final owned =
+            at > 0 && all[at - 1] == 'of' && last?.pos == 'noun' ? last : null;
+        final lemma = owned == null
+            ? null
+            : decline(owned.stem, [
+                if (at > 1 && (_nounAt(all, at - 2, true)?.$3 ?? false))
+                  'plural',
+                (mine['owners'] as Map)[all[at]] as String,
+              ]).firstOrNull;
+        final word = '${mineWords[all[at]]}${mine['ending']}';
+        if (lemma != null) {
+          answers.last = _inWords(
+              lemma, '${all[at - 2]} of ${all[at]}', 'noun', owned!.stem);
+        } else {
+          final ending = (mine['endings'] as Map)[takes] ??
+              (isLast && being.contains(all[0]) ? mine['asks'] : '');
+          answers.add(_inWords('$word$ending', all[at], 'pronoun', word));
+        }
+        nounFrom = at;
+        at++;
+        nounEnd = at;
         takes = null;
         gives = false;
         continue;

@@ -125,8 +125,13 @@ for (const [english, lemmas] of shared.search) {
 }
 
 test("the answers chosen by hand for common English words come first", () => {
-  for (const [english, best] of Object.entries(grammar.english.first))
+  const { mine } = grammar.english;
+  for (const [english, chosen] of Object.entries(grammar.english.first)) {
+    // "Mine" is مېنىڭكى, a built word, before the chosen ones; "his" is also "his book".
+    const isBuilt = english !== "his" && Object.hasOwn(mine.words, english);
+    const best = isBuilt ? [`pronoun|${mine.words[english]}${mine.ending}`, ...chosen] : chosen;
     assert.deepEqual(search(english).slice(0, best.length).map((e) => `${e.pos}|${e.stem}`), best, english);
+  }
 });
 
 test("lists a noun that can lose a vowel only once", () => {

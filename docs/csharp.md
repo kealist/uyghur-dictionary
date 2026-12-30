@@ -173,6 +173,7 @@ there is an answer to most of them. The parts have the endings that English says
 | where did he go, we live here | قەيەرگە، كەتتى، ياشايمىز، بۇ يەردە |
 | he wants to be a doctor | خالايدۇ، دوختۇر بولۇشنى |
 | I have a headache | بېشىم ئاغرىيدۇ |
+| this is mine, a friend of mine | بۇ، مېنىڭكى، دوستۇم |
 | the children are tired | بالىلار ھارغىن |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |

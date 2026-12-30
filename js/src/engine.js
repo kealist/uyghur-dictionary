@@ -1031,6 +1031,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "To the city" and "to me" have lost their "to", as "to go" does.
     const { beforeThing, split } = grammar.english;
     if (/^ *to /i.test(english) && (beforeThing.includes(parted[0]) || grammar.english.pointers.includes(parted[0]) || split.it.includes(parted[0]))) parted.unshift("to");
+    // "Mine" is مېنىڭكى before مەن, but "the mine" is a thing.
+    const { mine } = grammar.english;
+    if (parted.length === 1 && wanted !== "his" && Object.hasOwn(mine.words, wanted) && !/^ *(an?|the|to) /i.test(english)) {
+      const lemma = mine.words[wanted] + mine.ending;
+      return [{ ...inWords(lemma, wanted), pos: "pronoun" }, ...found.filter((entry) => entry.lemma !== lemma)];
+    }
     // "At home" is ئۆيدە before the entries that only mention it.
     if (parted.length === 1 || isExact(wanted)) return found;
     const has = hasThing(parted, 0) ?? isThing(parted, 0);
@@ -1155,7 +1161,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const entry = searchPhrase(word, word)[0], lemma = entry && decline(entry.stem, [placed])[0];
       return lemma && { size, entries: [{ ...inWords(lemma, all.slice(at, at + size).join(" ")), pos: entry.pos, stem: entry.stem }], over: 0, isPlain: false };
     }
-    const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times, relations, whose, genitiveFirst, measures, spans, amounts } = grammar.english, small = all[at];
+    const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times, relations, whose, genitiveFirst, measures, spans, amounts, being, mine } = grammar.english, small = all[at];
     // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
     const over = doneBy ? 1 : [4, 3, 2, 1].find((size) => at + size <= all.length && Object.hasOwn(relations, all.slice(at, at + size).join(" "))) ?? 0;
     const relation = doneBy ?? (over ? relations[all.slice(at, at + over).join(" ")] : undefined);
@@ -1216,6 +1222,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         return { size: last - at, entries, over: last - at - 1, isPlain: !isMarked };
       }
     }
+    // "It is my father's" is ئاتامنىڭكى.
+    if (all[end] === "s" && end + 1 === all.length && !isMarked && being.includes(all[at - 1])) return { size: end + 1 - at, entries: [...entries, made(thing.entry, [...tags, "genitive"], from, end + 1, mine.ending)], over: 0, isPlain: false };
     const own = all[end] === "s" && nounAt(all, end + 1, true);
     if (own) {
       entries.push(made(thing.entry, [...tags, "genitive"], from, end + 1),
@@ -1489,8 +1497,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (hadVerb && !kind && (isNoun || ((subject === "you" || subject === "it") && !clauseOf(start - 1)))) return undefined;
     const person = isNoun || subject === "who" ? "3" : !hadVerb && isUs(words, start, nounEnd) ? "1pl" : start >= 0 && Object.hasOwn(persons, subject) ? persons[subject] : undefined;
     if (!person || words[start - 1] === "t") return undefined;
-    // "I have a fever" is how I am, not what I do.
-    if (["have", "has"].includes(verb) && ["a", "an"].includes(words[at + 1]) && !(size > 2 && isOwnNoun(entry))) return undefined;
+    // "I have a fever" is how I am, not what I do: I caught one.
+    const isIll = size === 3 && grammar.english.told.ill.includes(words[at + 2]);
+    if (["have", "has"].includes(verb) && ["a", "an"].includes(words[at + 1]) && !(size > 2 && (isOwnNoun(entry) || isIll))) return undefined;
     // "Did you see" and "where does your brother live": the helper stands before the subject.
     const asks = helper ? -1 : isNoun ? words.slice(0, Math.min(start, askedWithin(words))).findIndex((word) => Object.hasOwn(asking, word)) : start > 0 && Object.hasOwn(asking, words[start - 1]) ? start - 1 : -1;
     // "Have you eaten" and "has my father come".
@@ -1534,6 +1543,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "Traitor, rebel" are two nouns: after one thing, a verb has its -s.
     else if (isNoun && !isPast && !verb.endsWith("s") && !subject.endsWith("s") && !grammar.english.plurals.includes(subject)) return undefined;
     else if (!["am", "is", "are", "be"].includes(verb)) tags = [isPast ? "past" : "present-future"];
+    if (isIll && tags?.at(-1) === "present-future" && !/will|ll|going/.test(helper)) tags = [...tags.slice(0, -1), "past"];
     tags = deny(tags);
     if (!tags) return undefined;
     if (kind === "fact") {
@@ -1617,8 +1627,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     let mode, place; // what a "not", "can" or "must" before this does to the next verb, and where it stood
     /** "Going to sleep" is about to do so, but "going to school" and "going to the city" go there. */
     const isGoingToDo = (at) => at < all.length && (all[at] === "have" || (!skip.includes(all[at]) && !isKnown(`go to ${all[at]}`) && searchPhrase(`to ${all[at]}`, all[at])[0]?.pos === "verb"));
+    /** Whether "have a headache" or "have breakfast" is one verb. */
+    const hasDone = (at) => [4, 3, 2].some((size) => at + size <= all.length && isKnown(all.slice(at, at + size).join(" ")) && searchPhrase(`to ${all.slice(at, at + size).join(" ")}`, all.slice(at, at + size).join(" "))[0]?.pos === "verb");
     const helperAt = (start) => [4, 3, 2, 1].filter((words) => start + words <= all.length)
-      .map((words) => all.slice(start, start + words).join(" ")).find((words) => Object.hasOwn(helpers, words) && (!words.endsWith("going to") || isGoingToDo(start + words.split(" ").length))
+      .map((words) => all.slice(start, start + words).join(" ")).find((words) => Object.hasOwn(helpers, words) && (!words.endsWith("going to") || isGoingToDo(start + words.split(" ").length)) && !(words.endsWith(" have") && hasDone(start + words.split(" ").length - 1))
         // "In May" and "the might" are things.
         && (!["may", "might"].includes(words) || (start + 1 < all.length && (isPerson(start - 1) || nounEnd === start))));
     /** Whether a helper that begins in this part goes on after it, as "need to" does after "I need". */
@@ -1665,6 +1677,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         size = when.size;
         answers.push(...when.entries);
         [nounEnd, clausePlace, takes, gives] = [-1, -1, undefined, false];
+        continue;
+      }
+      const { mine } = grammar.english;
+      // "It is mine" is مېنىڭكى and "a friend of mine" دوستۇم, but "the gold mine" is a thing.
+      const isMine = Object.hasOwn(mine.words, all[at]) && (at ? !articles.includes(all[at - 1]) && (skip.includes(all[at - 1]) || answers.at(-1)?.pos === "verb") && (at + 1 === all.length || (all[at] !== "his" && skip.includes(all[at + 1]))) : being.includes(all[1]) && !followsThe);
+      if (isMine) {
+        size = 1;
+        const owned = all[at - 1] === "of" && answers.at(-1)?.pos === "noun" ? answers.at(-1) : undefined, tags = nounAt(all, at - 2, true)?.isPlural ? ["plural"] : [];
+        const lemma = owned && decline(owned.stem, [...tags, mine.owners[all[at]]])[0], word = mine.words[all[at]] + mine.ending;
+        if (lemma) answers[answers.length - 1] = { ...inWords(lemma, `${all[at - 2]} of ${all[at]}`), pos: "noun", stem: owned.stem };
+        else answers.push({ ...inWords(word + (mine.endings[takes] ?? (being.includes(all[0]) && at + 1 === all.length ? mine.asks : "")), all[at]), pos: "pronoun", stem: word });
+        [nounFrom, nounEnd, takes, gives] = [at, at + 1, undefined, false];
         continue;
       }
       const has = mode ? undefined : (nounEnd === at ? afterNoun(words, at) : undefined) ?? hasThing(words, at) ?? isThing(words, at);

@@ -76,7 +76,9 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _states, _sourceVerbs, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
-    private readonly HashSet<string> _somewhere, _going;
+    private readonly HashSet<string> _somewhere, _going, _ill;
+    private readonly Dictionary<string, string> _mineWords, _mineOwners, _mineEndings;
+    private readonly string _mineEnding, _mineAsks;
     private readonly string _askedPlace;
     private readonly string _reportedAs, _time, _toDoIt;
     private readonly HashSet<string> _reportedAsks, _reportedAsked, _tellsSomeone, _didWords, _didBefore, _didAfter;
@@ -279,6 +281,10 @@ public sealed partial class UyghurDictionary
         (_reportedAsks, _reportedAsked, _tellsSomeone) = (ListIn(reported, "asks"), ListIn(reported, "asked"), ListIn(reported, "toSomeone"));
         var didIt = told.GetProperty("didIt");
         (_didWords, _didBefore, _didAfter, _toDoIt) = (ListIn(didIt, "words"), ListIn(didIt, "before"), ListIn(didIt, "after"), didIt.GetProperty("verb").GetString()!);
+        _ill = ListIn(told, "ill");
+        var ownWords = english.GetProperty("mine");
+        (_mineWords, _mineOwners, _mineEndings) = (Pairs(ownWords.GetProperty("words")), Pairs(ownWords.GetProperty("owners")), Pairs(ownWords.GetProperty("endings")));
+        (_mineEnding, _mineAsks) = (ownWords.GetProperty("ending").GetString()!, ownWords.GetProperty("asks").GetString()!);
         var somewhere = english.GetProperty("somewhere");
         (_somewhere, _going, _askedPlace) = (ListIn(somewhere, "words"), ListIn(somewhere, "going"), somewhere.GetProperty("asked").GetString()!);
         _later = new Regex(_beingWords["later"], RegexOptions.CultureInvariant);
@@ -1419,6 +1425,9 @@ public sealed partial class UyghurDictionary
             && Compared(parted, 0) is { } more && more.Size == parted.Length) return [more.Entry, .. found];
         // "To the city" and "to me" have lost their "to", as "to go" does.
         if (Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && (_beforeThing.Contains(parted[0]) || _pointers.Contains(parted[0]) || _splitIt.Contains(parted[0]))) parted = ["to", .. parted];
+        // "Mine" is مېنىڭكى before كان, but "the mine" is a thing.
+        if (parted.Length == 1 && wanted != "his" && _mineWords.TryGetValue(wanted, out var mine) && !Regex.IsMatch(english, "^ *(an?|the|to) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            return [InWords(mine + _mineEnding, wanted) with { Pos = "pronoun" }, .. found.Where(entry => entry.Lemma != mine + _mineEnding)];
         // "At home" is ئۆيدە before the entries that only mention it.
         if (parted.Length == 1 || IsExact(wanted)) return found;
         if ((HasThing(parted, 0) ?? IsThing(parted, 0)) is { } has && has.Size == parted.Length) return [has.Entry, .. found];
@@ -1661,6 +1670,8 @@ public sealed partial class UyghurDictionary
                 return (stop - at, entries, stop - at - 1, !isMarked);
             }
         }
+        // "It is my father's" is ئاتامنىڭكى.
+        if (end + 1 == all.Length && all[end] == "s" && !isMarked && at > 0 && _being.Contains(all[at - 1])) return (end + 1 - at, [.. entries, Made(thing.Value.Entry, [.. tags, "genitive"], from, end + 1, _mineEnding)], 0, false);
         if (end < all.Length && all[end] == "s" && NounAt(all, end + 1, true) is { } own)
         {
             var last = end + 1 + own.Size;
@@ -1989,8 +2000,9 @@ public sealed partial class UyghurDictionary
         if (hadVerb && kind is null && (isNoun || (subject is "you" or "it" && ClauseOf(start - 1) is null))) return null;
         var person = isNoun || subject == "who" ? "3" : !hadVerb && IsUs(words, start, nounEnd) ? "1pl" : _persons.GetValueOrDefault(subject);
         if (person is null || before == "t") return null;
-        // "I have a fever" is how I am, not what I do.
-        if (verb is "have" or "has" && at + 1 < words.Length && words[at + 1] is "a" or "an" && !(size > 2 && IsOwnNoun(entry))) return null;
+        // "I have a fever" is how I am, not what I do: I caught one.
+        var isIll = size == 3 && _ill.Contains(words[at + 2]);
+        if (verb is "have" or "has" && at + 1 < words.Length && words[at + 1] is "a" or "an" && !(size > 2 && (IsOwnNoun(entry) || isIll))) return null;
         // "Did you see" and "where does your brother live": the helper stands before the subject.
         var asks = helper != "" ? -1 : isNoun ? Array.FindIndex(words, 0, Math.Min(AskedWithin(words), start), _asking.ContainsKey) : _asking.ContainsKey(before) ? start - 1 : -1;
         var isDoing = verb.EndsWith("ing", StringComparison.Ordinal);
@@ -2050,6 +2062,7 @@ public sealed partial class UyghurDictionary
         // "Traitor, rebel" are two nouns: after one thing, a verb has its -s.
         else if (isNoun && !isPast && !verb.EndsWith('s') && !subject.EndsWith('s') && !_manyWords.Contains(subject)) return null;
         else if (verb is not ("am" or "is" or "are" or "be")) tags = [isPast ? "past" : "present-future"];
+        if (isIll && tags?[^1] == "present-future" && !Regex.IsMatch(helper, "will|ll|going")) tags = [.. tags[..^1], "past"];
         if (tags is null) return null;
         if (denied && !tags.Contains("negative")) tags = [.. tags[..^1], "negative", tags[^1]];
         if (kind == "facts")
@@ -2122,8 +2135,12 @@ public sealed partial class UyghurDictionary
         // Where a noun that may be a subject ended, and where the answer for a "when" or "after" stands.
         int nounEnd = -1, nounFrom = 0, clausePlace = -1;
         (string Stem, int End)? lastVerb = null; // the last verb and where it ended: "know" in "I know that he came"
+        // Whether "have a headache" or "have breakfast" is one verb.
+        bool HasDone(int at) => new[] { 4, 3, 2 }.Where(size => at + size <= all.Length).Select(size => string.Join(' ', all[at..(at + size)]))
+            .Any(part => IsKnown(part) && SearchPhrase("to " + part, part).FirstOrDefault()?.Pos == "verb");
         string? HelperAt(int start) => new[] { 4, 3, 2, 1 }.Where(words => start + words <= all.Length).Select(words => string.Join(' ', all[start..(start + words)]))
             .FirstOrDefault(words => _helpers.ContainsKey(words) && (!words.EndsWith("going to", StringComparison.Ordinal) || IsGoingToDo(start + words.Split(' ').Length))
+                && !(words.EndsWith(" have", StringComparison.Ordinal) && HasDone(start + words.Split(' ').Length - 1))
                 // "In May" and "the might" are things.
                 && (words is not ("may" or "might") || (start + 1 < all.Length && (nounEnd == start || (start > 0 && _persons.ContainsKey(all[start - 1]))))));
         // Whether a helper that begins in this part goes on after it, as "need to" does after "I need".
@@ -2205,6 +2222,19 @@ public sealed partial class UyghurDictionary
                 size = when.Size;
                 answers.AddRange(when.Entries);
                 (nounEnd, clausePlace, takes, gives) = (-1, -1, null, false);
+                continue;
+            }
+            // "It is mine" is مېنىڭكى and "a friend of mine" دوستۇم, but "the gold mine" is a thing.
+            var isLast = at + 1 == all.Length;
+            if (_mineWords.TryGetValue(all[at], out var whoseOwn) && (at == 0 ? !isLast && _being.Contains(all[1]) && article == ""
+                : all[at - 1] is not ("a" or "an" or "the") && (_smallWords.Contains(all[at - 1]) || answers.LastOrDefault()?.Pos == "verb") && (isLast || (all[at] != "his" && _smallWords.Contains(all[at + 1])))))
+            {
+                var mine = whoseOwn + _mineEnding;
+                if (at > 1 && all[at - 1] == "of" && answers.LastOrDefault() is { Pos: "noun" } friend
+                    && Decline(friend.Stem, NounAt(all, at - 2, true)?.IsPlural == true ? ["plural", _mineOwners[all[at]]] : [_mineOwners[all[at]]]).FirstOrDefault() is { } friends)
+                    answers[^1] = InWords(friends, $"{all[at - 2]} of {all[at]}") with { Pos = "noun", Stem = friend.Stem };
+                else answers.Add(InWords(mine + (takes is not null && _mineEndings.TryGetValue(takes, out var mineEnd) ? mineEnd : isLast && _being.Contains(all[0]) ? _mineAsks : ""), all[at]) with { Pos = "pronoun", Stem = mine });
+                (nounFrom, nounEnd, takes, gives, size) = (at, at + 1, null, false, 1);
                 continue;
             }
             if (mode is null && nounEnd == at && AfterNoun(words, at) is { } after)
