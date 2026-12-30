@@ -45,6 +45,24 @@ void main() {
     expect(find.textContaining(RegExp(r'^men  \[')), findsOneWidget);
   });
 
+  test('says shortly what a word means', () {
+    for (final (word, meaning) in const [
+      ('تەييارمەن', 'I am ready'),
+      ('ئوقۇتقۇچىمۇسىز', 'are you a teacher?'),
+      ('ئېگىزمەن', 'I am tall'),
+      ('ياشتىمەن', 'I am years old'),
+      ('بېرەلەمسىز', 'can you give?'),
+      ('كۆرگەنمۇسىز', 'have you seen?'),
+      ('ئاستىدا', 'under it'),
+      ('يېنىمدا', 'beside me'),
+      ('تەرىپىدىن', 'by'),
+      ('سەككىزدە', 'in/at eight'),
+      ('كىتابنى', 'the book'),
+    ]) {
+      expect(matchesFor(word).first.short, meaning, reason: word);
+    }
+  });
+
   testWidgets('shows a sentence at a glance, and a tap explains a word',
       (tester) async {
     await tester.pumpWidget(const DemoApp());

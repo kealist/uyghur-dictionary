@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runs every example in README.md and docs/ and compares it with the answer written after "// →".
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,8 @@ import { analyze, browse, conjugate, decline } from "../js/src/index.js";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 const dir = mkdtempSync(join(tmpdir(), "uyghur-docs-"));
+// The built examples are only needed while this runs.
+process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
 
 /** The guide's examples as one program: imports on top, then a print for each answer. */
 function program(files, fence, print) {

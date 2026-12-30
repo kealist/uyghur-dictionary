@@ -316,7 +316,7 @@ const _pronouns = {
       // Of many names only "a man's name" is known.
       return noun == null || noun.length < 2 || noun.endsWith(' name')
           ? null
-          : (noun, pos == 'name' || noun == 'God');
+          : (noun, pos != 'noun' || noun == 'God');
     case 'adjective':
       for (final meaning in meanings) {
         final plain = tableNoun([meaning]);

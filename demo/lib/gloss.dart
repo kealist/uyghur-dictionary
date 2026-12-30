@@ -48,9 +48,16 @@ const _cases = {
 /// What a word of class [pos] means with the endings named by [tags], or nothing
 /// when English has no short way to say it: يازغان is "who wrote" as well as "that
 /// was written".
-String? glossOf(String pos, List<String> meanings, List<String> tags) {
+///
+/// The [lemma] helps with the words for places: ئاستىدا is "under it".
+String? glossOf(String pos, List<String> meanings, List<String> tags,
+    {String lemma = ''}) {
   final endings = [...tags]..remove('old-spelling');
   if (endings.isEmpty) return null;
+  if (_place(lemma, endings) case final place?) return place;
+  if (pos != 'verb' && endings.contains('is')) {
+    return _being(pos, meanings, endings, lemma);
+  }
   if (endings.first == 'and-such') {
     final rest = _formOrWord(pos, meanings, endings.sublist(1));
     if (rest == null || rest.contains('…')) return null;
@@ -119,6 +126,70 @@ String? glossOf(String pos, List<String> meanings, List<String> tags) {
     return null;
   }
   return _verb(verb, endings);
+}
+
+/// Where something is, by the noun Uyghur says it with.
+const _places = {
+  'ئاست': 'under',
+  'ئۈست': 'on',
+  'ئىچ': 'inside',
+  'يان': 'beside',
+  'ئالد': 'in front of',
+  'ئارقا': 'behind',
+  'كەينى': 'behind',
+  'ئوتتۇرا': 'in the middle of',
+  'سىرت': 'outside',
+  'ئۇدۇل': 'opposite',
+  'ئەتراپ': 'around',
+};
+
+String? _place(String lemma, List<String> endings) {
+  if (lemma == 'تەرەپ' && endings.join(' ') == 'his-her-its-their ablative') {
+    return 'by';
+  }
+  // يىگىرمە ياشتا: "twenty years old".
+  if (lemma == 'ياش' && endings.join() == 'locative') return 'years old';
+  final place = _places[lemma];
+  if (place == null || endings.last != 'locative') return null;
+  if (endings.length == 1) return lemma == 'كەينى' ? '$place it' : null;
+  final whom = const {
+    'my': 'me',
+    'our': 'us',
+    'your': 'you',
+    'your-polite': 'you',
+    'your-plural': 'you',
+    'his-her-its-their': 'it',
+  }[endings.first];
+  return endings.length > 2 || whom == null ? null : '$place $whom';
+}
+
+/// "I am ready" for تەييارمەن, "are you a teacher?" for ئوقۇتقۇچىمۇسىز.
+String? _being(
+    String pos, List<String> meanings, List<String> endings, String lemma) {
+  final at = endings.indexOf('is'), who = _persons[endings.last];
+  final isAsked = endings.length == at + 3 && endings[at + 1] == 'question';
+  if (who == null || endings.length != at + 2 && !isAsked) return null;
+  final before = endings.sublist(0, at);
+  String? what;
+  if (before.isNotEmpty) {
+    what = glossOf(pos, meanings, before, lemma: lemma);
+  } else if (tableWord(pos, meanings) case (final word, final bare)?) {
+    if (pos == 'adjective') {
+      final plain = word.replaceFirst(RegExp(r' one$'), '');
+      // Of people ئېگىز is "tall".
+      what = plain == 'high' ? 'tall' : plain;
+    } else if (pos == 'noun') {
+      what = who.name == 'we'
+          ? _noun(word, const ['plural'], bare: bare)
+          : bare
+              ? word
+              : '${RegExp('^[aeiou]').hasMatch(word) ? 'an' : 'a'} $word';
+    }
+  }
+  if (what == null || what.contains('…')) return null;
+  return isAsked
+      ? '${who.am} ${who.name} $what?'
+      : '${who.name} ${who.am} $what';
 }
 
 /// The word with its endings, or by itself when there are none.
@@ -276,6 +347,17 @@ String? _said(String verb, List<String> left, Set<String> has) {
         ? verbLabel('one who [present]', verb)
         : null;
   }
+  // باققانمۇسىز: "have you looked?"
+  if (left.length == 5 &&
+      left.sublist(0, 4).join(' ') == 'participle past is question' &&
+      !can &&
+      !doing) {
+    final who = _persons[left.last];
+    return who == null
+        ? null
+        : verbLabel('${who.has} ${who.name} $not[perfect]~?', verb,
+            reflexive: (who.own, who.self));
+  }
   if (left.first == 'participle') return _participle(verb, left, has);
   final who = _persons[left.last];
   if (who == null) return null;
@@ -317,6 +399,7 @@ String? _said(String verb, List<String> left, Set<String> has) {
     'present-future reported' => 'apparently $name ${present()}',
     'present-future question' when !can =>
       doing ? '${who.am} $name $not[ing]~?' : 'will $name $not[base]~?',
+    'present-future question' => 'can $name $not[base]~?',
     'past-habitual' => can || doing
         ? '$name $past'
         : not.isEmpty

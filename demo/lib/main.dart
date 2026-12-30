@@ -691,7 +691,7 @@ class WordMatch {
 
   /// What the whole form means, "he/she/it wrote", when that can be said shortly.
   String? get gloss => [
-        for (final e in senses) glossOf(e.pos, e.meanings, tags)
+        for (final e in senses) glossOf(e.pos, e.meanings, tags, lemma: e.lemma)
       ].nonNulls.firstOrNull;
 }
 

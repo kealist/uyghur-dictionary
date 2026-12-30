@@ -195,7 +195,7 @@ void main() {
     for (final (word, label) in [
       ('ئابستراكت', 'from the abstract one'),
       ('مەن', 'from me'),
-      ('ئون', 'from the ten'),
+      ('ئون', 'from ten'),
       ('ئاخىرى', null),
       ('بىلەن', null),
     ]) {
