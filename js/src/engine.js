@@ -1287,6 +1287,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (hurry > 0) all.splice(hurry, 3, "hurrying");
     }
     if (all.length === 4 && all[0] !== "it" && Object.hasOwn(persons, all[0]) && ["am", "is", "are"].includes(all[1]) && ["almost", "nearly"].includes(all[2]) && searchPhrase(all[3], all[3])[0]?.pos === "adjective") all.unshift(...all.splice(2, 1));
+    // "This helps me" has a verb, for it does something to me.
+    if (["this", "that"].includes(all[0]) && ["me", "him", "her", "us", "them", "you"].includes(all[2]) && !skip.includes(all[1]) && !grammar.english.being.includes(all[1]) && (all[1].endsWith("s") || isPastForm(all[1]))) all.splice(0, 1, `${all[0]}=`, "=");
+    for (let i = 0; i + 2 < all.length; i++) {
+      // "A cup of tea" is بىر پىيالە چاي, and "my back hurts" is about the body.
+      if (["a", "an"].includes(all[i]) && all[i + 2] === "of" && i + 3 < all.length && ["cup", "glass", "piece", "bottle", "bowl", "plate", "slice", "kilo", "kilogram", "pair", "box", "bag", "handful"].includes(all[i + 1])) all[i] = "one";
+      else if (split.whose.includes(all[i]) && all[i + 1] === "back" && ["hurts", "aches", "ached", "hurt"].includes(all[i + 2])) all[i + 1] = "back=";
+      // "My eyes hurt" is said of now.
+      if (i + 3 === all.length && split.whose.includes(all[i]) && all[i + 2] === "hurt" && (all[i + 1].endsWith("s") || ["teeth", "feet"].includes(all[i + 1]))) all[i + 2] = "hurts";
+    }
     // "He went in" is كىردى.
     for (let i = 0; i + 1 < all.length; i++) {
       const entered = { go: "enter", goes: "enters", went: "entered", going: "entering" };

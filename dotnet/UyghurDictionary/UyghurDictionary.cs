@@ -1935,6 +1935,20 @@ public sealed partial class UyghurDictionary
             all.Insert(0, all[2]);
             all.RemoveAt(3);
         }
+        // "This helps me" has a verb, for it does something to me.
+        if (all.Count > 2 && (all[0] is "this" or "that") && (all[2] is "me" or "him" or "her" or "us" or "them" or "you") && !_smallWords.Contains(all[1]) && !_being.Contains(all[1]) && (all[1].EndsWith('s') || IsPastForm(all[1])))
+        {
+            all[0] += "=";
+            all.Insert(1, "=");
+        }
+        for (var i = 0; i + 2 < all.Count; i++)
+        {
+            // "A cup of tea" is بىر پىيالە چاي, and "my back hurts" is about the body.
+            if ((all[i] is "a" or "an") && all[i + 2] == "of" && i + 3 < all.Count && (all[i + 1] is "cup" or "glass" or "piece" or "bottle" or "bowl" or "plate" or "slice" or "kilo" or "kilogram" or "pair" or "box" or "bag" or "handful")) all[i] = "one";
+            else if (_splitWhose.Contains(all[i]) && all[i + 1] == "back" && (all[i + 2] is "hurts" or "aches" or "ached" or "hurt")) all[i + 1] = "back=";
+            // "My eyes hurt" is said of now.
+            if (i + 3 == all.Count && _splitWhose.Contains(all[i]) && all[i + 2] == "hurt" && (all[i + 1].EndsWith('s') || (all[i + 1] is "teeth" or "feet"))) all[i + 2] = "hurts";
+        }
         // "He went in" is كىردى.
         for (var i = 0; i + 1 < all.Count; i++)
         {

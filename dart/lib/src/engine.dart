@@ -2565,6 +2565,10 @@ class UyghurDictionary {
       r'\b(am|is|are|was|were|be|been|have|has|had|not|if|when|because|while|'
       r"after|before|although|who|that|which)\b|n't",
       caseSensitive: false);
+  static const _measures = {
+    'cup', 'glass', 'piece', 'bottle', 'bowl', 'plate', 'slice', //
+    'kilo', 'kilogram', 'pair', 'box', 'bag', 'handful',
+  };
   static final _forALiving =
       RegExp(r'^ *what do(es)? .* do for a living\W*$', caseSensitive: false);
   static final _afterComma = RegExp(r', ([a-z]+)\b', caseSensitive: false);
@@ -3230,6 +3234,37 @@ class UyghurDictionary {
         const ['almost', 'nearly'].contains(all[2]) &&
         _searchPhrase(all[3], all[3]).firstOrNull?.pos == 'adjective') {
       all.insert(0, all.removeAt(2));
+    }
+    // "This helps me" has a verb, for it does something to me.
+    if (all.length > 2 &&
+        const ['this', 'that'].contains(all[0]) &&
+        const ['me', 'him', 'her', 'us', 'them', 'you'].contains(all[2]) &&
+        !skip.contains(all[1]) &&
+        !(_english['being'] as List).contains(all[1]) &&
+        (all[1].endsWith('s') || _isPastForm(all[1]))) {
+      all.replaceRange(0, 1, ['${all[0]}=', '=']);
+    }
+    for (var i = 0; i + 2 < all.length; i++) {
+      final isWhose = (split['whose'] as List).contains(all[i]);
+      // "A cup of tea" is بىر پىيالە چاي, and "my back hurts" is about the body.
+      if (const ['a', 'an'].contains(all[i]) &&
+          all[i + 2] == 'of' &&
+          i + 3 < all.length &&
+          _measures.contains(all[i + 1])) {
+        all[i] = 'one';
+      } else if (isWhose &&
+          all[i + 1] == 'back' &&
+          const ['hurts', 'aches', 'ached', 'hurt'].contains(all[i + 2])) {
+        all[i + 1] = 'back=';
+      }
+      // "My eyes hurt" is said of now.
+      if (i + 3 == all.length &&
+          isWhose &&
+          all[i + 2] == 'hurt' &&
+          (all[i + 1].endsWith('s') ||
+              const ['teeth', 'feet'].contains(all[i + 1]))) {
+        all[i + 2] = 'hurts';
+      }
     }
     // "He went in" is كىردى.
     for (var i = 0; i + 1 < all.length; i++) {

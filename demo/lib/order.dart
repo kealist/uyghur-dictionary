@@ -122,6 +122,19 @@ String? inUyghurOrder(String text, List<Entry> parts) {
     final said = _sentence(low, answers);
     return said == null ? null : '${pointed[1] == 'this' ? 'بۇ' : 'ئۇ'} $said';
   }
+  // "The king had three sons" is پادىشاھنىڭ ئۈچ ئوغلى بار ئىدى.
+  if (answers.length == 2 &&
+      answers.first.lemma.endsWith('نىڭ') &&
+      RegExp(r' (بار|يوق)( ئىدى)?$').hasMatch(answers.last.lemma) &&
+      _meaning(answers.last).startsWith(RegExp('ha[sd] '))) {
+    return _lemmas(answers);
+  }
+  // "I don't feel well today"
+  if (answers.length == 2 &&
+      answers.first.lemma == 'مىجەزىم يوق' &&
+      RegExp(r' well (today|now|this [a-z]+)[.!]?$').hasMatch(low)) {
+    return _lemmas([answers[1], answers[0]]);
+  }
   // "What happened yesterday" is تۈنۈگۈن نېمە بولدى.
   if (answers.length == 2 &&
       answers.first.lemma == 'نېمە بولدى' &&
@@ -308,6 +321,17 @@ List<Entry> _described(String text, List<Entry> answers) {
 /// "Close your eyes" is كۆزىڭىزنى يۇمۇڭ, though the dictionary has the phrase "to close
 /// one's eyes", كۆزىنى يۇمماق.
 String? _order(String text, List<Entry> answers) {
+  // "Turn off the light" is one phrase of the dictionary, told to somebody.
+  if (answers.length == 1 &&
+      answers.single.pos == 'verb' &&
+      _infinitive.hasMatch(answers.single.lemma) &&
+      _meaning(answers.single)
+          .split(', ')
+          .contains('to ${text.replaceFirst(RegExp(r'[.!]$'), '')}') &&
+      RegExp(r'^[a-z]+( off| on)? the [a-z]+[.!]?$').hasMatch(text)) {
+    return uyghur.conjugate(
+        answers.single.stem, const ['imperative', '2sg-polite']).firstOrNull;
+  }
   if (!RegExp(r'^[a-z]+( off| on)? your [a-z]+[.!]?$').hasMatch(text))
     return null;
   final phrases = answers.where((e) =>
