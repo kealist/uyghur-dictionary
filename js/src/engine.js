@@ -1989,11 +1989,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return had && decline(entry.stem, [...had, tag])[0];
   }
 
+  /** Whether what comes next has nothing of "her" in it: "I saw her there" and "I saw her last year", but not "her last book". */
+  const saysWhen = (after, next) => grammar.english.times.includes(after) || ["there", "here", "again", "often"].includes(after) || (["every", "last", "next"].includes(after) && grammar.english.spans.includes(next));
+
   /** Whether the rest is only a thing or a person, as after "I know" in "I know him" and "I know the man", but not in "I know he came". */
   function isObjectOnly(all, at) {
     const { objects, owners, pointers, none } = grammar.english, left = all.length - at;
     if (left < 1) return false;
-    if (Object.hasOwn(objects.pronouns, all[at]) && (left === 1 || !["you", "it", "her"].includes(all[at]))) return true;
+    if (Object.hasOwn(objects.pronouns, all[at]) && (left === 1 || !["you", "it", "her"].includes(all[at]) || saysWhen(all[at + 1], all[at + 2]))) return true;
     if (left === 1 && (Object.hasOwn(none.any, all[at]) || none.subjects.includes(all[at]) || (objects.pointers.includes(all[at]) && all[at] !== "the"))) return true;
     if (partAt(all, at)) return ended(all, at)?.size === left;
     const start = at + (["a", "an", "the"].includes(all[at]) || pointers.includes(all[at]) || Object.hasOwn(owners, all[at]) ? 1 : 0);
@@ -2074,6 +2077,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const last = all.at(-1), asked = all[0] === "whom" ? "who" : all[0], isDone = Object.hasOwn(whomDone, last) && whomDone[last].includes(all.at(-2));
       const said = isDone ? (asked === "who" ? "whom=" : "what=") : `${asked}_${last}=`;
       if (Object.hasOwn(whomWith, said)) all.splice(0, all.length, said, ...all.slice(1, isDone ? undefined : -1));
+      if (all.at(-1) === "living") all[all.length - 1] = "dwelling";
     }
     if (asksWhom && all.length === 4 && all[0] !== "what" && metWith.includes(all[3]) && !metOnly.includes(all[3])) all[0] = "who_with=";
     // "The more you read the more you learn" is قانچە ئوقۇسىڭىز شۇنچە ئۆگىنىسىز.
@@ -2091,6 +2095,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (let i = 0; i + 1 < all.length; i++) if (["go", "goes", "going", "went", "gone"].includes(all[i]) && all[i + 1] === "there") all.splice(i + 1, 0, "to");
     const { homeward, lessons } = grammar.english;
     for (let i = 0; i + 1 < all.length; i++) {
+      // "I am living here" is about where one lives, not about being alive.
+      if (all[i] === "living" && i && ["in", "with", "at", "here", "there", "near", "alone"].includes(all[i + 1])) all[i] = "dwelling";
       // "Walk home" and "take me home" are about the way there: ئۆيگە.
       if (all[i + 1] === "home" && i && Object.hasOwn(objects.pronouns, all[i]) && !being.includes(all[i - 1])) all.splice(i + 1, 0, "to");
       else if (all[i + 1] === "home" && homeward.includes(all[i]) && !all[i].startsWith("go") && all[i] !== "went") all.splice(i + 1, 0, "to");
@@ -2618,9 +2624,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         size = 1;
         continue;
       }
-      const { withEnding: small, relations, times } = grammar.english, after = all[at + 1];
-      const pronoun = (takes || gives) && !(found && size > 1) && Object.hasOwn(objects.pronouns, all[at]) && (all[at] !== "her" || after === undefined || !nounAt(all, at + 1, true))
-        && (!["you", "it", "her"].includes(all[at]) || after === undefined || after === "and" || isGiven(at + 1) || Object.hasOwn(small, after) || Object.hasOwn(relations, after) || Object.hasOwn(clauses, after) || times.includes(after) || (teller && grammar.english.told.reported.asks.includes(after)));
+      const { withEnding: small, relations } = grammar.english, after = all[at + 1];
+      // "I saw her there" and "I saw her yesterday" have no word of hers.
+      const isAlone = saysWhen(after, all[at + 2]);
+      const pronoun = (takes || gives) && !(found && size > 1) && Object.hasOwn(objects.pronouns, all[at]) && (all[at] !== "her" || after === undefined || isAlone || !nounAt(all, at + 1, true))
+        && (!["you", "it", "her"].includes(all[at]) || after === undefined || after === "and" || isGiven(at + 1) || Object.hasOwn(small, after) || Object.hasOwn(relations, after) || Object.hasOwn(clauses, after) || isAlone || (teller && grammar.english.told.reported.asks.includes(after)));
       // "I saw this" is بۇنى كۆردۈم.
       const isThis = ((teller?.end === at && answers.at(-1)?.pos === "verb" && !being.includes(all[at - 2])) || (takes && Object.hasOwn(objects.pronouns, all[at - 1]))) && objects.pointers.includes(all[at]) && all[at] !== "the" && (after === undefined || ["and", "or", "but", "because"].includes(after));
       if (isThis) {

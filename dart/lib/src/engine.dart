@@ -3554,6 +3554,16 @@ class UyghurDictionary {
   String _unmarked(String word) =>
       word.replaceFirst(_mark, '').replaceAll('_', ' ');
 
+  /// Whether what comes next has nothing of "her" in it: "I saw her there" and "I saw
+  /// her last year", but not "her last book".
+  bool _saysWhen(List<String> all, int at) =>
+      at < all.length &&
+      ((_english['times'] as List).contains(all[at]) ||
+          const ['there', 'here', 'again', 'often'].contains(all[at]) ||
+          const ['every', 'last', 'next'].contains(all[at]) &&
+              at + 1 < all.length &&
+              (_english['spans'] as List).contains(all[at + 1]));
+
   /// Whether the rest is only a thing or a person, as after "I know" in "I know him" and
   /// "I know the man", but not in "I know he came".
   bool _isObjectOnly(List<String> all, int at) {
@@ -3561,7 +3571,9 @@ class UyghurDictionary {
     final none = _english['none'] as Map, left = all.length - at;
     if (left < 1) return false;
     if (pronouns.containsKey(all[at]) &&
-        (left == 1 || !const ['you', 'it', 'her'].contains(all[at]))) {
+        (left == 1 ||
+            !const ['you', 'it', 'her'].contains(all[at]) ||
+            _saysWhen(all, at + 1))) {
       return true;
     }
     if (left == 1 &&
@@ -3835,6 +3847,7 @@ class UyghurDictionary {
       if ((_english['whomWith'] as Map).containsKey(said)) {
         all[0] = said;
         if (!isDone) all.removeLast();
+        if (all.last == 'living') all.last = 'dwelling';
       }
     }
     if (asksWhom &&
@@ -3888,6 +3901,13 @@ class UyghurDictionary {
       final word = all[i], next = all[i + 1];
       final before = i > 0 ? all[i - 1] : '';
       final whom = next == 'with' ? all.elementAtOrNull(i + 2) ?? '' : next;
+      // "I am living here" is about where one lives, not about being alive.
+      if (word == 'living' &&
+          i > 0 &&
+          const ['in', 'with', 'at', 'here', 'there', 'near', 'alone']
+              .contains(next)) {
+        all[i] = 'dwelling';
+      }
       // "Walk home" and "take me home" are about the way there: ئۆيگە.
       if (next == 'home' &&
           (i > 0 &&
@@ -7199,11 +7219,14 @@ class UyghurDictionary {
           continue;
         }
       }
+      // "I saw her there" and "I saw her yesterday" have no word of hers.
+      final isAlone = _saysWhen(all, at + 1);
       if ((takes != null || gives) &&
           !(found != null && size > 1) &&
           (objects['pronouns'] as Map).containsKey(all[at]) &&
           (all[at] != 'her' ||
               after == null ||
+              isAlone ||
               _nounAt(all, at + 1, true) == null) &&
           (!const ['you', 'it', 'her'].contains(all[at]) ||
               after == null ||
@@ -7212,7 +7235,7 @@ class UyghurDictionary {
               (_english['withEnding'] as Map).containsKey(after) ||
               (_english['relations'] as Map).containsKey(after) ||
               clauses.containsKey(after) ||
-              (_english['times'] as List).contains(after) ||
+              isAlone ||
               teller != null &&
                   (((_english['told'] as Map)['reported'] as Map)['asks']
                           as List)

@@ -2128,7 +2128,7 @@ public sealed partial class UyghurDictionary
     {
         var left = all.Length - at;
         if (left < 1) return false;
-        if (_objectPronouns.ContainsKey(all[at]) && (left == 1 || all[at] is not ("you" or "it" or "her"))) return true;
+        if (_objectPronouns.ContainsKey(all[at]) && (left == 1 || all[at] is not ("you" or "it" or "her") || SaysWhen(all, at + 1))) return true;
         if (left == 1 && (_any.ContainsKey(all[at]) || _someone.Contains(all[at]) || (all[at] != "the" && _objectPointers.Contains(all[at])))) return true;
         if (PartAt(all, at) is not null) return Ended(all, at)?.Size == left;
         var start = at + (all[at] is "a" or "an" or "the" || _pointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]) ? 1 : 0);
@@ -2199,6 +2199,10 @@ public sealed partial class UyghurDictionary
         if (isFact && _reportedWhose.TryGetValue(subject, out var whose)) Set(at + whom + 1, $"{whose} {parts[at + whom + 1]!.Lemma}", parts[at + whom + 1]!.Meanings[0]);
     }
 
+    /// <summary>Whether what comes next has nothing of "her" in it: "I saw her there" and "I saw her last year", but not "her last book".</summary>
+    private bool SaysWhen(string[] all, int at) =>
+        at < all.Length && (_times.Contains(all[at]) || all[at] is "there" or "here" or "again" or "often" || ((all[at] is "every" or "last" or "next") && at + 1 < all.Length && _spans.Contains(all[at + 1])));
+
     /// <summary>"More than ten" is ئوندىن ئارتۇق, "more than ten years" ئون يىلدىن ئارتۇق.</summary>
     private (int Size, Entry Entry)? BeyondAt(string[] all, int at)
     {
@@ -2254,6 +2258,7 @@ public sealed partial class UyghurDictionary
             {
                 all[0] = said;
                 if (!isDone) all.RemoveAt(all.Count - 1);
+                if (all[^1] == "living") all[^1] = "dwelling";
             }
         }
         if (asksWhom && all.Count == 4 && all[0] is ("who" or "whom") && _metWith.Contains(all[3]) && !_metOnly.Contains(all[3])) all[0] = "who_with=";
@@ -2277,6 +2282,8 @@ public sealed partial class UyghurDictionary
         for (var i = 0; i + 1 < all.Count; i++)
         {
             string word = all[i], next = all[i + 1], before = i > 0 ? all[i - 1] : "", whom = next != "with" ? next : i + 2 < all.Count ? all[i + 2] : "";
+            // "I am living here" is about where one lives, not about being alive.
+            if (word == "living" && i > 0 && next is ("in" or "with" or "at" or "here" or "there" or "near" or "alone")) all[i] = "dwelling";
             // "Walk home" and "take me home" are about the way there: ئۆيگە.
             if (next == "home" && ((i > 0 && _objectPronouns.ContainsKey(word) && !_being.Contains(before)) || (_homeward.Contains(word) && !word.StartsWith("go", StringComparison.Ordinal) && word != "went"))) all.Insert(i + 1, "to");
             // "He met my friend" is "he met with my friend", دوستۇم بىلەن.
@@ -3548,8 +3555,10 @@ public sealed partial class UyghurDictionary
                     continue;
                 }
             }
-            if ((takes is not null || gives) && !(found is not null && size > 1) && _objectPronouns.ContainsKey(all[at]) && (all[at] != "her" || next is null || NounAt(all, at + 1, true) is null)
-                && (all[at] is not ("you" or "it" or "her") || next is null or "and" || IsGiven(at + 1) || _withEnding.ContainsKey(next) || _relations.ContainsKey(next) || _clauses.ContainsKey(next) || _times.Contains(next) || (lastVerb is not null && _reportedAsks.Contains(next))))
+            // "I saw her there" and "I saw her yesterday" have no word of hers.
+            var isAlone = SaysWhen(all, at + 1);
+            if ((takes is not null || gives) && !(found is not null && size > 1) && _objectPronouns.ContainsKey(all[at]) && (all[at] != "her" || next is null || isAlone || NounAt(all, at + 1, true) is null)
+                && (all[at] is not ("you" or "it" or "her") || next is null or "and" || IsGiven(at + 1) || _withEnding.ContainsKey(next) || _relations.ContainsKey(next) || _clauses.ContainsKey(next) || isAlone || (lastVerb is not null && _reportedAsks.Contains(next))))
             {
                 // "Show me what you bought" shows it to me.
                 var isShown = lastVerb is { } shows && _tellsSomeone.Contains(shows.Stem) && at + 1 < all.Length && _reportedAsks.Contains(all[at + 1]);
