@@ -61,7 +61,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _months;
     private readonly Dictionary<string, string[]> _around;
     private readonly Dictionary<string, string> _beingPersons, _beingPointers, _much, _beingWords, _personal;
-    private readonly HashSet<string> _notOwned, _eaten, _orderedAt;
+    private readonly HashSet<string> _notOwned, _eaten, _orderedAt, _homeward, _lessons;
     private readonly Dictionary<string, string> _havingLater, _havingAsker, _havingGiving, _havingGiven;
     private readonly Dictionary<string, string> _havers, _having;
     private readonly Dictionary<string, string> _owners;
@@ -301,7 +301,7 @@ public sealed partial class UyghurDictionary
         _havingPatterns = [.. having.GetProperty("patterns").EnumerateArray().Select(p => new Regex(p.GetString()!, RegexOptions.CultureInvariant))];
         _notOwned = having.GetProperty("notOwned").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _eaten = ListIn(having, "eaten");
-        _orderedAt = ListIn(english, "orderedAt");
+        (_orderedAt, _homeward, _lessons) = (ListIn(english, "orderedAt"), ListIn(english, "homeward"), ListIn(english, "lessons"));
         _havingGiven = Pairs(having.GetProperty("given"));
         (_havingLater, _havingAsker, _havingGiving) = (Pairs(having.GetProperty("later")), Pairs(having.GetProperty("asker")), Pairs(having.GetProperty("giving")));
         _havers = having.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -2220,6 +2220,18 @@ public sealed partial class UyghurDictionary
         if (all.Count > 3 && all[0] == "what" && all[1] is ("is" or "was" or "are" or "were") && all[^1] == "like") Put(0, all.Count, ["how", .. all[1..^1]]);
         // "Go there" is "go to there", ئۇ يەرگە بار.
         for (var i = 0; i + 1 < all.Count; i++) if (all[i] is ("go" or "goes" or "going" or "went" or "gone") && all[i + 1] == "there") all.Insert(i + 1, "to");
+        for (var i = 0; i + 1 < all.Count; i++)
+        {
+            string word = all[i], next = all[i + 1], before = i > 0 ? all[i - 1] : "";
+            // "Walk home" and "take me home" are about the way there: ئۆيگە.
+            if (next == "home" && ((i > 0 && _objectPronouns.ContainsKey(word) && !_being.Contains(before)) || (_homeward.Contains(word) && !word.StartsWith("go", StringComparison.Ordinal) && word != "went"))) all.Insert(i + 1, "to");
+            // "Class starts at eight" is about a lesson.
+            else if (word == "class" && _lessons.Contains(next)) all[i] = "lesson";
+            // "Eight hours a day" is so many every day.
+            else if (next == "a" && i + 2 < all.Count && Regex.IsMatch(word, "^(hour|minute|day|week|month)s?$") && all[i + 2] is ("day" or "week" or "month" or "year")) all[i + 1] = "every";
+            // "He just left" was only now: ئەمدىلا.
+            else if (word == "just" && i > 0 && (before is "have" or "has" or "had" or "ve" or "s" || _persons.ContainsKey(before)) && (IsPastForm(next) || next == "come")) all[i] = "just=";
+        }
         // "I waited for an hour" is about one of them.
         for (var i = 0; i + 2 < all.Count; i++) if (all[i] == "for" && all[i + 1] is "a" or "an" && _lasting.Contains(all[i + 2])) all[i + 1] = "one";
         // "About ten people" is roughly so many.
@@ -3865,7 +3877,7 @@ public sealed partial class UyghurDictionary
             return plain is not null && Conjugate(plain.Stem, "causative", "infinitive").FirstOrDefault() is { } lemma
                 ? [InWords(lemma, "to make " + made) with { Pos = "verb", Stem = Regex.Replace(lemma, "(مەك|ماق)$", "") }] : [];
         }
-        if (wanted.EndsWith('=') && _tongues.TryGetValue(wanted[..^1], out var tongue)) return Lookup(tongue).Where(one => one.Pos == "noun").ToList();
+        if (wanted.EndsWith('=') && _tongues.TryGetValue(wanted[..^1], out var tongue)) return Lookup(tongue).Where(one => one.Pos == (wanted == "just=" ? "adverb" : "noun")).ToList();
         if (_oppositeSays.TryGetValue(wanted, out var agree))
             return [.. Lookup(Conjugate(agree, "infinitive")[0]).Where(one => one.Pos == "verb").Select(one => one with { Meanings = ["to " + Unmarked(wanted), .. one.Meanings] })];
         if (_agedSays.TryGetValue(wanted, out var marked) || _rightSays.TryGetValue(wanted, out marked))

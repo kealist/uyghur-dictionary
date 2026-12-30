@@ -3781,6 +3781,39 @@ class UyghurDictionary {
         all.insert(i + 1, 'to');
       }
     }
+    final homeward = _english['homeward'] as List;
+    final lessons = _english['lessons'] as List;
+    for (var i = 0; i + 1 < all.length; i++) {
+      final word = all[i], next = all[i + 1];
+      final before = i > 0 ? all[i - 1] : '';
+      // "Walk home" and "take me home" are about the way there: ئۆيگە.
+      if (next == 'home' &&
+          (i > 0 &&
+                  ((_english['objects'] as Map)['pronouns'] as Map)
+                      .containsKey(word) &&
+                  !(_english['being'] as List).contains(before) ||
+              homeward.contains(word) &&
+                  !word.startsWith('go') &&
+                  word != 'went')) {
+        all.insert(i + 1, 'to');
+      } else if (word == 'class' && lessons.contains(next)) {
+        // "Class starts at eight" is about a lesson.
+        all[i] = 'lesson';
+      } else if (next == 'a' &&
+          i + 2 < all.length &&
+          RegExp(r'^(hour|minute|day|week|month)s?$').hasMatch(word) &&
+          const ['day', 'week', 'month', 'year'].contains(all[i + 2])) {
+        // "Eight hours a day" is so many every day.
+        all[i + 1] = 'every';
+      } else if (word == 'just' &&
+          i > 0 &&
+          (const ['have', 'has', 'had', 've', 's'].contains(before) ||
+              persons.containsKey(before)) &&
+          (_isPastForm(next) || next == 'come')) {
+        // "He just left" was only now: ئەمدىلا.
+        all[i] = 'just=';
+      }
+    }
     // "I waited for an hour" is about one of them.
     for (var i = 0; i + 2 < all.length; i++) {
       if (all[i] == 'for' &&
@@ -7973,7 +8006,7 @@ class UyghurDictionary {
           as Map)[wanted.substring(0, wanted.length - 1)] as String;
       return [
         for (final one in lookup(tongue))
-          if (one.pos == 'noun') one
+          if (one.pos == (wanted == 'just=' ? 'adverb' : 'noun')) one
       ];
     }
     if (((_english['opposite'] as Map)['says'] as Map)[wanted]

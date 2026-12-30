@@ -2058,6 +2058,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (all.length > 3 && all[0] === "what" && ["is", "was", "are", "were"].includes(all[1]) && all.at(-1) === "like") all.splice(0, all.length, "how", ...all.slice(1, -1));
     // "Go there" is "go to there", ئۇ يەرگە بار.
     for (let i = 0; i + 1 < all.length; i++) if (["go", "goes", "going", "went", "gone"].includes(all[i]) && all[i + 1] === "there") all.splice(i + 1, 0, "to");
+    const { homeward, lessons } = grammar.english;
+    for (let i = 0; i + 1 < all.length; i++) {
+      // "Walk home" and "take me home" are about the way there: ئۆيگە.
+      if (all[i + 1] === "home" && i && Object.hasOwn(objects.pronouns, all[i]) && !being.includes(all[i - 1])) all.splice(i + 1, 0, "to");
+      else if (all[i + 1] === "home" && homeward.includes(all[i]) && !all[i].startsWith("go") && all[i] !== "went") all.splice(i + 1, 0, "to");
+      // "Class starts at eight" is about a lesson.
+      else if (all[i] === "class" && lessons.includes(all[i + 1])) all[i] = "lesson";
+      // "Eight hours a day" is so many every day.
+      else if (/^(hour|minute|day|week|month)s?$/.test(all[i]) && all[i + 1] === "a" && ["day", "week", "month", "year"].includes(all[i + 2])) all[i + 1] = "every";
+      // "He just left" was only now: ئەمدىلا.
+      else if (all[i] === "just" && i && (["have", "has", "had", "ve", "s"].includes(all[i - 1]) || Object.hasOwn(persons, all[i - 1])) && (isPastForm(all[i + 1]) || all[i + 1] === "come")) all[i] = "just=";
+    }
     // "I waited for an hour" is about one of them.
     for (let i = 0; i + 2 < all.length; i++) if (all[i] === "for" && ["a", "an"].includes(all[i + 1]) && wish.lasting.includes(all[i + 2])) all[i + 1] = "one";
     const isSubject = (word) => word === "the" || Object.hasOwn(persons, word ?? "") || beforeThing.includes(word) || split.whose.includes(word);
@@ -2827,7 +2839,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const plain = searchPhrase(`to ${made}`, made).find((one) => one.pos === "verb"), lemma = plain && conjugate(plain.stem, ["causative", "infinitive"])[0];
       return lemma ? [{ ...inWords(lemma, `to make ${made}`), pos: "verb", stem: lemma.replace(/مەك$|ماق$/, "") }] : [];
     }
-    if (wanted.endsWith("=") && Object.hasOwn(opposite.tongues, wanted.slice(0, -1))) return lookup(opposite.tongues[wanted.slice(0, -1)]).filter((one) => one.pos === "noun");
+    if (wanted.endsWith("=") && Object.hasOwn(opposite.tongues, wanted.slice(0, -1))) return lookup(opposite.tongues[wanted.slice(0, -1)]).filter((one) => one.pos === (wanted === "just=" ? "adverb" : "noun"));
     if (Object.hasOwn(opposite.says, wanted)) return lookup(conjugate(opposite.says[wanted], ["infinitive"])[0]).filter((one) => one.pos === "verb").map((one) => ({ ...one, meanings: [`to ${unmarked(wanted)}`, ...one.meanings] }));
     if (marked) {
       const known = lookup(marked), entry = known.find((one) => one.pos === "adjective") ?? known[0];
