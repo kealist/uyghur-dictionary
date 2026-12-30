@@ -1291,11 +1291,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    */
   /** The ending of "here" or "where", as in "he lives here", "he went there" and "where does he come from"; none in "there is". */
   function somewhere(all, at) {
-    const { somewhere: { words, asked, going }, withEnding, motion, being } = grammar.english, word = all[at], moves = (from, to) => all.slice(from, to).some((word) => going.includes(word) || motion.includes(word));
+    const { somewhere: { words, asked, going, places }, withEnding, motion, being, times, split } = grammar.english, word = all[at], moves = (from, to) => all.slice(from, to).some((word) => going.includes(word) || motion.includes(word));
     if (all.length === 1) return undefined;
-    if (withEnding[word] === "ablative" && words.includes(all[at + 1])) return "ablative";
+    // "He is outside", but "outside the house" and "the outside" are about a thing.
+    const isPlace = (i) => Object.hasOwn(places, all[i] ?? "") && (i + 1 === all.length || times.includes(all[i + 1]));
+    if (withEnding[word] === "ablative" && (words.includes(all[at + 1]) || isPlace(at + 1))) return "ablative";
     if (at > 1 && all[at - 1] === "to" && all[at - 2] === "been" && words.includes(word)) return "dative";
     if (word === asked) return all.at(-1) === "from" ? "ablative" : moves(at, all.length) ? "dative" : "locative";
+    if (at && isPlace(at) && !["a", "an", "the"].includes(all[at - 1]) && !split.whose.includes(all[at - 1])) return moves(0, at) ? "dative" : "locative";
     if (!at || !words.includes(word) || (word === "there" && (all.slice(0, at).includes("how") || being.includes(all[at + 1]) || all[at + 1] === "s" || (at === 1 && being.includes(all[0]))))) return undefined;
     return moves(0, at) ? "dative" : "locative";
   }
@@ -1315,7 +1318,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const placed = doneBy ? undefined : somewhere(all, at);
     if (placed) {
       const size = Object.hasOwn(grammar.english.withEnding, all[at]) ? 2 : 1, word = all[at + size - 1];
-      const entry = searchPhrase(word, word)[0], lemma = entry && decline(entry.stem, [placed])[0];
+      const { places } = grammar.english.somewhere, entry = Object.hasOwn(places, word) ? { stem: places[word], pos: "noun" } : searchPhrase(word, word)[0], lemma = entry && decline(entry.stem, [placed])[0];
       return lemma && { size, entries: [{ ...inWords(lemma, all.slice(at, at + size).join(" ")), pos: entry.pos, stem: entry.stem }], over: 0, isPlain: false };
     }
     const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times, relations, whose, genitiveFirst, measures, spans, amounts, being, mine } = grammar.english, small = all[at];
@@ -1965,6 +1968,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (let i = 0; i < all.length; i++) {
       // "He got me a book" is ئېلىپ بەردى, got it for me.
       if (typeof gets[all[i]] === "string" && all[i] !== "about" && all[i + 1] !== "it" && Object.hasOwn(objects.pronouns, all[i + 1] ?? "") && ["a", "an", "some"].includes(all[i + 2]) && all[i + 3]) all.splice(i, 1, ...(gets[all[i]] ? [gets[all[i]]] : []), "get==");
+      // "They won" is no "won't", and "she grew flowers" is about growing them.
+      const { acting } = grammar.english, thing = i + (Object.hasOwn(objects.pronouns, all[i + 1] ?? "") ? 2 : 1), named2 = thing + (["the", "some", "a"].includes(all[thing]) || split.whose.includes(all[thing]) ? 1 : 0);
+      if (Array.isArray(acting[all[i]]) && all[i] !== "passing" && (all[i] === "won" ? all[i + 1] !== "t" : all[i].startsWith("pass") ? acting.passing.includes(all[named2]) : named2 < all.length && !skip.includes(all[named2]) && nounAt(all, named2, true))) all.splice(i, 1, ...acting[all[i]]);
       // "Two glasses of water" are not for the eyes.
       if (i > 0 && ["glass", "glasses"].includes(all[i]) && all[i + 1] === "of" && count(all[i - 1])) all.splice(i++, 0, "drinking");
       // "My phone is broken" is بۇزۇلدى, though a window is چېقىلدى.

@@ -3039,8 +3039,14 @@ class UyghurDictionary {
         .sublist(from, to)
         .any((word) => going.contains(word) || motion.contains(word));
     final word = all[at], next = at + 1 < all.length ? all[at + 1] : null;
+    // "He is outside", but "outside the house" and "the outside" are about a thing.
+    final places = rules['places'] as Map, times = _english['times'] as List;
+    bool isPlace(int i) =>
+        i < all.length &&
+        places.containsKey(all[i]) &&
+        (i + 1 == all.length || times.contains(all[i + 1]));
     if ((_english['withEnding'] as Map)[word] == 'ablative' &&
-        words.contains(next)) {
+        (words.contains(next) || isPlace(at + 1))) {
       return 'ablative';
     }
     if (at > 1 &&
@@ -3055,6 +3061,12 @@ class UyghurDictionary {
           : moves(at, all.length)
               ? 'dative'
               : 'locative';
+    }
+    if (at > 0 &&
+        isPlace(at) &&
+        !const ['a', 'an', 'the'].contains(all[at - 1]) &&
+        !((_english['split'] as Map)['whose'] as List).contains(all[at - 1])) {
+      return moves(0, at) ? 'dative' : 'locative';
     }
     if (at == 0 ||
         !words.contains(word) ||
@@ -3093,15 +3105,17 @@ class UyghurDictionary {
     if (placed != null) {
       final size = withEnding.containsKey(small) ? 2 : 1;
       final word = all[at + size - 1];
-      final entry = _searchPhrase(word, word).firstOrNull;
-      final lemma =
-          entry == null ? null : decline(entry.stem, [placed]).firstOrNull;
+      final place = ((_english['somewhere'] as Map)['places'] as Map)[word];
+      final entry =
+          place == null ? _searchPhrase(word, word).firstOrNull : null;
+      final stem = place as String? ?? entry?.stem;
+      final lemma = stem == null ? null : decline(stem, [placed]).firstOrNull;
       if (lemma == null) return null;
       return (
         size,
         [
-          _inWords(lemma, all.sublist(at, at + size).join(' '), entry!.pos,
-              entry.stem)
+          _inWords(lemma, all.sublist(at, at + size).join(' '),
+              entry?.pos ?? 'noun', stem!)
         ],
         0,
         false
@@ -3794,6 +3808,26 @@ class UyghurDictionary {
           i + 3 < all.length) {
         final helper = gets[all[i]] as String;
         all.replaceRange(i, i + 1, [if (helper.isNotEmpty) helper, 'get==']);
+      }
+      // "They won" is no "won't", and "she grew flowers" is about growing them.
+      final acting = _english['acting'] as Map, acts = acting[all[i]];
+      final whoseIs = (_english['split'] as Map)['whose'] as List;
+      final thing = i + (whom.containsKey(wordAt(i + 1)) ? 2 : 1);
+      final given = thing +
+          (const ['the', 'some', 'a'].contains(wordAt(thing)) ||
+                  whoseIs.contains(wordAt(thing))
+              ? 1
+              : 0);
+      if (acts is List &&
+          all[i] != 'passing' &&
+          (all[i] == 'won'
+              ? wordAt(i + 1) != 't'
+              : all[i].startsWith('pass')
+                  ? (acting['passing'] as List).contains(wordAt(given))
+                  : given < all.length &&
+                      !skip.contains(all[given]) &&
+                      _nounAt(all, given, true) != null)) {
+        all.replaceRange(i, i + 1, acts.cast<String>());
       }
       // "Two glasses of water" are not for the eyes.
       if (i > 0 &&

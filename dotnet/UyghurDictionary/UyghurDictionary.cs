@@ -87,7 +87,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _saidSo, _saidEndings, _saidFacts, _beyond;
     private readonly string _roughlySaid;
     private readonly HashSet<string> _saidOpeners, _saidIs, _saidKinds, _roughlyWords, _roughlyAlways, _roughlyAfter;
-    private readonly Dictionary<string, string[]> _had;
+    private readonly Dictionary<string, string[]> _had, _acting;
+    private readonly Dictionary<string, string> _placeWords;
     private readonly HashSet<string> _crossingOf, _crossingAfter, _notCounted;
     private readonly Relation _doneBy;
     private readonly Dictionary<string, Amount> _amountWords;
@@ -392,6 +393,9 @@ public sealed partial class UyghurDictionary
         (_roughlyWords, _roughlyAlways, _roughlyAfter) = ([.. ListIn(roughly, "words")], [.. ListIn(roughly, "always")], [.. ListIn(roughly, "after")]);
         _roughlySaid = roughly.GetProperty("said").GetString()!;
         _beyond = Pairs(roughly.GetProperty("beyond"));
+        _placeWords = english.GetProperty("somewhere").GetProperty("places").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _acting = english.GetProperty("acting").EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
+            .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
         _had = english.GetProperty("none").GetProperty("had").EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
             .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
         var crossing = english.GetProperty("crossing");
@@ -1858,9 +1862,12 @@ public sealed partial class UyghurDictionary
         bool Moves(int from, int to) => all[from..to].Any(word => _going.Contains(word) || _motion.Contains(word));
         var word = all[at];
         var next = at + 1 < all.Length ? all[at + 1] : "";
-        if (_withEnding.GetValueOrDefault(word) == "ablative" && _somewhere.Contains(next)) return "ablative";
+        // "He is outside", but "outside the house" and "the outside" are about a thing.
+        bool IsPlace(int i) => i < all.Length && _placeWords.ContainsKey(all[i]) && (i + 1 == all.Length || _times.Contains(all[i + 1]));
+        if (_withEnding.GetValueOrDefault(word) == "ablative" && (_somewhere.Contains(next) || IsPlace(at + 1))) return "ablative";
         if (at > 1 && all[at - 1] == "to" && all[at - 2] == "been" && _somewhere.Contains(word)) return "dative";
         if (word == _askedPlace) return all[^1] == "from" ? "ablative" : Moves(at, all.Length) ? "dative" : "locative";
+        if (at > 0 && IsPlace(at) && !(all[at - 1] is "a" or "an" or "the") && !_splitWhose.Contains(all[at - 1])) return Moves(0, at) ? "dative" : "locative";
         if (at == 0 || !_somewhere.Contains(word) || (word == "there" && (all[..at].Contains("how") || _being.Contains(next) || next == "s" || (at == 1 && _being.Contains(all[0]))))) return null;
         return Moves(0, at) ? "dative" : "locative";
     }
@@ -1890,8 +1897,9 @@ public sealed partial class UyghurDictionary
         {
             var length = _withEnding.ContainsKey(small) ? 2 : 1;
             var word = all[at + length - 1];
-            return SearchPhrase(word, word).FirstOrDefault() is { } spot && Decline(spot.Stem, placed).FirstOrDefault() is { } there
-                ? (length, [InWords(there, string.Join(' ', all[at..(at + length)])) with { Pos = spot.Pos, Stem = spot.Stem }], 0, false) : null;
+            var spot = _placeWords.ContainsKey(word) ? null : SearchPhrase(word, word).FirstOrDefault();
+            return (_placeWords.GetValueOrDefault(word) ?? spot?.Stem) is { } spotStem && Decline(spotStem, placed).FirstOrDefault() is { } there
+                ? (length, [InWords(there, string.Join(' ', all[at..(at + length)])) with { Pos = spot?.Pos ?? "noun", Stem = spotStem }], 0, false) : null;
         }
         // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
         var over = doneBy is not null ? 1 : new[] { 4, 3, 2, 1 }.FirstOrDefault(size => at + size <= all.Length && _relations.ContainsKey(string.Join(' ', all[at..(at + size)])));
@@ -2183,6 +2191,13 @@ public sealed partial class UyghurDictionary
             // "He got me a book" is ئېلىپ بەردى, got it for me.
             if (_gets.TryGetValue(all[i], out var getter) && WordAt(i + 1) is { } forWhom && forWhom != "it" && _objectPronouns.ContainsKey(forWhom) && (WordAt(i + 2) is "a" or "an" or "some") && i + 3 < all.Count)
                 Put(i, 1, getter == "" ? ["get=="] : [getter, "get=="]);
+            // "They won" is no "won't", and "she grew flowers" is about growing them.
+            var thing = i + (WordAt(i + 1) is { } givenTo && _objectPronouns.ContainsKey(givenTo) ? 2 : 1);
+            var given = thing + (WordAt(thing) is { } leading && (leading is "the" or "some" or "a" || _splitWhose.Contains(leading)) ? 1 : 0);
+            if (all[i] != "passing" && _acting.TryGetValue(all[i], out var acts) && (all[i] == "won" ? WordAt(i + 1) != "t"
+                : all[i].StartsWith("pass", StringComparison.Ordinal) ? _acting["passing"].Contains(WordAt(given))
+                : given < all.Count && !_smallWords.Contains(all[given]) && NounAt([.. all], given, true) is not null))
+                Put(i, 1, acts);
             // "Two glasses of water" are not for the eyes.
             if (i > 0 && (all[i] is "glass" or "glasses") && WordAt(i + 1) == "of" && CountOf(all[i - 1]) > 0) Put(i++, 0, ["drinking"]);
             // "My phone is broken" is بۇزۇلدى, though a window is چېقىلدى.
