@@ -71,6 +71,8 @@ Future<void> rememberChoices() async {
   try {
     final kept = await SharedPreferences.getInstance();
     final script = kept.getString('script'), size = kept.getDouble('textSize');
+    ownText.value = kept.getString('ownText') ?? '';
+    ownText.addListener(() => kept.setString('ownText', ownText.value));
     recent.value = kept.getStringList('recent') ?? const [];
     recent.addListener(() => kept.setStringList('recent', recent.value));
     if (scripts.containsKey(script)) chosenScript.value = script!;
@@ -352,6 +354,8 @@ class _ReadPageState extends State<ReadPage> {
                 'Thirty proverbs from Turfan, written down in 1905. '
                 'Tap any word to see what it means and how it is built.',
                 style: Theme.of(context).textTheme.bodyLarge),
+            const SizedBox(height: 16),
+            OwnText(widget.script),
             for (final proverb in proverbs) ...[
               const Divider(height: 36),
               _Proverb(
@@ -367,7 +371,101 @@ class _ReadPageState extends State<ReadPage> {
       );
 }
 
-class _Proverb extends StatefulWidget {
+/// A text of the reader's own, kept for next time.
+final ownText = ValueNotifier('');
+
+/// [text] in Arabic script, or nothing if it is not mostly Uyghur.
+String? asUyghurText(String text) {
+  final written = uyghur.convert(text, 'arabic');
+  final words = uyghur.analyzeText(written);
+  final known = words.where((word) => word.readings.isNotEmpty).length;
+  return words.isNotEmpty && known * 2 >= words.length ? written : null;
+}
+
+/// A place to paste a text, which then reads like the proverbs.
+class OwnText extends StatefulWidget {
+  const OwnText(this.script, {super.key});
+
+  final String script;
+
+  @override
+  State<OwnText> createState() => _OwnTextState();
+}
+
+class _OwnTextState extends State<OwnText> {
+  final _field = TextEditingController(text: ownText.value);
+  late var _open = ownText.value.isNotEmpty;
+  late var _written = asUyghurText(ownText.value);
+  Timer? _pause;
+
+  void _changed(String text) {
+    _pause?.cancel();
+    // A long text is only read when typing or pasting is done.
+    _pause = Timer(const Duration(milliseconds: 400), () {
+      ownText.value = text.trim();
+      setState(() => _written = asUyghurText(ownText.value));
+    });
+  }
+
+  @override
+  void dispose() {
+    _pause?.cancel();
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_open) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: OutlinedButton.icon(
+          icon: const Icon(Icons.edit_note),
+          label: const Text('Read a text of your own'),
+          onPressed: () => setState(() => _open = true),
+        ),
+      );
+    }
+    final written = _written;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextField(
+        controller: _field,
+        onChanged: _changed,
+        autocorrect: false,
+        minLines: 2,
+        maxLines: 6,
+        style: const TextStyle(fontSize: 18),
+        decoration: InputDecoration(
+          labelText: 'Your text, in any Uyghur script',
+          border: const OutlineInputBorder(),
+          suffixIcon: IconButton(
+            tooltip: 'Remove the text',
+            icon: const Icon(Icons.close),
+            onPressed: () {
+              _pause?.cancel();
+              _field.clear();
+              ownText.value = '';
+              setState(() {
+                _written = null;
+                _open = false;
+              });
+            },
+          ),
+        ),
+      ),
+      if (written != null) ...[
+        const SizedBox(height: 16),
+        TappableText(written, widget.script, key: ValueKey(written)),
+      ] else if (ownText.value.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        const Text('Most of these words are not in the dictionary. '
+            'Is the text in Uyghur?'),
+      ],
+    ]);
+  }
+}
+
+class _Proverb extends StatelessWidget {
   const _Proverb(
       {required this.text,
       required this.translation,
@@ -380,10 +478,29 @@ class _Proverb extends StatefulWidget {
   final Map<String, String> words;
 
   @override
-  State<_Proverb> createState() => _ProverbState();
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        TappableText(text, script, words: words),
+        const SizedBox(height: 8),
+        Text(translation, style: Theme.of(context).textTheme.bodyMedium),
+      ]);
 }
 
-class _ProverbState extends State<_Proverb> {
+/// A text in Arabic script, shown in the chosen one. Tapping a word explains it.
+class TappableText extends StatefulWidget {
+  const TappableText(this.text, this.script,
+      {super.key, this.words = const {}});
+
+  final String text, script;
+
+  /// The dictionary word meant, for a word that also fits another.
+  final Map<String, String> words;
+
+  @override
+  State<TappableText> createState() => _TappableTextState();
+}
+
+class _TappableTextState extends State<TappableText> {
   late final List<TextWord> _words = uyghur.analyzeText(widget.text);
   late final List<TapGestureRecognizer> _taps = [
     for (final word in _words)
@@ -412,8 +529,7 @@ class _ProverbState extends State<_Proverb> {
     }
 
     var end = 0;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text.rich(
+    return Text.rich(
         TextSpan(children: [
           for (final (i, word) in _words.indexed) ...[
             TextSpan(text: written(end, word.start)),
@@ -426,11 +542,7 @@ class _ProverbState extends State<_Proverb> {
           TextSpan(text: written(end, widget.text.length)),
         ]),
         textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
-        style: uyghurStyle(widget.script, 24),
-      ),
-      const SizedBox(height: 8),
-      Text(widget.translation, style: Theme.of(context).textTheme.bodyMedium),
-    ]);
+        style: uyghurStyle(widget.script, 24));
   }
 }
 

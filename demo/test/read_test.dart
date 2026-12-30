@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 import 'package:uyghur_dictionary_demo/main.dart';
 
@@ -61,5 +62,45 @@ void main() {
         tester.getTopLeft(full).dy,
         lessThan(
             tester.getTopLeft(find.textContaining(RegExp(r'^bolmaq  \['))).dy));
+  });
+
+  test('a text in any script is read, and other languages are not', () {
+    expect(asUyghurText('men mektepke bardim, u kelmidi.'),
+        'مەن مەكتەپكە باردىم، ئۇ كەلمىدى.');
+    expect(
+        asUyghurText('مەن باردىم.\n\nئۇ كەلدى.'), 'مەن باردىم.\n\nئۇ كەلدى.');
+    expect(asUyghurText('I went to school yesterday'), isNull);
+    expect(asUyghurText(''), isNull);
+  });
+
+  testWidgets('a text of the reader is kept, and its words can be tapped',
+      (tester) async {
+    addTearDown(() => ownText.value = '');
+    SharedPreferences.setMockInitialValues({});
+    await rememberChoices();
+    await tester.pumpWidget(const DemoApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Read a text of your own'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'mektepke');
+    await tester.pump(const Duration(seconds: 1));
+    final shown = find
+        .byWidgetPredicate((w) => w is TappableText && w.text == 'مەكتەپكە');
+    expect(shown, findsOneWidget);
+    await tester.tapAt(tester.getTopRight(shown) + const Offset(-20, 20));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<WordDetails>(find.byType(WordDetails)).word, 'مەكتەپكە');
+    final kept = await SharedPreferences.getInstance();
+    expect(kept.getString('ownText'), 'mektepke');
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'hello my friend');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Is the text in Uyghur?'), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove the text'));
+    await tester.pumpAndSettle();
+    expect(find.text('Read a text of your own'), findsOneWidget);
+    expect(kept.getString('ownText'), '');
   });
 }
