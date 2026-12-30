@@ -1771,7 +1771,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return words.slice(from + 1, from + (isPerson ? 2 : 4)).some((word) => past.includes(word) || isPastForm(word));
   }
   function plainly(words) {
-    const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
+    const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo, goings }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
     const joinsClause = Object.keys(clauses).filter((name) => name.includes("_"));
     // "Didn't you eat" is "did you not eat".
     const start = reported.asks.includes(all[0]) ? 1 : 0;
@@ -1797,6 +1797,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const by = Object.hasOwn(objects.pronouns, all[i - 1]) ? i - 2 : i - 1, isLast = i + 1 === all.length || skip.includes(all[i + 1]);
       if (Object.hasOwn(tongues, all[i]) && tongueVerbs.includes(all[by]) && (isLast || !["noun", "name"].includes(searchPhrase(all[i + 1], all[i + 1])[0]?.pos))) all[i] += "=";
     }
+    // "I am going to sleep" is ئۇخلايمەن, not "I am falling asleep".
+    const going = all.indexOf("going"), next = all[going + 2];
+    // "I am not going to eat" is "I will not eat", but "I am not going to school" is about the way there.
+    if (going > 1 && next && all[going + 1] === "to" && goings.not.includes(all.slice(going - 2, going).join(" "))) {
+      if (goings.to.includes(next)) all.splice(going - 2, 3, "will", "not", "go");
+      else if (["be", "have"].includes(next) || (!skip.includes(next) && !isKnown(`go to ${next}`) && searchPhrase(`to ${next}`, next)[0]?.pos === "verb")) all.splice(going - 2, 4, "will", "not");
+    } else if (going > 0 && all[going + 1] === "to" && goings.to.includes(all[going + 2]) && all.slice(0, going).some((word) => goings.is.includes(word))) all[going + 2] += "=";
     // "It takes two hours" is كېتىدۇ, and "he moved here" كۆچتى.
     for (let i = 1; i < all.length; i++) {
       const isTaking = Object.hasOwn(takes, all[i]) && all.slice(0, i).includes("it"), by = Object.hasOwn(objects.pronouns, all[i + 1]) ? i + 2 : i + 1;
@@ -2020,7 +2027,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const { didIt: doing, reported } = grammar.english.told, before = all[at - 1], next = all[at + 1];
       if (!doing.words.includes(all[at])) return false;
       if (at === 0) return next === "it" || (all.length === 2 && ["this", "that"].includes(next));
+      if (before === "who" && at + 2 === all.length && ["it", "this", "that"].includes(next)) return true;
       if (!(isPerson(at - 1) || nounEnd === at || mode || doing.after.includes(before))) return false;
+      // "What did you do yesterday" and "who did this".
+      if (all[at] === "do" && all.slice(0, at).some((word) => reported.asks.includes(word)) && (mode || all.slice(0, at).some((word) => doing.words.includes(word) || (word !== "to" && doing.after.includes(word))))) return true;
       // "What kind of books does your father read" asks about reading.
       if (next !== undefined && next !== "it" && all.slice(0, at).some((word) => reported.asks.includes(word))) return false;
       if (next === undefined) return Boolean(mode) || all.some((word) => reported.asks.includes(word));

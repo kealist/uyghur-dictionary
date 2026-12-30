@@ -71,6 +71,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Mode> _modes;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
     private readonly Dictionary<string, string> _tongues, _takes, _moves;
+    private readonly HashSet<string> _goingsIs, _goingsNot, _goingsTo;
     private readonly HashSet<string> _tongueVerbs, _movesTo, _seasons, _ages;
     private readonly HashSet<string> _alsoThings, _wishOpens, _wishPast, _lasting;
     private readonly Dictionary<string, string> _wishWords;
@@ -308,6 +309,7 @@ public sealed partial class UyghurDictionary
         (_yet, _mayI, _allowed) = (Words("yet"), Words("mayI"), told.GetProperty("allowed").GetString()!);
         (_oppositeHelpers, _requests, _cost, _costNot) = (ListIn(opposite, "helpers"), ListIn(opposite, "requests"), ListIn(opposite, "cost"), ListIn(opposite, "costNot"));
         (_seasons, _ages) = (ListIn(what, "seasons"), ListIn(what, "ages"));
+        (_goingsIs, _goingsNot, _goingsTo) = (ListIn(opposite.GetProperty("goings"), "is"), ListIn(opposite.GetProperty("goings"), "not"), ListIn(opposite.GetProperty("goings"), "to"));
         (_tongues, _takes, _moves) = (Pairs(opposite.GetProperty("tongues")), Pairs(opposite.GetProperty("takes")), Pairs(opposite.GetProperty("moves")));
         (_tongueVerbs, _movesTo) = (ListIn(opposite, "tongueVerbs"), ListIn(opposite, "movesTo"));
         (_alsoSo, _feels) = (Pairs(what.GetProperty("alsoSo")), Pairs(what.GetProperty("feels")));
@@ -1981,6 +1983,16 @@ public sealed partial class UyghurDictionary
             if (_tongues.ContainsKey(all[i]) && by >= 0 && _tongueVerbs.Contains(all[by]) && (i + 1 == all.Count || _smallWords.Contains(all[i + 1])
                 || SearchPhrase(all[i + 1], all[i + 1]).FirstOrDefault()?.Pos is not ("noun" or "name"))) all[i] += "=";
         }
+        // "I am going to sleep" is ئۇخلايمەن, not "I am falling asleep".
+        var going = all.IndexOf("going");
+        // "I am not going to eat" is "I will not eat", but "I am not going to school" is about the way there.
+        if (going > 1 && going + 2 < all.Count && all[going + 1] == "to" && _goingsNot.Contains(all[going - 2] + " " + all[going - 1]))
+        {
+            var next = all[going + 2];
+            if (_goingsTo.Contains(next)) Put(going - 2, 3, ["will", "not", "go"]);
+            else if (next is "be" or "have" || (!_smallWords.Contains(next) && !IsKnown("go to " + next) && SearchPhrase("to " + next, next).FirstOrDefault()?.Pos == "verb")) Put(going - 2, 4, ["will", "not"]);
+        }
+        else if (going > 0 && going + 2 < all.Count && all[going + 1] == "to" && _goingsTo.Contains(all[going + 2]) && all.Take(going).Any(_goingsIs.Contains)) all[going + 2] += "=";
         // "It takes two hours" is كېتىدۇ, and "he moved here" كۆچتى.
         for (var i = 1; i < all.Count; i++)
         {
@@ -2651,7 +2663,10 @@ public sealed partial class UyghurDictionary
             if (!_didWords.Contains(all[at])) return false;
             var next = at + 1 < all.Length ? all[at + 1] : null;
             if (at == 0) return next == "it" || (all.Length == 2 && next is ("this" or "that"));
+            if (all[at - 1] == "who" && at + 2 == all.Length && next is ("it" or "this" or "that")) return true;
             if (!_persons.ContainsKey(all[at - 1]) && nounEnd != at && mode is null && !_didAfter.Contains(all[at - 1])) return false;
+            // "What did you do yesterday" and "who did this".
+            if (all[at] == "do" && all[..at].Any(_reportedAsks.Contains) && (mode is not null || all[..at].Any(word => _didWords.Contains(word) || (word != "to" && _didAfter.Contains(word))))) return true;
             // "What kind of books does your father read" asks about reading.
             if (next is not null and not "it" && all[..at].Any(_reportedAsks.Contains)) return false;
             if (next is null) return mode is not null || all.Any(_reportedAsks.Contains);

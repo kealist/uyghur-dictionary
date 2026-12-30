@@ -62,6 +62,13 @@ final chosenScript = ValueNotifier('arabic');
 /// What was looked up lately, newest first.
 final recent = ValueNotifier<List<String>>(const []);
 
+/// The dictionary words starred by the reader, newest first.
+final saved = ValueNotifier<List<String>>(const []);
+
+void toggleSaved(String lemma) => saved.value = saved.value.contains(lemma)
+    ? [...saved.value.where((word) => word != lemma)]
+    : [lemma, ...saved.value];
+
 void rememberLookup(String text) => recent.value =
     [text, ...recent.value.where((t) => t != text)].take(12).toList();
 
@@ -73,6 +80,8 @@ Future<void> rememberChoices() async {
     final script = kept.getString('script'), size = kept.getDouble('textSize');
     ownText.value = kept.getString('ownText') ?? '';
     ownText.addListener(() => kept.setString('ownText', ownText.value));
+    saved.value = kept.getStringList('saved') ?? const [];
+    saved.addListener(() => kept.setStringList('saved', saved.value));
     recent.value = kept.getStringList('recent') ?? const [];
     recent.addListener(() => kept.setStringList('recent', recent.value));
     if (scripts.containsKey(script)) chosenScript.value = script!;
@@ -1013,6 +1022,8 @@ class _MatchTileState extends State<_MatchTile> {
             ),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: _Headword(match.senses, script)),
+            _SaveButton(match.lemma),
+            const SizedBox(width: 4),
             Icon(_open ? Icons.expand_less : Icons.expand_more,
                 semanticLabel: _open ? 'Hide details' : 'Show details',
                 color: theme.colorScheme.onSurfaceVariant),
@@ -1072,6 +1083,30 @@ class _MatchTileState extends State<_MatchTile> {
       ),
     );
   }
+}
+
+/// A star that keeps a word in the list on the look-up page.
+class _SaveButton extends StatelessWidget {
+  const _SaveButton(this.lemma);
+
+  final String lemma;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: saved,
+        builder: (context, words, _) {
+          final kept = words.contains(lemma);
+          return IconButton(
+            tooltip: kept ? 'Remove from saved words' : 'Save this word',
+            visualDensity: VisualDensity.compact,
+            isSelected: kept,
+            icon: const Icon(Icons.star_border, size: 20),
+            selectedIcon: Icon(Icons.star,
+                size: 20, color: Theme.of(context).colorScheme.tertiary),
+            onPressed: () => toggleSaved(lemma),
+          );
+        },
+      );
 }
 
 /// The word growing from its stem, one line for each ending, with what it adds.
@@ -1225,22 +1260,28 @@ class _WordField extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _ChipLine(label: 'Try', texts: examples, onChosen: _enter),
-        if (recents)
-          ValueListenableBuilder(
-            valueListenable: recent,
-            builder: (context, texts, _) => texts.isEmpty
-                ? const SizedBox()
-                : Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: _ChipLine(
-                      label: 'Recent',
-                      texts: texts,
-                      onChosen: _enter,
-                      onClear: () => recent.value = const [],
-                    ),
-                  ),
-          ),
+        if (recents) ...[
+          _kept('Recent', recent, onClear: () => recent.value = const []),
+          // These go one by one, with their star.
+          _kept('Saved', saved),
+        ],
       ]);
+
+  Widget _kept(String label, ValueNotifier<List<String>> list,
+          {VoidCallback? onClear}) =>
+      ValueListenableBuilder(
+        valueListenable: list,
+        builder: (context, texts, _) => texts.isEmpty
+            ? const SizedBox()
+            : Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: _ChipLine(
+                    label: label,
+                    texts: texts,
+                    onChosen: _enter,
+                    onClear: onClear),
+              ),
+      );
 }
 
 /// Words to tap, on one line that scrolls sideways, so the results stay in view.

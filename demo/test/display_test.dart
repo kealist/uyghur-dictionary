@@ -183,4 +183,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(addresses.last, '/');
   });
+
+  testWidgets('a starred word is kept until its star is taken away',
+      (tester) async {
+    addTearDown(() => saved.value = const []);
+    SharedPreferences.setMockInitialValues({});
+    await rememberChoices();
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'كەلدۇق');
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsNothing);
+    await tester.tap(find.byTooltip('Save this word'));
+    await tester.pumpAndSettle();
+    // The dictionary word is kept, not the form, and its details stay open.
+    expect(saved.value, ['كەلمەك']);
+    expect(find.text('Saved'), findsOneWidget);
+    expect(find.text('In each script'), findsOneWidget);
+    final kept = await SharedPreferences.getInstance();
+    expect(kept.getStringList('saved'), ['كەلمەك']);
+    await tester.tap(find.byTooltip('Remove from saved words'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsNothing);
+  });
 }

@@ -3417,6 +3417,32 @@ class UyghurDictionary {
         all[i] += '=';
       }
     }
+    // "I am going to sleep" is ئۇخلايمەن, not "I am falling asleep".
+    final goings = rules['goings'] as Map, going = all.indexOf('going');
+    // "I am not going to eat" is "I will not eat", but "I am not going to
+    // school" is about the way there.
+    if (going > 1 &&
+        going + 2 < all.length &&
+        all[going + 1] == 'to' &&
+        (goings['not'] as List)
+            .contains(all.sublist(going - 2, going).join(' '))) {
+      final next = all[going + 2];
+      if ((goings['to'] as List).contains(next)) {
+        all.replaceRange(going - 2, going + 1, ['will', 'not', 'go']);
+      } else if (next == 'be' ||
+          next == 'have' ||
+          !skip.contains(next) &&
+              !_isKnown('go to $next') &&
+              _searchPhrase('to $next', next).firstOrNull?.pos == 'verb') {
+        all.replaceRange(going - 2, going + 2, ['will', 'not']);
+      }
+    } else if (going > 0 &&
+        going + 2 < all.length &&
+        all[going + 1] == 'to' &&
+        (goings['to'] as List).contains(all[going + 2]) &&
+        all.take(going).any((goings['is'] as List).contains)) {
+      all[going + 2] += '=';
+    }
     // "It takes two hours" is كېتىدۇ, and "he moved here" كۆچتى.
     final takes = rules['takes'] as Map, moves = rules['moves'] as Map;
     final spans = _english['spans'] as List;
@@ -5053,6 +5079,11 @@ class UyghurDictionary {
         return next == 'it' ||
             all.length == 2 && (next == 'this' || next == 'that');
       }
+      if (all[at - 1] == 'who' &&
+          at + 2 == all.length &&
+          const ['it', 'this', 'that'].contains(next)) {
+        return true;
+      }
       if (!persons.containsKey(all[at - 1]) &&
           nounEnd != at &&
           mode == null &&
@@ -5060,6 +5091,15 @@ class UyghurDictionary {
         return false;
       }
       final reported = (_english['told'] as Map)['reported'] as Map;
+      // "What did you do yesterday" and "who did this".
+      if (all[at] == 'do' &&
+          all.take(at).any((reported['asks'] as List).contains) &&
+          (mode != null ||
+              all.take(at).any((word) =>
+                  (didIt['words'] as List).contains(word) ||
+                  word != 'to' && (didIt['after'] as List).contains(word)))) {
+        return true;
+      }
       // "What kind of books does your father read" asks about reading.
       if (next != null &&
           next != 'it' &&
