@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -98,12 +99,17 @@ Future<void> rememberChoices() async {
 const _ink = Color(0xFF17414B);
 const _apricot = Color(0xFFE08A3C);
 
+/// The same colour dark enough for text on a light page.
+const _burntApricot = Color(0xFF9A4F0B);
+
 class DemoApp extends StatelessWidget {
   const DemoApp({super.key});
 
   ThemeData _theme(Brightness brightness) => ThemeData(
         colorScheme: ColorScheme.fromSeed(
-            seedColor: _ink, tertiary: _apricot, brightness: brightness),
+            seedColor: _ink,
+            tertiary: brightness == Brightness.light ? _burntApricot : _apricot,
+            brightness: brightness),
         fontFamily: 'NotoSans',
         fontFamilyFallback: const ['NotoNaskhArabic'],
       );
@@ -241,6 +247,16 @@ class _HomeState extends State<Home> {
     super.dispose();
   }
 
+  static const _browse = 3;
+
+  void _open(int tab) {
+    if (tab != 1) showInAddress(null);
+    setState(() {
+      _tab = tab;
+      _browsed = _browsed || tab == _browse;
+    });
+  }
+
   void _follow() {
     if (linkedWord.value == null) return;
     // A pop-up would cover the word asked for.
@@ -254,11 +270,13 @@ class _HomeState extends State<Home> {
           title: const FittedBox(
               fit: BoxFit.scaleDown, child: Text('Uyghur dictionary')),
           actions: [
-            IconButton(
-              tooltip: 'Random word',
-              icon: const Icon(Icons.casino_outlined),
-              onPressed: () => showRandomWord(context, _script),
-            ),
+            // Browse has its own, for the words listed there.
+            if (_tab != _browse)
+              IconButton(
+                tooltip: 'Random word',
+                icon: const Icon(Icons.casino_outlined),
+                onPressed: () => showRandomWord(context, _script),
+              ),
             PopupMenuButton<String>(
               tooltip: 'Choose a script',
               initialValue: _script,
@@ -267,16 +285,18 @@ class _HomeState extends State<Home> {
                 for (final MapEntry(:key, :value) in scripts.entries)
                   PopupMenuItem(value: key, child: Text(value)),
               ],
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.only(left: 12, right: 4),
                 child: Row(children: [
-                  const Icon(Icons.translate, size: 20),
-                  // On a phone the name would push the title out.
+                  // A phone has room for one word: "Latin", not "Latin (ULY)".
                   if (MediaQuery.sizeOf(context).width >= 480) ...[
+                    const Icon(Icons.translate, size: 20),
                     const SizedBox(width: 8),
                     Text(scripts[_script]!),
-                  ],
+                  ] else
+                    Text(scripts[_script]!.split(RegExp('[ -]')).first),
+                  const Icon(Icons.arrow_drop_down),
                 ]),
               ),
             ),
@@ -309,13 +329,7 @@ class _HomeState extends State<Home> {
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
-          onDestinationSelected: (value) {
-            if (value != 1) showInAddress(null);
-            setState(() {
-              _tab = value;
-              _browsed = _browsed || value == 3;
-            });
-          },
+          onDestinationSelected: _open,
           destinations: const [
             NavigationDestination(icon: Icon(Icons.menu_book), label: 'Read'),
             NavigationDestination(icon: Icon(Icons.search), label: 'Look up'),
@@ -806,10 +820,14 @@ class _NotFound extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final close = uyghur.suggest(word), guess = uyghur.guess(word);
-    final message = close.isEmpty && guess == null
+    final isLost = close.isEmpty && guess == null;
+    final message = isLost
         ? '“$word” is not in the dictionary. Check the spelling, '
             'or try the word without its endings.'
         : '“$word” is not in the dictionary.';
+    final alike = isLost ? wordsBeginningLike(word) : const <Entry>[];
+    // There is no page to turn to under a pop-up.
+    final home = context.findAncestorStateOfType<_HomeState>();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
@@ -832,8 +850,43 @@ class _NotFound extends StatelessWidget {
                 key: ValueKey((word, 'guess')), open: false),
           ],
         ),
+      if (alike.isNotEmpty) ...[
+        ResultList(
+          title: 'Uyghur words that begin much like this',
+          children: [
+            for (final Entry(:lemma) in alike)
+              _MatchTile(matchesFor(lemma).first, script,
+                  key: ValueKey((word, lemma)), open: false),
+          ],
+        ),
+        const SizedBox(height: 16),
+      ],
+      if (isLost && home != null)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.sort_by_alpha, size: 18),
+            label: const Text('Browse all words'),
+            onPressed: () => home._open(_HomeState._browse),
+          ),
+        ),
     ]);
   }
+}
+
+/// The first few dictionary words that share the longest beginning of [word], in any
+/// spelling: q is also a "ch". Nothing when they share less than half of it, or
+/// under 3 letters.
+List<Entry> wordsBeginningLike(String word) {
+  if (word.contains(' ')) return const [];
+  final least = max(3, (word.length + 1) ~/ 2);
+  for (var length = word.length; length >= least; length--) {
+    final start = word.substring(0, length);
+    final entries =
+        uyghur.browse(start: start, explained: true, count: 5).entries;
+    if (entries.isNotEmpty) return entries;
+  }
+  return const [];
 }
 
 /// [text] in Arabic script. Plain Latin letters are taken as ULY: as an ending maq
@@ -1024,10 +1077,13 @@ class _MatchTileState extends State<_MatchTile> {
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: _Headword(match.senses, script)),
             _SaveButton(match.lemma),
-            const SizedBox(width: 4),
-            Icon(_open ? Icons.expand_less : Icons.expand_more,
-                semanticLabel: _open ? 'Hide details' : 'Show details',
-                color: theme.colorScheme.onSurfaceVariant),
+            // As high as the star beside it.
+            SizedBox(
+              height: 48,
+              child: Icon(_open ? Icons.expand_less : Icons.expand_more,
+                  semanticLabel: _open ? 'Hide details' : 'Show details',
+                  color: theme.colorScheme.onSurfaceVariant),
+            ),
           ]),
           if (match.gloss case final gloss?)
             Padding(
@@ -1099,7 +1155,6 @@ class _SaveButton extends StatelessWidget {
           final kept = words.contains(lemma);
           return IconButton(
             tooltip: kept ? 'Remove from saved words' : 'Save this word',
-            visualDensity: VisualDensity.compact,
             isSelected: kept,
             icon: const Icon(Icons.star_border, size: 20),
             selectedIcon: Icon(Icons.star,
@@ -1215,8 +1270,9 @@ class _TagLabel extends StatelessWidget {
   }
 }
 
-/// A text field with examples to try underneath.
-class _WordField extends StatelessWidget {
+/// A text field with examples to try underneath, which make room for the answers
+/// once something is typed, and come back when the field is empty.
+class _WordField extends StatefulWidget {
   const _WordField(
       {required this.controller,
       required this.label,
@@ -1232,33 +1288,48 @@ class _WordField extends StatelessWidget {
   /// Whether to offer what was looked up lately.
   final bool recents;
 
+  @override
+  State<_WordField> createState() => _WordFieldState();
+}
+
+class _WordFieldState extends State<_WordField> {
+  /// Whether the text was typed. After a tap on an example, one may want the next.
+  var _typed = false;
+
   void _enter(String text) {
-    controller.text = text;
-    onChanged();
+    widget.controller.text = text;
+    widget.onChanged();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TextField(
-          controller: controller,
-          onChanged: (_) => onChanged(),
-          autocorrect: false,
-          style: const TextStyle(fontSize: 20),
-          decoration: InputDecoration(
-              labelText: label,
-              border: const OutlineInputBorder(),
-              suffixIcon: controller.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Clear',
-                      icon: const Icon(Icons.close),
-                      onPressed: () {
-                        controller.clear();
-                        onChanged();
-                      },
-                    )),
-        ),
+  Widget build(BuildContext context) {
+    final _WordField(:controller, :label, :examples, :onChanged, :recents) =
+        widget;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextField(
+        controller: controller,
+        onChanged: (text) {
+          _typed = text.trim().isNotEmpty;
+          onChanged();
+        },
+        autocorrect: false,
+        style: const TextStyle(fontSize: 20),
+        decoration: InputDecoration(
+            labelText: label,
+            border: const OutlineInputBorder(),
+            suffixIcon: controller.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear',
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      controller.clear();
+                      _typed = false;
+                      onChanged();
+                    },
+                  )),
+      ),
+      if (!_typed) ...[
         const SizedBox(height: 12),
         // With words of one's own to tap, the examples are only in the way.
         ValueListenableBuilder(
@@ -1287,7 +1358,9 @@ class _WordField extends StatelessWidget {
                     showPractice(context, saved.value, chosenScript.value),
               )),
         ],
-      ]);
+      ],
+    ]);
+  }
 
   Widget _kept(String label, ValueNotifier<List<String>> list, Widget action) =>
       ValueListenableBuilder(

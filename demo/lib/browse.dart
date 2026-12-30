@@ -119,7 +119,7 @@ class _BrowsePageState extends State<BrowsePage> {
       Directionality(
         textDirection:
             widget.script == 'arabic' ? TextDirection.rtl : TextDirection.ltr,
-        child: Wrap(spacing: 4, runSpacing: 4, children: [
+        child: Wrap(children: [
           _letterButton(theme, '', const Text('All')),
           for (final letter in firstLetters)
             _letterButton(
@@ -137,17 +137,22 @@ class _BrowsePageState extends State<BrowsePage> {
     return Semantics(
       button: true,
       selected: chosen,
-      child: Material(
-        color: chosen
-            ? theme.colorScheme.secondaryContainer
-            : theme.colorScheme.surfaceContainerHighest,
+      child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => _choose(() => _letter = letter),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-            child: Center(widthFactor: 1, heightFactor: 1, child: label),
+        onTap: () => _choose(() => _letter = letter),
+        // The gaps between the letters can be tapped too.
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Ink(
+            decoration: BoxDecoration(
+                color: chosen
+                    ? theme.colorScheme.secondaryContainer
+                    : theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 39, minHeight: 44),
+              child: Center(widthFactor: 1, heightFactor: 1, child: label),
+            ),
           ),
         ),
       ),

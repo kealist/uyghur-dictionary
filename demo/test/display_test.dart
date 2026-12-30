@@ -74,7 +74,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: page);
     }
-    await tester.tap(find.byTooltip('Random word'));
+    await tester.tap(find.text('Random word'));
     await tester.pumpAndSettle();
     for (var i = 0; i < 10; i++) {
       await tester.tap(find.text('Another word'));
@@ -131,6 +131,10 @@ void main() {
       await tester.pump(Duration(seconds: text == 'hous' ? 1 : 3));
     }
     expect(recent.value, ['house', 'كىتاب']);
+    // The words make room for the answers until the field is empty.
+    expect(find.text('Recent'), findsNothing);
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ActionChip, 'كىتاب'));
     await tester.pumpAndSettle();
     expect(find.textContaining('book', findRichText: true), findsWidgets);
@@ -200,10 +204,14 @@ void main() {
     await tester.pumpAndSettle();
     // The dictionary word is kept, not the form, and its details stay open.
     expect(saved.value, ['كەلمەك']);
-    expect(find.text('Saved'), findsOneWidget);
     expect(find.text('In each script'), findsOneWidget);
     final kept = await SharedPreferences.getInstance();
     expect(kept.getStringList('saved'), ['كەلمەك']);
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ActionChip, 'كەلمەك'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove from saved words'));
     await tester.pumpAndSettle();
     expect(find.text('Saved'), findsNothing);
@@ -257,5 +265,40 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(find.byType(Practice), findsNothing);
+  });
+
+  testWidgets('a word not found leads to others', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'xyzable');
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.tap(find.text('Browse all words'));
+    await tester.pumpAndSettle();
+    expect(find.text('All words'), findsOneWidget);
+  });
+
+  test('words that begin like an unknown one', () {
+    final words = wordsBeginningLike('kitabzzz');
+    expect(words, isNotEmpty);
+    expect(words.map((word) => word.latin), everyElement(startsWith('kitab')));
+    expect(wordsBeginningLike('xyzable'), isEmpty);
+  });
+
+  testWidgets('small text stands out from the page', (tester) async {
+    for (final brightness in Brightness.values) {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(const DemoApp());
+      await tester.pumpAndSettle();
+      final colors = Theme.of(tester.element(find.text('Look up'))).colorScheme;
+      final light = [
+        colors.surface.computeLuminance(),
+        colors.tertiary.computeLuminance(),
+      ]..sort();
+      // The least the accessibility guidelines ask for.
+      expect((light.last + .05) / (light.first + .05), greaterThan(4.5),
+          reason: '$brightness');
+    }
   });
 }
