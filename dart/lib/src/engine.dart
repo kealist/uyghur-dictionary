@@ -2447,53 +2447,111 @@ class UyghurDictionary {
       _pairParts.contains(form));
 
   /// "He came and sat down" becomes "he came and he sat down", and "I have a brother
-  /// and a sister" "… and I have a sister".
+  /// and a sister" "… and I have a sister". After a noun, as in "my father came and sat
+  /// down", an "=" stands for it.
   void _carrySubject(List<String> all) {
+    if (all.length < 4 || all.indexOf('and', 2) < 0) return;
     final told = _english['told'] as Map, persons = told['persons'] as Map;
     final joinedNot = told['joinedNot'] as List;
+    final sameInPast = told['sameInPast'] as List;
     final skip = _english['skip'] as List, helpers = _english['helpers'] as Map;
+    final being = _english['being'] as List;
     final irregular = _english['irregular'] as Map;
-    if (all.length < 4 ||
-        !persons.containsKey(all[0]) ||
-        (_english['being'] as List).contains(all[1])) {
-      return;
-    }
-    final size = [4, 3, 2, 1].firstWhere(
-        (n) =>
-            n + 1 < all.length &&
-            helpers.containsKey(all.sublist(1, n + 1).join(' ')),
-        orElse: () =>
-            const ['will', 'll', 'would', 'd'].contains(all[1]) ? 1 : 0);
-    final opening = all.sublist(0, size + 1);
+    final isPerson = persons.containsKey(all[0]);
+    final isAsked = !isPerson &&
+        (told['asking'] as Map).containsKey(all[0]) &&
+        !being.contains(all[0]) &&
+        persons.containsKey(all[1]);
+    final whose =
+        ((_english['split'] as Map)['whose'] as List).contains(all[0]) ? 1 : 0;
+    final noun = isPerson || isAsked || skip.contains(all[whose])
+        ? null
+        : _nounAt(all, whose, false);
+    if (!isPerson && !isAsked && noun == null) return;
+    final who = isPerson
+        ? [all[0]]
+        : isAsked
+            ? all.sublist(0, 2)
+            : ['='];
+    final start = noun != null ? whose + noun.$2 : who.length;
+    if (start >= all.length) return;
     bool isVerb(String word) =>
         _searchPhrase('to $word', word).firstOrNull?.pos == 'verb';
     bool isPast(String word) => irregular.containsKey(word)
         ? irregular[word] != word && isVerb(irregular[word] as String)
         : word.endsWith('ed') && _formsOf(word).skip(1).any(isVerb);
-    final owns = size == 0 && const ['have', 'has', 'had'].contains(all[1]);
-    for (var i = opening.length + 1; i + 1 < all.length; i++) {
+    bool isDone(String word) =>
+        _wasDone(word) &&
+        _searchPhrase(word, word).firstOrNull?.pos != 'adjective';
+    // "It was written and sent" is "… and it was sent", but "he was old and died" "…
+    // and he died".
+    final isPassive = being.contains(all[start]);
+    final isJoined = isPassive &&
+        start + 3 < all.length &&
+        all[start + 2] == 'and' &&
+        isDone(all[start + 3]);
+    final isOver = isJoined && !isDone(all[start + 1]);
+    if (isPassive &&
+        (!isJoined ||
+            isOver &&
+                !((all[start] == 'was' || all[start] == 'were') &&
+                    isPast(all[start + 3])))) {
+      return;
+    }
+    final size = isOver
+        ? 0
+        : isPassive
+            ? 1
+            : (_english['wishes'] as List).contains(all[start]) &&
+                    start + 1 < all.length &&
+                    all[start + 1] == 'to'
+                ? 2
+                : [4, 3, 2, 1].firstWhere(
+                    (n) =>
+                        start + n < all.length &&
+                        helpers.containsKey(
+                            all.sublist(start, start + n).join(' ')),
+                    orElse: () =>
+                        const ['will', 'll', 'would', 'd'].contains(all[start])
+                            ? 1
+                            : 0);
+    final opening = [...who, ...all.sublist(start, start + size)];
+    final isHelped = size > 0 || isAsked;
+    final verb = all[start];
+    final owns = !isHelped && const ['have', 'has', 'had'].contains(verb);
+    for (var i = start + size + 1; i + 1 < all.length; i++) {
       final next = all[i + 1];
       if (joinedNot.contains(all[i]) ||
           persons.containsKey(next) && all[i] == 'and') {
         return;
       }
       if (all[i] != 'and') continue;
-      if (owns &&
-          _hasThing(all.sublist(0, i), 0)?.$1 == i &&
-          _hasThing([all[0], all[1], ...all.sublist(i + 1)], 0) != null) {
-        all.insertAll(i + 1, [all[0], all[1]]);
-      } else {
+      final isOwned = owns &&
+          _hasThing([...who, ...all.sublist(start, i)], 0)?.$1 ==
+              who.length + i - start &&
+          _hasThing([...who, verb, ...all.sublist(i + 1)], 0) != null;
+      if (!isOwned) {
         if (skip.contains(next)) return;
         // "I will eat and sleep" and "I ate and slept", but "I will eat bread and
-        // fish".
-        final goesOn = size > 0 || !isPast(all[1])
-            ? i == size + 2 && isVerb(all[i - 1]) && isVerb(next) ||
-                size > 0 && _searchPhrase(next, next).firstOrNull?.pos == 'verb'
-            : isPast(next);
+        // fish" and "the school bag and book".
+        final last = all[i - 1];
+        final goesOn = isPassive ||
+            (isHelped ||
+                    !(isPast(verb) || sameInPast.contains(verb) && isPast(next))
+                ? i == start + size + 1 &&
+                        isVerb(last) &&
+                        isVerb(next) &&
+                        (noun == null ||
+                            isHelped ||
+                            last.endsWith('s') && next.endsWith('s')) ||
+                    isHelped &&
+                        _searchPhrase(next, next).firstOrNull?.pos == 'verb'
+                : isPast(next));
         if (!goesOn) return;
-        all.insertAll(i + 1, opening);
       }
-      i += opening.length;
+      final carried = isOwned ? [...who, verb] : opening;
+      all.insertAll(i + 1, carried);
+      i += carried.length;
     }
   }
 
@@ -2988,6 +3046,7 @@ class UyghurDictionary {
   String _asSaid(List<String> words) {
     final short = (_english['told'] as Map)['short'] as List;
     return words
+        .where((word) => word != '=')
         .map((word) => short.contains(word)
             ? "'$word"
             : word == 'i'
@@ -3756,6 +3815,9 @@ class UyghurDictionary {
         (isNoun ||
             (subject == 'you' || subject == 'it') &&
                 before != 'and' &&
+                !(start > 1 &&
+                    words[start - 2] == 'and' &&
+                    before == words[0]) &&
                 clauseOf(start - 1) == null)) {
       return null;
     }
@@ -3788,7 +3850,8 @@ class UyghurDictionary {
     final isDoing = verb.endsWith('ing');
     if (asks >= 0) {
       helper = asking[words[asks]] as String;
-      isAsked = asks == 0;
+      isAsked =
+          asks == 0 || words[asks - 1] == 'and' && words[asks] == words[0];
     }
     // "Have you eaten" and "has my father come".
     final isAskedDone = asks < 0 &&
@@ -3836,6 +3899,7 @@ class UyghurDictionary {
     final done = _wasDone(verb) &&
             (isNoun ||
                 subject == 'it' ||
+                subject == '=' ||
                 !(rules['toSomeone'] as List).contains(verb))
         ? ((rules['passive'] as Map)[helper] as List?)?.cast<String>()
         : null;

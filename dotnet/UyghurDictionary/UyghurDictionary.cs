@@ -1461,33 +1461,55 @@ public sealed partial class UyghurDictionary
         return FormsOf(phrase).Exists(form => _bestAnswers.ContainsKey(form) || whole.Contains(form) || paired.Contains(form));
     }
 
-    /// <summary>"He came and sat down" becomes "he came and he sat down", and "I have a brother and a sister" "… and I have a sister".</summary>
+    /// <summary>
+    /// "He came and sat down" becomes "he came and he sat down", and "I have a brother and a sister" "… and I have a sister".
+    /// After a noun, as in "my father came and sat down", an "=" stands for it.
+    /// </summary>
     private void CarrySubject(List<string> all)
     {
-        if (all.Count < 4 || !_persons.ContainsKey(all[0]) || _being.Contains(all[1])) return;
-        var size = new[] { 4, 3, 2, 1 }.FirstOrDefault(n => n + 1 < all.Count && _helpers.ContainsKey(string.Join(' ', all.Skip(1).Take(n))));
-        if (size == 0 && all[1] is "will" or "ll" or "would" or "d") size = 1;
-        string[] opening = [.. all.Take(size + 1)];
+        if (all.Count < 4 || all.IndexOf("and", 2) < 0) return;
+        var isPerson = _persons.ContainsKey(all[0]);
+        var isAsked = !isPerson && _asking.ContainsKey(all[0]) && !_being.Contains(all[0]) && _persons.ContainsKey(all[1]);
+        var whose = _splitWhose.Contains(all[0]) ? 1 : 0;
+        var noun = isPerson || isAsked || _smallWords.Contains(all[whose]) ? null : NounAt([.. all], whose, false);
+        if (!isPerson && !isAsked && noun is null) return;
+        string[] who = isPerson ? [all[0]] : isAsked ? [all[0], all[1]] : ["="];
+        var start = noun is { } thing ? whose + thing.Size : who.Length;
+        if (start >= all.Count) return;
         bool IsVerb(string word) => SearchPhrase("to " + word, word).FirstOrDefault()?.Pos == "verb";
         bool IsPast(string word) => _irregular.TryGetValue(word, out var plain) ? plain != word && IsVerb(plain) : word.EndsWith("ed", StringComparison.Ordinal) && FormsOf(word).Skip(1).Any(IsVerb);
-        var owns = size == 0 && all[1] is "have" or "has" or "had";
-        for (var i = opening.Length + 1; i + 1 < all.Count; i++)
+        bool IsDone(string word) => WasDone(word) && SearchPhrase(word, word).FirstOrDefault()?.Pos != "adjective";
+        // "It was written and sent" is "… and it was sent", but "he was old and died" "… and he died".
+        var isPassive = _being.Contains(all[start]);
+        var isJoined = isPassive && start + 3 < all.Count && all[start + 2] == "and" && IsDone(all[start + 3]);
+        var isOver = isJoined && !IsDone(all[start + 1]);
+        if (isPassive && (!isJoined || (isOver && !(all[start] is ("was" or "were") && IsPast(all[start + 3]))))) return;
+        var size = isOver ? 0 : isPassive ? 1 : _wishes.Contains(all[start]) && start + 1 < all.Count && all[start + 1] == "to" ? 2
+            : new[] { 4, 3, 2, 1 }.FirstOrDefault(n => start + n < all.Count && _helpers.ContainsKey(string.Join(' ', all.Skip(start).Take(n))));
+        if (size == 0 && !isOver && all[start] is ("will" or "ll" or "would" or "d")) size = 1;
+        string[] opening = [.. who, .. all.Skip(start).Take(size)];
+        var isHelped = size > 0 || isAsked;
+        var verb = all[start];
+        var owns = !isHelped && verb is ("have" or "has" or "had");
+        for (var i = start + size + 1; i + 1 < all.Count; i++)
         {
             var next = all[i + 1];
             if (_joinedNot.Contains(all[i]) || (_persons.ContainsKey(next) && all[i] == "and")) return;
             if (all[i] != "and") continue;
-            if (owns && HasThing([.. all.Take(i)], 0)?.Size == i && HasThing([all[0], all[1], .. all.Skip(i + 1)], 0) is not null) all.InsertRange(i + 1, [all[0], all[1]]);
-            else
+            var isOwned = owns && HasThing([.. who, .. all.Skip(start).Take(i - start)], 0)?.Size == who.Length + i - start && HasThing([.. who, verb, .. all.Skip(i + 1)], 0) is not null;
+            if (!isOwned)
             {
                 if (_smallWords.Contains(next)) return;
-                // "I will eat and sleep" and "I ate and slept", but "I will eat bread and fish".
-                var goesOn = size > 0 || !IsPast(all[1])
-                    ? (i == size + 2 && IsVerb(all[i - 1]) && IsVerb(next)) || (size > 0 && SearchPhrase(next, next).FirstOrDefault()?.Pos == "verb")
-                    : IsPast(next);
+                // "I will eat and sleep" and "I ate and slept", but "I will eat bread and fish" and "the school bag and book".
+                var last = all[i - 1];
+                var goesOn = isPassive || (isHelped || !(IsPast(verb) || (_sameInPast.Contains(verb) && IsPast(next)))
+                    ? (i == start + size + 1 && IsVerb(last) && IsVerb(next) && (noun is null || isHelped || (last.EndsWith('s') && next.EndsWith('s')))) || (isHelped && SearchPhrase(next, next).FirstOrDefault()?.Pos == "verb")
+                    : IsPast(next));
                 if (!goesOn) return;
-                all.InsertRange(i + 1, opening);
             }
-            i += opening.Length;
+            string[] carried = isOwned ? [.. who, verb] : opening;
+            all.InsertRange(i + 1, carried);
+            i += carried.Length;
         }
     }
 
@@ -1717,7 +1739,7 @@ public sealed partial class UyghurDictionary
     }
 
     /// <summary>Words as they were typed, with "don t" as "don't" again.</summary>
-    private string AsSaid(string[] words) => string.Concat(words.Select(word => _short.Contains(word) ? "'" + word : word == "i" ? " I" : " " + word)).Trim();
+    private string AsSaid(string[] words) => string.Concat(words.Where(word => word != "=").Select(word => _short.Contains(word) ? "'" + word : word == "i" ? " I" : " " + word)).Trim();
 
     /// <summary>
     /// What someone has, or what there is: "I have a book" is كىتابىم بار and "is there water" سۇ بارمۇ. "I have eaten", "I have to go" and
@@ -2028,7 +2050,7 @@ public sealed partial class UyghurDictionary
             if (isLed && led.Any(_reportedAsks.Contains))
                 kind = _reportedAsked.Contains(tells.Stem) || kind is "facts" or "words" ? "facts" : null;
         }
-        if (hadVerb && kind is null && (isNoun || (subject is "you" or "it" && (start < 1 || words[start - 1] != "and") && ClauseOf(start - 1) is null))) return null;
+        if (hadVerb && kind is null && (isNoun || (subject is "you" or "it" && (start < 1 || words[start - 1] != "and") && !(start > 1 && words[start - 2] == "and" && words[start - 1] == words[0]) && ClauseOf(start - 1) is null))) return null;
         var person = isNoun || subject == "who" ? "3" : !hadVerb && IsUs(words, start, nounEnd) ? "1pl" : _persons.GetValueOrDefault(subject);
         if (person is null || before == "t") return null;
         // "I have a fever" is how I am, not what I do: I caught one.
@@ -2037,7 +2059,7 @@ public sealed partial class UyghurDictionary
         // "Did you see" and "where does your brother live": the helper stands before the subject.
         var asks = helper != "" ? -1 : isNoun ? Array.FindIndex(words, 0, Math.Min(AskedWithin(words), start), _asking.ContainsKey) : _asking.ContainsKey(before) ? start - 1 : -1;
         var isDoing = verb.EndsWith("ing", StringComparison.Ordinal);
-        if (asks >= 0) (helper, isAsked) = (_asking[words[asks]], asks == 0);
+        if (asks >= 0) (helper, isAsked) = (_asking[words[asks]], asks == 0 || (words[asks - 1] == "and" && words[asks] == words[0]));
         // "Have you eaten" and "has my father come".
         var isAskedDone = asks < 0 && helper == "" && _askingDone.Contains(words[0]) && (isNoun || start == 1) && (IsPastForm(verb) || _sameInPast.Contains(verb) || _doneAlike.Contains(verb));
         if (isAskedDone) (helper, isAsked) = (words[0], true);
@@ -2049,7 +2071,7 @@ public sealed partial class UyghurDictionary
                 ? (InWords($"{whom} {told}", Spoken(asks >= 0 ? asks : start)) with { Pos = "verb", Stem = entry.Stem }, false, true, false) : null;
         }
         // "The house was built" is what was done to it.
-        var done = WasDone(verb) && (isNoun || subject == "it" || !_toSomeone.Contains(verb)) ? _passiveTenses.GetValueOrDefault(helper) : null;
+        var done = WasDone(verb) && (isNoun || subject is "it" or "=" || !_toSomeone.Contains(verb)) ? _passiveTenses.GetValueOrDefault(helper) : null;
         if (asks < 0)
         {
             var from = isNoun ? Array.FindLastIndex(words[..start], _notAfter.Contains) : _notAfter.Contains(before) ? start - 1 : -1;

@@ -177,6 +177,7 @@ there is an answer to most of them. The parts have the endings that English says
 | I have a headache | بېشىم ئاغرىيدۇ |
 | this is mine, a friend of mine | بۇ، مېنىڭكى، دوستۇم |
 | he came and sat down | كەلدى، ئولتۇردى |
+| the letter was written and sent | خەت، يېزىلدى، يوللاندى |
 | the children are tired | بالىلار ھارغىن |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |
