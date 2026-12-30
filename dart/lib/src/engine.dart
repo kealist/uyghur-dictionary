@@ -2594,10 +2594,21 @@ class UyghurDictionary {
     final wanted = _bare(english);
     final isUndone = _isUndoing(wanted.split(' '));
     // "Without leaving" is no "without leave".
-    final found = wanted.isEmpty
+    // "Find it" is about finding, though "stop it" has a phrase, and "the man's name"
+    // is no name.
+    final words = wanted.split(' ');
+    final isOrder = words.length == 2 &&
+        _isActedOn(words, 0) == 'told' &&
+        !_isExact(wanted);
+    final isOwned = words.length > 1 &&
+        words[words.length - 2] == 's' &&
+        RegExp('^ *the ', caseSensitive: false).hasMatch(english);
+    final found = wanted.isEmpty || isOrder
         ? <Entry>[]
         : _searchPhrase(english, wanted)
-            .where((entry) => !isUndone || entry.meanings.contains(wanted))
+            .where((entry) =>
+                (!isUndone || entry.meanings.contains(wanted)) &&
+                !(isOwned && entry.pos == 'name'))
             .toList();
     final skip = _english['skip'] as List;
     final each = {...wanted.split(' ')}.where((word) => !skip.contains(word));
@@ -2651,7 +2662,8 @@ class UyghurDictionary {
       }
     }
     // "At home" is ئۆيدە before the entries that only mention it.
-    if (parted.length == 1 || _isExact(wanted) && parted[0] != 'to') {
+    if (parted.length == 1 ||
+        _isExact(wanted) && parted[0] != 'to' && !(isOwned && found.isEmpty)) {
       return found;
     }
     if (_hasThing(parted, 0) ?? _isThing(parted, 0)
@@ -2675,7 +2687,10 @@ class UyghurDictionary {
     // "I have written it" is no "have something written".
     final isHaving = [for (var i = 0; i < parted.length; i++) i]
         .any((i) => _isActedOn(parted, i) == 'had');
-    final loosely = isMore || isUndone
+    final isOneThing = words.length == 2 &&
+        (_english['pointers'] as List).contains(words[0]) &&
+        _nounAt(words, 1, true) != null;
+    final loosely = isMore || isUndone || isOrder || isOneThing
         ? const <Entry>[]
         : _searchLoosely(wanted)
             .where((entry) => !isHaving || !entry.meanings.any(_isHaving))
@@ -3033,6 +3048,8 @@ class UyghurDictionary {
           size > 1 && !_isKnown(asked)) continue;
       final first = _searchPhrase(asked, asked).firstOrNull;
       if (size == 1 && first?.pos == 'adjective' && !isOwned) return null;
+      // "A man's name" is said of many names, but it is no thing.
+      if (size == 3 && all[at + 1] == 's' && first?.pos == 'name') continue;
       final entry = isNoun(first) || size > 1 || isStrict && !isOwned
           ? first
           : _searchPhrase('a $asked', asked).firstOrNull;
@@ -5857,6 +5874,30 @@ class UyghurDictionary {
           return _isKnown(part) &&
               _searchPhrase('to $part', part).firstOrNull?.pos == 'verb';
         });
+    // Whether a word that is also a verb is a thing here: "every watch", "this saw", "a big
+    // fly" and "I like watches".
+    bool isThingHere(int at, String? takes) {
+      if (all[at].endsWith('ing')) return false;
+      final rules = _english['thingAfter'] as Map, before = all[at - 1];
+      final last = answers.lastOrNull;
+      final isEnd = at + 1 == all.length ||
+          being.contains(all[at + 1]) ||
+          skip.contains(all[at + 1]) && !_isPronoun(all, at + 1);
+      return (rules['always'] as List).contains(before) ||
+          isEnd &&
+              mode == null &&
+              ((rules['atEnd'] as List).contains(before) ||
+                  (rules['unlessPast'] as List).contains(before) &&
+                      nounEnd != at - 1 &&
+                      !_isPastForm(all[at]) ||
+                  last?.pos == 'adjective' &&
+                      !(at > 1 && being.contains(all[at - 2]))) ||
+          takes == 'accusative' &&
+              last?.pos == 'verb' &&
+              all[at].endsWith('s') &&
+              !all[at].endsWith('ss');
+    }
+
     // "Been there" is about going, which "have been" is not.
     bool isDoneAt(int at) =>
         at < all.length &&
@@ -6503,6 +6544,21 @@ class UyghurDictionary {
                 persons.containsKey(all[at])) {
           continue;
         }
+        // "The man's name" is no name, though "a man's name" is said of many.
+        if (size == 3 &&
+            part[1] == 's' &&
+            (at == 0 ? article == 'the' : before == 'the') &&
+            _searchPhrase(phrase, phrase).firstOrNull?.pos == 'name') {
+          continue;
+        }
+        // "If you see it" is no "you see".
+        if (size == 2 &&
+            persons.containsKey(all[at]) &&
+            ((_english['told'] as Map)['clauses'] as Map).containsKey(before) &&
+            !const ['verb', null]
+                .contains(_searchPhrase(phrase, phrase).firstOrNull?.pos)) {
+          continue;
+        }
         // "She cooked rice" is not about cooked rice.
         if (hasCooked &&
             _searchPhrase(phrase, phrase).firstOrNull?.pos == 'noun') {
@@ -6531,6 +6587,14 @@ class UyghurDictionary {
             !_between.contains(part.first) &&
             !_between.contains(part.last)) {
           found = _searchLoosely(phrase).firstOrNull;
+        }
+        // "Whose name is this" is no "my name is".
+        if (size == 2 &&
+            found?.pos == 'interjection' &&
+            being.contains(part[1]) &&
+            !_isExact(phrase) &&
+            _nounAt(all, at, true)?.$2 == 1) {
+          found = null;
         }
         // "I have filled it" is no "have one's fill".
         if (found != null &&
@@ -6861,7 +6925,8 @@ class UyghurDictionary {
             !asksVerb &&
             (at == 0
                 ? followsThe
-                : (_english['beforeThing'] as List).contains(before))) {
+                : (_english['beforeThing'] as List).contains(before) ||
+                    isThingHere(at, takes))) {
           final thing = _searchPhrase('the ${all[at]}', all[at]).firstOrNull;
           if (thing?.pos == 'noun') found = thing;
         }

@@ -1108,7 +1108,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function answersTo(english) {
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" "));
     // "Without leaving" is no "without leave".
-    const found = wanted ? searchPhrase(english, wanted).filter((entry) => !isUndone || entry.meanings.includes(wanted)) : [];
+    // "Find it" is about finding, though "stop it" has a phrase, and "the man's name" is no name.
+    const words = wanted.split(" "), isOrder = words.length === 2 && isActedOn(words, 0) === "told" && !isExact(wanted), isOwned = words.at(-2) === "s" && /^ *the /i.test(english);
+    const found = wanted ? searchPhrase(english, wanted).filter((entry) => (!isUndone || entry.meanings.includes(wanted)) && !isOrder && !(isOwned && entry.pos === "name")) : [];
     const each = [...new Set(wanted.split(" "))].filter((word) => !grammar.english.skip.includes(word));
     const parted = agedOf(rightOf(plainly(wanted.split(" ")))), more = wanted && !/^ *to /i.test(english) && compared(parted, 0);
     if (more && more.size === parted.length) return [more.entry, ...found];
@@ -1133,7 +1135,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (part?.size === parted.length) return [...part.entries, ...found.filter((entry) => entry.lemma !== part.entries[0].lemma)];
     }
     // "At home" is ئۆيدە before the entries that only mention it.
-    if (parted.length === 1 || (isExact(wanted) && parted[0] !== "to")) return found;
+    if (parted.length === 1 || (isExact(wanted) && parted[0] !== "to" && !(isOwned && !found.length))) return found;
     const has = hasThing(parted, 0) ?? isThing(parted, 0);
     if (has?.size === parted.length) return [has.entry, ...found];
     const things = ended(parted, 0);
@@ -1144,7 +1146,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "I know her" is not only "I know".
     // "I have written it" is no "have something written".
     const isHaving = parted.some((_, i) => isActedOn(parted, i) === "had"), noCausing = (entries) => (isHaving ? entries.filter((entry) => !entry.meanings.some((meaning) => /\bto have\b/.test(meaning))) : entries);
-    const loosely = grammar.english.notWhole.some((opening) => wanted.startsWith(`${opening} `) && isObjectOnly(parted, opening.split(" ").length)) || isUndone ? [] : noCausing(searchLoosely(wanted));
+    const loosely = grammar.english.notWhole.some((opening) => wanted.startsWith(`${opening} `) && isObjectOnly(parted, opening.split(" ").length)) || isUndone || isOrder || (words.length === 2 && grammar.english.pointers.includes(words[0]) && nounAt(words, 1, true)) ? [] : noCausing(searchLoosely(wanted));
     if (loosely.length || each.length > 40) {
       // "She burst into tears" is one verb.
       const { persons, between } = grammar.english.told, verb = parted.findIndex((word, i) => i > 0 && !between.includes(word));
@@ -1282,6 +1284,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (skip.includes(words[0]) || (skip.includes(words.at(-1)) && !asked.endsWith("thing to do")) || (size > 1 && !isKnown(asked))) continue;
       const first = searchPhrase(asked, asked)[0], isNoun = (entry) => entry?.pos === "noun" || entry?.pos === "name";
       if (size === 1 && first?.pos === "adjective" && !isOwned) return undefined;
+      // "A man's name" is said of many names, but it is no thing.
+      if (size === 3 && words[1] === "s" && first?.pos === "name") continue;
       const entry = isNoun(first) || size > 1 || (isStrict && !isOwned) ? first : searchPhrase(`a ${asked}`, asked)[0];
       if (isNoun(entry)) return { entry, size, isPlural: isMany(asked, entry) };
     }
@@ -2263,6 +2267,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     /** Whether "have a headache" or "have breakfast" is one verb. */
     const hasDone = (at) => [4, 3, 2].some((size) => at + size <= all.length && isKnown(all.slice(at, at + size).join(" ")) && searchPhrase(`to ${all.slice(at, at + size).join(" ")}`, all.slice(at, at + size).join(" "))[0]?.pos === "verb");
     /** "Been there" is about going, which "have been" is not. */
+    /** Whether a word that is also a verb is a thing here: "every watch", "this saw", "a big fly" and "I like watches". */
+    const isThingHere = (at, takes) => {
+      const { always, atEnd, unlessPast } = grammar.english.thingAfter, before = all[at - 1], last = answers.at(-1);
+      const isEnd = at + 1 === all.length || being.includes(all[at + 1]) || (skip.includes(all[at + 1]) && !Object.hasOwn(objects.pronouns, all[at + 1]));
+      if (all[at].endsWith("ing")) return false;
+      return always.includes(before) || (isEnd && !mode && (atEnd.includes(before) || (unlessPast.includes(before) && nounEnd !== at - 1 && !isPastForm(all[at])) || (last?.pos === "adjective" && !being.includes(all[at - 2])))) || (takes === "accusative" && last?.pos === "verb" && all[at].endsWith("s") && !all[at].endsWith("ss"));
+    };
     const isDoneAt = (at) => at < all.length && (isPastForm(all[at]) || grammar.english.told.sameInPast.includes(all[at]) || ["come", "become", "run"].includes(all[at])) && !(all[at] === "been" && ["there", "here"].includes(all[at + 1]));
     const helperAt = (start) => [4, 3, 2, 1].filter((words) => start + words <= all.length)
       .map((words) => all.slice(start, start + words).join(" ")).find((words) => Object.hasOwn(helpers, words) && (!words.endsWith("going to") || isGoingToDo(start + words.split(" ").length)) && (/^(must|may|might) /.test(words) || !(words.endsWith(" have") && hasDone(start + words.split(" ").length - 1)))
@@ -2413,8 +2424,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (size === 2 && isPerson(at - 1) && ["was", "were"].includes(part[0]) && Object.hasOwn(grammar.english.told.toldTo.whom, all[at - 1]) && grammar.english.told.toldTo.verbs.includes(part[1])) continue;
         // "The king's son" is not about "king's".
         if (part.at(-1) === "s" && at + size < all.length && !isExact(phrase)) continue;
+        // "The man's name" is no name, though "a man's name" is said of many.
+        if (size === 3 && part[1] === "s" && (at ? all[at - 1] : followsThe) === "the" && searchPhrase(phrase, phrase)[0]?.pos === "name") continue;
         // "Was reading" is no form of "to be read", nor is there "you see" in "did you see".
         if ((being.includes(part[0]) && part[1].endsWith("ing") && !isExact(phrase)) || (at && (Object.hasOwn(asking, all[at - 1]) || (at === 1 && askingDone.includes(all[0]))) && isPerson(at))) continue;
+        // "If you see it" is no "you see".
+        if (size === 2 && isPerson(at) && Object.hasOwn(clauses, all[at - 1] ?? "") && !["verb", undefined].includes(searchPhrase(phrase, phrase)[0]?.pos)) continue;
         // "She cooked rice" is not about cooked rice.
         if (hasCooked(at) && searchPhrase(phrase, phrase)[0]?.pos === "noun") continue;
         // "I like this song" is not about songs like this.
@@ -2423,6 +2438,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           : searchNumber(phrase)[0] ?? (all[at - 1] === "from" ? undefined : searchAmount(phrase)[0]) ?? searchCounted(phrase);
         // "It will rain" is about raining.
         found ??= part.some((word, i) => isPerson(at + i - 1) && ["will", "would"].includes(word)) || without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
+        // "Whose name is this" is no "my name is".
+        if (size === 2 && found?.pos === "interjection" && being.includes(part[1]) && !isExact(phrase) && nounAt(all, at, true)?.size === 1) found = undefined;
         // "I have filled it" is no "have one's fill".
         if (found && isActedOn(all, at + 1) === "had" && found.meanings.some((meaning) => /\bto have\b/.test(meaning))) found = undefined;
         if (found) break;
@@ -2548,7 +2565,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         // "Feed the cat" and "to book a room" begin with a verb; "the lift" and "my walk" are things.
         const isAction = ((at === 0 && !followsThe) || ["to", "please"].includes(all[at - 1])) && afterAction.includes(all[at + 1])
           || (wasOrder && all[at - 1] === "and" && answers.at(-1)?.pos === "verb");
-        if (found?.pos === "verb" && !asked && (at ? beforeThing.includes(all[at - 1]) : followsThe)) {
+        if (found?.pos === "verb" && !asked && (at ? beforeThing.includes(all[at - 1]) || isThingHere(at, takes) : followsThe)) {
           const thing = searchPhrase(`the ${all[at]}`, all[at])[0];
           if (thing?.pos === "noun") found = thing;
         }

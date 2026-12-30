@@ -57,7 +57,7 @@ public sealed partial class UyghurDictionary
     private readonly string[][] _said;
     private readonly Dictionary<string, string> _makes;
     private readonly HashSet<string> _notSo, _notAfterNoun, _whole;
-    private readonly Dictionary<string, HashSet<string>> _actedOn;
+    private readonly Dictionary<string, HashSet<string>> _actedOn, _thingAfter;
     private readonly Dictionary<string, string> _months;
     private readonly Dictionary<string, string[]> _around;
     private readonly Dictionary<string, string> _beingPersons, _beingPointers, _much, _beingWords, _personal;
@@ -242,6 +242,7 @@ public sealed partial class UyghurDictionary
         HashSet<string> Split(string name) => english.GetProperty("split").GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         (_splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose) = (Split("it"), Split("anywhere"), Split("last"), Split("verbs"), Split("whose"));
         _actedOn = english.GetProperty("actedOn").EnumerateObject().Where(p => p.Name != "about").ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToHashSet());
+        _thingAfter = english.GetProperty("thingAfter").EnumerateObject().Where(p => p.Name != "about").ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToHashSet());
         _beforeThing = english.GetProperty("beforeThing").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _alsoThings = english.GetProperty("alsoThings").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _afterAction = english.GetProperty("afterAction").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1679,7 +1680,11 @@ public sealed partial class UyghurDictionary
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' '));
         // "Without leaving" is no "without leave".
-        List<Entry> found = wanted.Length == 0 ? [] : [.. SearchPhrase(english, wanted).Where(entry => !isUndone || entry.Meanings.Contains(wanted))];
+        // "Find it" is about finding, though "stop it" has a phrase, and "the man's name" is no name.
+        var said = wanted.Split(' ');
+        var isOrder = said.Length == 2 && IsActedOn(said, 0) == "told" && !IsExact(wanted);
+        var isOwned = said.Length > 1 && said[^2] == "s" && Regex.IsMatch(english, "^ *the ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        List<Entry> found = wanted.Length == 0 || isOrder ? [] : [.. SearchPhrase(english, wanted).Where(entry => (!isUndone || entry.Meanings.Contains(wanted)) && !(isOwned && entry.Pos == "name"))];
         var each = wanted.Split(' ').Distinct().Where(word => !_smallWords.Contains(word)).ToList();
         var parted = AgedOf(RightOf(Plainly(wanted.Split(' '))));
         if (wanted.Length > 0 && !Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
@@ -1696,7 +1701,7 @@ public sealed partial class UyghurDictionary
         if (PartAt(parted, 0)?.Size == parted.Length - 1 && Ended(parted, 0) is { } part && part.Size == parted.Length)
             return [.. part.Entries.OfType<Entry>(), .. found.Where(entry => entry.Lemma != part.Entries[0]!.Lemma)];
         // "At home" is ئۆيدە before the entries that only mention it.
-        if (parted.Length == 1 || (IsExact(wanted) && parted[0] != "to")) return found;
+        if (parted.Length == 1 || (IsExact(wanted) && parted[0] != "to" && !(isOwned && found.Count == 0))) return found;
         if ((HasThing(parted, 0) ?? IsThing(parted, 0)) is { } has && has.Size == parted.Length) return [has.Entry, .. found];
         if (Ended(parted, 0) is { } things && things.Size == parted.Length && !things.Entries.Contains(null) && (found.Count == 0 || parted[0] == "to" || !IsKnown(wanted)))
             return [.. things.Entries.OfType<Entry>(), .. found];
@@ -1705,7 +1710,7 @@ public sealed partial class UyghurDictionary
         // "I know her" is not only "I know".
         // "I have written it" is no "have something written".
         var isHaving = Enumerable.Range(0, parted.Length).Any(i => IsActedOn(parted, i) == "had");
-        List<Entry> loosely = isUndone || _notWhole.Any(opening => wanted.StartsWith(opening + " ", StringComparison.Ordinal) && IsObjectOnly(parted, opening.Split(' ').Length)) ? [] : [.. SearchLoosely(wanted).Where(entry => !isHaving || !IsHaving(entry))];
+        List<Entry> loosely = isUndone || isOrder || (said.Length == 2 && _pointers.Contains(said[0]) && NounAt(said, 1, true) is not null) || _notWhole.Any(opening => wanted.StartsWith(opening + " ", StringComparison.Ordinal) && IsObjectOnly(parted, opening.Split(' ').Length)) ? [] : [.. SearchLoosely(wanted).Where(entry => !isHaving || !IsHaving(entry))];
         if (loosely.Count > 0 || each.Count > 40)
         {
             // "She burst into tears" is one verb.
@@ -1888,6 +1893,8 @@ public sealed partial class UyghurDictionary
             if (_smallWords.Contains(all[at]) || (_smallWords.Contains(all[at + size - 1]) && !asked.EndsWith("thing to do", StringComparison.Ordinal)) || (size > 1 && !IsKnown(asked))) continue;
             var first = SearchPhrase(asked, asked).FirstOrDefault();
             if (size == 1 && first?.Pos == "adjective" && !isOwned) return null;
+            // "A man's name" is said of many names, but it is no thing.
+            if (size == 3 && all[at + 1] == "s" && first?.Pos == "name") continue;
             var entry = first?.Pos is "noun" or "name" || size > 1 || (isStrict && !isOwned) ? first : SearchPhrase("a " + asked, asked).FirstOrDefault();
             if (entry?.Pos is "noun" or "name") return (entry, size, IsMany(asked, entry));
         }
@@ -3073,6 +3080,16 @@ public sealed partial class UyghurDictionary
         bool EndsHere(int at) => at >= all.Length || !(_being.Contains(all[at]) || (all[at] != "to" && _helping.Contains(all[at])) || _irregular.ContainsKey(all[at])
             || all[at].EndsWith("ed", StringComparison.Ordinal) || all[at].EndsWith('s'));
         // "Show me the book" and "I gave my brother a book" name first who gets it.
+        // Whether a word that is also a verb is a thing here: "every watch", "this saw", "a big fly" and "I like watches".
+        bool IsThingHere(int at)
+        {
+            if (all[at].EndsWith("ing", StringComparison.Ordinal)) return false;
+            var isEnd = at + 1 == all.Length || _being.Contains(all[at + 1]) || (_smallWords.Contains(all[at + 1]) && !_objectPronouns.ContainsKey(all[at + 1]));
+            return _thingAfter["always"].Contains(all[at - 1])
+                || (isEnd && mode is null && (_thingAfter["atEnd"].Contains(all[at - 1]) || (_thingAfter["unlessPast"].Contains(all[at - 1]) && nounEnd != at - 1 && !IsPastForm(all[at]))
+                    || (answers.LastOrDefault()?.Pos == "adjective" && !(at > 1 && _being.Contains(all[at - 2])))))
+                || (takes == "accusative" && answers.LastOrDefault()?.Pos == "verb" && all[at].EndsWith('s') && !all[at].EndsWith("ss", StringComparison.Ordinal));
+        }
         bool IsGiven(int at) => at < all.Length && (all[at] is "a" or "an" or "the" or "some" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
         Entry AsObject(Entry entry, int end) => WithEnding(entry, IsGiven(end) && takes != "ablative" ? "dative" : takes!) is { } lemma
             ? InWords(lemma, entry.Meanings[0]) with { Meanings = entry.Meanings, Pos = entry.Pos, Stem = entry.Stem } : entry;
@@ -3277,6 +3294,10 @@ public sealed partial class UyghurDictionary
                 if (part[^1] == "s" && at + size < all.Length && !IsExact(phrase)) continue;
                 // "Was reading" is no form of "to be read", nor is there "you see" in "did you see".
                 if ((_being.Contains(part[0]) && part[1].EndsWith("ing", StringComparison.Ordinal) && !IsExact(phrase)) || ((_asking.ContainsKey(before) || (at == 1 && _askingDone.Contains(all[0]))) && _persons.ContainsKey(all[at]))) continue;
+                // "The man's name" is no name, though "a man's name" is said of many.
+                if (size == 3 && part[1] == "s" && (at > 0 ? before : article) == "the" && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "name") continue;
+                // "If you see it" is no "you see".
+                if (size == 2 && _persons.ContainsKey(all[at]) && _clauses.ContainsKey(before) && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos is not (null or "verb")) continue;
                 // "She cooked rice" is not about cooked rice.
                 if (hasCooked && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "noun") continue;
                 // "I like this song" is not about songs like this.
@@ -3285,6 +3306,8 @@ public sealed partial class UyghurDictionary
                     : SearchNumber(phrase).FirstOrDefault() ?? (at > 0 && all[at - 1] == "from" ? null : SearchAmount(phrase).FirstOrDefault()) ?? SearchCounted(phrase);
                 // "It will rain" is about raining.
                 if (found is null && !part.Where((word, i) => word is "will" or "would" && at + i > 0 && _persons.ContainsKey(all[at + i - 1])).Any() && !_between.Contains(part[0]) && !_between.Contains(part[^1])) found = SearchLoosely(phrase).FirstOrDefault();
+                // "Whose name is this" is no "my name is".
+                if (size == 2 && found?.Pos == "interjection" && _being.Contains(part[1]) && !IsExact(phrase) && NounAt(all, at, true)?.Size == 1) found = null;
                 // "I have filled it" is no "have one's fill".
                 if (found is not null && IsHaving(found) && IsActedOn(all, at + 1) == "had") found = null;
                 if (found is not null) break;
@@ -3422,7 +3445,7 @@ public sealed partial class UyghurDictionary
                 // "Feed the cat" and "to book a room" begin with a verb; "the lift" and "my walk" are things.
                 var isAction = (((at == 0 && !followsThe) || before is "to" or "please") && at + 1 < all.Length && _afterAction.Contains(all[at + 1]))
                     || (wasOrder && before == "and" && answers.LastOrDefault()?.Pos == "verb");
-                if (found?.Pos == "verb" && asked == "" && (at == 0 ? followsThe : _beforeThing.Contains(before))
+                if (found?.Pos == "verb" && asked == "" && (at == 0 ? followsThe : _beforeThing.Contains(before) || IsThingHere(at))
                     && SearchPhrase("the " + all[at], all[at]).FirstOrDefault() is { Pos: "noun" } thing) found = thing;
                 // "The official said" and "I saw the general" are about people, "the official letter" is not.
                 if (found?.Pos == "adjective" && asked == "" && IsThingToo(all[at]) && (at == 0 ? followsThe : _beforeThing.Contains(before))
