@@ -82,6 +82,7 @@
       "little sister": ["noun|سىڭىل"], "little brother": ["noun|ئۇكا"], "younger sister": ["noun|سىڭىل"],
       "learned": ["verb|ئۆگەن"], "ordered": ["verb|بۇيرۇ"], "began to": ["verb|باشلا"], "begin to": ["verb|باشلا"], "begins to": ["verb|باشلا"], "started to": ["verb|باشلا"], "start to": ["verb|باشلا"], "starts to": ["verb|باشلا"],
       "been to": ["verb|بار"], "get to": ["verb|بار"], "gets to": ["verb|بار"], "got to": ["verb|بار"],
+      "fine": ["adjective|ياخشى", "adjective|ئىنچىكە"],
       "double": ["noun|ئىككى ھەسسە","adjective|قوش"],
       "hostage": ["noun|گۆرۈ"], "incident": ["noun|ۋەقە"], "monitor": ["verb|كۆزەت"], "moderate": ["adjective|مۆتىدىل"], "trial": ["noun|سوت"], "impact": ["noun|تەسىر"], "commitment": ["noun|ۋەدە"], "access": ["noun|كىرىش"], "visible": ["adjective|كۆرۈنەرلىك"], "strike": ["verb|ئۇر","noun|ئىش تاشلاش"], "abuse": ["verb|خورلا"],
       "stable": ["adjective|مۇقىم","noun|ئېغىل"], "sow": ["verb|تېرى","noun|مېكىجىن"], "frost": ["noun|قىرو"], "peak": ["noun|چوققا"], "shocked": ["verb|چۆچۈ"], "shiver": ["verb|تىترە"], "drag": ["verb|سۆرە"], "lean": ["verb|يۆلەن"], "confused": ["verb|گاڭگىرا"], "hail": ["noun|مۆلدۈر"], "swing": ["noun|ئىلەڭگۈچ"], "patient": ["noun|كېسەل","adjective|سەۋرچان"], "trip over": ["verb|پۇتلاش"], "stem": ["noun|ساپاق"], "salty": ["adjective|تۇزلۇق"], "tusk": ["noun|پىل چىشى"], "milk a cow": ["verb|ساغ"], "sunflower seed": ["noun|گازىر"],
@@ -292,6 +293,8 @@
       "not": ["soon","well","long","far","much","many"]
     },
     "apart": ["very well"],
+    "somewhere": {"about":"'He lives here' is بۇ يەردە, 'he went there' ئۇ يەرگە and 'where does he come from' قەيەردىن.","words":["here","there","everywhere","somewhere"],"asked":"where",
+      "going":["go","goes","going","went","gone","come","comes","coming","came","return","returns","returned","run","runs","ran","drive","drove","fly","flew","travel","traveled","travelled","bring","brings","brought","take","takes","took","move","moved","send","sent","walk","walked"]},
     "timed": {
       "about": "'At nine' is سائەت توققۇزدا and 'from nine to five' توققۇزدىن بەشكىچە. 'May' alone may be a verb. 'How many books are there' is قانچە كىتاب بار.",
       "ends": {"at":"locative","in":"locative","from":"ablative","since":"ablative","before":"ablative","after":"ablative","until":"up-to","till":"up-to","by":"up-to"},
@@ -386,8 +389,8 @@
       "much": {"very":"بەك","really":"بەك","so":"بەك","quite":"خېلى"},
       "later": "^(?:(?<asks>will|would) )?(?<who>i|you|he|she|it|we|they|this|that) (?:(?<helper>(?:will|would|should|must|may|might)(?: not)?|ll|(?:won|wouldn|shouldn|mustn) t|(?:am|is|are|m|s|re) going to|have to|has to) )?(?:(?<no>not) )?be ",
       "not": "ئەمەس", "never": "ھەرگىز", "past": "ئىدى", "become": "بول",
-      "notAfterNoun": ["right","late","sorry","able","about","sure","used","like","worth","well","welcome","fine","ok","okay"],
-      "notSo": ["cold","hot","warm","right","wrong","sorry","welcome","able","sure","late","about","thirsty","full","single","like","well","fine","ok","okay","worth","used"]
+      "notAfterNoun": ["right","late","sorry","able","about","sure","used","like","worth","well","welcome","ok","okay"],
+      "notSo": ["cold","hot","warm","right","wrong","sorry","welcome","able","sure","late","about","thirsty","full","single","like","well","ok","okay","worth","used"]
     },
     "being": ["am","is","are","was","were","been","m","re"],
     "wishes": ["want","wants","wanted","like","likes","liked","love","loves","loved","hate","hates","hated","hope","hopes","hoped","begin","begins","began","start","starts","started","try","tries","tried","trying","learn","learned","learning","decided","forget","forgot"],

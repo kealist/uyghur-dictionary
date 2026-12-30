@@ -1137,7 +1137,22 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * A thing with the endings that English says in small words: "without sugar" (شېكەرسىز), "my book" (كىتابىم),
    * "to the city" (شەھەرگە), "in my father's house" (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
    */
+  /** The ending of "here" or "where", as in "he lives here", "he went there" and "where does he come from"; none in "there is". */
+  function somewhere(all, at) {
+    const { somewhere: { words, asked, going }, withEnding, motion, being } = grammar.english, word = all[at], moves = (from, to) => all.slice(from, to).some((word) => going.includes(word) || motion.includes(word));
+    if (all.length === 1) return undefined;
+    if (withEnding[word] === "ablative" && words.includes(all[at + 1])) return "ablative";
+    if (word === asked) return all.at(-1) === "from" ? "ablative" : moves(at, all.length) ? "dative" : "locative";
+    if (!at || !words.includes(word) || (word === "there" && (all.slice(0, at).includes("how") || being.includes(all[at + 1]) || all[at + 1] === "s" || (at === 1 && being.includes(all[0]))))) return undefined;
+    return moves(0, at) ? "dative" : "locative";
+  }
   function ended(all, at, doneBy) {
+    const placed = doneBy ? undefined : somewhere(all, at);
+    if (placed) {
+      const size = Object.hasOwn(grammar.english.withEnding, all[at]) ? 2 : 1, word = all[at + size - 1];
+      const entry = searchPhrase(word, word)[0], lemma = entry && decline(entry.stem, [placed])[0];
+      return lemma && { size, entries: [{ ...inWords(lemma, all.slice(at, at + size).join(" ")), pos: entry.pos, stem: entry.stem }], over: 0, isPlain: false };
+    }
     const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times, relations, whose, genitiveFirst, measures, spans, amounts } = grammar.english, small = all[at];
     // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
     const over = doneBy ? 1 : [4, 3, 2, 1].find((size) => at + size <= all.length && Object.hasOwn(relations, all.slice(at, at + size).join(" "))) ?? 0;
@@ -1340,6 +1355,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * تاماق ياخشىمۇ. The rules are those for "it".
    */
   function afterNoun(words, at) {
+    if (words[at + 1] === "there" && words.slice(0, at).includes("how")) return undefined;
     const { being, told: { asking, notAfter } } = grammar.english, isBe = being.includes(words[0]), asks = Object.hasOwn(asking, words[0]) && (isBe ? !being.includes(words[at]) : words[at] === "have" || (words[at] === "be" && ["will", "would"].includes(words[0])));
     const isIf = words.slice(0, at).findLast((word) => notAfter.includes(word)) === "if", added = [...(isIf ? ["if"] : []), ...(asks ? [words[0]] : []), "it"], start = isIf ? 1 : 0;
     // "Nobody has a car" is as "nobody does not have a car".
@@ -1668,6 +1684,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (isPerson(at) && isDenied(all, at) && !isExact(all.join(" ")) && !part.some((word) => grammar.english.none.words.includes(word))) continue;
         // Nor is "is being built" about being.
         if (part[1] === "being" && being.includes(part[0])) continue;
+        // "Who lives here is" is no "here is".
+        if (at && part[0] === "here" && being.includes(part[1])) continue;
         // "He was given" is about him, not about giving.
         if (size === 2 && isPerson(at - 1) && ["was", "were"].includes(part[0]) && Object.hasOwn(grammar.english.told.toldTo.whom, all[at - 1]) && grammar.english.told.toldTo.verbs.includes(part[1])) continue;
         // "The king's son" is not about "king's".
@@ -1720,7 +1738,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if ((takes || (gives && isGiven(at + size))) && things.isPlain && things.entries.at(-1) && endsHere(at + size)) things.entries.push(asObject(things.entries.pop(), at + size));
         [takes, gives] = [(takes || gives) && isGiven(at + size) ? "accusative" : undefined, false];
         answers.push(...things.entries);
-        [nounFrom, nounEnd] = [at, things.isPlain ? at + size : -1];
+        // "The man who works in the city knows": the man does.
+        if (!things.isPlain && at && clauseEnd === at) nounEnd = clauseEnd = at + size;
+        else [nounFrom, nounEnd] = [at, things.isPlain ? at + size : -1];
         continue;
       }
       const amount = amountAt(all, at, at === 0 && followsThe === "a");

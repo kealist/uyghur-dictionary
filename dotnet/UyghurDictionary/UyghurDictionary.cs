@@ -76,6 +76,8 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _states, _sourceVerbs, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
+    private readonly HashSet<string> _somewhere, _going;
+    private readonly string _askedPlace;
     private readonly string _reportedAs, _time, _toDoIt;
     private readonly HashSet<string> _reportedAsks, _reportedAsked, _tellsSomeone, _didWords, _didBefore, _didAfter;
     private readonly Regex _later;
@@ -277,6 +279,8 @@ public sealed partial class UyghurDictionary
         (_reportedAsks, _reportedAsked, _tellsSomeone) = (ListIn(reported, "asks"), ListIn(reported, "asked"), ListIn(reported, "toSomeone"));
         var didIt = told.GetProperty("didIt");
         (_didWords, _didBefore, _didAfter, _toDoIt) = (ListIn(didIt, "words"), ListIn(didIt, "before"), ListIn(didIt, "after"), didIt.GetProperty("verb").GetString()!);
+        var somewhere = english.GetProperty("somewhere");
+        (_somewhere, _going, _askedPlace) = (ListIn(somewhere, "words"), ListIn(somewhere, "going"), somewhere.GetProperty("asked").GetString()!);
         _later = new Regex(_beingWords["later"], RegexOptions.CultureInvariant);
         (_reportedAs, _time) = (reported.GetProperty("as").GetString()!, english.GetProperty("told").GetProperty("time").GetString()!);
         _reported = new[] { "facts", "thoughts", "words" }.SelectMany(kind => reported.GetProperty(kind).EnumerateArray().Select(stem => (Stem: stem.GetString()!, kind))).ToDictionary(one => one.Stem, one => one.kind);
@@ -1550,6 +1554,19 @@ public sealed partial class UyghurDictionary
         return null;
     }
 
+    /// <summary>The ending of "here" or "where", as in "he lives here", "he went there" and "where does he come from"; none in "there is".</summary>
+    private string? SomewhereEnding(string[] all, int at)
+    {
+        if (all.Length == 1) return null;
+        bool Moves(int from, int to) => all[from..to].Any(word => _going.Contains(word) || _motion.Contains(word));
+        var word = all[at];
+        var next = at + 1 < all.Length ? all[at + 1] : "";
+        if (_withEnding.GetValueOrDefault(word) == "ablative" && _somewhere.Contains(next)) return "ablative";
+        if (word == _askedPlace) return all[^1] == "from" ? "ablative" : Moves(at, all.Length) ? "dative" : "locative";
+        if (at == 0 || !_somewhere.Contains(word) || (word == "there" && (all[..at].Contains("how") || _being.Contains(next) || next == "s" || (at == 1 && _being.Contains(all[0]))))) return null;
+        return Moves(0, at) ? "dative" : "locative";
+    }
+
     /// <summary>
     /// A thing with the endings that English says in small words: "without sugar" (شېكەرسىز), "my book" (كىتابىم),
     /// "to the city" (شەھەرگە), "in my father's house" (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
@@ -1558,6 +1575,13 @@ public sealed partial class UyghurDictionary
     {
         const string theirs = "his-her-its-their";
         var small = all[at];
+        if (doneBy is null && SomewhereEnding(all, at) is { } placed)
+        {
+            var length = _withEnding.ContainsKey(small) ? 2 : 1;
+            var word = all[at + length - 1];
+            return SearchPhrase(word, word).FirstOrDefault() is { } spot && Decline(spot.Stem, placed).FirstOrDefault() is { } there
+                ? (length, [InWords(there, string.Join(' ', all[at..(at + length)])) with { Pos = spot.Pos, Stem = spot.Stem }], 0, false) : null;
+        }
         // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
         var over = doneBy is not null ? 1 : new[] { 4, 3, 2, 1 }.FirstOrDefault(size => at + size <= all.Length && _relations.ContainsKey(string.Join(' ', all[at..(at + size)])));
         var relation = doneBy ?? (over > 0 ? _relations[string.Join(' ', all[at..(at + over)])] : null);
@@ -1827,6 +1851,7 @@ public sealed partial class UyghurDictionary
     /// </summary>
     private (int Size, Entry Entry, bool HasIt)? AfterNoun(string[] words, int at)
     {
+        if (at + 1 < words.Length && words[at + 1] == "there" && words[..at].Contains("how")) return null;
         var asks = _asking.ContainsKey(words[0]) && (_being.Contains(words[0]) ? !_being.Contains(words[at]) : words[at] == "have" || (words[at] == "be" && words[0] is ("will" or "would")));
         var isIf = words[..at].LastOrDefault(_notAfter.Contains) == "if";
         List<string> added = isIf ? ["if"] : [];
@@ -2206,6 +2231,8 @@ public sealed partial class UyghurDictionary
                 if (_persons.ContainsKey(all[at]) && IsDenied(all, at) && !IsExact(string.Join(' ', all)) && !part.Any(_none.Contains)) continue;
                 // Nor is "is being built" about being.
                 if (part[1] == "being" && _being.Contains(part[0])) continue;
+                // "Who lives here is" is no "here is".
+                if (at > 0 && part[0] == "here" && _being.Contains(part[1])) continue;
                 // "He was given" is about him, not about giving.
                 if (size == 2 && part[0] is ("was" or "were") && _toldWhom.ContainsKey(before) && _toldTo.Contains(part[1])) continue;
                 // "The king's son" is not about "king's".
@@ -2261,7 +2288,9 @@ public sealed partial class UyghurDictionary
                 if ((takes is not null || (gives && isNext)) && things.IsPlain && things.Entries[^1] is { } thing && EndsHere(at + size)) things.Entries[^1] = AsObject(thing, at + size);
                 (takes, gives) = ((takes is not null || gives) && isNext ? "accusative" : null, false);
                 answers.AddRange(things.Entries);
-                (nounFrom, nounEnd) = (at, things.IsPlain ? at + size : -1);
+                // "The man who works in the city knows": the man does.
+                if (!things.IsPlain && at > 0 && clauseEnd == at) nounEnd = clauseEnd = at + size;
+                else (nounFrom, nounEnd) = (at, things.IsPlain ? at + size : -1);
                 continue;
             }
             if (AmountAt(all, at, at == 0 && article == "a") is { } amount && (found is null || size <= amount.Size)

@@ -2616,12 +2616,64 @@ class UyghurDictionary {
     return null;
   }
 
+  /// The ending of "here" or "where", as in "he lives here", "he went there" and "where
+  /// does he come from"; none in "there is".
+  String? _somewhereEnding(List<String> all, int at) {
+    if (all.length == 1) return null;
+    final rules = _english['somewhere'] as Map, words = rules['words'] as List;
+    final going = rules['going'] as List, motion = _english['motion'] as List;
+    final being = _english['being'] as List;
+    bool moves(int from, int to) => all
+        .sublist(from, to)
+        .any((word) => going.contains(word) || motion.contains(word));
+    final word = all[at], next = at + 1 < all.length ? all[at + 1] : null;
+    if ((_english['withEnding'] as Map)[word] == 'ablative' &&
+        words.contains(next)) {
+      return 'ablative';
+    }
+    if (word == rules['asked']) {
+      return all.last == 'from'
+          ? 'ablative'
+          : moves(at, all.length)
+              ? 'dative'
+              : 'locative';
+    }
+    if (at == 0 ||
+        !words.contains(word) ||
+        word == 'there' &&
+            (all.take(at).contains('how') ||
+                being.contains(next) ||
+                next == 's' ||
+                at == 1 && being.contains(all[0]))) {
+      return null;
+    }
+    return moves(0, at) ? 'dative' : 'locative';
+  }
+
   /// A thing with the endings that English says in small words: "without sugar"
   /// (شېكەرسىز), "my book" (كىتابىم), "to the city" (شەھەرگە), "in my father's house"
   /// (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
   (int, List<Entry?>, int, bool)? _ended(List<String> all, int at,
       {Map? doneBy}) {
     final small = all[at], withEnding = _english['withEnding'] as Map;
+    final placed = doneBy == null ? _somewhereEnding(all, at) : null;
+    if (placed != null) {
+      final size = withEnding.containsKey(small) ? 2 : 1;
+      final word = all[at + size - 1];
+      final entry = _searchPhrase(word, word).firstOrNull;
+      final lemma =
+          entry == null ? null : decline(entry.stem, [placed]).firstOrNull;
+      if (lemma == null) return null;
+      return (
+        size,
+        [
+          _inWords(lemma, all.sublist(at, at + size).join(' '), entry!.pos,
+              entry.stem)
+        ],
+        0,
+        false
+      );
+    }
     final owners = _english['owners'] as Map, days = _english['days'] as Map;
     final pointers = _english['pointers'] as List;
     final skip = _english['skip'] as List, times = _english['times'] as List;
@@ -3273,6 +3325,11 @@ class UyghurDictionary {
   /// "the water is cold" سۇ سوغۇق and "is the food good" تاماق ياخشىمۇ. The rules are
   /// those for "it". The last value is whether it has something.
   (int, Entry, bool)? _afterNoun(List<String> words, int at) {
+    if (at + 1 < words.length &&
+        words[at + 1] == 'there' &&
+        words.take(at).contains('how')) {
+      return null;
+    }
     final told = _english['told'] as Map, being = _english['being'] as List;
     final asks = (told['asking'] as Map).containsKey(words[0]) &&
         (being.contains(words[0])
@@ -4229,6 +4286,8 @@ class UyghurDictionary {
         }
         // Nor is "is being built" about being.
         if (part[1] == 'being' && being.contains(part[0])) continue;
+        // "Who lives here is" is no "here is".
+        if (at > 0 && part[0] == 'here' && being.contains(part[1])) continue;
         // "He was given" is about him, not about giving.
         if (size == 2 && (part[0] == 'was' || part[0] == 'were')) {
           final toldTo = (_english['told'] as Map)['toldTo'] as Map;
@@ -4378,6 +4437,12 @@ class UyghurDictionary {
         takes = (takes != null || gives) && given ? 'accusative' : null;
         gives = false;
         answers.addAll(entries);
+        // "The man who works in the city knows": the man does.
+        if (!isPlain && at > 0 && clauseEnd == at) {
+          at += words;
+          nounEnd = clauseEnd = at;
+          continue;
+        }
         nounFrom = at;
         at += words;
         nounEnd = isPlain ? at : -1;
