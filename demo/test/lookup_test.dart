@@ -197,6 +197,27 @@ void main() {
     expect(find.text('Uyghur for “post office”'), findsOneWidget);
   });
 
+  testWidgets('Uyghur in Arabic script is typed from right to left',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    TextDirection? direction() =>
+        tester.widget<TextField>(find.byType(TextField).first).textDirection;
+    for (final (text, way) in [
+      ('كەلدىم', TextDirection.rtl),
+      ('“كەلدىم” ', TextDirection.rtl),
+      ('keldim', TextDirection.ltr),
+      ('кәлдим', TextDirection.ltr),
+      ('', TextDirection.ltr),
+    ]) {
+      await tester.enterText(find.byType(TextField).first, text);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(direction(), way, reason: text);
+    }
+  });
+
   test('a helper verb is told by the words before it', () {
     String? help(String text) {
       final words = uyghur.analyzeText(text);

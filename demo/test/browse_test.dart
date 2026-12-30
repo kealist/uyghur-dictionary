@@ -73,6 +73,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a page about a word leaves out what else it may be a form of',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: WordDetails('كاساپەتچىلىك', 'arabic', forms: true))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('words fit'), findsNothing);
+    expect(find.textContaining('calamity'), findsWidgets);
+  });
+
   testWidgets('a random word in Browse is one of those listed', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Browse'));

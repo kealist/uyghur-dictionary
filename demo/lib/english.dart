@@ -105,6 +105,9 @@ String _present(String verb) {
 /// What a label of the verb table becomes with the verb "to be".
 const _be = {
   'I [past]': 'I was',
+  'you [past] (polite)': 'you were (polite)',
+  'I did not [base]': 'I was not',
+  'do you [base]~? (polite)': 'are you~? (polite)',
   'we [past]': 'we were',
   'they [past]': 'they were',
   'I [base], will [base]': 'I am, will be',
@@ -142,7 +145,7 @@ String? tableVerb(List<String> meanings) {
     ? ('my', 'myself')
     : RegExp(r"^(we|if we|let's) ").hasMatch(label)
         ? ('our', 'ourselves')
-        : label.startsWith('please')
+        : RegExp('^(please|you|do you) ').hasMatch(label)
             ? ('your', 'yourself')
             : label.startsWith('[')
                 ? ("one's", 'oneself')

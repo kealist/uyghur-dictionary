@@ -90,10 +90,13 @@ const scripts = {
 /// The rows of the verb table; [verbLabel] puts the word's own meaning in them.
 const verbTable = {
   'I [past]': ['past', '1sg'],
+  'you [past] (polite)': ['past', '2sg-polite'],
   'we [past]': ['past', '1pl'],
   'they [past]': ['past', '3'],
+  'I did not [base]': ['negative', 'past', '1sg'],
   'I [base], will [base]': ['present-future', '1sg'],
   'he or she [present], will [base]': ['present-future', '3'],
+  'do you [base]~? (polite)': ['present-future', 'question', '2sg-polite'],
   'he or she is [ing]': ['progressive', 'present-future', '3'],
   'he or she does not [base]': ['negative', 'present-future', '3'],
   'I cannot [base]': ['ability', 'negative', 'present-future', '1sg'],
@@ -104,6 +107,7 @@ const verbTable = {
   'I intend to [base]': ['intention', '1sg'],
   "let's [base]": ['imperative', '1pl'],
   'please [base]': ['imperative', '2sg-polite'],
+  'please do not [base]': ['negative', 'imperative', '2sg-polite'],
   '[ing] (noun)': ['verbal-noun'],
 };
 

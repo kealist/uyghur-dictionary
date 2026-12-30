@@ -24,10 +24,13 @@ void main() {
         [for (final label in verbTable.keys) verbLabel(label, verb)];
     expect(rows('to come'), [
       'I came',
+      'you came (polite)',
       'we came',
       'they came',
+      'I did not come',
       'I come, will come',
       'he or she comes, will come',
+      'do you come? (polite)',
       'he or she is coming',
       'he or she does not come',
       'I cannot come',
@@ -38,6 +41,7 @@ void main() {
       'I intend to come',
       "let's come",
       'please come',
+      'please do not come',
       'coming (noun)',
     ]);
     expect(
@@ -46,10 +50,13 @@ void main() {
             ['I wrote', 'he or she has written', 'he or she is writing']));
     expect(rows('to be late'), [
       'I was late',
+      'you were late (polite)',
       'we were late',
       'they were late',
+      'I was not late',
       'I am, will be late',
       'he or she is, will be late',
+      'are you late? (polite)',
       'he or she is being late',
       'he or she is not late',
       'I cannot be late',
@@ -60,10 +67,21 @@ void main() {
       'I intend to be late',
       "let's be late",
       'please be late',
+      'please do not be late',
       'being late (noun)',
     ]);
     for (final (verb, label, form) in [
       ("to lose one's way", 'I [past]', 'I lost my way'),
+      (
+        "to lose one's way",
+        'you [past] (polite)',
+        'you lost your way (polite)'
+      ),
+      (
+        "to comb one's hair",
+        'do you [base]~? (polite)',
+        'do you comb your hair? (polite)'
+      ),
       ('to wrap oneself up', 'we [past]', 'we wrapped ourselves up'),
       ("to shake one's head", 'please [base]', 'please shake your head'),
       ("to comb one's hair", 'they [past]', 'they combed their hair'),

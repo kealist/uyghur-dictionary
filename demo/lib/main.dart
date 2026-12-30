@@ -200,6 +200,16 @@ class _TextSizeButton extends StatelessWidget {
 String inScript(String word, String script) =>
     script == 'arabic' ? word : uyghur.convert(word, script, from: 'arabic');
 
+/// Which way a text of one's own runs, by its first letter: Uyghur in Arabic
+/// script from right to left, so that the cursor stands where one writes.
+TextDirection directionOf(String text) {
+  final letter = RegExp(r'\p{L}', unicode: true).firstMatch(text)?[0];
+  return letter != null &&
+          RegExp('[\u0600-\u06ff\ufb50-\ufdff\ufe70-\ufeff]').hasMatch(letter)
+      ? TextDirection.rtl
+      : TextDirection.ltr;
+}
+
 /// A word or text in the chosen script, set right to left when Arabic.
 class Uyghur extends StatelessWidget {
   const Uyghur(this.text, this.script,
@@ -455,28 +465,32 @@ class _OwnTextState extends State<OwnText> {
     }
     final written = _written;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TextField(
-        controller: _field,
-        onChanged: _changed,
-        autocorrect: false,
-        minLines: 2,
-        maxLines: 6,
-        style: const TextStyle(fontSize: 18),
-        decoration: InputDecoration(
-          labelText: 'Your text, in any Uyghur script',
-          border: const OutlineInputBorder(),
-          suffixIcon: IconButton(
-            tooltip: 'Remove the text',
-            icon: const Icon(Icons.close),
-            onPressed: () {
-              _pause?.cancel();
-              _field.clear();
-              ownText.value = '';
-              setState(() {
-                _written = null;
-                _open = false;
-              });
-            },
+      ListenableBuilder(
+        listenable: _field,
+        builder: (context, _) => TextField(
+          controller: _field,
+          textDirection: directionOf(_field.text),
+          onChanged: _changed,
+          autocorrect: false,
+          minLines: 2,
+          maxLines: 6,
+          style: const TextStyle(fontSize: 18),
+          decoration: InputDecoration(
+            labelText: 'Your text, in any Uyghur script',
+            border: const OutlineInputBorder(),
+            suffixIcon: IconButton(
+              tooltip: 'Remove the text',
+              icon: const Icon(Icons.close),
+              onPressed: () {
+                _pause?.cancel();
+                _field.clear();
+                ownText.value = '';
+                setState(() {
+                  _written = null;
+                  _open = false;
+                });
+              },
+            ),
           ),
         ),
       ),
@@ -747,6 +761,9 @@ class Readings extends StatelessWidget {
         ...matches.where((match) => match.lemma != meant),
       ];
     }
+    // A page about a dictionary word is not about what else it may be a form of.
+    final itself = matches.where((match) => match.lemma == (meant ?? word));
+    if (!linked && itself.isNotEmpty) matches = [itself.first];
     if (matches.isEmpty) {
       final words = uyghur.analyzeText(word);
       final known = words.where((w) => w.readings.isNotEmpty).length;
@@ -1356,6 +1373,7 @@ class _WordFieldState extends State<_WordField> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       TextField(
         controller: controller,
+        textDirection: directionOf(controller.text),
         onChanged: (text) {
           _typed = text.trim().isNotEmpty;
           onChanged();
