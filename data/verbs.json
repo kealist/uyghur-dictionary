@@ -6527,6 +6527,7 @@
 {"stem":"چىر","harmony":"back","start":"verb-guz"},
 {"stem":"چىراغ ياق","harmony":"back","meanings":["to light a lamp"],"common":4},
 {"stem":"چىراغنى ئۆچۈر","harmony":"front","meanings":["to turn off the light"],"start":"verb-guz","common":4},
+{"stem":"چىراغنى ياق","harmony":"back","meanings":["to turn on the light"],"common":4},
 {"stem":"چىراي ئاچ","harmony":"back","meanings":["to smile, to be friendly"],"start":"verb-guz","common":4},
 {"stem":"چىرايلىقلاش","harmony":"back","meanings":["to become beautiful"]},
 {"stem":"چىرايى ئاقار","harmony":"back","meanings":["to turn pale"],"start":"verb-guz","common":4},

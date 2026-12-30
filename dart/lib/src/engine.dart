@@ -3402,8 +3402,52 @@ class UyghurDictionary {
       all.replaceRange(i, i + 1, [if (isGot) 'did', 'get=']);
       i++;
     }
-    // "He made me laugh" is كۈلدۈردى, a verb of its own.
     final makes = rules['makes'] as Map, objects = _english['objects'] as Map;
+    final whom = objects['pronouns'] as Map;
+    // "I speak Uyghur" is about the language: ئۇيغۇرچە.
+    for (var i = 1; i < all.length; i++) {
+      final by = whom.containsKey(all[i - 1]) ? i - 2 : i - 1;
+      if ((rules['tongues'] as Map).containsKey(all[i]) &&
+          by >= 0 &&
+          (rules['tongueVerbs'] as List).contains(all[by]) &&
+          (i + 1 == all.length ||
+              skip.contains(all[i + 1]) ||
+              !['noun', 'name'].contains(
+                  _searchPhrase(all[i + 1], all[i + 1]).firstOrNull?.pos))) {
+        all[i] += '=';
+      }
+    }
+    // "It takes two hours" is كېتىدۇ, and "he moved here" كۆچتى.
+    final takes = rules['takes'] as Map, moves = rules['moves'] as Map;
+    final spans = _english['spans'] as List;
+    for (var i = 1; i < all.length; i++) {
+      final by =
+          i + 1 < all.length && whom.containsKey(all[i + 1]) ? i + 2 : i + 1;
+      final isOne = by < all.length && const ['a', 'an'].contains(all[by]);
+      final isLong = takes.containsKey(all[i]) &&
+          all.take(i).contains('it') &&
+          (all[0] == 'how' && all[1] == 'long' ||
+              by < all.length && all[by] == 'time' ||
+              [2, 3].any((size) =>
+                  by + size <= all.length &&
+                  spans.contains(all[by + size - 1]) &&
+                  (isOne ||
+                      _count(all.sublist(by, by + size - 1).join(' ')) > 0)));
+      if (!isLong &&
+          !(moves.containsKey(all[i]) &&
+              i + 1 < all.length &&
+              (rules['movesTo'] as List).contains(all[i + 1]))) {
+        continue;
+      }
+      if (isLong && isOne) all[by] = 'one';
+      final helper = (isLong ? takes : moves)[all[i]] as String;
+      all.replaceRange(i, isLong ? by : i + 1, [
+        if (helper.isNotEmpty) helper,
+        isLong ? 'take=' : 'move=',
+      ]);
+      break;
+    }
+    // "He made me laugh" is كۈلدۈردى, a verb of its own.
     for (var i = 0; i + 2 < all.length; i++) {
       final helper = makes[all[i]] as String?;
       if (helper == null) continue;
@@ -4048,6 +4092,7 @@ class UyghurDictionary {
     var thing = _nounAt(words, isQuality ? past : next, true);
     if (thing case (final entry, _, final isPlural)
         when how == null &&
+            !(who == 'it' && (_saysWhat['seasons'] as List).contains(word)) &&
             !isPlural &&
             !RegExp('^[A-Z](?!.*language)')
                 .hasMatch(entry.meanings.firstOrNull ?? '')) {
@@ -4104,7 +4149,11 @@ class UyghurDictionary {
     // "When I was a child" is بالا چېغىمدا.
     if (isWhen) {
       final owners = (told['reported'] as Map)['owners'] as Map;
-      final when = (isPast || (_saysWhat['persons'] as Map).containsKey(who)
+      final isAge = (_saysWhat['persons'] as Map).containsKey(who) ||
+          how != null ||
+          (_saysWhat['ages'] as List).contains(word) ||
+          isPast && !afterNoun && who != 'it';
+      final when = (isAge
               ? decline(told['time'] as String,
                   [owners[person] as String, 'locative'])
               : conjugate(_saysWhat['become'] as String,
@@ -4150,7 +4199,7 @@ class UyghurDictionary {
   /// What a noun before this has or is: "my father has a house" is ئاتامنىڭ ئۆيى بار,
   /// "the water is cold" سۇ سوغۇق and "is the food good" تاماق ياخشىمۇ. The rules are
   /// those for "it". The last value is whether it has something.
-  (int, Entry, bool)? _afterNoun(List<String> words, int at) {
+  (int, Entry, bool, bool)? _afterNoun(List<String> words, int at) {
     if (at + 1 < words.length &&
         words[at + 1] == 'there' &&
         words.take(at).contains('how')) {
@@ -4167,7 +4216,9 @@ class UyghurDictionary {
         .sublist(0, at)
         .where((told['notAfter'] as List).contains)
         .lastOrNull;
-    final isIf = opening == 'if' || (told['yet'] as List).contains(opening);
+    final isWhen = opening == 'when' && being.contains(words[at]);
+    final isIf =
+        opening == 'if' || isWhen || (told['yet'] as List).contains(opening);
     final added = [if (isIf) opening!, if (asks) words[0], 'it'];
     // "Nobody has a car" is as "nobody does not have a car".
     final verb = words[at];
@@ -4189,7 +4240,8 @@ class UyghurDictionary {
       size,
       _inWords(found.$2.lemma, _asSaid(words.sublist(at, at + size)),
           found.$2.pos, found.$2.stem),
-      has != null
+      has != null,
+      isWhen
     );
   }
 
@@ -5371,6 +5423,7 @@ class UyghurDictionary {
           }
         }
         if (after != null) {
+          if (after.$4 && clausePlace >= 0) answers.removeAt(clausePlace);
           answers.add(after.$2);
           at += after.$1;
           nounEnd = clausePlace = -1;
@@ -6462,6 +6515,16 @@ class UyghurDictionary {
       return [
         _inWords(lemma, 'to make $made', 'verb',
             lemma.replaceFirst(RegExp(r'(مەك|ماق)$'), '')),
+      ];
+    }
+    if (wanted.endsWith('=') &&
+        ((_english['opposite'] as Map)['tongues'] as Map)
+            .containsKey(wanted.substring(0, wanted.length - 1))) {
+      final tongue = ((_english['opposite'] as Map)['tongues']
+          as Map)[wanted.substring(0, wanted.length - 1)] as String;
+      return [
+        for (final one in lookup(tongue))
+          if (one.pos == 'noun') one
       ];
     }
     if (((_english['opposite'] as Map)['says'] as Map)[wanted]
