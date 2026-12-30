@@ -85,6 +85,9 @@ Future<void> rememberChoices() async {
     ownText.value = kept.getString('ownText') ?? '';
     ownText.addListener(() => kept.setString('ownText', ownText.value));
     saved.value = kept.getStringList('saved') ?? const [];
+    meaningsShown.value = kept.getBool('meaningsShown') ?? false;
+    meaningsShown
+        .addListener(() => kept.setBool('meaningsShown', meaningsShown.value));
     saved.addListener(() => kept.setStringList('saved', saved.value));
     recent.value = kept.getStringList('recent') ?? const [];
     recent.addListener(() => kept.setStringList('recent', recent.value));
@@ -392,7 +395,17 @@ class _ReadPageState extends State<ReadPage> {
                 'Thirty proverbs from Turfan, written down in 1905. '
                 'Tap any word to see what it means and how it is built.',
                 style: Theme.of(context).textTheme.bodyLarge),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            ValueListenableBuilder(
+              valueListenable: meaningsShown,
+              builder: (context, shown, _) => SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Meanings under each word'),
+                value: shown,
+                onChanged: (value) => meaningsShown.value = value,
+              ),
+            ),
+            const SizedBox(height: 8),
             OwnText(widget.script),
             for (final proverb in proverbs) ...[
               const Divider(height: 36),
@@ -408,6 +421,9 @@ class _ReadPageState extends State<ReadPage> {
         },
       );
 }
+
+/// Whether each word on the Read page has its meaning under it.
+final meaningsShown = ValueNotifier(false);
 
 /// A text of the reader's own, kept for next time.
 final ownText = ValueNotifier('');
@@ -497,7 +513,7 @@ class _OwnTextState extends State<OwnText> {
       ),
       if (written != null) ...[
         const SizedBox(height: 16),
-        TappableText(written, widget.script, key: ValueKey(written)),
+        ReadingText(written, widget.script, key: ValueKey(written)),
       ] else if (ownText.value.isNotEmpty) ...[
         const SizedBox(height: 8),
         const Text('Most of these words are not in the dictionary. '
@@ -522,10 +538,30 @@ class _Proverb extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TappableText(text, script, words: words),
+        ReadingText(text, script, words: words),
         const SizedBox(height: 8),
         Text(translation, style: Theme.of(context).textTheme.bodyMedium),
       ]);
+}
+
+/// A text to read, plain or with the meaning under each word.
+class ReadingText extends StatelessWidget {
+  const ReadingText(this.text, this.script, {super.key, this.words = const {}});
+
+  final String text, script;
+  final Map<String, String> words;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+      valueListenable: meaningsShown,
+      builder: (context, shown, _) => shown
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final line in text.split('\n'))
+                if (line.trim().isNotEmpty)
+                  Interlinear(line, uyghur.analyzeText(line), script,
+                      meant: words),
+            ])
+          : TappableText(text, script, words: words));
 }
 
 /// A text in Arabic script, shown in the chosen one. Tapping a word explains it.
@@ -907,7 +943,12 @@ class _WordByWord extends StatelessWidget {
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (words.length > 2) ...[
-          _AtAGlance(words, script),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text('At a glance',
+                style: Theme.of(context).textTheme.titleSmall),
+          ),
+          Interlinear(null, words, script),
           const SizedBox(height: 20),
         ],
         ResultList(
@@ -953,51 +994,65 @@ class _WordByWord extends StatelessWidget {
       ]);
 }
 
-/// A whole sentence with a short meaning under each word, as in a reader for
+/// The [words] of a [text], each with a short meaning under it, as in a reader for
 /// learners. A tap on a word tells the rest.
-class _AtAGlance extends StatelessWidget {
-  const _AtAGlance(this.words, this.script);
+class Interlinear extends StatelessWidget {
+  const Interlinear(this.text, this.words, this.script,
+      {super.key, this.meant = const {}});
 
+  /// The words with their marks: "سۇ،" and "«كىتاب»". Nothing leaves the marks out.
+  final String? text;
   final List<TextWord> words;
   final String script;
 
+  /// The dictionary word meant, for a word that also fits another.
+  final Map<String, String> meant;
+
+  /// The marks before and after a word.
+  (String, String) _marks(int i) {
+    final text = this.text;
+    if (text == null) return ('', '');
+    int end(int i) => words[i].start + words[i].text.length;
+    final before = text.substring(i == 0 ? 0 : end(i - 1), words[i].start);
+    final after = text.substring(
+        end(i), i + 1 == words.length ? text.length : words[i + 1].start);
+    final opening = before.contains(' ') ? before.split(' ').last : '';
+    return (
+      i == 0 ? before.trim() : opening,
+      i + 1 == words.length ? after.trim() : after.split(' ').first,
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 8),
-        child: Text('At a glance', style: theme.textTheme.titleSmall),
-      ),
-      Wrap(
+  Widget build(BuildContext context) => Wrap(
         textDirection:
             script == 'arabic' ? TextDirection.rtl : TextDirection.ltr,
         spacing: 4,
         runSpacing: 4,
         children: [
-          for (final word in words)
-            _cell(
-                context,
-                word.text,
-                word.readings.isEmpty
-                    ? null
-                    : matchesFor(word.text, word.readings).first),
+          for (final (i, word) in words.indexed) _cell(context, word, _marks(i))
         ],
-      ),
-    ]);
-  }
+      );
 
-  Widget _cell(BuildContext context, String word, WordMatch? match) {
+  Widget _cell(BuildContext context, TextWord word, (String, String) marks) {
     final theme = Theme.of(context);
+    final matches = word.readings.isEmpty
+        ? const <WordMatch>[]
+        : matchesFor(word.text, word.readings);
+    final match =
+        matches.where((match) => match.lemma == meant[word.text]).firstOrNull ??
+            matches.firstOrNull;
     return InkWell(
       borderRadius: BorderRadius.circular(8),
-      onTap: () => showWord(context, word, script, meant: match?.lemma),
+      onTap: () => showWord(context, word.text, script,
+          meant: meant[word.text] ?? match?.lemma),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 48, maxWidth: 150),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Uyghur(match?.written ?? word, script),
+            Uyghur(
+                '${marks.$1}${match?.written ?? word.text}${marks.$2}', script),
             Text(match?.short ?? '?',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall

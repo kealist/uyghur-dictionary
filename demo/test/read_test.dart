@@ -73,6 +73,32 @@ void main() {
     expect(asUyghurText(''), isNull);
   });
 
+  testWidgets('shows the meanings under the words, and remembers the choice',
+      (tester) async {
+    addTearDown(() {
+      ownText.value = '';
+      meaningsShown.value = false;
+    });
+    SharedPreferences.setMockInitialValues(
+        {'ownText': '«كىتاب» ئالدىم، كەلدىم.'});
+    await rememberChoices();
+    await tester.pumpWidget(const DemoApp());
+    await tester.pumpAndSettle();
+    expect(find.text('I took'), findsNothing);
+    await tester.tap(find.text('Meanings under each word'));
+    await tester.pumpAndSettle();
+    expect(find.text('I took'), findsOneWidget);
+    // Marks stay with their words.
+    expect(find.text('«كىتاب»'), findsOneWidget);
+    expect(find.text('ئالدىم،'), findsOneWidget);
+    expect(find.text('كەلدىم.'), findsOneWidget);
+    final kept = await SharedPreferences.getInstance();
+    expect(kept.getBool('meaningsShown'), isTrue);
+    await tester.tap(find.text('I took'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<WordDetails>(find.byType(WordDetails)).word, 'ئالدىم');
+  });
+
   testWidgets('a text of the reader is kept, and its words can be tapped',
       (tester) async {
     addTearDown(() => ownText.value = '');
