@@ -41,6 +41,11 @@ String _within(String part, String words) {
   return '$owner$words ${part.substring(owner.length)}';
 }
 
+final _unsure = RegExp(r'^i know the |'
+    r'^the (day|year|time|reason|way) (i|you|he|she|it|we|they) |'
+    r'^(some|every|no|any)thing (i|you|he|she|it|we|they) |'
+    r'^the [a-z]+ to (the )?[a-z]+ (is|are|was|were) |\bstanding (at|in|on|near|by|here|there)\b');
+
 /// Parts that say where, when or for whom.
 final _placed = RegExp(r'^(for|in|at|on|under|from|to|with|by|about) ');
 
@@ -60,11 +65,15 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 /// The [answers] for the parts of the English [text] as a Uyghur sentence, whose verb
 /// comes last: "I", "read", "a book" is كىتاب ئوقۇيمەن. Nothing for a mere phrase,
 /// or where the parts would not stand in a sure order.
-String? inUyghurOrder(String text, List<Entry> answers) {
+String? inUyghurOrder(String text, List<Entry> parts) {
+  final answers = _described(text.toLowerCase(), parts);
   if (answers.length < 2 || answers.length > 10) return null;
   final low = text.toLowerCase();
   // "He is a doctor and works here"
   if (RegExp(r'^(he|she|it) is .* and [a-z]+s\b').hasMatch(low)) return null;
+  // "The day we met", "something I don't know", "the road to the village is bad" and
+  // "the man standing there" have clauses that no answer has whole.
+  if (_unsure.hasMatch(low)) return null;
   if (_twoActions(low, answers) case final said?) return said;
   // "Bread and cheese" may have lost its "and".
   for (final (word, joined) in [(r'\band\b', 'ۋە'), (r'\bor\b', 'ياكى')]) {
@@ -127,6 +136,73 @@ String? inUyghurOrder(String text, List<Entry> answers) {
     return '${own.isEmpty ? answers[clause].lemma : _within(answers[clause].lemma, _lemmas(own))}، $main';
   }
   return _sentence(low, answers);
+}
+
+Entry _as(Entry entry, String lemma) => Entry(
+    pos: 'adjective',
+    lemma: lemma,
+    latin: entry.latin,
+    ipa: entry.ipa,
+    stem: entry.stem,
+    meanings: entry.meanings,
+    uncertain: entry.uncertain);
+
+/// The [answers] with what describes a thing before it: "the flowers in the garden are"
+/// باغدىكى گۈللەر, "the man with the white beard is" ئاق ساقاللىق ئادەم and "the man who
+/// came yesterday" تۈنۈگۈن كەلگەن ئادەم.
+List<Entry> _described(String text, List<Entry> answers) {
+  final all = [...answers];
+  final thing = RegExp(r'^(the|my|your|his|her|our|their) [a-z]+ '
+          r'(in|on|at|near|under|behind|next to|with) .* (is|are|was|were) ')
+      .firstMatch(text);
+  if (thing != null && all.length > 2 && all.first.pos == 'noun') {
+    if (thing[2] == 'with') {
+      final end = all.indexWhere((e) => e.lemma.endsWith(' بىلەن'));
+      final having = end < 1
+          ? null
+          : uyghur
+              .decline(all[end].stem, const ['having-or-being']).firstOrNull;
+      if (having != null && end < 4 && end + 1 < all.length) {
+        // "White beard" is one description: ئاق ساقاللىق.
+        final words = [...all.sublist(1, end).map((e) => e.lemma), having];
+        all.replaceRange(
+            0, end + 1, [_as(all[end], words.join(' ')), all.first]);
+      }
+    } else if (all[1].pos == 'noun' &&
+        RegExp(r'[دت][اە]$').hasMatch(all[1].lemma)) {
+      final lemma = all[1].lemma;
+      all[1] = _as(all[1], '${lemma.substring(0, lemma.length - 1)}ىكى');
+      all.insert(1, all.removeAt(0));
+    }
+    return all;
+  }
+  // What stands between the thing and what is said of it belongs to the clause.
+  final clause = all.indexWhere((e) =>
+      e.pos == 'adjective' &&
+      _participle.hasMatch(e.lemma) &&
+      e.lemma != e.stem);
+  if (clause < 0 || clause + 2 >= all.length) return all;
+  if (all[clause + 1].pos != 'noun') return all;
+  var end = clause + 2;
+  while (end < all.length &&
+      const ['noun', 'adverb', 'name', 'numeral'].contains(all[end].pos) &&
+      !_says.hasMatch(_meaning(all[end])) &&
+      (_placed.hasMatch(_meaning(all[end])) ||
+          const {'here', 'there', 'yesterday', 'today', 'last year'}
+              .contains(_meaning(all[end])))) {
+    end++;
+  }
+  // "The man who sold me the car is my neighbour": all before "is".
+  final says = all.indexWhere((e) => _says.hasMatch(_meaning(e)), clause + 2);
+  if (says > end &&
+      _joins.hasMatch(_meaning(all[clause])) &&
+      !all.sublist(end, says).any((e) => e.pos == 'verb')) {
+    end = says;
+  }
+  final within = all.sublist(clause + 2, end);
+  all.removeRange(clause + 2, end);
+  all.insertAll(clause, within);
+  return all;
 }
 
 /// "He came and sat down" is كېلىپ ئولتۇردى, "coming, he sat": the first of two actions
@@ -195,8 +271,7 @@ String? _sentence(String text, List<Entry> answers) {
             // "Who told you that" asks.
             !(isVerb(e) && _asks.hasMatch(_meaning(answers.first))) &&
             // "The letter that she wrote" stands as it should.
-            !(isRelative(e) &&
-                _starts.hasMatch(_meaning(e).split(' ').skip(1).join(' '))) ||
+            !isRelative(e) ||
         isRelative(e) &&
             (i + 1 == answers.length || answers[i + 1].pos != 'noun')) {
       return null;

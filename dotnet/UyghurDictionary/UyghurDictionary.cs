@@ -1856,6 +1856,23 @@ public sealed partial class UyghurDictionary
         for (var i = 0; i + 2 < all.Count; i++) if (all[i + 1] == "at" && Regex.IsMatch(all[i], "^(smil(e|es|ed|ing)|bark(s|ed|ing)?)$")) all[i + 1] = "to";
         // "He is asleep" is ئۇخلاۋاتىدۇ.
         for (var i = 1; i < all.Count; i++) if (all[i] == "asleep" && all.Take(i).Any(word => word is "am" or "is" or "are" or "was" or "were" or "m" or "s" or "re")) all[i] = "sleeping";
+        // "The food my mother cooked" is "the food that my mother cooked", and "the girl sitting there" "the girl who is sitting there".
+        for (var i = -1; i + 2 < all.Count; i++)
+        {
+            if ((i >= 0 && all[i] != "the") || all.Take(i).Any(_tellers.Contains) || NounAt([.. all], i + 1, true) is not { } thing) continue;
+            var at = i + 1 + thing.Size;
+            if (at + 1 >= all.Count) continue;
+            if (_agedPeople.Contains(all[at - 1]) && all[at] is not ("being" or "having") && all[at].EndsWith("ing", StringComparison.Ordinal) && DoneVerb(all[at], 1) is not null)
+            {
+                all.InsertRange(at, ["who", "is"]);
+                break;
+            }
+            if (!_splitWhose.Contains(all[at]) || _spans.Contains(all[at - 1]) || NounAt([.. all], at + 1, true) is not { } owned || at + 1 + owned.Size >= all.Count) continue;
+            var did = all[at + 1 + owned.Size];
+            if (!IsPastForm(did) || !FormsOf(did).Any(form => SearchPhrase("to " + form, form).FirstOrDefault() is { Pos: "verb" } verb && (_objectVerbs.Contains(verb.Stem) || _givers.Contains(verb.Stem)))) continue;
+            all.Insert(at, "that");
+            break;
+        }
         // "He died of hunger" is ئاچلىقتىن.
         for (var i = 0; i + 2 < all.Count; i++) if (all[i] is "die" or "dies" or "died" or "dying" && all[i + 1] == "of") all[i + 1] = "from";
         // "Would you like tea" is "do you want tea".
@@ -3139,7 +3156,7 @@ public sealed partial class UyghurDictionary
     /// The clause begins after link, the place of its "who" or of the noun itself in "the house he built", which is
     /// bare. Also tells whether the noun itself does it.
     /// </summary>
-    private (Entry Said, bool IsItself)? Related(Entry entry, string[] words, int at, int size, int nounEnd, int link, bool isBare)
+    private (Entry Said, bool IsItself, int More)? Related(Entry entry, string[] words, int at, int size, int nounEnd, int link, bool isBare)
     {
         var verb = words[at];
         var (start, end) = (at - 1, at + size);
@@ -3148,7 +3165,9 @@ public sealed partial class UyghurDictionary
         var isNoun = !isItself && nounEnd == start + 1;
         var helper = string.Join(' ', words[(start + 1)..at].Where(word => !_saidAdverbs.Contains(word)));
         if (isNoun ? _helping.Contains(words[link + 1]) : !isItself && !(start == link + 1 && _persons.ContainsKey(words[start]))) return null;
-        if (isBare && (!_objectVerbs.Contains(entry.Stem) || (end < words.Length && (_beforeThing.Contains(words[end]) || _objectPronouns.ContainsKey(words[end]))))) return null;
+        // "The book you gave me" is سىز ماڭا بەرگەن كىتاب.
+        var given = !isItself && end < words.Length && _givers.Contains(entry.Stem) ? _goals.GetValueOrDefault(words[end]) : null;
+        if (isBare && given is null && (!_objectVerbs.Contains(entry.Stem) || (end < words.Length && (_beforeThing.Contains(words[end]) || _objectPronouns.ContainsKey(words[end]))))) return null;
         var isDoing = verb.EndsWith("ing", StringComparison.Ordinal);
         var isOver = IsPastForm(verb) || _sameInPast.Contains(verb) || verb is "am" or "is" or "are" or "be";
         var said = (WasDone(verb) ? _passiveTenses.GetValueOrDefault(helper) : null)
@@ -3158,7 +3177,7 @@ public sealed partial class UyghurDictionary
         if (IsDenied(words, at) && !kept.Contains("negative")) kept = [.. kept, "negative"];
         if (Conjugate(entry.Stem, [.. kept, "participle", said.Contains("present-future") && !said.Contains("progressive") ? "present-future" : "past"]).FirstOrDefault() is not { } lemma) return null;
         var name = isItself || isNoun ? "" : _pronounsSaid.GetValueOrDefault(words[start], "") + " ";
-        return (InWords((name + lemma).Trim(), AsSaid(words[(isNoun ? start + 1 : isBare ? link + 1 : link)..end])) with { Pos = "adjective", Stem = entry.Stem }, isItself);
+        return (InWords((name + (given is null ? "" : given + " ") + lemma).Trim(), AsSaid(words[(isNoun ? start + 1 : isBare ? link + 1 : link)..(given is null ? end : end + 1)])) with { Pos = "adjective", Stem = entry.Stem }, isItself, given is null ? 0 : 1);
     }
 
     /// <summary>
@@ -3420,7 +3439,9 @@ public sealed partial class UyghurDictionary
                     || (answers.LastOrDefault()?.Pos == "adjective" && !(at > 1 && _being.Contains(all[at - 2])))))
                 || (takes == "accusative" && answers.LastOrDefault()?.Pos == "verb" && all[at].EndsWith('s') && !all[at].EndsWith("ss", StringComparison.Ordinal));
         }
-        bool IsGiven(int at) => at < all.Length && (all[at] is "a" or "an" or "the" or "some" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
+        // Something more is given in "give the man that book", but not in "the car that my father bought".
+        bool OpensClause(int at) => all[at] == "that" && at + 1 < all.Length && !all[..at].Any(word => word.StartsWith("show", StringComparison.Ordinal) || _tellers.Contains(word)) && (_persons.ContainsKey(all[at + 1]) || _ownerTags.ContainsKey(all[at + 1]));
+        bool IsGiven(int at) => at < all.Length && !OpensClause(at) && (all[at] is "a" or "an" or "the" or "some" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
         Entry AsObject(Entry entry, int end) => WithEnding(entry, IsGiven(end) && takes != "ablative" ? "dative" : takes!) is { } lemma
             ? InWords(lemma, entry.Meanings[0]) with { Meanings = entry.Meanings, Pos = entry.Pos, Stem = entry.Stem } : entry;
         Ruler? ruler = null;
@@ -3583,7 +3604,7 @@ public sealed partial class UyghurDictionary
             // "He works", "is cooking" and "can work" ask for a verb.
             var before = at > 0 ? all[at - 1] : "";
             // A verb in -ed right after its subject, as in "I cooked".
-            var hasCooked = all[at].EndsWith("ed", StringComparison.Ordinal) && _persons.ContainsKey(before) && !_irregular.ContainsKey(all[at]);
+            var hasCooked = all[at].EndsWith("ed", StringComparison.Ordinal) && (_persons.ContainsKey(before) || (relative is not null && nounEnd == at)) && !_irregular.ContainsKey(all[at]);
             var isDoing = all[at].EndsWith("ing", StringComparison.Ordinal)
                 && (mode == "be" ? before is not ("a" or "an" or "the") : _being.Contains(before) || _beforeDoing.ContainsKey(before) || (at > 1 && _gerundAfter.ContainsKey(before) && _gerundWords.Contains(all[at - 2])) || (before == "s" && at > 1 && _persons.ContainsKey(all[at - 2])) || _clauses.GetValueOrDefault(before) is { HasPerson: false });
             // "Does your father work" asks for a verb after the noun.
@@ -3805,7 +3826,7 @@ public sealed partial class UyghurDictionary
                     && (at + 1 == all.Length || _smallWords.Contains(all[at + 1]) || _being.Contains(all[at + 1]) || IsPastForm(all[at + 1])))
                     found = SearchPhrase("the " + all[at], all[at]).FirstOrDefault() ?? found;
                 // "The shop closed" is no closed shop.
-                var hasClosed = found?.Pos == "adjective" && nounEnd == at && all[at].EndsWith("ed", StringComparison.Ordinal) && !answers.Exists(answer => answer?.Pos == "verb") && !_states.Contains(all[at]);
+                var hasClosed = found?.Pos == "adjective" && nounEnd == at && all[at].EndsWith("ed", StringComparison.Ordinal) && (relative is not null || !answers.Exists(answer => answer?.Pos == "verb")) && !_states.Contains(all[at]);
                 if (((asked.Length > 0 || isAfterNoun || isAction) && found?.Pos == "noun") || (asked.Length > 0 && (mode is not null || isGone || _persons.ContainsKey(before)) && found?.Pos == "adjective" && (hasCooked || _irregular.ContainsKey(all[at]))) || hasClosed)
                     found = (found!.Pos == "adjective" && !hasCooked && !hasClosed ? [Spelt(_irregular[all[at]])] : FormsOf(all[at]).Skip(asked.Length > 0 || isAction || isMany ? 0 : 1)).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
@@ -3829,6 +3850,7 @@ public sealed partial class UyghurDictionary
                 answers.InsertRange(its.Place, [.. within, clause?.Said ?? found]);
                 takes = clause?.IsItself != true ? null : _objectVerbs.Contains(found!.Stem) ? "accusative" : _goalVerbs.Contains(found.Stem) ? "dative" : null;
                 (mode, relative, gives, isDefinite, isPointed) = (null, null, false, false, false);
+                size += clause?.More ?? 0;
                 (nounFrom, nounEnd, clauseEnd) = (its.From, at + size, at + size);
                 continue;
             }

@@ -3007,6 +3007,41 @@ class UyghurDictionary {
         all[i] = 'sleeping';
       }
     }
+    // "The food my mother cooked" is "the food that my mother cooked", and "the girl
+    // sitting there" "the girl who is sitting there".
+    final tellers = (_english['relative'] as Map)['notAfter'] as List;
+    final objects = _english['objects'] as Map;
+    final whose = split['whose'] as List;
+    for (var i = -1; i + 2 < all.length; i++) {
+      final thing = i < 0 || all[i] == 'the' ? _nounAt(all, i + 1, true) : null;
+      if (thing == null || all.take(max(i, 0)).any(tellers.contains)) continue;
+      final at = i + 1 + thing.$2;
+      if (at + 1 >= all.length) continue;
+      if (((_english['aged'] as Map)['people'] as List).contains(all[at - 1]) &&
+          all[at].endsWith('ing') &&
+          !const ['being', 'having'].contains(all[at]) &&
+          _doneVerb(all[at], 1) != null) {
+        all.insertAll(at, ['who', 'is']);
+        break;
+      }
+      if (!whose.contains(all[at]) ||
+          (_english['spans'] as List).contains(all[at - 1])) {
+        continue;
+      }
+      final who = _nounAt(all, at + 1, true);
+      if (who == null || at + 1 + who.$2 >= all.length) continue;
+      final did = all[at + 1 + who.$2];
+      if (_isPastForm(did) &&
+          _formsOf(did).any((form) {
+            final verb = _searchPhrase('to $form', form).firstOrNull;
+            return verb?.pos == 'verb' &&
+                (_objectVerbs.contains(verb!.stem) ||
+                    (objects['givers'] as List).contains(verb.stem));
+          })) {
+        all.insert(at, 'that');
+        break;
+      }
+    }
     // "He died of hunger" is ئاچلىقتىن.
     for (var i = 0; i + 2 < all.length; i++) {
       if (const ['die', 'dies', 'died', 'dying'].contains(all[i]) &&
@@ -6003,8 +6038,8 @@ class UyghurDictionary {
   /// that he built" ئۇ سالغان ئۆي. The clause begins after [link], the place of its "who"
   /// or of the noun itself in "the house he built", which is bare. Also tells whether
   /// the noun itself does it.
-  (Entry, bool)? _related(Entry entry, List<String> words, int at, int size,
-      int nounEnd, int link, bool isBare) {
+  (Entry, bool, int)? _related(Entry entry, List<String> words, int at,
+      int size, int nounEnd, int link, bool isBare) {
     final rules = _english['told'] as Map, persons = rules['persons'] as Map;
     final between = rules['between'] as List;
     final adverbs = rules['adverbs'] as List;
@@ -6027,7 +6062,14 @@ class UyghurDictionary {
             !(start == link + 1 && persons.containsKey(words[start]))) {
       return null;
     }
+    // "The book you gave me" is سىز ماڭا بەرگەن كىتاب.
+    final given = !isItself &&
+            end < words.length &&
+            (objects['givers'] as List).contains(entry.stem)
+        ? (objects['goals'] as Map)[words[end]] as String?
+        : null;
     if (isBare &&
+        given == null &&
         (!_objectVerbs.contains(entry.stem) ||
             end < words.length &&
                 ((_english['beforeThing'] as List).contains(words[end]) ||
@@ -6064,9 +6106,13 @@ class UyghurDictionary {
         : '${(rules['pronouns'] as Map)[words[start]] ?? ''} ';
     final from = isNoun ? start + 1 : (isBare ? link + 1 : link);
     return (
-      _inWords((name + lemma).trim(), _asSaid(words.sublist(from, end)),
-          'adjective', entry.stem),
-      isItself
+      _inWords(
+          '$name${given == null ? '' : '$given '}$lemma'.trim(),
+          _asSaid(words.sublist(from, given == null ? end : end + 1)),
+          'adjective',
+          entry.stem),
+      isItself,
+      given == null ? 0 : 1
     );
   }
 
@@ -6829,8 +6875,21 @@ class UyghurDictionary {
             all[at].endsWith('s'));
     bool isAnd(int at) => at < all.length && all[at] == 'and';
     // "Show me the book" and "I gave my brother a book" name first who gets it.
+    // Something more is given in "give the man that book", but not in "the car that my
+    // father bought".
+    bool opensClause(int at) =>
+        all[at] == 'that' &&
+        at + 1 < all.length &&
+        !all.take(at).any((word) =>
+            word.startsWith('show') ||
+            ((_english['relative'] as Map)['notAfter'] as List)
+                .contains(word)) &&
+        (((_english['told'] as Map)['persons'] as Map)
+                .containsKey(all[at + 1]) ||
+            (_english['owners'] as Map).containsKey(all[at + 1]));
     bool isGiven(int at) =>
         at < all.length &&
+        !opensClause(at) &&
         (const ['a', 'an', 'the', 'some'].contains(all[at]) ||
             objectPointers.contains(all[at]) ||
             (_english['owners'] as Map).containsKey(all[at]));
@@ -7217,7 +7276,7 @@ class UyghurDictionary {
       final before = at > 0 ? all[at - 1] : '';
       // A verb in -ed right after its subject, as in "I cooked".
       final hasCooked = all[at].endsWith('ed') &&
-          persons.containsKey(before) &&
+          (persons.containsKey(before) || relative != null && nounEnd == at) &&
           !(_english['irregular'] as Map).containsKey(all[at]);
       final isDoing = all[at].endsWith('ing') &&
           (mode == 'be'
@@ -7858,7 +7917,8 @@ class UyghurDictionary {
         final hasClosed = found?.pos == 'adjective' &&
             nounEnd == at &&
             all[at].endsWith('ed') &&
-            !answers.any((answer) => answer?.pos == 'verb') &&
+            (relative != null ||
+                !answers.any((answer) => answer?.pos == 'verb')) &&
             !((_english['told'] as Map)['states'] as List).contains(all[at]);
         if ((asksVerb || isAfterNoun || isAction) && found?.pos == 'noun' ||
             asksVerb &&
@@ -7935,7 +7995,7 @@ class UyghurDictionary {
         relative = null;
         gives = isDefinite = isPointed = false;
         nounFrom = from;
-        at += size;
+        at += size + (clause?.$3 ?? 0);
         nounEnd = clauseEnd = at;
         continue;
       }

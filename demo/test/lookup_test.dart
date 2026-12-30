@@ -281,6 +281,20 @@ void main() {
       ('my sister is older than me', 'ئاچام مەندىن چوڭ'),
       ('I almost lost my passport', 'پاسپورتۇمنى يوقاتقىلى تاس قالدىم'),
       ('I almost always eat bread', 'دائىم دېگۈدەك نان يەيمەن'),
+      ('the book you gave me is interesting', 'سىز ماڭا بەرگەن كىتاب قىزىق'),
+      ('the flowers in the garden are beautiful', 'باغدىكى گۈللەر گۈزەل'),
+      (
+        'the people who live here are poor',
+        'بۇ يەردە ياشايدىغان كىشىلەر نامرات'
+      ),
+      (
+        'the children playing in the street are happy',
+        'كوچىدا ئويناۋاتقان بالىلار خۇشال'
+      ),
+      (
+        'I saw the car that my father bought',
+        'ئاتام سېتىۋالغان ماشىنىنى كۆردۈم'
+      ),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
       ('she earns a lot of money', 'كۆپ پۇل تاپىدۇ'),
       ('I got up and washed my face', 'ئورنۇمدىن تۇرۇپ يۈزۈمنى يۇدۇم'),
@@ -296,7 +310,7 @@ void main() {
       'while I was sleeping the phone rang',
       'I came and he left',
       'he is a doctor and works here',
-      'the book you gave me is interesting',
+      'the man standing at the door is my father',
       'a cup of hot tea',
       'both my brothers are teachers',
       'I hope you get well soon',
