@@ -2553,8 +2553,30 @@ class UyghurDictionary {
   /// A phrase that no entry has is answered part by part, without small words such
   /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
   /// Verbs come first for "to help", nouns for "a help" or "the help".
-  List<Entry> search(String english) =>
-      [for (final answer in _answersTo(english)) _asNamed(answer)];
+  List<Entry> search(String english) => [
+        for (final answer in _answersTo(_joinedByAnd(english))) _asNamed(answer)
+      ];
+
+  static final _listed = RegExp(
+      r'^ *(i|you|he|she|we|they|(my|your|his|her|our|their|the) [a-z]+) '
+      r'[^?]*, .*\band ',
+      caseSensitive: false);
+  static final _notListed = RegExp(
+      r'\b(am|is|are|was|were|be|been|have|has|had|not|if|when|because|while|'
+      r"after|before|although|who|that|which)\b|n't",
+      caseSensitive: false);
+  static final _afterComma = RegExp(r', ([a-z]+)\b', caseSensitive: false);
+
+  /// "He came home, ate and slept" is "he came home and ate and slept", but "I bought
+  /// bread, milk and eggs" stays.
+  String _joinedByAnd(String english) =>
+      !_listed.hasMatch(english) || _notListed.hasMatch(english)
+          ? english
+          : english.replaceAllMapped(
+              _afterComma,
+              (part) => _isPastForm(part[1]!.toLowerCase())
+                  ? ' and ${part[1]}'
+                  : part[0]!);
 
   static final _name = RegExp(r'\b[A-Z][a-z]+');
 

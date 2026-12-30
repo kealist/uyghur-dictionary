@@ -307,6 +307,13 @@ void main() {
         'ئاتام دوختۇر، بۇ يەردە ئىشلەيدۇ'
       ),
       ('she opened the door and went in', 'ئىشىك ئېچىپ كىردى'),
+      (
+        'I got up, washed my face and ate breakfast',
+        'ئورنۇمدىن تۇرۇپ، يۈزۈمنى يۇيۇپ، ناشتا يېدىم'
+      ),
+      ('the red one is mine', 'قىزىلى مېنىڭكى'),
+      ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
+      ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
       ('she earns a lot of money', 'كۆپ پۇل تاپىدۇ'),
       ('I got up and washed my face', 'ئورنۇمدىن تۇرۇپ يۈزۈمنى يۇدۇم'),

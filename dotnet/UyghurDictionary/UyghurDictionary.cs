@@ -1656,7 +1656,12 @@ public sealed partial class UyghurDictionary
     /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
     /// Verbs come first for "to help", nouns for "a help" or "the help".
     /// </summary>
-    public IReadOnlyList<Entry> Search(string english) => [.. AnswersTo(english).Select(AsNamed)];
+    public IReadOnlyList<Entry> Search(string english) => [.. AnswersTo(JoinedByAnd(english)).Select(AsNamed)];
+
+    /// <summary>"He came home, ate and slept" is "he came home and ate and slept", but "I bought bread, milk and eggs" stays.</summary>
+    private string JoinedByAnd(string english) =>
+        !Regex.IsMatch(english, @"^ *(i|you|he|she|we|they|(my|your|his|her|our|their|the) [a-z]+) [^?]*, .*\band ", RegexOptions.IgnoreCase) || Regex.IsMatch(english, @"\b(am|is|are|was|were|be|been|have|has|had|not|if|when|because|while|after|before|although|who|that|which)\b|n't", RegexOptions.IgnoreCase) ? english
+            : Regex.Replace(english, @", ([a-z]+)\b", part => IsPastForm(part.Groups[1].Value.ToLowerInvariant()) ? " and " + part.Groups[1].Value : part.Value, RegexOptions.IgnoreCase);
 
     /// <summary>"In kashgar" is "in Kashgar": the capitals of names, as the dictionary word behind the answer has them.</summary>
     private Entry AsNamed(Entry answer)

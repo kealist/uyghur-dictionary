@@ -1093,7 +1093,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * Verbs come first for "to help", nouns for "a help" or "the help".
    */
   function search(english) {
-    return answersTo(english).map(asNamed);
+    return answersTo(joinedByAnd(english)).map(asNamed);
+  }
+
+  /** "He came home, ate and slept" is "he came home and ate and slept", but "I bought bread, milk and eggs" stays. */
+  function joinedByAnd(english) {
+    if (!/^ *(i|you|he|she|we|they|(my|your|his|her|our|their|the) [a-z]+) [^?]*, .*\band /i.test(english) || /\b(am|is|are|was|were|be|been|have|has|had|not|if|when|because|while|after|before|although|who|that|which)\b|n't/i.test(english)) return english;
+    return english.replace(/, ([a-z]+)\b/gi, (part, word) => (isPastForm(word.toLowerCase()) ? ` and ${word}` : part));
   }
 
   /** "In kashgar" is "in Kashgar": the capitals of names, as the dictionary word behind the answer has them. */

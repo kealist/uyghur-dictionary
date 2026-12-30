@@ -41,7 +41,7 @@ String _within(String part, String words) {
   return '$owner$words ${part.substring(owner.length)}';
 }
 
-final _unsure = RegExp(r'^i know the |'
+final _unsure = RegExp(r'^i know the |\bremember [a-z]+ing\b|'
     // "The man with a beard" is ساقاللىق, but "with my father" and "work with" are not.
     r'^(the|my|your|his|her|our|their) [a-z]+ with (my|your|his|her|our|their) |'
     r'^(the|my|your|his|her|our|their) '
@@ -75,6 +75,7 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 /// comes last: "I", "read", "a book" is كىتاب ئوقۇيمەن. Nothing for a mere phrase,
 /// or where the parts would not stand in a sure order.
 String? inUyghurOrder(String text, List<Entry> parts) {
+  if (_order(text.toLowerCase(), parts) case final told?) return told;
   final answers = _described(text.toLowerCase(), parts);
   if (answers.length < 2 || answers.length > 10) return null;
   final low = text.toLowerCase();
@@ -95,7 +96,13 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   // "The reason he left", "something I don't know" and "the man standing there" have
   // clauses that no answer has whole.
   if (_unsure.hasMatch(low)) return null;
-  if (_twoActions(low, answers) case final said?) return said;
+  // "The red one is mine"
+  if (answers.length == 2 &&
+      RegExp(r' (is|are) (mine|yours|hers|ours|theirs)[.!]?$').hasMatch(low) &&
+      answers.last.lemma.endsWith('ڭكى')) {
+    return _lemmas(answers);
+  }
+  if (_actions(low, answers) case final said?) return said;
   // "Bread and cheese" may have lost its "and".
   for (final (word, joined) in [(r'\band\b', 'ۋە'), (r'\bor\b', 'ياكى')]) {
     if (RegExp(word).allMatches(low).length !=
@@ -244,12 +251,31 @@ List<Entry> _described(String text, List<Entry> answers) {
   return all;
 }
 
-/// "He came and sat down" is كېلىپ ئولتۇردى, "coming, he sat": the first of two actions
-/// of one subject takes ـىپ. Nothing for other sentences.
-String? _twoActions(String text, List<Entry> answers) {
+/// "Close your eyes" is كۆزىڭىزنى يۇمۇڭ, though the dictionary has the phrase "to close
+/// one's eyes", كۆزىنى يۇمماق.
+String? _order(String text, List<Entry> answers) {
+  if (!RegExp(r'^[a-z]+( off| on)? your [a-z]+[.!]?$').hasMatch(text))
+    return null;
+  final phrases = answers.where((e) =>
+      e.pos == 'verb' &&
+      _infinitive.hasMatch(e.lemma) &&
+      _meaning(e).contains("one's"));
+  if (phrases.isEmpty || phrases.length != answers.length) return null;
+  final entry = phrases.firstWhere((e) => e.lemma.contains('ىنى '),
+      orElse: () => phrases.first);
+  final told = uyghur
+      .conjugate(entry.stem, const ['imperative', '2sg-polite']).firstOrNull;
+  return told?.replaceFirst('ىنى ', 'ىڭىزنى ');
+}
+
+/// "He came and sat down" is كېلىپ ئولتۇردى, "coming, he sat": all but the last action
+/// of one subject take ـىپ. Nothing for other sentences.
+String? _actions(String text, List<Entry> answers) {
   final verbs = answers.where((e) => e.pos == 'verb').toList();
-  if (RegExp(r'\band\b').allMatches(text).length != 1 ||
-      verbs.length != 2 ||
+  final joints = RegExp(r',? and\b|, ');
+  if (!text.contains(' and ') ||
+      verbs.length < 2 ||
+      joints.allMatches(text).length != verbs.length - 1 ||
       RegExp(r"^(what|who|where|when|why|how)\b|\b(if|but|or|not|never|can|must)\b|n't")
           .hasMatch(text) ||
       verbs.any((e) =>
@@ -260,28 +286,37 @@ String? _twoActions(String text, List<Entry> answers) {
   }
   // "I came and he left" has two subjects.
   String who(Entry e) => _starts.firstMatch(_meaning(e))?[0] ?? '';
-  final [first, second] = verbs;
-  final after = text.split(RegExp(r'\band\b')).last.trim();
-  if (who(first) != who(second) ||
-      who(second).isNotEmpty && after.startsWith(who(second).toLowerCase())) {
+  final subject = who(verbs.last);
+  if (verbs.any((e) => who(e) != subject) ||
+      subject.isNotEmpty &&
+          text
+              .split(joints)
+              .skip(1)
+              .any((e) => e.trim().startsWith(subject.toLowerCase()))) {
     return null;
   }
-  final converb =
-      uyghur.conjugate(first.stem, const ['converb', 'and-then']).firstOrNull;
-  final split = answers.indexOf(second);
-  final before = _sentence('', answers.sublist(0, split));
-  final then = _sentence('', answers.sublist(split));
-  if (converb == null ||
-      before == null ||
-      then == null ||
-      !before.endsWith(first.lemma) ||
-      !then.endsWith(second.lemma)) {
-    return null;
+  // "ئورنۇمدىن تۇرۇپ، يۈزۈمنى يۇيۇپ، ناشتا يېدىم"
+  final said = <String>[];
+  for (final (i, verb) in verbs.indexed) {
+    final from = i == 0 ? 0 : answers.indexOf(verb);
+    final to =
+        i + 1 == verbs.length ? answers.length : answers.indexOf(verbs[i + 1]);
+    final one = _sentence('', answers.sublist(from, to));
+    if (one == null || !one.endsWith(verb.lemma)) return null;
+    if (i + 1 == verbs.length) {
+      said.add(one);
+      continue;
+    }
+    final converb =
+        uyghur.conjugate(verb.stem, const ['converb', 'and-then']).firstOrNull;
+    if (converb == null) return null;
+    // "I got up" is ئورنۇمدىن تۇردۇم, though the dictionary has ئورنىدىن تۇرماق.
+    said.add([
+      ...one.split(' ')..removeLast(),
+      converb.split(' ').last,
+    ].join(' '));
   }
-  final own = before.substring(0, before.length - first.lemma.length);
-  // "I got up" is ئورنۇمدىن تۇردۇم, though the dictionary has ئورنىدىن تۇرماق.
-  final said = first.lemma.split(' ')..removeLast();
-  return '$own${[...said, converb.split(' ').last].join(' ')} $then';
+  return said.join(said.length > 2 ? '، ' : ' ');
 }
 
 /// One clause with its verb last, or nothing when it has no sure verb.
