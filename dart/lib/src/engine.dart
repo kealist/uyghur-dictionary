@@ -4076,7 +4076,8 @@ class UyghurDictionary {
     final subject = words[start];
     if (!((told['persons'] as Map).containsKey(subject) ||
         (_english['beforeThing'] as List).contains(subject) ||
-        ((_english['split'] as Map)['whose'] as List).contains(subject))) {
+        ((_english['split'] as Map)['whose'] as List).contains(subject) ||
+        const ['this', 'that', 'these', 'those'].contains(subject))) {
       return;
     }
     final being = words.indexWhere((rules['is'] as List).contains, start + 1);
@@ -5372,8 +5373,14 @@ class UyghurDictionary {
         ? having['many'] as String
         : how == 'one'
             ? 'بىر'
-            : '';
+            : how == 'any more'
+                ? (not == null ? 'يەنە' : '')
+                : how == 'more'
+                    ? 'تېخىمۇ كۆپ'
+                    : '';
     if (thing == null) {
+      // "I have more interesting books" is about how interesting they are.
+      if (how.endsWith('more')) return null;
       final first = _searchPhrase(word, word).firstOrNull;
       final isMore = word == 'another';
       if (first == null ||

@@ -330,6 +330,12 @@ void main() {
         'if you come tomorrow I will help you',
         'ئەگەر ئەتە كەلسىڭىز، سىزگە ياردەم بېرىمەن'
       ),
+      ('I wish I had more time', 'كاشكى تېخىمۇ كۆپ ۋاقتىم بولسا'),
+      ('I wish I knew his name', 'كاشكى ئىسمىنى بىلسەم'),
+      ('I think it is a good idea', 'ياخشى پىكىر دەپ ئويلايمەن'),
+      ('I think this is a good book', 'بۇ ياخشى كىتاب دەپ ئويلايمەن'),
+      ('this is a good book', 'بۇ ياخشى كىتاب'),
+      ('it is a good idea', 'ياخشى پىكىر'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

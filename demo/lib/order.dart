@@ -116,6 +116,19 @@ String? inUyghurOrder(String text, List<Entry> parts) {
     final one = answers.first.lemma;
     return '${one.substring(0, one.length - 4)} ۋە ${answers.last.lemma}';
   }
+  // "I think this is a good book" has "this" in no answer.
+  final pointed = RegExp(r' think (?:that )?(this|that) is ').firstMatch(low);
+  if (pointed != null && answers.last.lemma.endsWith(' دەپ')) {
+    final said = _sentence(low, answers);
+    return said == null ? null : '${pointed[1] == 'this' ? 'بۇ' : 'ئۇ'} $said';
+  }
+  // "I wish I had more time" is كاشكى with what an "if" would say.
+  if (answers.length > 1 && answers.first.lemma == 'كاشكى') {
+    final own = answers.length == 2
+        ? answers.last.lemma
+        : _sentence('', answers.sublist(1));
+    return own == null ? null : 'كاشكى $own';
+  }
   // "The red one is mine"
   if (answers.length == 2 &&
       RegExp(r' (is|are) (mine|yours|hers|ours|theirs)[.!]?$').hasMatch(low) &&
@@ -409,6 +422,7 @@ String? _sentence(String text, List<Entry> answers) {
   if (main.isNotEmpty &&
       (main.first.stem == 'ئويلا' && tied.isEmpty && text.contains(' that ') ||
           being.hasMatch(text) &&
+              !tied.any((e) => e.lemma.endsWith(' دەپ')) &&
               !answers.any((e) => being.hasMatch(_meaning(e))))) {
     return null;
   }
@@ -510,6 +524,14 @@ List<Entry> _predicate(
                       .hasMatch(text))) {
     return [answers.last];
   }
+  // "This is a good book" is بۇ ياخشى كىتاب.
+  if (answers.length == 3 &&
+      answers[1].pos == 'adjective' &&
+      answers[2].pos == 'noun' &&
+      RegExp(r'^(this|that) is an? |^(these|those) are [a-z]+ [a-z]+$')
+          .hasMatch(text)) {
+    return answers.sublist(1);
+  }
   final hasPronoun = RegExp(r"^(i|you|he|she|it|we|they)('| )").hasMatch(text);
   // "It is my birthday today"
   if (hasPronoun && answers.first.pos == 'noun') return [answers.first];
@@ -526,7 +548,11 @@ List<Entry> _predicate(
     if (i + 2 < answers.length && _joined.contains(answers[i + 1].lemma)) {
       return answers.sublist(i, i + 3);
     }
-    if (isBare || text.startsWith('it')) return [e];
+    // "It is a good idea" is ياخشى پىكىر.
+    if (isBare ||
+        text.startsWith('it') && !RegExp(r"^it('s| is) an? ").hasMatch(text)) {
+      return [e];
+    }
     if (hasPronoun) return [e, answers[i + 1]];
   }
   return const [];

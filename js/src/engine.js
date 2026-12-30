@@ -1592,8 +1592,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const toDo = who !== "there" && whole.endsWith("thing") ? nounAt([...words.slice(0, next), "anything", ...words.slice(next + 1)], next, false) : undefined, isMore = toDo?.size > 1;
     const had2 = who !== "there" && !isMore && whole !== "about" && Object.hasOwn(had, whole) ? had[whole] : undefined;
     const isNone = had2?.length === 2 || (isMore && whole === "nothing"), [glue, stem] = had2 ? (isNone || not ? had2 : had2.slice(2)) : [""];
-    let thing = needed ? { entry: { lemma: needed, pos: "pronoun", stem: needed }, size: 1, isPlural: false } : had2 ? { entry: { ...lookup(stem)[0], pos: "pronoun" }, size: 1, isPlural: false } : isMore ? toDo : nounAt(words, next, false), lead = isMany ? having.many : how === "one" ? "بىر" : undefined;
+    let thing = needed ? { entry: { lemma: needed, pos: "pronoun", stem: needed }, size: 1, isPlural: false } : had2 ? { entry: { ...lookup(stem)[0], pos: "pronoun" }, size: 1, isPlural: false } : isMore ? toDo : nounAt(words, next, false), lead = isMany ? having.many : how === "one" ? "بىر" : how === "any more" ? (not ? undefined : "يەنە") : how === "more" ? "تېخىمۇ كۆپ" : undefined;
     if (!thing) {
+      // "I have more interesting books" is about how interesting they are.
+      if (how?.endsWith("more")) return undefined;
       const first = searchPhrase(word, word)[0];
       thing = ["adjective", "numeral"].includes(first?.pos) || word === "another" ? nounAt(words, next + 1, true) : undefined;
       if (!thing) return undefined;
@@ -2159,7 +2161,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     const whom = words[opens + 2] === "that" && Object.hasOwn(grammar.english.objects.pronouns, words[opens + 1]) ? 1 : 0;
     const start = opens + whom + (words[opens + whom + 1] === "that" ? 2 : 1), subject = words[start];
-    if (opens < 1 || !(Object.hasOwn(persons, subject ?? "") || beforeThing.includes(subject) || split.whose.includes(subject))) return;
+    if (opens < 1 || !(Object.hasOwn(persons, subject ?? "") || beforeThing.includes(subject) || split.whose.includes(subject) || ["this", "that", "these", "those"].includes(subject))) return;
     const is = words.findIndex((word, i) => i > start && rules.is.includes(word)), told = parts.findIndex((part) => part && (reported.facts.includes(part.stem) || reported.thoughts.includes(part.stem)));
     if (is < 0 || is > start + 3 || is + 1 === words.length || told < 0 || told + whom + 1 >= parts.length || parts.slice(told + 1).includes(undefined)) return;
     // "That he is not ill" has a word of its own for "not".

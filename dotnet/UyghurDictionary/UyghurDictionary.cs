@@ -2371,7 +2371,7 @@ public sealed partial class UyghurDictionary
         var start = opens + whom + (words[opens + whom + 1] == "that" ? 2 : 1);
         if (start >= words.Length) return;
         var subject = words[start];
-        if (!(_persons.ContainsKey(subject) || _beforeThing.Contains(subject) || _splitWhose.Contains(subject))) return;
+        if (!(_persons.ContainsKey(subject) || _beforeThing.Contains(subject) || _splitWhose.Contains(subject) || subject is "this" or "that" or "these" or "those")) return;
         var being = Array.FindIndex(words, start + 1, _saidIs.Contains);
         var at = parts.FindIndex(part => part is not null && _reported.GetValueOrDefault(part.Stem) is "facts" or "thoughts");
         if (being < 0 || being > start + 3 || being + 1 == words.Length || at < 0 || at + whom + 1 >= parts.Count || parts.Skip(at + 1).Contains(null)) return;
@@ -2898,9 +2898,11 @@ public sealed partial class UyghurDictionary
         var from = isNone || not != "" ? 0 : 2;
         var glue = own is null ? "" : own[from];
         var found = needed is not null ? (InWords(needed, word) with { Pos = "pronoun", Stem = needed }, 1, false) : own is null ? isMore ? toDo : NounAt(words, next, false) : (Lookup(own[from + 1])[0] with { Pos = "pronoun" }, 1, false);
-        var lead = isMany ? _having["many"] : how == "one" ? "بىر" : "";
+        var lead = isMany ? _having["many"] : how == "one" ? "بىر" : how == "any more" ? (not == "" ? "يەنە" : "") : how == "more" ? "تېخىمۇ كۆپ" : "";
         if (found is null)
         {
+            // "I have more interesting books" is about how interesting they are.
+            if (how.EndsWith("more", StringComparison.Ordinal)) return null;
             if (SearchPhrase(word, word).FirstOrDefault() is not { } first || (word != "another" && first.Pos is not ("adjective" or "numeral"))) return null;
             found = NounAt(words, next + 1, true);
             lead = $"{lead} {(word == "another" ? _amountWords["another"].Any : first.Lemma)}".Trim();
