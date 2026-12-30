@@ -2232,7 +2232,7 @@ public sealed partial class UyghurDictionary
                 // Nor is "is being built" about being.
                 if (part[1] == "being" && _being.Contains(part[0])) continue;
                 // "Who lives here is" is no "here is".
-                if (at > 0 && part[0] == "here" && _being.Contains(part[1])) continue;
+                if (((at > 0 && part[0] == "here") || (part[0] == "where" && size < all.Length)) && _being.Contains(part[1])) continue;
                 // "He was given" is about him, not about giving.
                 if (size == 2 && part[0] is ("was" or "were") && _toldWhom.ContainsKey(before) && _toldTo.Contains(part[1])) continue;
                 // "The king's son" is not about "king's".
@@ -2304,6 +2304,23 @@ public sealed partial class UyghurDictionary
                 continue;
             }
             if (Compared(all, at) is { } more && (found is null || size <= more.Size)) (size, found) = more;
+            // "He wants to be a doctor" is دوختۇر بولۇشنى, "please be strong" كۈچلۈك بولۇڭ and "be strong" كۈچلۈك بولماق.
+            if (all[at] == "be" && found?.Pos != "verb" && at + 1 < all.Length)
+            {
+                var become = _beingWords["become"];
+                var wished = ruler is null ? null : Ruled(InWords(become, "") with { Pos = "verb", Stem = become }, all, at, 1, ruler);
+                var opens = mode is null && all[..at].All(word => word == "please");
+                var tags = mode is "don't" or "let's" or "let's not" || (opens && at > 0) ? _modes[mode ?? "please"].Tags : opens ? ["infinitive"] : null;
+                var form = wished?.Said.Lemma ?? (tags is null ? null : Conjugate(become, tags).FirstOrDefault());
+                if (form is not null && IsThing([.. all[..at], "it", "is", .. all[(at + 1)..]], at, false, form) is { } what)
+                {
+                    size = what.Size - 1;
+                    if (wished?.Owner is { } wisher && ruler!.Place is { } spot && answers[spot] is { } them) answers[spot] = ruler.Owner ?? InWords(wisher, ruler.Who!) with { Pos = them.Pos, Stem = them.Stem };
+                    answers.Add(what.Entry with { Meanings = [AsSaid(all[(wished is not null ? at - 1 : mode is not null ? helpFrom : at)..(at + size)])] });
+                    (mode, ruler, nounEnd, clausePlace, takes, gives) = (null, null, -1, -1, null, false);
+                    continue;
+                }
+            }
             if (found is null && IsDone(at)) found = SearchPhrase(_toDoIt, "do").FirstOrDefault();
             if (found is null)
             {

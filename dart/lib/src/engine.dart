@@ -4287,7 +4287,11 @@ class UyghurDictionary {
         // Nor is "is being built" about being.
         if (part[1] == 'being' && being.contains(part[0])) continue;
         // "Who lives here is" is no "here is".
-        if (at > 0 && part[0] == 'here' && being.contains(part[1])) continue;
+        if ((at > 0 && part[0] == 'here' ||
+                part[0] == 'where' && size < all.length) &&
+            being.contains(part[1])) {
+          continue;
+        }
         // "He was given" is about him, not about giving.
         if (size == 2 && (part[0] == 'was' || part[0] == 'were')) {
           final toldTo = (_english['told'] as Map)['toldTo'] as Map;
@@ -4465,6 +4469,51 @@ class UyghurDictionary {
           when found == null || size <= words) {
         size = words;
         found = entry;
+      }
+      // "He wants to be a doctor" is دوختۇر بولۇشنى, "please be strong" كۈچلۈك بولۇڭ and "be
+      // strong" كۈچلۈك بولماق.
+      if (all[at] == 'be' && found?.pos != 'verb' && at + 1 < all.length) {
+        final become = _saysWhat['become'] as String;
+        final wished = ruler == null
+            ? null
+            : _ruled(_inWords(become, '', 'verb', become), all, at, 1, ruler.$1,
+                ruler.$2, ruler.$3);
+        final isOrder = const ["don't", "let's", "let's not"].contains(mode);
+        final opens =
+            mode == null && all.take(at).every((word) => word == 'please');
+        final tags = isOrder || opens && at > 0
+            ? ((modes[mode ?? 'please'] as Map)['tags'] as List).cast<String>()
+            : opens
+                ? ['infinitive']
+                : null;
+        final form = wished?.$1.lemma ??
+            (tags == null ? null : conjugate(become, tags).firstOrNull);
+        final what = form == null
+            ? null
+            : _isThing([...all.take(at), 'it', 'is', ...all.skip(at + 1)], at,
+                later: form);
+        if (what != null) {
+          final end = at + what.$1 - 1, place = ruler?.$4;
+          if (wished?.$2 case final String owner when place != null) {
+            answers[place] = ruler!.$5 ??
+                _inWords(owner, ruler.$3!, answers[place]!.pos,
+                    answers[place]!.stem);
+          }
+          final from = wished != null
+              ? at - 1
+              : mode != null
+                  ? helpFrom
+                  : at;
+          answers.add(_inWords(what.$2.lemma, _asSaid(all.sublist(from, end)),
+              what.$2.pos, what.$2.stem));
+          mode = null;
+          ruler = null;
+          nounEnd = clausePlace = -1;
+          takes = null;
+          gives = false;
+          at = end;
+          continue;
+        }
       }
       if (found == null && isDone(at)) {
         found = _searchPhrase(didIt['verb'] as String, 'do').firstOrNull;

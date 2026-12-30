@@ -387,7 +387,7 @@
       "pointers": {"this":"بۇ","that":"ئۇ"},
       "personal": {"1sg":"مەن","2sg-polite":"سىز","1pl":"مىز"},
       "much": {"very":"بەك","really":"بەك","so":"بەك","quite":"خېلى"},
-      "later": "^(?:(?<asks>will|would) )?(?<who>i|you|he|she|it|we|they|this|that) (?:(?<helper>(?:will|would|should|must|may|might)(?: not)?|ll|(?:won|wouldn|shouldn|mustn) t|(?:am|is|are|m|s|re) going to|have to|has to) )?(?:(?<no>not) )?be ",
+      "later": "^(?:(?<asks>will|would) )?(?<who>i|you|he|she|it|we|they|this|that) (?:(?<helper>(?:will|would|should|must|may|might)(?: not)?|ll|(?:won|wouldn|shouldn|mustn) t|(?:am|is|are|m|s|re) going to|have to|has to|need to|needs to) )?(?:(?<no>not) )?be ",
       "not": "ئەمەس", "never": "ھەرگىز", "past": "ئىدى", "become": "بول",
       "notAfterNoun": ["right","late","sorry","able","about","sure","used","like","worth","well","welcome","ok","okay"],
       "notSo": ["cold","hot","warm","right","wrong","sorry","welcome","able","sure","late","about","thirsty","full","single","like","well","ok","okay","worth","used"]
