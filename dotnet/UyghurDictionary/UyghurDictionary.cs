@@ -70,6 +70,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
+    private readonly HashSet<string> _alsoThings;
     private readonly Dictionary<string, string> _beforeAdjective, _beforeDoing, _comparedIrregular, _withEnding, _commands, _ownerTags, _whose, _persons, _asking;
     private readonly Dictionary<string, string[]> _plainTenses, _doingTenses, _passiveTenses;
     private readonly Dictionary<string, string> _pronounsSaid;
@@ -215,6 +216,7 @@ public sealed partial class UyghurDictionary
         HashSet<string> Split(string name) => english.GetProperty("split").GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         (_splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose) = (Split("it"), Split("anywhere"), Split("last"), Split("verbs"), Split("whose"));
         _beforeThing = english.GetProperty("beforeThing").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _alsoThings = english.GetProperty("alsoThings").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _afterAction = english.GetProperty("afterAction").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _degrees = english.GetProperty("degrees").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _most = english.GetProperty("compared").GetProperty("most").GetString()!;
@@ -2315,6 +2317,9 @@ public sealed partial class UyghurDictionary
     /// <summary>Whether the "I" here is one of us, as in "my friend and I".</summary>
     private bool IsUs(string[] words, int at, int nounEnd) => at > 1 && words[at] == "i" && words[at - 1] == "and" && (nounEnd == at - 1 || _persons.ContainsKey(words[at - 2]));
 
+    /// <summary>Whether an adjective is a noun too, as "official" is.</summary>
+    private bool IsThingToo(string word) => _alsoThings.Contains(word);
+
     private bool IsPastForm(string verb) => verb is "was" or "were" || (_irregular.ContainsKey(verb) && !verb.EndsWith('s'))
         || (verb.EndsWith("ed", StringComparison.Ordinal) && !Regex.IsMatch(verb, "(?<!agr|fr|guarant)eed$"));
 
@@ -2932,6 +2937,10 @@ public sealed partial class UyghurDictionary
                     || (wasOrder && before == "and" && answers.LastOrDefault()?.Pos == "verb");
                 if (found?.Pos == "verb" && asked == "" && (at == 0 ? followsThe : _beforeThing.Contains(before))
                     && SearchPhrase("the " + all[at], all[at]).FirstOrDefault() is { Pos: "noun" } thing) found = thing;
+                // "The official said" and "I saw the general" are about people, "the official letter" is not.
+                if (found?.Pos == "adjective" && asked == "" && IsThingToo(all[at]) && (at == 0 ? followsThe : _beforeThing.Contains(before))
+                    && (at + 1 == all.Length || _smallWords.Contains(all[at + 1]) || _being.Contains(all[at + 1]) || IsPastForm(all[at + 1])))
+                    found = SearchPhrase("the " + all[at], all[at]).FirstOrDefault() ?? found;
                 // "The shop closed" is no closed shop.
                 var hasClosed = found?.Pos == "adjective" && nounEnd == at && all[at].EndsWith("ed", StringComparison.Ordinal) && !answers.Exists(answer => answer?.Pos == "verb") && !_states.Contains(all[at]);
                 if (((asked.Length > 0 || isAfterNoun || isAction) && found?.Pos == "noun") || (asked.Length > 0 && (mode is not null || isGone || _persons.ContainsKey(before)) && found?.Pos == "adjective" && (hasCooked || _irregular.ContainsKey(all[at]))) || hasClosed)
@@ -3223,7 +3232,8 @@ public sealed partial class UyghurDictionary
         // "A lot" is an expression, not a kind of lot.
         var before = _bestAnswers.ContainsKey(wanted) && wanted.StartsWith("a ", StringComparison.Ordinal) ? ""
             : AsksFor().Match(english).Groups[1].Value.ToLowerInvariant();
-        var asked = before == "to" || (before == "" && term != wanted && (wanted.EndsWith("ed", StringComparison.Ordinal) || wanted.EndsWith("ing", StringComparison.Ordinal))) ? "verb" : before == "" ? null : "noun";
+        var asked = before == "to" || (before == "" && term != wanted && (wanted.EndsWith("ed", StringComparison.Ordinal) || wanted.EndsWith("ing", StringComparison.Ordinal))) ? "verb"
+            : before == "" && !(term != wanted && wanted.EndsWith('s') && IsThingToo(term)) ? null : "noun"; // "officials" are people
         // Groups: the kind asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
         var found = new List<(int Group, int Score, Word Word)>();
         foreach (var sought in new[] { term, origin }.Distinct())

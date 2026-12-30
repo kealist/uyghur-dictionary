@@ -4202,6 +4202,10 @@ class UyghurDictionary {
   static final _builtHelper = RegExp(r'^(is|are|isn|aren)( not| t)?$');
   static final _noOrder = RegExp(r'([aeiouy].*ing|[^s]s|ation)$');
 
+  /// Whether an adjective is a noun too, as "official" is.
+  bool _isThingToo(String word) =>
+      (_english['alsoThings'] as List).contains(word);
+
   bool _isPastForm(String verb) =>
       verb == 'was' ||
       verb == 'were' ||
@@ -5813,6 +5817,20 @@ class UyghurDictionary {
           final thing = _searchPhrase('the ${all[at]}', all[at]).firstOrNull;
           if (thing?.pos == 'noun') found = thing;
         }
+        // "The official said" and "I saw the general" are about people, "the
+        // official letter" is not.
+        if (found?.pos == 'adjective' &&
+            !asksVerb &&
+            _isThingToo(all[at]) &&
+            (at == 0
+                ? followsThe
+                : (_english['beforeThing'] as List).contains(before)) &&
+            (at + 1 == all.length ||
+                skip.contains(all[at + 1]) ||
+                being.contains(all[at + 1]) ||
+                _isPastForm(all[at + 1]))) {
+          found = _searchPhrase('the ${all[at]}', all[at]).firstOrNull ?? found;
+        }
         // "The shop closed" is no closed shop.
         final hasClosed = found?.pos == 'adjective' &&
             nounEnd == at &&
@@ -6452,9 +6470,12 @@ class UyghurDictionary {
         : _asksFor.firstMatch(english)?[1]?.toLowerCase();
     final form =
         term != wanted && (wanted.endsWith('ed') || wanted.endsWith('ing'));
+    // "Officials" are people.
+    final areThings =
+        term != wanted && wanted.endsWith('s') && _isThingToo(term);
     final asked = before == 'to' || before == null && form
         ? 'verb'
-        : before == null
+        : before == null && !areThings
             ? null
             : 'noun';
     // Groups: the kind asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.

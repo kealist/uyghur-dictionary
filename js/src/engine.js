@@ -1562,6 +1562,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return lemma && { ...inWords(`${lemma} ${needs.said[mode][asks < 0 && words[isNoun ? 0 : start - 1] === "if" ? 4 : (isPast ? 1 : 0) + (asks === 0 ? 2 : 0)]}`, asSaid(words.slice(isNoun ? from : asks >= 0 ? asks : start, at + size))), pos: "verb", stem: entry.stem };
   }
 
+  /** Whether an adjective is a noun too, as "official" is. */
+  const isThingToo = (word) => grammar.english.alsoThings.includes(word);
   const isPastForm = (verb) => verb === "was" || verb === "were" || (Object.hasOwn(grammar.english.irregular, verb) && !verb.endsWith("s"))
     || (verb.endsWith("ed") && !/(?<!agr|fr|guarant)eed$/.test(verb));
   /** "Built" and "killed", as in "was built": what may be done to something. */
@@ -2230,6 +2232,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           const thing = searchPhrase(`the ${all[at]}`, all[at])[0];
           if (thing?.pos === "noun") found = thing;
         }
+        // "The official said" and "I saw the general" are about people, "the official letter" is not.
+        if (found?.pos === "adjective" && !asked && isThingToo(all[at]) && (at ? beforeThing.includes(all[at - 1]) : followsThe)
+          && (at + 1 === all.length || skip.includes(all[at + 1]) || being.includes(all[at + 1]) || isPastForm(all[at + 1]))) found = searchPhrase(`the ${all[at]}`, all[at])[0] ?? found;
         // "The shop closed" is no closed shop.
         const hasClosed = found?.pos === "adjective" && nounEnd === at && all[at].endsWith("ed") && !answers.some((answer) => answer?.pos === "verb") && !grammar.english.told.states.includes(all[at]);
         if (((asked || isAfterNoun || isAction) && found?.pos === "noun") || (asked && (mode || isGone || isPerson(at - 1)) && found?.pos === "adjective" && (Object.hasOwn(grammar.english.irregular, all[at]) || hasCooked(at))) || hasClosed)
@@ -2398,7 +2403,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "Hated" and "to hate" ask for a verb, "a hope" and "the hope" for a noun: those come first.
     // "A lot" is an expression, not a kind of lot.
     const [, before] = (Object.hasOwn(first, wanted) && wanted.startsWith("a ") ? "" : english).match(/^ *(to|an?|the) /i) ?? [];
-    const asked = before ? (/to/i.test(before) ? "verb" : "noun") : term !== wanted && /(ed|ing)$/.test(wanted) ? "verb" : null;
+    const asked = before ? (/to/i.test(before) ? "verb" : "noun") : term !== wanted && /(ed|ing)$/.test(wanted) ? "verb"
+      : term !== wanted && wanted.endsWith("s") && isThingToo(term) ? "noun" : null; // "officials" are people
     // The kind asked for, chosen or not; then chosen, mean it, chosen for the base, mean the base, mention it.
     const groups = [[], [], [], [], [], [], []];
     for (const sought of new Set([term, base])) {
