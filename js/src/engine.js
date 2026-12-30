@@ -1836,7 +1836,34 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const entry = describe(word);
       if (!byLemma.has(entry.lemma)) byLemma.set(entry.lemma, entry);
     }
+    if (!byLemma.size) {
+      const entry = derived(wanted);
+      if (entry) return [entry];
+    }
     return [...byLemma.values()];
+  }
+
+  /** A word that no entry means, made of one that an entry does: "drinkable", "unpaid", "treeless", "reread". */
+  function derived(wanted) {
+    const { derived: rules, objects } = grammar.english;
+    const [, un, able, less, before, again] = wanted.match(/^(?:(un)?([a-z]{2,})[ai]ble|([a-z]{3,})less|(un|re|mis)([a-z]{3,}))$/) ?? [];
+    if (!(able || less || again) || rules.never.includes(wanted)) return undefined;
+    const verbOf = (form) => { const found = isExact(form) || (again && /(ed|ing|s)$/.test(form) && isKnown(form)) || (again && Object.hasOwn(grammar.english.irregular, form)) ? searchPhrase(`to ${form}`, form).slice(0, 3).filter((entry) => entry.pos === "verb") : []; return (again && before !== "un" ? undefined : found.find((entry) => objects.verbs.includes(entry.stem))) ?? found[0]; };
+    const made = (lemma, pos, stem = lemma) => lemma && { ...inWords(lemma, wanted), pos, stem };
+    if (able) {
+      const verb = [able, `${able}e`, able.replace(/(.)\1$/, "$1"), able.replace(/i$/, "y")].map(verbOf).find((entry) => entry && objects.verbs.includes(entry.stem));
+      const lemma = verb && conjugate(verb.stem, ["converb", "in-order-to"])[0];
+      return lemma && made(`${lemma} ${un ? rules.unable : rules.able}`, "adjective");
+    }
+    if (less) {
+      const thing = isExact(less) ? searchPhrase(`the ${less}`, less)[0] : undefined;
+      return thing?.pos === "noun" ? made(decline(thing.stem, ["without"])[0], "adjective") : undefined;
+    }
+    const verb = verbOf(again);
+    if (before !== "un") return verb && made(`${rules.before[before]} ${verb.lemma}`, "verb", `${rules.before[before]} ${verb.stem}`);
+    if (verb && wasDone(again) && objects.verbs.includes(verb.stem)) return made(conjugate(verb.stem, ["passive", "negative", "past-perfect", "3"])[0], "adjective");
+    const quality = isExact(again) ? searchPhrase(again, again)[0] : undefined;
+    return quality?.pos === "adjective" ? made(`${quality.lemma} ${rules.not}`, "adjective") : undefined;
   }
 
   /**

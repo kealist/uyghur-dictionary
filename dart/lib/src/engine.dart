@@ -4615,7 +4615,85 @@ class UyghurDictionary {
       final entry = _describe(word);
       byLemma.putIfAbsent(entry.lemma, () => entry);
     }
+    if (byLemma.isEmpty) {
+      if (_derived(wanted) case final entry?) return [entry];
+    }
     return [...byLemma.values];
+  }
+
+  static final _built = RegExp(
+      r'^(?:(un)?([a-z]{2,})[ai]ble|([a-z]{3,})less|(un|re|mis)([a-z]{3,}))$');
+  static final _inflected = RegExp(r'(ed|ing|s)$');
+
+  /// A word that no entry means, made of one that an entry does: "drinkable", "unpaid",
+  /// "treeless", "reread".
+  Entry? _derived(String wanted) {
+    final rules = _english['derived'] as Map;
+    final match = _built.firstMatch(wanted);
+    if (match == null || (rules['never'] as List).contains(wanted)) return null;
+    final irregular = _english['irregular'] as Map;
+    final able = match[2], less = match[3], again = match[5];
+    Entry? verbOf(String form) {
+      final isWord = _isExact(form) ||
+          again != null &&
+              (_inflected.hasMatch(form) && _isKnown(form) ||
+                  irregular.containsKey(form));
+      if (!isWord) return null;
+      final found = _searchPhrase('to $form', form)
+          .take(3)
+          .where((entry) => entry.pos == 'verb');
+      return (again != null && match[4] != 'un'
+              ? null
+              : found
+                  .where((entry) => _objectVerbs.contains(entry.stem))
+                  .firstOrNull) ??
+          found.firstOrNull;
+    }
+
+    if (able != null) {
+      final last = able[able.length - 1];
+      final verb = [
+        able,
+        '${able}e',
+        if (last == able[able.length - 2]) able.substring(0, able.length - 1),
+        if (last == 'i') '${able.substring(0, able.length - 1)}y',
+      ]
+          .map(verbOf)
+          .where((entry) => entry != null && _objectVerbs.contains(entry.stem))
+          .firstOrNull;
+      if (verb == null) return null;
+      final lemma =
+          conjugate(verb.stem, ['converb', 'in-order-to']).firstOrNull;
+      if (lemma == null) return null;
+      return _inWords('$lemma ${rules[match[1] == null ? 'able' : 'unable']}',
+          wanted, 'adjective');
+    }
+    if (less != null) {
+      final thing =
+          _isExact(less) ? _searchPhrase('the $less', less).firstOrNull : null;
+      if (thing?.pos != 'noun') return null;
+      final lemma = decline(thing!.stem, ['without']).firstOrNull;
+      return lemma == null ? null : _inWords(lemma, wanted, 'adjective');
+    }
+    final verb = verbOf(again!);
+    if (match[4] != 'un') {
+      final before = (rules['before'] as Map)[match[4]];
+      return verb == null
+          ? null
+          : _inWords(
+              '$before ${verb.lemma}', wanted, 'verb', '$before ${verb.stem}');
+    }
+    if (verb != null && _wasDone(again) && _objectVerbs.contains(verb.stem)) {
+      final lemma =
+          conjugate(verb.stem, ['passive', 'negative', 'past-perfect', '3'])
+              .firstOrNull;
+      return lemma == null ? null : _inWords(lemma, wanted, 'adjective');
+    }
+    final quality =
+        _isExact(again) ? _searchPhrase(again, again).firstOrNull : null;
+    return quality?.pos == 'adjective'
+        ? _inWords('${quality!.lemma} ${rules['not']}', wanted, 'adjective')
+        : null;
   }
 
   /// What it costs to turn one English word into another: 2 for a letter too many,

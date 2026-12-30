@@ -74,7 +74,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _singular;
     private readonly HashSet<string> _mass;
     private readonly HashSet<string> _states, _sourceVerbs, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
-    private readonly HashSet<string> _notLikened, _apart;
+    private readonly HashSet<string> _notLikened, _apart, _neverDerived;
+    private readonly Dictionary<string, string> _derived, _derivedBefore;
     private readonly Dictionary<string, string> _likened, _timed, _timeEnds, _timeAfter, _howMany;
     private readonly Dictionary<string, string> _sources;
     private readonly (string Tag, HashSet<string> Verbs)[] _ruled;
@@ -245,6 +246,9 @@ public sealed partial class UyghurDictionary
         _likened = Pairs(english.GetProperty("likened").GetProperty("whom"));
         _notLikened = english.GetProperty("likened").GetProperty("not").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _apart = Listed("apart");
+        var derived = english.GetProperty("derived");
+        (_derived, _derivedBefore) = (Pairs(derived), Pairs(derived.GetProperty("before")));
+        _neverDerived = derived.GetProperty("never").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         var timed = english.GetProperty("timed");
         (_timed, _timeEnds, _timeAfter, _howMany) = (Pairs(timed), Pairs(timed.GetProperty("ends")), Pairs(timed.GetProperty("after")), Pairs(timed.GetProperty("howMany")));
         HashSet<string> TimeWords(string name) => timed.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -2408,8 +2412,45 @@ public sealed partial class UyghurDictionary
         var numbers = SearchNumber(english);
         if (numbers.Count == 0) numbers = SearchAmount(english);
         // A word that is both adjective and noun, as white is, is listed once.
+        if (numbers.Count == 0 && found.Count == 0) return Derived(wanted) is { } derived ? [derived] : [];
         return numbers.Concat(found.OrderBy(f => f.Group).ThenByDescending(f => f.Score).ThenByDescending(f => f.Word.Common)
             .Select(f => Describe(f.Word))).DistinctBy(e => e.Lemma).ToList();
+    }
+
+    private static readonly Regex _built = new("^(?:(un)?([a-z]{2,})[ai]ble|([a-z]{3,})less|(un|re|mis)([a-z]{3,}))$", RegexOptions.CultureInvariant);
+
+    /// <summary>A word that no entry means, made of one that an entry does: "drinkable", "unpaid", "treeless", "reread".</summary>
+    private Entry? Derived(string wanted)
+    {
+        if (_built.Match(wanted) is not { Success: true } match || _neverDerived.Contains(wanted)) return null;
+        string able = match.Groups[2].Value, less = match.Groups[3].Value, again = match.Groups[5].Value;
+        Entry? VerbOf(string form)
+        {
+            var isWord = IsExact(form) || (again != "" && ((Regex.IsMatch(form, "(ed|ing|s)$") && IsKnown(form)) || _irregular.ContainsKey(form)));
+            if (!isWord) return null;
+            var found = SearchPhrase("to " + form, form).Take(3).Where(entry => entry.Pos == "verb").ToList();
+            return (again != "" && match.Groups[4].Value != "un" ? null : found.Find(entry => _objectVerbs.Contains(entry.Stem))) ?? found.FirstOrDefault();
+        }
+        Entry? Made(string? lemma, string pos, string? stem = null) => lemma is null ? null : InWords(lemma, wanted) with { Pos = pos, Stem = stem ?? lemma };
+        if (able != "")
+        {
+            var forms = new List<string> { able, able + "e" };
+            if (able[^1] == able[^2]) forms.Add(able[..^1]);
+            if (able[^1] == 'i') forms.Add(able[..^1] + "y");
+            if (forms.Select(VerbOf).FirstOrDefault(entry => entry is not null && _objectVerbs.Contains(entry.Stem)) is not { } done) return null;
+            return Conjugate(done.Stem, "converb", "in-order-to").FirstOrDefault() is { } form ? Made($"{form} {_derived[match.Groups[1].Success ? "unable" : "able"]}", "adjective") : null;
+        }
+        if (less != "")
+            return IsExact(less) && SearchPhrase("the " + less, less).FirstOrDefault() is { Pos: "noun" } thing ? Made(Decline(thing.Stem, "without").FirstOrDefault(), "adjective") : null;
+        var verb = VerbOf(again);
+        if (match.Groups[4].Value != "un")
+        {
+            var before = _derivedBefore[match.Groups[4].Value];
+            return verb is null ? null : Made($"{before} {verb.Lemma}", "verb", $"{before} {verb.Stem}");
+        }
+        if (verb is not null && WasDone(again) && _objectVerbs.Contains(verb.Stem))
+            return Made(Conjugate(verb.Stem, "passive", "negative", "past-perfect", "3").FirstOrDefault(), "adjective");
+        return IsExact(again) && SearchPhrase(again, again).FirstOrDefault() is { Pos: "adjective" } quality ? Made($"{quality.Lemma} {_derived["not"]}", "adjective") : null;
     }
 
     // What it costs to turn one English word into another: 2 for a letter too many,
