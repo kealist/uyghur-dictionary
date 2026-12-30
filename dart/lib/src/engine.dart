@@ -3940,7 +3940,16 @@ class UyghurDictionary {
       return null;
     }
     var next = at + match[0]!.trim().split(' ').length;
-    if (who == 'there' && have != null && not == null && how.isEmpty) {
+    // "There is no one" is not "no" with "one".
+    final isNoOne = who == 'there' &&
+        how == 'no' &&
+        next < words.length &&
+        words[next] == 'one';
+    if (isNoOne) next--;
+    if (who == 'there' &&
+        have != null &&
+        not == null &&
+        (how.isEmpty || isNoOne)) {
       final there = (_english['none'] as Map)['there'] as Map;
       for (var size = 2; size > 0; size--) {
         if (next + size > words.length) continue;
@@ -5209,6 +5218,16 @@ class UyghurDictionary {
           return _isKnown(part) &&
               _searchPhrase('to $part', part).firstOrNull?.pos == 'verb';
         });
+    // "Been there" is about going, which "have been" is not.
+    bool isDoneAt(int at) =>
+        at < all.length &&
+        (_isPastForm(all[at]) ||
+            ((_english['told'] as Map)['sameInPast'] as List)
+                .contains(all[at]) ||
+            const ['come', 'become', 'run'].contains(all[at])) &&
+        !(all[at] == 'been' &&
+            at + 1 < all.length &&
+            const ['there', 'here'].contains(all[at + 1]));
     String? helperAt(int start) => [
           for (final words in [4, 3, 2, 1])
             if (start + words <= all.length)
@@ -5218,8 +5237,13 @@ class UyghurDictionary {
                 helpers.containsKey(words) &&
                 (!words.endsWith('going to') ||
                     isGoingToDo(start + words.split(' ').length)) &&
-                !(words.endsWith(' have') &&
-                    hasDone(start + words.split(' ').length - 1)) &&
+                (RegExp('^(must|may|might) ').hasMatch(words) ||
+                    !(words.endsWith(' have') &&
+                        hasDone(start + words.split(' ').length - 1))) &&
+                // "He must have come", but "you must have a ticket".
+                (!RegExp(r'^(must|may|might)( not)? (have|ve)$')
+                        .hasMatch(words) ||
+                    isDoneAt(start + words.split(' ').length)) &&
                 // "In May" and "the might" are things.
                 (words != 'may' && words != 'might' ||
                     start + 1 < all.length &&
@@ -5641,7 +5665,9 @@ class UyghurDictionary {
         }
         if (_hasThing(words, at) ?? _isThing(words, at)
             case (final size, final entry)) {
-          if (at > 0 && all[at - 1] == 'when' && clausePlace >= 0) {
+          if (at > 0 &&
+              const ['when', 'even_if'].contains(all[at - 1]) &&
+              clausePlace >= 0) {
             answers.removeAt(clausePlace);
           }
           answers.add(entry);
@@ -6500,7 +6526,14 @@ class UyghurDictionary {
     final said = needs['said'] as Map, owners = needs['owners'] as Map;
     final persons = told['persons'] as Map, asking = told['asking'] as Map;
     bool isSmall(String word) => (told['adverbs'] as List).contains(word);
-    if (entry.pos != 'verb' || !said.containsKey(mode)) return null;
+    // "He must have come" is كەلگەن بولسا كېرەك, and "you had better go" كەتسىڭىز
+    // ياخشى بولاتتى.
+    final guess = RegExp(r'^(must|may)( not)? have$|^had better').hasMatch(mode)
+        ? (_english['guesses'] as Map)[mode.split(' ')[0]] as Map
+        : null;
+    if (entry.pos != 'verb' || guess == null && !said.containsKey(mode)) {
+      return null;
+    }
     final isTurned =
         to - from == 1 && to < at && persons.containsKey(words[to]);
     if (!words.sublist(isTurned ? to + 1 : to, at).every(isSmall)) return null;
@@ -6517,6 +6550,27 @@ class UyghurDictionary {
                 ? persons[words[start]] as String?
                 : null;
     if (person == null) return null;
+    if (guess != null) {
+      final lemma = _conjugateAs(
+          entry,
+          person,
+          (one) => [
+                if (mode.contains(' not')) 'negative',
+                if (mode.startsWith('had')) ...[
+                  'conditional',
+                  one
+                ] else ...const [
+                  'past-perfect',
+                  '3'
+                ],
+              ]);
+      if (lemma == null) return null;
+      return _inWords(
+          '$lemma ${guess[person]}',
+          _asSaid(words.sublist(isNoun ? from : start, at + size)),
+          'verb',
+          entry.stem);
+    }
     // "Do I have to go" and "does my father have to work".
     final asks = isTurned
         ? from

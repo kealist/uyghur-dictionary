@@ -279,7 +279,7 @@ const grammarJson = r'''
         "when": {"tags":["participle","past","locative"]},
         "while": {"tags":["progressive","participle","past","locative"]},
         "although": {"tags":["participle","past"],"words":{"1sg":"بولساممۇ","2sg-polite":"بولسىڭىزمۇ","1pl":"بولساقمۇ","3":"بولسىمۇ"},"keeps":true},
-        "even_if": {"tags":["conditional"],"person":true,"also":true,"keeps":true},
+        "even_if": {"tags":["conditional"],"person":true,"also":true},
         "as_soon_as": {"tags":["participle","past"],"word":"ھامان"},
         "every_time": {"tags":["participle","past","locative"],"lead":"ھەر قېتىم"}, "whenever": {"tags":["participle","past","locative"],"lead":"ھەر قېتىم"},
         "since": {"tags":["participle","past","ablative"],"word":"بېرى"},
@@ -446,6 +446,11 @@ const grammarJson = r'''
       "singular": {"these":"this","those":"that"},
       "mass": ["water","bread","milk","tea","coffee","sugar","salt","rice","meat","fish","fruit","food","money","time","oil","butter","cheese","soup","wine","juice","flour","honey","snow","rain","sand","wood","gold","silver","news","information","advice","help","work","music","air","fire","light","hope","love","paper","soap","grass","blood","dust","smoke","wool","cotton","patience","strength","rest","sleep","uyghur","english","chinese","turkish","arabic","russian","kazakh","uzbek"]
     },
+    "guesses": {
+      "must": {"3":"بولسا كېرەك","1sg":"بولسام كېرەك","2sg-polite":"بولسىڭىز كېرەك","1pl":"بولساق كېرەك"},
+      "may": {"3":"بولۇشى مۇمكىن","1sg":"بولۇشۇم مۇمكىن","2sg-polite":"بولۇشىڭىز مۇمكىن","1pl":"بولۇشىمىز مۇمكىن"},
+      "had": {"3":"ياخشى بولاتتى","1sg":"ياخشى بولاتتى","2sg-polite":"ياخشى بولاتتى","1pl":"ياخشى بولاتتى"}
+    },
     "needs": {
       "about": "'I have to go' is كېتىشىم كېرەك: the owner ending of the verb says who has to.",
       "owners": {"1sg":"my","2sg-polite":"your-polite","3":"his-her-its-their","1pl":"our"},
@@ -462,7 +467,7 @@ const grammarJson = r'''
       "subjects": ["nobody","no one","nothing","somebody","someone","something","everybody","everyone","everything","anyone","anybody","anything"],
       "people": ["nobody","no one","somebody","someone","everybody","everyone","anyone","anybody"],
       "no": "ھېچقانداق",
-      "there": {"nobody":"ھېچكىم","nothing":"ھېچنېمە","no one":"ھېچكىم"}
+      "there": {"nowhere":"ھېچ يەر","nobody":"ھېچكىم","nothing":"ھېچنېمە","no one":"ھېچكىم"}
     },
     "wish": {"about":"'I wish I could go' and 'if only I could go' are كاشكى كېتەلىسەم: the word in front, then what an if would make.",
       "opens":["i wish","we wish","if only"],"past":["could","would","didn","wasn","weren","hadn","couldn","wouldn"],"lasting":["second","minute","hour","day","night","week","month","year"],"word":"كاشكى","meaning":"if only, I wish","if":"ئەگەر"},
@@ -484,7 +489,7 @@ const grammarJson = r'''
     "commandsAbout": "Helpers that give an order when they open the sentence and none of the words of notBefore follows, as in 'don't forget' but not in 'don't you know'.",
     "commands": {"don t":"don't","do not":"don't","let s":"let's","let us":"let's","let s not":"let's not","let us not":"let's not"},
     "notBefore": ["i","you","he","she","it","we","they","let"],
-    "helpers": {"let me":"let me","don t let me":"let me not","do not let me":"let me not","let him":"let him","don t let him":"let him not","do not let him":"let him not","let her":"let her","don t let her":"let her not","do not let her":"let her not","let it":"let it","don t let it":"let it not","do not let it":"let it not","let them":"let them","don t let them":"let them not","do not let them":"let them not","may not":"may not","might not":"may not","may":"may","might":"may","am going to":"past","is going to":"past","are going to":"past","m going to":"past","s going to":"past","re going to":"past","let s":"past","let us":"past","let s not":"do","let us not":"do","should have":"must","ought to have":"must","used to":"past","am able to":"can","am not able to":"cannot","is able to":"can","is not able to":"cannot","are able to":"can","are not able to":"cannot","was able to":"can","was not able to":"cannot","were able to":"can","were not able to":"cannot","isn t able to":"cannot","aren t able to":"cannot","wasn t able to":"cannot","weren t able to":"cannot","there is no":"have","there are no":"have","there was no":"have","there were no":"have","have no":"have","has no":"have","had no":"have","there is not":"have","there are not":"have","there isn t":"have","there aren t":"have","there wasn t":"have","there weren t":"have","do not have":"have","does not have":"have","did not have":"have","don t have":"have","doesn t have":"have","didn t have":"have","do not":"do","does not":"do","did not":"do","will not":"do","would not":"do","should not":"must not","must not":"must not","have not":"do","has not":"do","had not":"do","don t":"do","doesn t":"do","didn t":"do","won t":"do","wouldn t":"do","shouldn t":"must not","mustn t":"must not","haven t":"do","hasn t":"do","hadn t":"do","cannot":"cannot","can not":"cannot","could not":"cannot","can t":"cannot","couldn t":"cannot","not":"be","am not":"be","is not":"be","are not":"be","was not":"be","were not":"be","isn t":"be","aren t":"be","wasn t":"be","weren t":"be","ought not to":"must not","do not have to":"need not","do not need to":"need not","does not have to":"need not","does not need to":"need not","did not have to":"need not","did not need to":"need not","don t have to":"need not","don t need to":"need not","doesn t have to":"need not","doesn t need to":"need not","didn t have to":"need not","didn t need to":"need not","need not":"need not","needn t":"need not","must":"must","should":"must","ought to":"must","have to":"must","have got to":"must","has got to":"must","ve got to":"must","has to":"must","had to":"must","need to":"must","needs to":"must","needed to":"must","can":"can","could":"can","able to":"can","be able to":"can"},
+    "helpers": {"must have":"must have","must ve":"must have","must not have":"must not have","may have":"may have","might have":"may have","may not have":"may not have","might not have":"may not have","had better":"had better","d better":"had better","had better not":"had better not","d better not":"had better not","let me":"let me","don t let me":"let me not","do not let me":"let me not","let him":"let him","don t let him":"let him not","do not let him":"let him not","let her":"let her","don t let her":"let her not","do not let her":"let her not","let it":"let it","don t let it":"let it not","do not let it":"let it not","let them":"let them","don t let them":"let them not","do not let them":"let them not","may not":"may not","might not":"may not","may":"may","might":"may","am going to":"past","is going to":"past","are going to":"past","m going to":"past","s going to":"past","re going to":"past","let s":"past","let us":"past","let s not":"do","let us not":"do","should have":"must","ought to have":"must","used to":"past","am able to":"can","am not able to":"cannot","is able to":"can","is not able to":"cannot","are able to":"can","are not able to":"cannot","was able to":"can","was not able to":"cannot","were able to":"can","were not able to":"cannot","isn t able to":"cannot","aren t able to":"cannot","wasn t able to":"cannot","weren t able to":"cannot","there is no":"have","there are no":"have","there was no":"have","there were no":"have","have no":"have","has no":"have","had no":"have","there is not":"have","there are not":"have","there isn t":"have","there aren t":"have","there wasn t":"have","there weren t":"have","do not have":"have","does not have":"have","did not have":"have","don t have":"have","doesn t have":"have","didn t have":"have","do not":"do","does not":"do","did not":"do","will not":"do","would not":"do","should not":"must not","must not":"must not","have not":"do","has not":"do","had not":"do","don t":"do","doesn t":"do","didn t":"do","won t":"do","wouldn t":"do","shouldn t":"must not","mustn t":"must not","haven t":"do","hasn t":"do","hadn t":"do","cannot":"cannot","can not":"cannot","could not":"cannot","can t":"cannot","couldn t":"cannot","not":"be","am not":"be","is not":"be","are not":"be","was not":"be","were not":"be","isn t":"be","aren t":"be","wasn t":"be","weren t":"be","ought not to":"must not","do not have to":"need not","do not need to":"need not","does not have to":"need not","does not need to":"need not","did not have to":"need not","did not need to":"need not","don t have to":"need not","don t need to":"need not","doesn t have to":"need not","doesn t need to":"need not","didn t have to":"need not","didn t need to":"need not","need not":"need not","needn t":"need not","must":"must","should":"must","ought to":"must","have to":"must","have got to":"must","has got to":"must","ve got to":"must","has to":"must","had to":"must","need to":"must","needs to":"must","needed to":"must","can":"can","could":"can","able to":"can","be able to":"can"},
     "modes": {
       "past": {},
       "don't": {"tags":["negative","imperative","2sg-polite"],"english":"don't","alone":"not"},
@@ -510,6 +515,12 @@ const grammarJson = r'''
       "must not": {"tags":["negative","verbal-noun"],"after":"كېرەك","english":"must not","alone":"must"},
       "may": {"tags":["verbal-noun"],"after":"مۇمكىن","english":"may","alone":""},
       "may not": {"tags":["negative","verbal-noun"],"after":"مۇمكىن","english":"may not","alone":""},
+      "must have": {"tags":["past-perfect","3"],"after":"بولسا كېرەك","english":"must have","alone":""},
+      "must not have": {"tags":["negative","past-perfect","3"],"after":"بولسا كېرەك","english":"must not have","alone":""},
+      "may have": {"tags":["past-perfect","3"],"after":"بولۇشى مۇمكىن","english":"may have","alone":""},
+      "may not have": {"tags":["negative","past-perfect","3"],"after":"بولۇشى مۇمكىن","english":"may not have","alone":""},
+      "had better": {"tags":["conditional","3"],"after":"ياخشى بولاتتى","english":"had better","alone":"better"},
+      "had better not": {"tags":["negative","conditional","3"],"after":"ياخشى بولاتتى","english":"had better not","alone":"better"},
       "need not": {"tags":["verbal-noun","genitive"],"after":"ھاجىتى يوق","english":"not to have to","alone":"there is no need"}
     },
     "skip": ["=","a","an","the","i","you","he","she","it","we","they","me","him","her","us","them","my","your","his","its","our","their","am","is","are","was","were","be","been","do","does","did","have","has","had","will","would","can","could","should","shall","may","might","to","of","in","on","at","by","for","from","and","so","then","than","that","this","these","those","there","s","t","m","d","re","ve","ll","don","doesn","didn","isn","aren","wasn","weren","won","wouldn","couldn","shouldn","cannot","please","let","some","any","get","gets","got","getting","up"],
@@ -14153,7 +14164,7 @@ const nounsJson = r'''
 {"stem":"بۇلاق","pos":"noun","harmony":"back","meanings":["spring (source)"],"common":4},
 {"stem":"بۇلاق سۇلىرى","pos":"noun","harmony":"back","meanings":["spring water"],"lemma":"بۇلاق سۈيى","tags":["plural"]},
 {"stem":"بۇلاق سۈيى","pos":"noun","harmony":"front","meanings":["spring water"],"common":4},
-{"stem":"بۇلان","pos":"noun","harmony":"back","fixedGuessed":true,"common":1},
+{"stem":"بۇلان","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["moose, elk"],"common":1},
 {"harmony":"back","stem":"بۇلاپ-تالاپ","pos":"adverb","meanings":["plundering, robbing"],"common":4},
 {"stem":"بۇلاپكا","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["pin"]},
 {"stem":"بۇلاڭ","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["looting","robbery"],"common":3},
@@ -23207,7 +23218,7 @@ const nounsJson = r'''
 {"stem":"قىرىقئاياغ","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["centipede"]},
 {"stem":"قىرىقبوغۇم","pos":"noun","harmony":"back"},
 {"stem":"قىرىقبوغۇمسىمان","pos":"noun","harmony":"back","fixedGuessed":true},
-{"stem":"قىرىققۇلاق","pos":"noun","harmony":"back","fixedGuessed":true},
+{"stem":"قىرىققۇلاق","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["fern"]},
 {"stem":"قىرىم","pos":"noun","harmony":"back","meanings":["Crimea"]},
 {"stem":"قىرىم ئۇرۇشلىرى","pos":"noun","harmony":"back","meanings":["the Crimean War"],"lemma":"قىرىم ئۇرۇشى","tags":["plural"]},
 {"stem":"قىرىم ئۇرۇشى","pos":"noun","harmony":"back","meanings":["the Crimean War"],"common":4},
@@ -25617,7 +25628,7 @@ const nounsJson = r'''
 {"stem":"لاپچۇق","pos":"noun","harmony":"back"},
 {"stem":"لاپەندى","pos":"noun","harmony":"front"},
 {"stem":"لاچىن","pos":"noun","harmony":"back","meanings":["a peregrine falcon"],"common":2},
-{"stem":"لاچىندانە","pos":"noun","harmony":"front","fixedGuessed":true},
+{"stem":"لاچىندانە","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["cardamom"]},
 {"stem":"لاڭتۇ","pos":"noun","harmony":"back","meanings":["hammer (tool used for pounding)"]},
 {"stem":"لاڭقا","pos":"noun","harmony":"back","fixedGuessed":true},
 {"stem":"لاگىر","pos":"noun","harmony":"back","meanings":["camp"],"lemma":"لاگېر","tags":["old-spelling"]},

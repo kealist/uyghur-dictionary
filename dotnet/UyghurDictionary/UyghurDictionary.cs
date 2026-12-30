@@ -110,6 +110,7 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _means, _needPast, _needForced;
     private readonly Dictionary<string, string> _needOwners;
     private readonly Dictionary<string, string[]> _needSaid;
+    private readonly Dictionary<string, Dictionary<string, string>> _guesses;
     private readonly HashSet<string> _none, _nots, _stops, _someone, _people;
     private readonly Dictionary<string, string[]> _any;
     private readonly Dictionary<string, string> _nobodyThere;
@@ -246,6 +247,7 @@ public sealed partial class UyghurDictionary
         _means = english.GetProperty("means").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _needPast = needs.GetProperty("past").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _needForced = needs.GetProperty("forced").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _guesses = english.GetProperty("guesses").EnumerateObject().ToDictionary(p => p.Name, p => Pairs(p.Value));
         _needOwners = needs.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _needSaid = needs.GetProperty("said").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
         var none = english.GetProperty("none");
@@ -2231,7 +2233,10 @@ public sealed partial class UyghurDictionary
         bool isYet = _yet.Contains(before), isIf = before == "if" || isYet, isMany = Regex.IsMatch(how, "lot|m[au]");
         if ((ask == "" && have == "") || (not != "" && isMany) || (!isIf && _notAfter.Contains(before)) || _asking.ContainsKey(before) || before == "t" || (who == "i" && before == "and" && !words[..at].Contains("i"))) return null;
         var next = at + match.Value.Trim().Split(' ').Length;
-        for (var size = 2; size > 0 && who == "there" && have != "" && not == "" && how == ""; size--)
+        // "There is no one" is not "no" with "one".
+        var isNoOne = who == "there" && how == "no" && next < words.Length && words[next] == "one";
+        if (isNoOne) next--;
+        for (var size = 2; size > 0 && who == "there" && have != "" && not == "" && (how == "" || isNoOne); size--)
         {
             if (next + size > words.Length || !_nobodyThere.TryGetValue(string.Join(' ', words[next..(next + size)]), out var none)) continue;
             var there = $"{none} {_having[isIf ? "ifNot" : "no"]}{(have is "was" or "were" && !isIf ? " " + _having["past"] : "")}";
@@ -2717,7 +2722,10 @@ public sealed partial class UyghurDictionary
             .Any(part => IsKnown(part) && SearchPhrase("to " + part, part).FirstOrDefault()?.Pos == "verb");
         string? HelperAt(int start) => new[] { 4, 3, 2, 1 }.Where(words => start + words <= all.Length).Select(words => string.Join(' ', all[start..(start + words)]))
             .FirstOrDefault(words => _helpers.ContainsKey(words) && (!words.EndsWith("going to", StringComparison.Ordinal) || IsGoingToDo(start + words.Split(' ').Length))
-                && !(words.EndsWith(" have", StringComparison.Ordinal) && HasDone(start + words.Split(' ').Length - 1))
+                && (words.Split(' ')[0] is ("must" or "may" or "might") || !(words.EndsWith(" have", StringComparison.Ordinal) && HasDone(start + words.Split(' ').Length - 1)))
+                // "He must have come", but "you must have a ticket".
+                && (words is not ("must have" or "must ve" or "must not have" or "may have" or "might have" or "may not have" or "might not have")
+                    || (start + words.Split(' ').Length is var done && done < all.Length && (IsPastForm(all[done]) || _sameInPast.Contains(all[done]) || all[done] is "come" or "become" or "run") && !(all[done] == "been" && done + 1 < all.Length && (all[done + 1] is "there" or "here"))))
                 // "In May" and "the might" are things.
                 && (words is not ("may" or "might") || (start + 1 < all.Length && (nounEnd == start || (start > 0 && _persons.ContainsKey(all[start - 1]))))));
         // Whether a helper that begins in this part goes on after it, as "need to" does after "I need".
@@ -2881,7 +2889,7 @@ public sealed partial class UyghurDictionary
             if (mode is null && (HasThing(words, at) ?? IsThing(words, at)) is { } has)
             {
                 size = has.Size;
-                if (at > 0 && all[at - 1] == "when" && clausePlace >= 0) answers.RemoveAt(clausePlace);
+                if (at > 0 && (all[at - 1] is "when" or "even_if") && clausePlace >= 0) answers.RemoveAt(clausePlace);
                 answers.Add(has.Entry);
                 nounEnd = clausePlace = -1;
                 continue;
@@ -3223,7 +3231,9 @@ public sealed partial class UyghurDictionary
     /// </summary>
     private Entry? Needed(Entry entry, string[] words, int at, int size, string mode, int from, int to, int nounEnd, bool hadVerb)
     {
-        if (entry.Pos != "verb" || !_needSaid.ContainsKey(mode)) return null;
+        // "He must have come" is كەلگەن بولسا كېرەك, and "you had better go" كەتسىڭىز ياخشى بولاتتى.
+        var guess = mode is "must have" or "must not have" or "may have" or "may not have" or "had better" or "had better not" ? _guesses[mode.Split(' ')[0]] : null;
+        if (entry.Pos != "verb" || (guess is null && !_needSaid.ContainsKey(mode))) return null;
         var isTurned = to - from == 1 && to < at && _persons.ContainsKey(words[to]);
         if (!words[(isTurned ? to + 1 : to)..at].All(_saidAdverbs.Contains)) return null;
         var start = isTurned ? to : from - 1;
@@ -3231,6 +3241,13 @@ public sealed partial class UyghurDictionary
         var isNoun = !isTurned && start >= 0 && nounEnd == start + 1;
         var person = isNoun ? "3" : !hadVerb && IsUs(words, start, nounEnd) ? "1pl" : start >= 0 ? _persons.GetValueOrDefault(words[start]) : null;
         if (person is null) return null;
+        if (guess is not null)
+        {
+            string[] isNot = mode.Contains(" not") ? ["negative"] : [];
+            return ConjugateAs(entry, person, one => mode.StartsWith("had", StringComparison.Ordinal) ? [.. isNot, "conditional", one] : [.. isNot, "past-perfect", "3"]) is { } guessed
+                ? InWords($"{guessed} {guess[person]}", AsSaid(words[(isNoun ? from : start)..(at + size)])) with { Pos = "verb", Stem = entry.Stem }
+                : null;
+        }
         // "Do I have to go" and "does my father have to work".
         var asks = isTurned ? from : isNoun ? Array.FindIndex(words, 0, Math.Min(AskedWithin(words), start), _asking.ContainsKey) : start > 0 && _asking.ContainsKey(words[start - 1]) ? start - 1 : -1;
         var helper = string.Join(' ', words[from..to]);

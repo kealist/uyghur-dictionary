@@ -1397,8 +1397,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const { ask, who, not, have, how } = match.groups, isYet = grammar.english.told.yet.includes(before), isIf = before === "if" || isYet, isMany = /lot|m[au]/.test(how ?? ""), helper = `${ask ?? ""} ${not ?? ""} ${have ?? ""}`;
     if (!(ask || have) || (not && isMany) || (!isIf && notAfter.includes(before)) || (before && Object.hasOwn(asking, before)) || before === "t" || (who === "i" && before === "and" && !words.slice(0, at).includes("i"))) return undefined;
     let next = at + match[0].trim().split(" ").length;
+    const isNoOne = who === "there" && how === "no" && words[next] === "one";
+    if (isNoOne) next--;
     const word = words[next], { there } = grammar.english.none, none = who === "there" ? [2, 1].find((size) => next + size <= words.length && Object.hasOwn(there, words.slice(next, next + size).join(" "))) : undefined;
-    if (none && have && !not && !how) {
+    if (none && have && !not && (!how || isNoOne)) {
       const end = next + none, isPast = ["was", "were"].includes(have);
       return { size: end - at, entry: { ...inWords([there[words.slice(next, end).join(" ")], isIf ? having.ifNot : having.no, isPast && !isIf && having.past].filter(Boolean).join(" "), asSaid(words.slice(at, end))), pos: "pronoun" } };
     }
@@ -1560,7 +1562,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const isUs = (words, at, nounEnd) => words[at] === "i" && at > 1 && words[at - 1] === "and" && (nounEnd === at - 1 || Object.hasOwn(grammar.english.told.persons, words[at - 2]));
   function needed(entry, words, at, size, mode, from, to, nounEnd, hadVerb) {
     const { needs, told } = grammar.english, isSmall = (word) => told.adverbs.includes(word);
-    if (entry.pos !== "verb" || !Object.hasOwn(needs.said, mode)) return undefined;
+    // "He must have come" is كەلگەن بولسا كېرەك, and "you had better go" كەتسىڭىز ياخشى بولاتتى.
+    const guess = /^(must|may)( not)? have$|^had better/.test(mode) ? grammar.english.guesses[mode.split(" ")[0]] : undefined;
+    if (entry.pos !== "verb" || !(guess || Object.hasOwn(needs.said, mode))) return undefined;
     const isTurned = to - from === 1 && to < at && Object.hasOwn(told.persons, words[to]);
     if (!words.slice(isTurned ? to + 1 : to, at).every(isSmall)) return undefined;
     let start = isTurned ? to : from - 1;
@@ -1568,6 +1572,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const isNoun = !isTurned && start >= 0 && nounEnd === start + 1;
     const person = isNoun ? "3" : !hadVerb && isUs(words, start, nounEnd) ? "1pl" : start >= 0 && Object.hasOwn(told.persons, words[start]) ? told.persons[words[start]] : undefined;
     if (!person) return undefined;
+    if (guess) {
+      const isNot = mode.includes(" not") ? ["negative"] : [];
+      const lemma = conjugateAs(entry, person, (one) => [...isNot, ...(mode.startsWith("had") ? ["conditional", one] : ["past-perfect", "3"])]);
+      return lemma && { ...inWords(`${lemma} ${guess[person]}`, asSaid(words.slice(isNoun ? from : start, at + size))), pos: "verb", stem: entry.stem };
+    }
     // "Do I have to go" and "does my father have to work".
     const asks = isTurned ? from : isNoun ? words.slice(0, Math.min(start, askedWithin(words))).findIndex((word) => Object.hasOwn(told.asking, word)) : start > 0 && Object.hasOwn(told.asking, words[start - 1]) ? start - 1 : -1;
     const helper = words.slice(from, to).join(" "), isPast = needs.past.includes(helper) || (asks >= 0 && words[asks] === "did");
@@ -2054,8 +2063,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const hasCooked = (at) => all[at].endsWith("ed") && isPerson(at - 1) && !Object.hasOwn(grammar.english.irregular, all[at]);
     /** Whether "have a headache" or "have breakfast" is one verb. */
     const hasDone = (at) => [4, 3, 2].some((size) => at + size <= all.length && isKnown(all.slice(at, at + size).join(" ")) && searchPhrase(`to ${all.slice(at, at + size).join(" ")}`, all.slice(at, at + size).join(" "))[0]?.pos === "verb");
+    /** "Been there" is about going, which "have been" is not. */
+    const isDoneAt = (at) => at < all.length && (isPastForm(all[at]) || grammar.english.told.sameInPast.includes(all[at]) || ["come", "become", "run"].includes(all[at])) && !(all[at] === "been" && ["there", "here"].includes(all[at + 1]));
     const helperAt = (start) => [4, 3, 2, 1].filter((words) => start + words <= all.length)
-      .map((words) => all.slice(start, start + words).join(" ")).find((words) => Object.hasOwn(helpers, words) && (!words.endsWith("going to") || isGoingToDo(start + words.split(" ").length)) && !(words.endsWith(" have") && hasDone(start + words.split(" ").length - 1))
+      .map((words) => all.slice(start, start + words).join(" ")).find((words) => Object.hasOwn(helpers, words) && (!words.endsWith("going to") || isGoingToDo(start + words.split(" ").length)) && (/^(must|may|might) /.test(words) || !(words.endsWith(" have") && hasDone(start + words.split(" ").length - 1)))
+        // "He must have come", but "you must have a ticket".
+        && (!/^(must|may|might)( not)? (have|ve)$/.test(words) || isDoneAt(start + words.split(" ").length))
         // "In May" and "the might" are things.
         && (!["may", "might"].includes(words) || (start + 1 < all.length && (isPerson(start - 1) || nounEnd === start))));
     /** Whether a helper that begins in this part goes on after it, as "need to" does after "I need". */
@@ -2138,7 +2151,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const owner = answers.at(-1), whose = has.hasIt && owner && withEnding(owner, "genitive");
         if (whose) answers[answers.length - 1] = { ...inWords(whose, `${asSaid(words.slice(nounFrom, at))}'s`.replace(/s's$/, "s'")), pos: owner.pos, stem: owner.stem };
         size = has.size;
-        if (has.drops && clausePlace >= 0) answers.splice(clausePlace, 1);
+        if ((has.drops || all[at - 1] === "even_if") && clausePlace >= 0) answers.splice(clausePlace, 1);
         answers.push(has.entry);
         [nounEnd, clausePlace] = [-1, -1];
         continue;
