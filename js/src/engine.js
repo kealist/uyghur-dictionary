@@ -1295,7 +1295,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const end = next + none, isPast = ["was", "were"].includes(have);
       return { size: end - at, entry: { ...inWords([there[words.slice(next, end).join(" ")], isIf ? having.ifNot : having.no, isPast && !isIf && having.past].filter(Boolean).join(" "), asSaid(words.slice(at, end))), pos: "pronoun" } };
     }
-    if (next >= words.length || skip.includes(word) || having.notOwned.includes(word)) return undefined;
+    if (next >= words.length || skip.includes(word) || word === "twice" || having.notOwned.includes(word)) return undefined;
     if (who !== "there") {
       if (!how && !plurals.includes(word) && (/(ed|ing)$/.test(word) || sameInPast.includes(word) || Object.hasOwn(irregular, word))) return undefined;
       // "To have a cold" and "to have lunch" are verbs.
@@ -1619,6 +1619,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return had && decline(entry.stem, [...had, tag])[0];
   }
 
+  /** "Twice as" before "big" and "three times" before "bigger": ئىككى ھەسسە. "Three times more" is ئۈچ ھەسسە كۆپ. */
+  function manyTimes(all, at) {
+    const { fold } = grammar.english, size = all[at] === "twice" ? 1 : [5, 4, 3, 2].find((size) => all[at + size - 1] === "times" && count(all.slice(at, at + size - 1).join(" ")) > 1);
+    if (!size) return undefined;
+    const isAs = all[at + size] === "as", next = at + size + (isAs ? 1 : 0), isMore = isAs ? fold.much.includes(all[next]) && all[next] !== "more" : all[next] === "more" && (next + 1 >= all.length || searchPhrase(all[next + 1], all[next + 1])[0]?.pos !== "adjective");
+    if (!isMore && !(isAs ? next < all.length && searchPhrase(all[next], all[next])[0]?.pos === "adjective" : next < all.length && compared(all, next))) return undefined;
+    const number = size === 1 ? 2 : count(all.slice(at, at + size - 1).join(" ")), end = next + (isMore ? 1 : 0);
+    return { size: end - at, isAs, entry: { ...inWords([spell(number), fold.word, isMore && fold.more].filter(Boolean).join(" "), asSaid(all.slice(at, end))), pos: "adverb" } };
+  }
+
   /** An entry with the meaning that was asked for first: ئوچۇق is "clear" and "open", but in "the door is open" it is open. */
   function askedFirst(entry, phrase) {
     if (entry.meanings.length < 2) return entry;
@@ -1755,6 +1765,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         continue;
       }
       const { mine } = grammar.english;
+      const folds = manyTimes(all, at);
+      if (folds) {
+        ({ size } = folds);
+        answers.push(folds.entry);
+        // "Twice as big as this" is twice bigger than it.
+        const as = folds.isAs ? all.indexOf("as", at + size) : -1;
+        if (as >= 0 && as <= at + size + 2) all[as] = "than";
+        [takes, gives] = [undefined, false];
+        continue;
+      }
       // "It is mine" is مېنىڭكى and "a friend of mine" دوستۇم, but "the gold mine" is a thing.
       const isMine = Object.hasOwn(mine.words, all[at]) && (at ? !articles.includes(all[at - 1]) && (skip.includes(all[at - 1]) || answers.at(-1)?.pos === "verb") && (at + 1 === all.length || (all[at] !== "his" && skip.includes(all[at + 1]))) : being.includes(all[1]) && !followsThe);
       if (isMine) {
@@ -2106,7 +2126,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** A word that no entry means, made of one that an entry does: "drinkable", "unpaid", "treeless", "reread". */
   function derived(wanted) {
-    const { derived: rules, objects } = grammar.english;
+    const { derived: rules, objects, fold } = grammar.english;
+    const folds = wanted.endsWith("fold") ? count(wanted.slice(0, -4)) : 0;
+    if (folds > 1) return { ...inWords(`${spell(folds)} ${fold.word}`, wanted), pos: "adverb" };
     const [, un, able, less, before, again] = wanted.match(/^(?:(un)?([a-z]{2,})[ai]ble|([a-z]{3,})less|(un|re|mis)([a-z]{3,}))$/) ?? [];
     if (!(able || less || again) || rules.never.includes(wanted)) return undefined;
     const verbOf = (form) => { const found = isExact(form) || (again && /(ed|ing|s)$/.test(form) && isKnown(form)) || (again && Object.hasOwn(grammar.english.irregular, form)) ? searchPhrase(`to ${form}`, form).slice(0, again && before !== "un" ? 1 : 3).filter((entry) => entry.pos === "verb") : []; return (again && before !== "un" ? undefined : found.find((entry) => objects.verbs.includes(entry.stem))) ?? found[0]; };

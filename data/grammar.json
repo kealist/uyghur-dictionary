@@ -298,6 +298,7 @@
       "not": ["soon","well","long","far","much","many"]
     },
     "apart": ["very well"],
+    "fold": {"about":"'Twofold' and 'twice as big' are ئىككى ھەسسە, 'three times more' ئۈچ ھەسسە كۆپ.","word":"ھەسسە","more":"كۆپ","much":["more","much","many"]},
     "turns": {"about":"English opens a door and the door opens; Uyghur has two verbs, ئاچماق and ئېچىلماق. Each verb that is done to something, with the one for what happens by itself.",
       "pairs":{"ئاچ":"ئېچىل","ياپ":"يېپىل","تاقا":"تاقال","سۇندۇر":"سۇن","قاينات":"قاينا","باشلا":"باشلان","توختات":"توختا","ئۆزگەرت":"ئۆزگەر","كۆيدۈر":"كۆي","ئېرىت":"ئېرى","تۈگەت":"تۈگە","يىرت":"يىرتىل","ئاشۇر":"ئاش","تۆك":"تۆكۈل","ئايلاندۇر":"ئايلان","قۇرۇت":"قۇرۇ"},
       "being":["be","am","is","are","was","were","been","m","re","isn","aren","wasn","weren"],"noObject":["home","left","right","back","here","there"]},

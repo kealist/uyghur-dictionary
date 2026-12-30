@@ -76,9 +76,9 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _states, _sourceVerbs, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
-    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still;
+    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch;
     private readonly Dictionary<string, string> _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
-    private readonly string _mineEnding, _mineAsks;
+    private readonly string _fold, _foldMore, _mineEnding, _mineAsks;
     private readonly string _askedPlace;
     private readonly string _reportedAs, _time, _toDoIt;
     private readonly HashSet<string> _reportedAsks, _reportedAsked, _tellsSomeone, _didWords, _didBefore, _didAfter;
@@ -282,6 +282,8 @@ public sealed partial class UyghurDictionary
         var didIt = told.GetProperty("didIt");
         (_didWords, _didBefore, _didAfter, _toDoIt) = (ListIn(didIt, "words"), ListIn(didIt, "before"), ListIn(didIt, "after"), didIt.GetProperty("verb").GetString()!);
         (_turns, _noObject, _still) = (Pairs(english.GetProperty("turns").GetProperty("pairs")), ListIn(english.GetProperty("turns"), "noObject"), ListIn(english.GetProperty("turns"), "being"));
+        var fold = english.GetProperty("fold");
+        (_fold, _foldMore, _foldMuch) = (fold.GetProperty("word").GetString()!, fold.GetProperty("more").GetString()!, ListIn(fold, "much"));
         (_ill, _joinedNot, _whichDay) = (ListIn(told, "ill"), ListIn(told, "joinedNot"), Pairs(english.GetProperty("days").GetProperty("which")));
         var ownWords = english.GetProperty("mine");
         (_mineWords, _mineOwners, _mineEndings) = (Pairs(ownWords.GetProperty("words")), Pairs(ownWords.GetProperty("owners")), Pairs(ownWords.GetProperty("endings")));
@@ -1763,7 +1765,7 @@ public sealed partial class UyghurDictionary
             var there = $"{none} {_having[isIf ? "ifNot" : "no"]}{(have is "was" or "were" && !isIf ? " " + _having["past"] : "")}";
             return (next + size - at, InWords(there, AsSaid(words[at..(next + size)])) with { Pos = "pronoun" });
         }
-        if (next >= words.Length || _smallWords.Contains(words[next]) || _notOwned.Contains(words[next])) return null;
+        if (next >= words.Length || _smallWords.Contains(words[next]) || words[next] == "twice" || _notOwned.Contains(words[next])) return null;
         var word = words[next];
         if (who != "there")
         {
@@ -2303,6 +2305,16 @@ public sealed partial class UyghurDictionary
                 (nounEnd, clausePlace, takes, gives) = (-1, -1, null, false);
                 continue;
             }
+            if (ManyTimes(all, at) is { } folds)
+            {
+                size = folds.Size;
+                answers.Add(folds.Entry);
+                // "Twice as big as this" is twice bigger than it.
+                var asAt = folds.IsAs ? Array.IndexOf(all, "as", at + size) : -1;
+                if (asAt >= 0 && asAt <= at + size + 2) all[asAt] = "than";
+                (takes, gives) = (null, false);
+                continue;
+            }
             // "It is mine" is مېنىڭكى and "a friend of mine" دوستۇم, but "the gold mine" is a thing.
             var isLast = at + 1 == all.Length;
             if (_mineWords.TryGetValue(all[at], out var whoseOwn) && (at == 0 ? !isLast && _being.Contains(all[1]) && article == ""
@@ -2675,6 +2687,22 @@ public sealed partial class UyghurDictionary
             : InWords(mode.After is null ? lemma : $"{lemma} {mode.After}", $"{mode.English} {meaning}".Trim()) with { Pos = "verb", Stem = entry.Stem };
     }
 
+    /// <summary>"Twice as" before "big" and "three times" before "bigger": ئىككى ھەسسە. "Three times more" is ئۈچ ھەسسە كۆپ.</summary>
+    private (int Size, bool IsAs, Entry Entry)? ManyTimes(string[] all, int at)
+    {
+        string? WordAt(int i) => i < all.Length ? all[i] : null;
+        bool IsQuality(int i) => i < all.Length && SearchPhrase(all[i], all[i]).FirstOrDefault()?.Pos == "adjective";
+        int Number(int size) => CountOf(string.Join(' ', all[at..(at + size - 1)]));
+        var size = all[at] == "twice" ? 1 : new[] { 5, 4, 3, 2 }.FirstOrDefault(size => WordAt(at + size - 1) == "times" && Number(size) > 1);
+        if (size == 0) return null;
+        var isAs = WordAt(at + size) == "as";
+        var next = at + size + (isAs ? 1 : 0);
+        var isMore = isAs ? WordAt(next) is { } much && much != "more" && _foldMuch.Contains(much) : WordAt(next) == "more" && !IsQuality(next + 1);
+        if (!isMore && !(isAs ? IsQuality(next) : next < all.Length && Compared(all, next) is not null)) return null;
+        var end = next + (isMore ? 1 : 0);
+        return (end - at, isAs, InWords($"{Spell(size == 1 ? 2 : Number(size))} {_fold}{(isMore ? " " + _foldMore : "")}", AsSaid(all[at..end])) with { Pos = "adverb" });
+    }
+
     /// <summary>An entry with the meaning that was asked for first: ئوچۇق is "clear" and "open", but in "the door is open" it is open.</summary>
     private Entry AskedFirst(Entry entry, string phrase)
     {
@@ -2784,6 +2812,7 @@ public sealed partial class UyghurDictionary
     /// <summary>A word that no entry means, made of one that an entry does: "drinkable", "unpaid", "treeless", "reread".</summary>
     private Entry? Derived(string wanted)
     {
+        if (wanted.EndsWith("fold", StringComparison.Ordinal) && CountOf(wanted[..^4]) is > 1 and var folds) return InWords($"{Spell(folds)} {_fold}", wanted) with { Pos = "adverb" };
         if (_built.Match(wanted) is not { Success: true } match || _neverDerived.Contains(wanted)) return null;
         string able = match.Groups[2].Value, less = match.Groups[3].Value, again = match.Groups[5].Value;
         Entry? VerbOf(string form)

@@ -3118,6 +3118,7 @@ class UyghurDictionary {
     }
     if (next >= words.length ||
         skip.contains(words[next]) ||
+        words[next] == 'twice' ||
         (having['notOwned'] as List).contains(words[next])) {
       return null;
     }
@@ -4495,6 +4496,16 @@ class UyghurDictionary {
         gives = false;
         continue;
       }
+      if (_manyTimes(all, at) case (final words, final isAs, final entry)) {
+        answers.add(entry);
+        at += words;
+        // "Twice as big as this" is twice bigger than it.
+        final as = isAs ? all.indexOf('as', at) : -1;
+        if (as >= 0 && as <= at + 2) all[as] = 'than';
+        takes = null;
+        gives = false;
+        continue;
+      }
       // "It is mine" is مېنىڭكى and "a friend of mine" دوستۇم, but "the gold mine" is a
       // thing.
       final mine = _english['mine'] as Map, mineWords = mine['words'] as Map;
@@ -5366,6 +5377,44 @@ class UyghurDictionary {
       (RegExp(find, unicode: true), put),
   ];
 
+  /// "Twice as" before "big" and "three times" before "bigger": ئىككى ھەسسە. "Three
+  /// times more" is ئۈچ ھەسسە كۆپ. How many words, and whether an "as" is among them.
+  (int, bool, Entry)? _manyTimes(List<String> all, int at) {
+    final fold = _english['fold'] as Map;
+    String? wordAt(int i) => i < all.length ? all[i] : null;
+    String? posAt(int i) =>
+        i < all.length ? _searchPhrase(all[i], all[i]).firstOrNull?.pos : null;
+    int number(int size) => _count(all.sublist(at, at + size - 1).join(' '));
+    final size = all[at] == 'twice'
+        ? 1
+        : const [5, 4, 3, 2].firstWhere(
+            (size) => wordAt(at + size - 1) == 'times' && number(size) > 1,
+            orElse: () => 0);
+    if (size == 0) return null;
+    final isAs = wordAt(at + size) == 'as', next = at + size + (isAs ? 1 : 0);
+    final isMore = isAs
+        ? (fold['much'] as List).contains(wordAt(next)) &&
+            wordAt(next) != 'more'
+        : wordAt(next) == 'more' && posAt(next + 1) != 'adjective';
+    if (!isMore &&
+        !(isAs
+            ? posAt(next) == 'adjective'
+            : next < all.length && _compared(all, next) != null)) {
+      return null;
+    }
+    final end = next + (isMore ? 1 : 0);
+    final said = [
+      _spell(size == 1 ? 2 : number(size)),
+      fold['word'],
+      if (isMore) fold['more'],
+    ].join(' ');
+    return (
+      end - at,
+      isAs,
+      _inWords(said, _asSaid(all.sublist(at, end)), 'adverb')
+    );
+  }
+
   /// An entry with the meaning that was asked for first: ئوچۇق is "clear" and "open",
   /// but in "the door is open" it is open.
   Entry _askedFirst(Entry entry, String phrase) {
@@ -5559,6 +5608,13 @@ class UyghurDictionary {
   /// "treeless", "reread".
   Entry? _derived(String wanted) {
     final rules = _english['derived'] as Map;
+    final folds = wanted.endsWith('fold')
+        ? _count(wanted.substring(0, wanted.length - 4))
+        : 0;
+    if (folds > 1) {
+      final fold = (_english['fold'] as Map)['word'];
+      return _inWords('${_spell(folds)} $fold', wanted, 'adverb');
+    }
     final match = _built.firstMatch(wanted);
     if (match == null || (rules['never'] as List).contains(wanted)) return null;
     final irregular = _english['irregular'] as Map;
