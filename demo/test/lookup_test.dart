@@ -255,7 +255,7 @@ void main() {
       ('I lost my passport', 'پاسپورتۇمنى يوقاتتىم'),
       ('my parents live in Kashgar', 'ئاتا-ئانام قەشقەردە ياشايدۇ'),
       ('the weather is nice today', 'ھاۋا بۈگۈن ئوبدان'),
-      ('where can I buy bread', 'نان قەيەردە سېتىۋالالايمەن'),
+      ('where can I buy bread', 'نان قەيەردىن سېتىۋالالايمەن'),
       ('I want to go home', 'ئۆيگە قايتىشنى خالايمەن'),
       ('the city where I was born is small', 'مەن تۇغۇلغان شەھەر كىچىك'),
       ('he is taller than his brother', 'ئاكىسىدىن ئېگىزرەك'),
@@ -312,6 +312,9 @@ void main() {
         'ئورنۇمدىن تۇرۇپ، يۈزۈمنى يۇيۇپ، ناشتا يېدىم'
       ),
       ('the red one is mine', 'قىزىلى مېنىڭكى'),
+      ('is the museum open today', 'بۈگۈن مۇزېي ئوچۇقمۇ'),
+      ('I have been ill for three days', 'ئۈچ كۈندىن بېرى بىمار'),
+      ('can I pay by card', 'كارت بىلەن تۆلىيەلەمدىمەن'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

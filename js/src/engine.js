@@ -1251,6 +1251,21 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (["this", "that"].includes(all[0]) && all[1]?.endsWith("s") && !skip.includes(all[1]) && !grammar.english.being.includes(all[1]) && !["has", "does"].includes(all[1]) && formsOf(all[1]).slice(1).some((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb") && !(all.length > 2 && isPastForm(all[2]))) all.splice(0, 1, `${all[0]}=`, "=");
     // "She smiled at him" is ئۇنىڭغا.
     for (let i = 0; i + 2 < all.length; i++) if (/^(smil(e|es|ed|ing)|bark(s|ed|ing)?)$/.test(all[i]) && all[i + 1] === "at") all[i + 1] = "to";
+    // "Turn right at the corner" is بۇلۇڭدىن, "pay by card" كارت بىلەن, "take this medicine" is to drink it, "where can I buy a ticket" قەيەردىن and "I have been ill for three days" ئۈچ كۈندىن بېرى.
+    for (let i = 0; i + 2 < all.length; i++) {
+      if (/^turn/.test(all[i]) && ["left", "right"].includes(all[i + 1]) && all[i + 2] === "at" && all[i + 3]) all[i + 2] = "from";
+      else if (/^(pay(s|ing)?|paid)$/.test(all[i]) && all.at(-2) === "by" && ["card", "check", "cheque"].includes(all.at(-1))) all[all.length - 2] = "with";
+      else if (/^(take|takes|took|taking)$/.test(all[i]) && (["this", "that", "these", "those"].includes(all[i + 1]) || split.whose.includes(all[i + 1])) && ["medicine", "medicines", "pill", "pills"].includes(all[i + 2])) all[i] = { take: "drink", takes: "drinks", took: "drank", taking: "drinking" }[all[i]];
+    }
+    // "I have lived here for two years" goes on: ئىككى يىلدىن بېرى ياشايمەن.
+    const long = all.length - 3;
+    if (long > 2 && ["have", "has", "ve"].includes(all[1]) && ["been", "lived", "known"].includes(all[2]) && all[3] !== "to" && all[long] === "for" && count(all[long + 1]) > 0 && grammar.english.spans.includes(all[long + 2])) {
+      all[long] = "since";
+      const plain = { lived: "live", known: "know" }[all[2]];
+      if (plain) all.splice(1, 2, all[1] === "has" ? `${plain}s` : plain);
+    }
+    if (all.join(" ") === "where does it hurt") all.splice(0, 4, "where_does_it_hurt=");
+    if (all[0] === "where" && ["can", "could", "do", "did", "does"].includes(all[1]) && Object.hasOwn(persons, all[2] ?? "") && all[3] === "buy" && !all.includes("from")) all.push("from");
     // "He went in" is كىردى.
     for (let i = 0; i + 1 < all.length; i++) {
       const entered = { go: "enter", goes: "enters", went: "entered", going: "entering" };
@@ -2774,7 +2789,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
       if (pronoun) {
         // "Show me what you bought" shows it to me.
-        const { reported } = grammar.english.told, isShown = reported.toSomeone.includes(teller?.stem) && reported.asks.includes(all[at + 1]);
+        const { reported } = grammar.english.told, isShown = (reported.toSomeone.includes(teller?.stem) && reported.asks.includes(all[at + 1])) || (teller?.stem === "كۆرسەت" && all[at + 1] !== "to");
         const isGoal = takes === "dative" || ((gives || isShown || isGiven(at + 1)) && all[at] !== "it"), lemma = (takes === "ablative" ? objects.sources : isGoal ? objects.goals : objects.pronouns)[all[at]], [reading] = analyze(lemma);
         answers.push({ ...inWords(lemma, all[at]), pos: "pronoun", stem: reading?.stem ?? lemma });
         joined = takes && all[at + 1] === "and" ? takes : undefined;

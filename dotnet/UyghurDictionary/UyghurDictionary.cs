@@ -1868,6 +1868,32 @@ public sealed partial class UyghurDictionary
         }
         // "She smiled at him" is ئۇنىڭغا.
         for (var i = 0; i + 2 < all.Count; i++) if (all[i + 1] == "at" && Regex.IsMatch(all[i], "^(smil(e|es|ed|ing)|bark(s|ed|ing)?)$")) all[i + 1] = "to";
+        // "Turn right at the corner" is بۇلۇڭدىن, "pay by card" كارت بىلەن, "take this medicine" is to drink it, "where can I buy a ticket" قەيەردىن and "I have been ill for three days" ئۈچ كۈندىن بېرى.
+        for (var i = 0; i + 2 < all.Count; i++)
+        {
+            if (all[i].StartsWith("turn", StringComparison.Ordinal) && (all[i + 1] is "left" or "right") && all[i + 2] == "at" && i + 3 < all.Count) all[i + 2] = "from";
+            else if (Regex.IsMatch(all[i], "^(pay(s|ing)?|paid)$") && all[^2] == "by" && (all[^1] is "card" or "check" or "cheque")) all[^2] = "with";
+            else if ((all[i] is "take" or "takes" or "took" or "taking") && (all[i + 1] is "this" or "that" or "these" or "those" || _splitWhose.Contains(all[i + 1])) && (all[i + 2] is "medicine" or "medicines" or "pill" or "pills"))
+                all[i] = all[i] switch { "take" => "drink", "takes" => "drinks", "took" => "drank", _ => "drinking" };
+        }
+        // "I have lived here for two years" goes on: ئىككى يىلدىن بېرى ياشايمەن.
+        var goesOn = all.Count - 3;
+        if (goesOn > 2 && (all[1] is "have" or "has" or "ve") && (all[2] is "been" or "lived" or "known") && all[3] != "to" && all[goesOn] == "for" && CountOf(all[goesOn + 1]) > 0 && _spans.Contains(all[goesOn + 2]))
+        {
+            all[goesOn] = "since";
+            if (all[2] != "been")
+            {
+                var plainly = all[2] == "lived" ? "live" : "know";
+                all[1] = all[1] == "has" ? plainly + "s" : plainly;
+                all.RemoveAt(2);
+            }
+        }
+        if (string.Join(" ", all) == "where does it hurt")
+        {
+            all.Clear();
+            all.Add("where_does_it_hurt=");
+        }
+        if (all.Count > 3 && all[0] == "where" && (all[1] is "can" or "could" or "do" or "did" or "does") && _persons.ContainsKey(all[2]) && all[3] == "buy" && !all.Contains("from")) all.Add("from");
         // "He went in" is كىردى.
         for (var i = 0; i + 1 < all.Count; i++)
         {
@@ -3761,7 +3787,7 @@ public sealed partial class UyghurDictionary
                 && (all[at] is not ("you" or "it" or "her") || next is null or "and" || IsGiven(at + 1) || _withEnding.ContainsKey(next) || _relations.ContainsKey(next) || _clauses.ContainsKey(next) || isAlone || (lastVerb is not null && _reportedAsks.Contains(next))))
             {
                 // "Show me what you bought" shows it to me.
-                var isShown = lastVerb is { } shows && _tellsSomeone.Contains(shows.Stem) && at + 1 < all.Length && _reportedAsks.Contains(all[at + 1]);
+                var isShown = lastVerb is { } shows && ((_tellsSomeone.Contains(shows.Stem) && at + 1 < all.Length && _reportedAsks.Contains(all[at + 1])) || (shows.Stem == "كۆرسەت" && !(at + 1 < all.Length && all[at + 1] == "to")));
                 var isGoal = takes == "dative" || ((gives || isShown || IsGiven(at + 1)) && all[at] != "it");
                 var whom = (takes == "ablative" ? _sources : isGoal ? _goals : _objectPronouns)[all[at]];
                 answers.Add(InWords(whom, all[at]) with { Pos = "pronoun", Stem = Analyze(whom).FirstOrDefault()?.Entry.Stem ?? whom });

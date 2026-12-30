@@ -3036,6 +3036,59 @@ class UyghurDictionary {
     for (var i = 0; i + 2 < all.length; i++) {
       if (_smiles.hasMatch(all[i]) && all[i + 1] == 'at') all[i + 1] = 'to';
     }
+    // "Turn right at the corner" is بۇلۇڭدىن, "pay by card" كارت بىلەن, "take this
+    // medicine" is to drink it, "where can I buy a ticket" قەيەردىن and "I have been ill
+    // for three days" ئۈچ كۈندىن بېرى.
+    for (var i = 0; i + 2 < all.length; i++) {
+      final drinks = const {
+        'take': 'drink',
+        'takes': 'drinks',
+        'took': 'drank',
+        'taking': 'drinking'
+      }[all[i]];
+      if (all[i].startsWith('turn') &&
+          const ['left', 'right'].contains(all[i + 1]) &&
+          all[i + 2] == 'at' &&
+          i + 3 < all.length) {
+        all[i + 2] = 'from';
+      } else if (RegExp(r'^(pay(s|ing)?|paid)$').hasMatch(all[i]) &&
+          all[all.length - 2] == 'by' &&
+          const ['card', 'check', 'cheque'].contains(all.last)) {
+        all[all.length - 2] = 'with';
+      } else if (drinks != null &&
+          (const ['this', 'that', 'these', 'those'].contains(all[i + 1]) ||
+              (split['whose'] as List).contains(all[i + 1])) &&
+          const ['medicine', 'medicines', 'pill', 'pills']
+              .contains(all[i + 2])) {
+        all[i] = drinks;
+      }
+    }
+    // "I have lived here for two years" goes on: ئىككى يىلدىن بېرى ياشايمەن.
+    final long = all.length - 3;
+    if (long > 2 &&
+        const ['have', 'has', 've'].contains(all[1]) &&
+        const ['been', 'lived', 'known'].contains(all[2]) &&
+        all[3] != 'to' &&
+        all[long] == 'for' &&
+        _count(all[long + 1]) > 0 &&
+        (_english['spans'] as List).contains(all[long + 2])) {
+      all[long] = 'since';
+      final plain = const {'lived': 'live', 'known': 'know'}[all[2]];
+      if (plain != null) {
+        all.replaceRange(1, 3, [all[1] == 'has' ? '${plain}s' : plain]);
+      }
+    }
+    if (all.join(' ') == 'where does it hurt') {
+      all.replaceRange(0, 4, ['where_does_it_hurt=']);
+    }
+    if (all.length > 3 &&
+        all[0] == 'where' &&
+        const ['can', 'could', 'do', 'did', 'does'].contains(all[1]) &&
+        ((_english['told'] as Map)['persons'] as Map).containsKey(all[2]) &&
+        all[3] == 'buy' &&
+        !all.contains('from')) {
+      all.add('from');
+    }
     // "He went in" is كىردى.
     for (var i = 0; i + 1 < all.length; i++) {
       final entered = const {
@@ -7725,9 +7778,10 @@ class UyghurDictionary {
         // "Show me what you bought" shows it to me.
         final reported = (_english['told'] as Map)['reported'] as Map;
         final isShown = teller != null &&
-            (reported['toSomeone'] as List).contains(teller.$1) &&
-            after != null &&
-            (reported['asks'] as List).contains(after);
+                (reported['toSomeone'] as List).contains(teller.$1) &&
+                after != null &&
+                (reported['asks'] as List).contains(after) ||
+            teller != null && teller.$1 == 'كۆرسەت' && after != 'to';
         final isGoal = takes == 'dative' ||
             (gives || isShown || isGiven(at + 1)) && all[at] != 'it';
         final lemma = (objects[takes == 'ablative'

@@ -96,6 +96,19 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   // "The reason he left", "something I don't know" and "the man standing there" have
   // clauses that no answer has whole.
   if (_unsure.hasMatch(low)) return null;
+  // "Is the museum open today" and "I have been ill for three days" begin with the time.
+  if (answers.length == 3 &&
+      RegExp(r'^(is|are) .* (today|now|tomorrow|tonight)\??$').hasMatch(low) &&
+      answers[0].pos == 'noun' &&
+      answers[1].pos == 'adjective' &&
+      answers[1].lemma.endsWith('مۇ')) {
+    return _lemmas([answers[2], answers[0], answers[1]]);
+  }
+  if (answers.length == 2 &&
+      answers[0].pos == 'adjective' &&
+      answers[1].lemma.endsWith(' بېرى')) {
+    return _lemmas([answers[1], answers[0]]);
+  }
   // "The red one is mine"
   if (answers.length == 2 &&
       RegExp(r' (is|are) (mine|yours|hers|ours|theirs)[.!]?$').hasMatch(low) &&
