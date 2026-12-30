@@ -108,7 +108,9 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Dictionary<string, string>> _whomCases;
     private readonly HashSet<string> _links, _tellers;
     private readonly HashSet<string> _means, _needPast, _needForced;
-    private readonly Dictionary<string, string> _needOwners;
+    private readonly Dictionary<string, string> _needOwners, _withObject;
+    private readonly HashSet<string> _besidePersons, _besideOwners;
+    private readonly int _besideWithin;
     private readonly Dictionary<string, string[]> _needSaid;
     private readonly Dictionary<string, Dictionary<string, string>> _guesses;
     private readonly HashSet<string> _none, _nots, _stops, _someone, _people;
@@ -199,6 +201,9 @@ public sealed partial class UyghurDictionary
         _finishes = [.. Strings(ranking, "finishes")];
         _afterHyphen = grammar.GetProperty("afterHyphen").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         // By code, so that it does not matter which ى or ك a word was typed with.
+        var beside = grammar.GetProperty("beside");
+        (_withObject, _besideWithin) = (Pairs(beside.GetProperty("withObject")), beside.GetProperty("within").GetInt32());
+        (_besidePersons, _besideOwners) = (ListIn(beside, "persons"), ListIn(beside, "owners"));
         _owned = new Regex(grammar.GetProperty("idioms").GetProperty("find").GetString()!, RegexOptions.CultureInvariant);
         _particles = [("", ""), .. grammar.GetProperty("idioms").GetProperty("particles").EnumerateObject().Select(p => (p.Name, p.Value.GetString()!))];
         _owners = grammar.GetProperty("idioms").GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
@@ -697,8 +702,43 @@ public sealed partial class UyghurDictionary
             }
             result.Add(new TextWord(word.Value, word.Index, Read(word.Value)));
         }
-        return result;
+        return BesideOthers(text, result);
     }
+
+    /// <summary>The words of a text with the reading first that the words around ask for: ماڭا كىتابنى بېرىپ is about giving, not going.</summary>
+    private List<TextWord> BesideOthers(string text, List<TextWord> found)
+    {
+        bool IsPlainGap(int i) => string.IsNullOrWhiteSpace(text[(found[i].Start + found[i].Text.Length)..found[i + 1].Start]);
+        static bool EndsIn(Reading? reading, string tag) => reading?.Tags.LastOrDefault() == tag;
+        bool IsSaid(Reading one) => one.Entry.Pos == "verb" && one.Tags.Count > 0 && _besidePersons.Contains(one.Tags[^1]);
+        for (var i = 1; i < found.Count; i++)
+        {
+            var (word, start, readings) = found[i];
+            if (readings.Count < 2 || !IsPlainGap(i - 1)) continue;
+            Reading top = readings[0];
+            var before = found[i - 1].Readings.FirstOrDefault();
+            void First(Func<Reading, bool> isMeant)
+            {
+                if (found[i].Readings.FirstOrDefault(isMeant) is { } chosen) found[i] = new TextWord(word, start, [chosen, .. readings.Where(one => !ReferenceEquals(one, chosen))]);
+            }
+            // "Somebody's front", not "took".
+            if (EndsIn(before, "genitive") && IsSaid(top)) First(one => one.Entry.Pos != "verb" && one.Tags.Any(_besideOwners.Contains));
+            // What ends a sentence after its object is a verb.
+            if (EndsIn(before, "accusative") && top.Entry.Pos != "verb" && SentenceEnd().IsMatch(text[(start + word.Length)..])) First(IsSaid);
+            var now = found[i].Readings[0].Entry;
+            if (now.Pos != "verb" || !_withObject.TryGetValue(now.Stem, out var other)) continue;
+            for (var k = i - 1; k >= Math.Max(0, i - _besideWithin) && IsPlainGap(k); k--)
+            {
+                var earlier = found[k].Readings.FirstOrDefault();
+                if (EndsIn(earlier, "accusative")) First(one => one.Entry.Pos == "verb" && one.Entry.Stem == other);
+                if (EndsIn(earlier, "accusative") || earlier?.Entry.Pos == "verb") break;
+            }
+        }
+        return found;
+    }
+
+    [GeneratedRegex(@"^\s*([.!?؟…\n]|\z)", RegexOptions.CultureInvariant)]
+    private static partial Regex SentenceEnd();
 
     [GeneratedRegex("(?<=[a-z])=+")]
     private static partial Regex Marks();

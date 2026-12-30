@@ -500,6 +500,30 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
       out.push({ text: word, start, readings: read(word) });
     }
+    return besideOthers(text, out);
+  }
+
+  /** The words of a text with the reading first that the words around ask for: ماڭا كىتابنى بېرىپ is about giving, not going. */
+  function besideOthers(text, found) {
+    const { withObject, within, persons, owners } = grammar.beside, out = [...found];
+    const isPlainGap = (i) => !text.slice(out[i].start + out[i].text.length, out[i + 1].start).trim();
+    const endsIn = (reading, tag) => reading?.tags.at(-1) === tag;
+    for (let i = 1; i < out.length; i++) {
+      const { text: word, start, readings } = out[i], top = readings[0], before = out[i - 1].readings[0];
+      if (readings.length < 2 || !isPlainGap(i - 1)) continue;
+      const first = (chosen) => chosen && (out[i] = { text: word, start, readings: [chosen, ...readings.filter((one) => one !== chosen)] });
+      const isSaid = (one) => one.pos === "verb" && persons.includes(one.tags.at(-1));
+      // "Somebody's front", not "took".
+      if (endsIn(before, "genitive") && isSaid(top)) first(readings.find((one) => one.pos !== "verb" && one.tags.some((tag) => owners.includes(tag))));
+      // What ends a sentence after its object is a verb.
+      if (endsIn(before, "accusative") && top.pos !== "verb" && /^\s*([.!?؟…\n]|$)/.test(text.slice(start + word.length))) first(readings.find(isSaid));
+      const now = out[i].readings[0], other = now.pos === "verb" && Object.hasOwn(withObject, now.stem) ? withObject[now.stem] : undefined;
+      for (let k = i - 1; other && k >= Math.max(0, i - within) && isPlainGap(k); k--) {
+        const earlier = out[k].readings[0];
+        if (endsIn(earlier, "accusative")) first(out[i].readings.find((one) => one.pos === "verb" && one.stem === other));
+        if (endsIn(earlier, "accusative") || earlier?.pos === "verb") break;
+      }
+    }
     return out;
   }
 

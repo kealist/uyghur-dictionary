@@ -771,6 +771,17 @@ class Readings extends StatelessWidget {
 }
 
 /// The likeliest match for each word of a text.
+/// What a verb adds to the verb in -ip just before it, if it may be its helper.
+String? helpFrom(TextWord before, TextWord word) {
+  final main = before.readings.firstOrNull, helper = word.readings.firstOrNull;
+  return main?.entry.pos == 'verb' &&
+          main?.tags.lastOrNull == 'and-then' &&
+          helper?.entry.pos == 'verb' &&
+          word.start == before.start + before.text.length + 1
+      ? helperVerbs[helper?.entry.stem]
+      : null;
+}
+
 class _WordByWord extends StatelessWidget {
   const _WordByWord(this.words, this.script);
 
@@ -784,7 +795,10 @@ class _WordByWord extends StatelessWidget {
           for (final (i, word) in words.indexed)
             if (word.readings.isNotEmpty)
               _MatchTile(matchesFor(word.text, word.readings).first, script,
-                  key: ValueKey((i, word.text)), open: false, showWritten: true)
+                  key: ValueKey((i, word.text)),
+                  open: false,
+                  showWritten: true,
+                  helps: i > 0 ? helpFrom(words[i - 1], word) : null)
             else if (uyghur.suggest(word.text, most: 1).firstOrNull
                 case final close?)
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1040,6 +1054,7 @@ class _MatchTile extends StatefulWidget {
       {super.key,
       required this.open,
       this.showWritten = false,
+      this.helps,
       this.linked = true});
 
   final WordMatch match;
@@ -1048,6 +1063,9 @@ class _MatchTile extends StatefulWidget {
 
   /// Whether to show the word as it is in the text above its dictionary word.
   final bool showWritten;
+
+  /// What it adds to the verb before it, if it may be a helper.
+  final String? helps;
 
   /// Whether to lead to the word's table of forms.
   final bool linked;
@@ -1092,6 +1110,11 @@ class _MatchTileState extends State<_MatchTile> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text('“$gloss”', style: theme.textTheme.titleMedium),
+            ),
+          if (widget.helps case final helps?)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Or a helper for the verb before it: $helps'),
             ),
           // "to do" on a dictionary word says nothing.
           if (match.tags.isNotEmpty &&

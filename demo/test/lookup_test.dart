@@ -197,6 +197,19 @@ void main() {
     expect(find.text('Uyghur for “post office”'), findsOneWidget);
   });
 
+  testWidgets('a helper verb says what it adds', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'ئۇ يىغلاپ كەتتى');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('suddenly or completely'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'ئۇ ئۆيگە كەتتى');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('suddenly or completely'), findsNothing);
+  });
+
   testWidgets('An answer is copied in the script chosen', (tester) async {
     final copied = <String>[];
     tester.binding.defaultBinaryMessenger

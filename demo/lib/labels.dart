@@ -1,3 +1,19 @@
+/// What some verbs add to a verb in -ip before them, where they are helpers:
+/// يىغلاپ كەتتى is "burst out crying", not "cried and left".
+const helperVerbs = {
+  'كەت': 'it happened suddenly or completely',
+  'قال': 'it ended up that way',
+  'بول': 'it was finished',
+  'تۇر': 'it goes on, or is just for now',
+  'باق': 'trying it out',
+  'كۆر': 'trying it out',
+  'چىق': 'it was done right through',
+  'يۈر': 'it goes on and on',
+  'ئولتۇر': 'it is going on',
+  'بەر': 'it is done for someone',
+  'كەل': 'it has gone on up to now',
+};
+
 /// Plain-English names for the grammar tags the dictionary returns.
 const tagLabels = {
   '1sg': 'I',

@@ -46,7 +46,8 @@ uyghur.analyze('ياردەم بەردى').first.entry.lemma; // → "ياردە�
 uyghur.analyze('zzz').length; // → 0
 ```
 
-`analyzeText` does the same for every word of a text, with its place in the text.
+`analyzeText` does the same for every word of a text, with its place in the text. The words around
+settle some readings: بېرىپ is "going", but "giving" after an object.
 The pieces of a word split by a stray space or by a hyphen at the end of a line, as
 often happens in text copied from a PDF, are joined. So is a pair printed with spaces
 round its hyphen: سەل - پەل is سەل-پەل "a little".

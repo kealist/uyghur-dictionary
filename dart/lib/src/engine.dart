@@ -516,6 +516,7 @@ class UyghurDictionary {
         _afterHyphen = (grammar['afterHyphen'] as Map).cast<String, String>(),
         _linked = grammar['linked'] as Map<String, dynamic>,
         _idioms = grammar['idioms'] as Map<String, dynamic>,
+        _beside = grammar['beside'] as Map<String, dynamic>,
         _nounEndings = _ranking(grammar, 'nounEndings'),
         _guess = (grammar['guess'] as List).cast<String>().toSet(),
         _english = grammar['english'] as Map<String, dynamic>,
@@ -988,8 +989,66 @@ class UyghurDictionary {
       }
       out.add(TextWord(word, start, read(word)));
     }
+    return _besideOthers(text, out);
+  }
+
+  /// The words of a text with the reading first that the words around ask for:
+  /// ماڭا كىتابنى بېرىپ is about giving, not going.
+  List<TextWord> _besideOthers(String text, List<TextWord> out) {
+    final withObject = _beside['withObject'] as Map;
+    final persons = _beside['persons'] as List;
+    final owners = _beside['owners'] as List;
+    bool isPlainGap(int i) => text
+        .substring(out[i].start + out[i].text.length, out[i + 1].start)
+        .trim()
+        .isEmpty;
+    bool endsIn(Reading? reading, String tag) =>
+        reading?.tags.lastOrNull == tag;
+    bool isSaid(Reading one) =>
+        one.entry.pos == 'verb' && persons.contains(one.tags.lastOrNull);
+    for (var i = 1; i < out.length; i++) {
+      final TextWord(text: word, :start, :readings) = out[i];
+      if (readings.length < 2 || !isPlainGap(i - 1)) continue;
+      final top = readings.first, before = out[i - 1].readings.firstOrNull;
+      void first(bool Function(Reading) isMeant) {
+        final chosen = out[i].readings.where(isMeant).firstOrNull;
+        if (chosen == null) return;
+        out[i] = TextWord(word, start, [
+          chosen,
+          for (final one in readings)
+            if (!identical(one, chosen)) one,
+        ]);
+      }
+
+      // "Somebody's front", not "took".
+      if (endsIn(before, 'genitive') && isSaid(top)) {
+        first(
+            (one) => one.entry.pos != 'verb' && one.tags.any(owners.contains));
+      }
+      // What ends a sentence after its object is a verb.
+      if (endsIn(before, 'accusative') &&
+          top.entry.pos != 'verb' &&
+          _sentenceEnd.hasMatch(text.substring(start + word.length))) {
+        first(isSaid);
+      }
+      final now = out[i].readings.first.entry;
+      final other = now.pos == 'verb' ? withObject[now.stem] : null;
+      if (other == null) continue;
+      for (var k = i - 1;
+          k >= max(0, i - (_beside['within'] as int)) && isPlainGap(k);
+          k--) {
+        final earlier = out[k].readings.firstOrNull;
+        if (endsIn(earlier, 'accusative')) {
+          first((one) => one.entry.pos == 'verb' && one.entry.stem == other);
+          break;
+        }
+        if (earlier?.entry.pos == 'verb') break;
+      }
+    }
     return out;
   }
+
+  static final _sentenceEnd = RegExp(r'^\s*([.!?؟…\n]|$)');
 
   /// Every reading of a conjugated or declined word in any script, simplest first.
   /// In a word such as قەلەم-دەپتەرلىرى the last part carries the endings, so that is
@@ -1167,7 +1226,7 @@ class UyghurDictionary {
   final RegExp _leftOut, _putIn;
   final Set<String> _rare, _settled, _finishes, _nounEndings;
   final Map<String, String> _respellings, _afterHyphen;
-  final Map<String, dynamic> _idioms;
+  final Map<String, dynamic> _idioms, _beside;
 
   /// By code, so that it does not matter which ى or ك a word was typed with.
   late final Map<String?, String> _respelled = {

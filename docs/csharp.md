@@ -44,7 +44,8 @@ uyghur.Analyze("ياردەم بەردى")[0].Entry.Lemma; // → "ياردەم �
 uyghur.Analyze("zzz").Count; // → 0
 ```
 
-`AnalyzeText` does the same for every word of a text, with its place in the text.
+`AnalyzeText` does the same for every word of a text, with its place in the text. The words around
+settle some readings: بېرىپ is "going", but "giving" after an object.
 The pieces of a word split by a stray space or by a hyphen at the end of a line, as
 often happens in text copied from a PDF, are joined. So is a pair printed with spaces
 round its hyphen: سەل - پەل is سەل-پەل "a little".
