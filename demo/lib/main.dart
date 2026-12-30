@@ -25,7 +25,35 @@ Future<void> main() async {
     }
   });
   await rememberChoices();
+  linkedWord.value =
+      wordInLink(Uri.parse(PlatformDispatcher.instance.defaultRouteName));
+  WidgetsBinding.instance.addObserver(LinkObserver());
   runApp(const DemoApp());
+}
+
+/// The word that the address of the page asks for: /word/كىتاب.
+final linkedWord = ValueNotifier<String?>(null);
+
+String? wordInLink(Uri link) => switch (link.pathSegments) {
+      ['word', final word] when word.trim().isNotEmpty => word.trim(),
+      _ => null,
+    };
+
+/// Puts the word looked up in the address of the page, so it can be shared or
+/// kept as a bookmark. Without a word, the address is that of the app.
+void showInAddress(String? word) => SystemNavigator.routeInformationUpdated(
+    uri: word == null ? Uri(path: '/') : Uri(pathSegments: ['', 'word', word]),
+    replace: true);
+
+/// Follows a link opened while the app is running.
+class LinkObserver with WidgetsBindingObserver {
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation route) async {
+    // Set anew, so that the same link works twice.
+    linkedWord.value = null;
+    linkedWord.value = wordInLink(route.uri);
+    return true;
+  }
 }
 
 /// The script words are shown in: a key of [scripts].
@@ -68,13 +96,18 @@ class DemoApp extends StatelessWidget {
         fontFamilyFallback: const ['NotoNaskhArabic'],
       );
 
+  static Route<void> _home() =>
+      MaterialPageRoute<void>(builder: (_) => const Home());
+
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'Uyghur dictionary demo',
         debugShowCheckedModeBanner: false,
         theme: _theme(Brightness.light),
         darkTheme: _theme(Brightness.dark),
-        home: const Home(),
+        // The address names a word, not a page of its own.
+        onGenerateInitialRoutes: (_) => [_home()],
+        onGenerateRoute: (_) => _home(),
       );
 }
 
@@ -179,10 +212,29 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   String get _script => chosenScript.value;
-  var _tab = 0;
+  late var _tab = linkedWord.value == null ? 0 : 1;
 
   /// The word list is made when it is first opened, not when the app starts.
   var _browsed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    linkedWord.addListener(_follow);
+  }
+
+  @override
+  void dispose() {
+    linkedWord.removeListener(_follow);
+    super.dispose();
+  }
+
+  void _follow() {
+    if (linkedWord.value == null) return;
+    // A pop-up would cover the word asked for.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    setState(() => _tab = 1);
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -245,10 +297,13 @@ class _HomeState extends State<Home> {
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
-          onDestinationSelected: (value) => setState(() {
-            _tab = value;
-            _browsed = _browsed || value == 3;
-          }),
+          onDestinationSelected: (value) {
+            if (value != 1) showInAddress(null);
+            setState(() {
+              _tab = value;
+              _browsed = _browsed || value == 3;
+            });
+          },
           destinations: const [
             NavigationDestination(icon: Icon(Icons.menu_book), label: 'Read'),
             NavigationDestination(icon: Icon(Icons.search), label: 'Look up'),
@@ -1133,7 +1188,21 @@ class LookupPage extends StatefulWidget {
 }
 
 class _LookupPageState extends State<LookupPage> {
-  final _word = TextEditingController(text: 'ئوقۇيالمايمەن');
+  final _word =
+      TextEditingController(text: linkedWord.value ?? 'ئوقۇيالمايمەن');
+
+  @override
+  void initState() {
+    super.initState();
+    linkedWord.addListener(_follow);
+  }
+
+  void _follow() {
+    if (linkedWord.value case final word?) {
+      _word.text = word;
+      _changed();
+    }
+  }
 
   /// The text the results are for.
   late var _shown = _word.text;
@@ -1149,6 +1218,7 @@ class _LookupPageState extends State<LookupPage> {
     if (text.isNotEmpty) {
       // Not the half-typed words on the way.
       _settled = Timer(const Duration(seconds: 2), () {
+        showInAddress(text);
         if (read(text).isNotEmpty || searchFor(text).isNotEmpty) {
           rememberLookup(text);
         }
@@ -1169,6 +1239,7 @@ class _LookupPageState extends State<LookupPage> {
   void dispose() {
     _pause?.cancel();
     _settled?.cancel();
+    linkedWord.removeListener(_follow);
     _word.dispose();
     super.dispose();
   }

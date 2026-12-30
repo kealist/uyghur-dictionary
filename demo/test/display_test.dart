@@ -139,4 +139,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Recent'), findsNothing);
   });
+
+  test('a link names the word to look up', () {
+    String? word(String link) => wordInLink(Uri.parse(link));
+    expect(word('/word/كىتاب'), 'كىتاب');
+    expect(word('/word/%D9%83%D9%89%D8%AA%D8%A7%D8%A8'), 'كىتاب');
+    expect(word('/word/to%20go'), 'to go');
+    for (final other in ['/', '/word', '/word/', '/other/x', '/word/a/b']) {
+      expect(word(other), isNull, reason: other);
+    }
+  });
+
+  testWidgets('a link opens its word, and a look-up makes a link',
+      (tester) async {
+    final addresses = <String>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.navigation, (call) async {
+      if (call.method == 'routeInformationUpdated') {
+        addresses.add((call.arguments as Map)['uri'] as String);
+      }
+      return null;
+    });
+    addTearDown(() {
+      linkedWord.value = null;
+      recent.value = const [];
+    });
+    linkedWord.value = 'city';
+    await tester.pumpWidget(const DemoApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Uyghur for “city”'), findsOneWidget);
+    // Another link, opened while a pop-up is in the way.
+    await tester.tap(find.byTooltip('Random word'));
+    await tester.pumpAndSettle();
+    await LinkObserver().didPushRouteInformation(
+        RouteInformation(uri: Uri.parse('/word/to%20go')));
+    await tester.pumpAndSettle();
+    expect(find.byType(WordDetails), findsNothing);
+    expect(find.text('Uyghur for “to go”'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'كىتاب');
+    await tester.pump(const Duration(seconds: 3));
+    expect(wordInLink(Uri.parse(addresses.last)), 'كىتاب');
+    await tester.tap(find.text('Read'));
+    await tester.pumpAndSettle();
+    expect(addresses.last, '/');
+  });
 }
