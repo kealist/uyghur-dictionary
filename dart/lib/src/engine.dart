@@ -3617,7 +3617,7 @@ class UyghurDictionary {
     final asked = words[opener + 1];
     if (const ['where', 'who', 'what'].contains(asked) &&
         opener + 3 < words.length &&
-        const ['am', 'is', 'are'].contains(words.last)) {
+        const ['am', 'is', 'are', 'was', 'were'].contains(words.last)) {
       final who = words[opener + 2], isOne = words.length == opener + 4;
       if (isOne
           ? (told['persons'] as Map).containsKey(who)
@@ -3818,6 +3818,60 @@ class UyghurDictionary {
       all.replaceRange(
           0, all.length, ['how', ...all.sublist(1, all.length - 1)]);
     }
+    final isBeing = _english['being'] as List;
+    final metWith = _english['metWith'] as List;
+    final metOnly = _english['metOnly'] as List;
+    final asksWhom = all.length > 3 &&
+        const ['who', 'whom', 'what'].contains(all[0]) &&
+        (((_english['whom'] as Map)['asks'] as List).contains(all[1]) ||
+            isBeing.contains(all[1]) && all[all.length - 2].endsWith('ing'));
+    // "Who did you go with" is about كىم بىلەن, and so is "who did you meet".
+    if (asksWhom && all.length > 4) {
+      final last = all.last, asked = all[0] == 'whom' ? 'who' : all[0];
+      final done = (_english['whomDone'] as Map)[last] as List?;
+      final isDone = done != null && done.contains(all[all.length - 2]);
+      final said =
+          isDone ? (asked == 'who' ? 'whom=' : 'what=') : '${asked}_$last=';
+      if ((_english['whomWith'] as Map).containsKey(said)) {
+        all[0] = said;
+        if (!isDone) all.removeLast();
+      }
+    }
+    if (asksWhom &&
+        all.length == 4 &&
+        const ['who', 'whom'].contains(all[0]) &&
+        metWith.contains(all[3]) &&
+        !metOnly.contains(all[3])) {
+      all[0] = 'who_with=';
+    }
+    // "The more you read the more you learn" is قانچە ئوقۇسىڭىز شۇنچە ئۆگىنىسىز.
+    bool startsAt(int i) =>
+        i < all.length &&
+        (persons.containsKey(all[i]) ||
+            (_english['beforeThing'] as List).contains(all[i]));
+    if (isThing && all[0] == 'more' && startsAt(1)) {
+      for (var i = 3; i + 1 < all.length; i++) {
+        final isBetter = all[i + 1] == 'better' && i + 2 == all.length;
+        if (all[i] == 'the' &&
+            (isBetter || all[i + 1] == 'more' && startsAt(i + 2))) {
+          all.replaceRange(i, i + 2, ['so_much_more=', if (isBetter) 'good']);
+          all.replaceRange(0, 1, ['how_much_more=', 'if=']);
+          break;
+        }
+      }
+    }
+    // "If you read you learn" has two parts.
+    if (all.length > 4 &&
+        const ['if', 'when', 'whenever'].contains(all[0]) &&
+        all[1] == 'you') {
+      final next = all.indexOf('you', 3);
+      if (next > 0 &&
+          next + 1 < all.length &&
+          !const ['so', 'then', 'and', 'or', 'but', 'that']
+              .contains(all[next - 1])) {
+        all.insert(next, 'so');
+      }
+    }
     // "Go there" is "go to there", ئۇ يەرگە بار.
     for (var i = 0; i + 1 < all.length; i++) {
       if (const ['go', 'goes', 'going', 'went', 'gone'].contains(all[i]) &&
@@ -3827,8 +3881,6 @@ class UyghurDictionary {
     }
     final homeward = _english['homeward'] as List;
     final lessons = _english['lessons'] as List;
-    final metWith = _english['metWith'] as List;
-    final metOnly = _english['metOnly'] as List;
     final people = (_english['aged'] as Map)['people'] as List;
     final whoseWords = (_english['split'] as Map)['whose'] as List;
     final whomWords = (_english['objects'] as Map)['pronouns'] as Map;
@@ -5884,7 +5936,8 @@ class UyghurDictionary {
         kind == null &&
         (isNoun ||
             (subject == 'you' || subject == 'it') &&
-                before != 'and' &&
+                !const ['and', 'so', 'then', 'so_much_more=']
+                    .contains(before) &&
                 !(start > 1 &&
                     words[start - 2] == 'and' &&
                     before == words[0]) &&
@@ -8083,6 +8136,9 @@ class UyghurDictionary {
         _inWords(lemma, 'to make $made', 'verb',
             lemma.replaceFirst(RegExp(r'(مەك|ماق)$'), '')),
       ];
+    }
+    if ((_english['whomWith'] as Map)[wanted] case final String whom) {
+      return [_inWords(whom, _unmarked(wanted), 'pronoun', whom)];
     }
     if (wanted.endsWith('=') &&
         ((_english['opposite'] as Map)['tongues'] as Map)

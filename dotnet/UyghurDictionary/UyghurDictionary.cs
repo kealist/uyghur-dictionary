@@ -72,7 +72,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
-    private readonly Dictionary<string, string> _tongues, _takes, _moves, _asksThat, _gets, _breaks;
+    private readonly Dictionary<string, List<string>> _whomDone;
+    private readonly Dictionary<string, string> _whomWith, _tongues, _takes, _moves, _asksThat, _gets, _breaks;
     private readonly HashSet<string> _oftenPer;
     private readonly Dictionary<string, string> _oftenSpans;
     private readonly string _oftenTime;
@@ -301,6 +302,8 @@ public sealed partial class UyghurDictionary
         _havingPatterns = [.. having.GetProperty("patterns").EnumerateArray().Select(p => new Regex(p.GetString()!, RegexOptions.CultureInvariant))];
         _notOwned = having.GetProperty("notOwned").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _eaten = ListIn(having, "eaten");
+        _whomWith = Pairs(english.GetProperty("whomWith"));
+        _whomDone = english.GetProperty("whomDone").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToList());
         (_metWith, _metOnly, _orderedAt, _homeward, _lessons) = (ListIn(english, "metWith"), ListIn(english, "metOnly"), ListIn(english, "orderedAt"), ListIn(english, "homeward"), ListIn(english, "lessons"));
         _havingGiven = Pairs(having.GetProperty("given"));
         (_havingLater, _havingAsker, _havingGiving) = (Pairs(having.GetProperty("later")), Pairs(having.GetProperty("asker")), Pairs(having.GetProperty("giving")));
@@ -2150,7 +2153,7 @@ public sealed partial class UyghurDictionary
         var opener = Array.FindIndex(words, _saidOpeners.Contains);
         if (opener < 1 || opener + 1 >= words.Length) return;
         // "I know where he is" is ئۇنىڭ قەيەردە ئىكەنلىكىنى.
-        if (words[opener + 1] is ("where" or "who" or "what") && opener + 3 < words.Length && words[^1] is ("am" or "is" or "are"))
+        if (words[opener + 1] is ("where" or "who" or "what") && opener + 3 < words.Length && words[^1] is ("am" or "is" or "are" or "was" or "were"))
         {
             string who = words[opener + 2];
             var isOne = words.Length == opener + 4;
@@ -2240,6 +2243,35 @@ public sealed partial class UyghurDictionary
         if (IsWish(all)) Put(0, all[2] == "that" ? 3 : 2, "if");
         // "What is the weather like" is "how is the weather".
         if (all.Count > 3 && all[0] == "what" && all[1] is ("is" or "was" or "are" or "were") && all[^1] == "like") Put(0, all.Count, ["how", .. all[1..^1]]);
+        var asksWhom = all.Count > 3 && all[0] is ("who" or "whom" or "what") && (_whomAsks.Contains(all[1]) || (_being.Contains(all[1]) && all[^2].EndsWith("ing", StringComparison.Ordinal)));
+        // "Who did you go with" is about كىم بىلەن, and so is "who did you meet".
+        if (asksWhom && all.Count > 4)
+        {
+            var asked = all[0] == "whom" ? "who" : all[0];
+            var isDone = _whomDone.TryGetValue(all[^1], out var done) && done.Contains(all[^2]);
+            var said = isDone ? (asked == "who" ? "whom=" : "what=") : $"{asked}_{all[^1]}=";
+            if (_whomWith.ContainsKey(said))
+            {
+                all[0] = said;
+                if (!isDone) all.RemoveAt(all.Count - 1);
+            }
+        }
+        if (asksWhom && all.Count == 4 && all[0] is ("who" or "whom") && _metWith.Contains(all[3]) && !_metOnly.Contains(all[3])) all[0] = "who_with=";
+        // "The more you read the more you learn" is قانچە ئوقۇسىڭىز شۇنچە ئۆگىنىسىز.
+        bool StartsAt(int i) => i < all.Count && (_persons.ContainsKey(all[i]) || _beforeThing.Contains(all[i]));
+        if (isThing && all[0] == "more" && StartsAt(1))
+        {
+            for (var i = 3; i + 1 < all.Count; i++)
+            {
+                var isBetter = all[i + 1] == "better" && i + 2 == all.Count;
+                if (all[i] != "the" || !(isBetter || (all[i + 1] == "more" && StartsAt(i + 2)))) continue;
+                Put(i, 2, isBetter ? ["so_much_more=", "good"] : ["so_much_more="]);
+                Put(0, 1, ["how_much_more=", "if="]);
+                break;
+            }
+        }
+        // "If you read you learn" has two parts.
+        if (all.Count > 4 && all[0] is ("if" or "when" or "whenever") && all[1] == "you" && all.IndexOf("you", 3) is > 0 and var second && second + 1 < all.Count && all[second - 1] is not ("so" or "then" or "and" or "or" or "but" or "that")) all.Insert(second, "so");
         // "Go there" is "go to there", ئۇ يەرگە بار.
         for (var i = 0; i + 1 < all.Count; i++) if (all[i] is ("go" or "goes" or "going" or "went" or "gone") && all[i + 1] == "there") all.Insert(i + 1, "to");
         for (var i = 0; i + 1 < all.Count; i++)
@@ -3060,7 +3092,7 @@ public sealed partial class UyghurDictionary
         var seemsAt = whoAt - (whoAt > 0 && words[whoAt - 1] == "that" ? 2 : 1);
         var isSeen = seemsAt >= 0 && _seeming.Contains(words[seemsAt]);
         if (isSeen) kind = "seen";
-        if (hadVerb && kind is null && (isNoun || (subject is "you" or "it" && (start < 1 || words[start - 1] != "and") && !(start > 1 && words[start - 2] == "and" && words[start - 1] == words[0]) && ClauseOf(start - 1) is null))) return null;
+        if (hadVerb && kind is null && (isNoun || (subject is "you" or "it" && (start < 1 || words[start - 1] is not ("and" or "so" or "then" or "so_much_more=")) && !(start > 1 && words[start - 2] == "and" && words[start - 1] == words[0]) && ClauseOf(start - 1) is null))) return null;
         var person = isNoun || isWhich || subject == "who" || (subject == "what" && start == 0 && (IsPastForm(verb) || verb.EndsWith('s'))) ? "3" : !hadVerb && IsUs(words, start, nounEnd) ? "1pl" : _persons.GetValueOrDefault(subject);
         if (person is null || before == "t") return null;
         // "I have a fever" is how I am, not what I do: I caught one.
@@ -3913,6 +3945,7 @@ public sealed partial class UyghurDictionary
             return plain is not null && Conjugate(plain.Stem, "causative", "infinitive").FirstOrDefault() is { } lemma
                 ? [InWords(lemma, "to make " + made) with { Pos = "verb", Stem = Regex.Replace(lemma, "(مەك|ماق)$", "") }] : [];
         }
+        if (_whomWith.TryGetValue(wanted, out var whomSaid)) return [InWords(whomSaid, Unmarked(wanted)) with { Pos = "pronoun", Stem = whomSaid }];
         if (wanted.EndsWith('=') && _tongues.TryGetValue(wanted[..^1], out var tongue)) return Lookup(tongue).Where(one => one.Pos == (wanted == "just=" ? "adverb" : "noun")).ToList();
         if (_oppositeSays.TryGetValue(wanted, out var agree))
             return [.. Lookup(Conjugate(agree, "infinitive")[0]).Where(one => one.Pos == "verb").Select(one => one with { Meanings = ["to " + Unmarked(wanted), .. one.Meanings] })];

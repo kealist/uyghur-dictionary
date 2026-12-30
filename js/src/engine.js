@@ -1892,7 +1892,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "It seems that he came" is كەلگەندەك كۆرۈنىدۇ.
     const isSeen = seeming.includes(words[whoAt - (words[whoAt - 1] === "that" ? 2 : 1)]);
     const kind = isSeen ? "seen" : isFelt ? "felt" : !isTold || teller.end > start ? undefined : reported.facts.includes(teller.stem) || (isAbout && [...reported.asked, ...reported.words].includes(teller.stem)) ? "fact" : isAbout ? undefined : reported.thoughts.includes(teller.stem) ? "thought" : reported.words.includes(teller.stem) ? "word" : undefined;
-    if (hadVerb && !kind && (isNoun || ((subject === "you" || subject === "it") && words[start - 1] !== "and" && !(words[start - 2] === "and" && words[start - 1] === words[0]) && !clauseOf(start - 1)))) return undefined;
+    if (hadVerb && !kind && (isNoun || ((subject === "you" || subject === "it") && !["and", "so", "then", "so_much_more="].includes(words[start - 1]) && !(words[start - 2] === "and" && words[start - 1] === words[0]) && !clauseOf(start - 1)))) return undefined;
     const person = isNoun || isWhich || subject === "who" || (subject === "what" && start === 0 && (isPast || verb.endsWith("s"))) ? "3" : !hadVerb && isUs(words, start, nounEnd) ? "1pl" : start >= 0 && Object.hasOwn(persons, subject) ? persons[subject] : undefined;
     if (!person || words[start - 1] === "t") return undefined;
     // "I have a fever" is how I am, not what I do: I caught one.
@@ -2014,7 +2014,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "He told me that she is ill" names who heard it first.
     const opener = words.findIndex((word) => rules.openers.includes(word)), asked = words[opener + 1];
     // "I know where he is" is ئۇنىڭ قەيەردە ئىكەنلىكىنى.
-    if (opener > 0 && ["where", "who", "what"].includes(asked) && opener + 3 < words.length && ["am", "is", "are"].includes(words.at(-1)) && (words.length === opener + 4 ? Object.hasOwn(persons, words[opener + 2]) : words.length <= opener + 6 && (beforeThing.includes(words[opener + 2]) || split.whose.includes(words[opener + 2])))) {
+    if (opener > 0 && ["where", "who", "what"].includes(asked) && opener + 3 < words.length && ["am", "is", "are", "was", "were"].includes(words.at(-1)) && (words.length === opener + 4 ? Object.hasOwn(persons, words[opener + 2]) : words.length <= opener + 6 && (beforeThing.includes(words[opener + 2]) || split.whose.includes(words[opener + 2])))) {
       const told = parts.findIndex((part) => part && reported.facts.includes(part.stem)), where = told + 1, who = words[opener + 2], isOne = words.length === opener + 4, last = parts.at(-1);
       if (told < 0 || parts.includes(undefined) || parts[where]?.pos !== "pronoun" || parts.length < where + (isOne ? 1 : 2)) return;
       const fact = `${parts[where].lemma} ${rules.fact}${rules.facts[isOne ? persons[who] : "3"] ?? rules.facts["3"]}`;
@@ -2068,9 +2068,28 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (isWish(all)) all.splice(0, all[2] === "that" ? 3 : 2, "if");
     // "What is the weather like" is "how is the weather".
     if (all.length > 3 && all[0] === "what" && ["is", "was", "are", "were"].includes(all[1]) && all.at(-1) === "like") all.splice(0, all.length, "how", ...all.slice(1, -1));
+    const { whomWith, whomDone, metWith, metOnly } = grammar.english, asksWhom = ["who", "whom", "what"].includes(all[0]) && (grammar.english.whom.asks.includes(all[1]) || (being.includes(all[1]) && all.at(-2)?.endsWith("ing")));
+    // "Who did you go with" is about كىم بىلەن, and so is "who did you meet".
+    if (asksWhom && all.length > 4) {
+      const last = all.at(-1), asked = all[0] === "whom" ? "who" : all[0], isDone = Object.hasOwn(whomDone, last) && whomDone[last].includes(all.at(-2));
+      const said = isDone ? (asked === "who" ? "whom=" : "what=") : `${asked}_${last}=`;
+      if (Object.hasOwn(whomWith, said)) all.splice(0, all.length, said, ...all.slice(1, isDone ? undefined : -1));
+    }
+    if (asksWhom && all.length === 4 && all[0] !== "what" && metWith.includes(all[3]) && !metOnly.includes(all[3])) all[0] = "who_with=";
+    // "The more you read the more you learn" is قانچە ئوقۇسىڭىز شۇنچە ئۆگىنىسىز.
+    const more = isThing && all[0] === "more" && (Object.hasOwn(persons, all[1] ?? "") || beforeThing.includes(all[1])) ? all.findIndex((word, i) => i > 2 && word === "the" && (all[i + 1] === "better" ? i + 2 === all.length : all[i + 1] === "more" && (Object.hasOwn(persons, all[i + 2] ?? "") || beforeThing.includes(all[i + 2])))) : -1;
+    if (more > 0) {
+      all.splice(more, 2, "so_much_more=", ...(all[more + 1] === "better" ? ["good"] : []));
+      all.splice(0, 1, "how_much_more=", "if=");
+    }
+    // "If you read you learn" has two parts.
+    if (["if", "when", "whenever"].includes(all[0]) && all[1] === "you") {
+      const next = all.findIndex((word, i) => i > 2 && word === "you" && i + 1 < all.length);
+      if (next > 0 && !["so", "then", "and", "or", "but", "that"].includes(all[next - 1])) all.splice(next, 0, "so");
+    }
     // "Go there" is "go to there", ئۇ يەرگە بار.
     for (let i = 0; i + 1 < all.length; i++) if (["go", "goes", "going", "went", "gone"].includes(all[i]) && all[i + 1] === "there") all.splice(i + 1, 0, "to");
-    const { homeward, lessons, metWith, metOnly } = grammar.english;
+    const { homeward, lessons } = grammar.english;
     for (let i = 0; i + 1 < all.length; i++) {
       // "Walk home" and "take me home" are about the way there: ئۆيگە.
       if (all[i + 1] === "home" && i && Object.hasOwn(objects.pronouns, all[i]) && !being.includes(all[i - 1])) all.splice(i + 1, 0, "to");
@@ -2861,6 +2880,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const plain = searchPhrase(`to ${made}`, made).find((one) => one.pos === "verb"), lemma = plain && conjugate(plain.stem, ["causative", "infinitive"])[0];
       return lemma ? [{ ...inWords(lemma, `to make ${made}`), pos: "verb", stem: lemma.replace(/مەك$|ماق$/, "") }] : [];
     }
+    if (Object.hasOwn(grammar.english.whomWith, wanted)) return [{ ...inWords(grammar.english.whomWith[wanted], unmarked(wanted)), pos: "pronoun", stem: grammar.english.whomWith[wanted] }];
     if (wanted.endsWith("=") && Object.hasOwn(opposite.tongues, wanted.slice(0, -1))) return lookup(opposite.tongues[wanted.slice(0, -1)]).filter((one) => one.pos === (wanted === "just=" ? "adverb" : "noun"));
     if (Object.hasOwn(opposite.says, wanted)) return lookup(conjugate(opposite.says[wanted], ["infinitive"])[0]).filter((one) => one.pos === "verb").map((one) => ({ ...one, meanings: [`to ${unmarked(wanted)}`, ...one.meanings] }));
     if (marked) {

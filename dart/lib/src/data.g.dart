@@ -290,6 +290,7 @@ const grammarJson = r'''
         "while": {"tags":["progressive","participle","past","locative"]},
         "although": {"tags":["participle","past"],"words":{"1sg":"بولساممۇ","2sg-polite":"بولسىڭىزمۇ","1pl":"بولساقمۇ","3":"بولسىمۇ"},"keeps":true},
         "even_if": {"tags":["conditional"],"person":true,"also":true},
+        "if=": {"tags":["conditional"],"person":true},
         "as_soon_as": {"tags":["participle","past"],"word":"ھامان"},
         "every_time": {"tags":["participle","past","locative"],"lead":"ھەر قېتىم"}, "whenever": {"tags":["participle","past","locative"],"lead":"ھەر قېتىم"},
         "since": {"tags":["participle","past","ablative"],"word":"بېرى"},
@@ -312,7 +313,7 @@ const grammarJson = r'''
       "adverbs": ["just=","almost","nearly","always","often","usually","also","just","really","already","still","sometimes","never","hardly"],
       "asking": {"do":"do","does":"does","did":"did","will":"will","can":"can","could":"can","am":"am","is":"is","are":"are","was":"was","were":"were"},
       "yet": ["although","even_if"], "mayI": ["may","shall"], "allowed": "بولامدۇ",
-      "notAfter": ["although","even_if","as_soon_as","every_time","whenever","since","so_that","by_the_time","if","when","before","after","until","till","while","unless","that","who","which"],
+      "notAfter": ["although","even_if","if=","as_soon_as","every_time","whenever","since","so_that","by_the_time","if","when","before","after","until","till","while","unless","that","who","which"],
       "sameInPast": ["put","cut","hit","let","set","read","cost","hurt","shut","quit","bet","spread","split","burst"],
       "short": ["d","s","t","m","re","ve","ll"]
     },
@@ -494,6 +495,9 @@ const grammarJson = r'''
       "past": ["should have","should not have","shouldn t have","ought not to have","ought to have","had to","needed to","did not have to","did not need to","didn t have to","didn t need to"],
       "forced": ["have got to","has got to","ve got to","have to","has to","had to","need to","needs to","needed to"]
     },
+    "whomAbout": "'Who did you go with' is كىم بىلەن and 'what are you looking at' نېمىگە: the word asked with, and the small word at the end. Some verbs say that word themselves: 'who are you waiting for' is كىمنى.",
+    "whomWith": {"who_with=":"كىم بىلەن","who_to=":"كىمگە","who_from=":"كىمدىن","who_for=":"كىم ئۈچۈن","who_about=":"كىم ھەققىدە","who_at=":"كىمگە","whom=":"كىمنى","what_with=":"نېمە بىلەن","what_to=":"نېمىگە","what_from=":"نېمىدىن","what_about=":"نېمە ھەققىدە","what_at=":"نېمىگە","what=":"نېمىنى","how_much_more=":"قانچە","so_much_more=":"شۇنچە"},
+    "whomDone": {"for":["wait","waiting","look","looking","ask","asking","search","searching","hope","hoping"],"to":["listen","listening"]},
     "metWith": ["marry","marries","married","marrying","meet","meets","met","meeting","talk","talks","talked","talking","speak","speaks","spoke","speaking","play","plays","played","playing"],
     "metOnly": ["talk","talks","talked","talking","speak","speaks","spoke","speaking","play","plays","played","playing"],
     "homeward": ["go","goes","went","going","walk","walks","walked","walking","run","runs","ran","running","drive","drives","drove","driving","ride","rode","fly","flew","hurry","hurried","rush","rushed"],
