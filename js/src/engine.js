@@ -629,6 +629,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     while (size && (all[size - 1] === "and" || !count(all.slice(0, size).join(" ")))) size--;
     if (!size) return undefined;
     const number = count(all.slice(0, size).join(" ")), rest = all.slice(size).join(" "), meaning = `${number} ${rest}`;
+    if (/^(next|last|this|every) /.test(rest)) return undefined;
     if (/^years? old$/.test(rest)) return inWords(`${spell(number)} ${amounts.old}`, meaning);
     const [, thing, when] = rest.match(/^(.+?)(?: (ago|later))?$/);
     const last = thing.split(" ").at(-1);
@@ -1494,7 +1495,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (who !== "there" && !isNeed) {
       if (!how && !plurals.includes(word) && ((/(ed|ing)$/.test(word) && !word.endsWith("thing")) || sameInPast.includes(word) || Object.hasOwn(irregular, word))) return undefined;
       // "To have a cold" and "to have lunch" are verbs.
-      for (let size = 1; size <= 3 && next + size <= words.length; size++) {
+      for (let size = word === "enough" && !skip.includes(words[next + 1] ?? "to") ? 4 : 1; size <= 3 && next + size <= words.length; size++) {
         const phrase = `have ${how === "a" || how === "an" ? `${how} ` : ""}${words.slice(next, next + size).join(" ")}`;
         if (isKnown(phrase) && giving === undefined && searchPhrase(`to ${phrase}`, phrase)[0]?.pos === "verb") return undefined;
       }
@@ -2011,7 +2012,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function saidToBe(parts, words) {
     const { saidToBe: rules, told: { persons, reported }, beforeThing, split } = grammar.english;
     // "He told me that she is ill" names who heard it first.
-    const opener = words.findIndex((word) => rules.openers.includes(word)), whom = words[opener + 2] === "that" && Object.hasOwn(grammar.english.objects.pronouns, words[opener + 1]) ? 1 : 0;
+    const opener = words.findIndex((word) => rules.openers.includes(word)), asked = words[opener + 1];
+    // "I know where he is" is ئۇنىڭ قەيەردە ئىكەنلىكىنى.
+    if (opener > 0 && ["where", "who", "what"].includes(asked) && opener + 3 < words.length && ["am", "is", "are"].includes(words.at(-1)) && (words.length === opener + 4 ? Object.hasOwn(persons, words[opener + 2]) : words.length <= opener + 6 && (beforeThing.includes(words[opener + 2]) || split.whose.includes(words[opener + 2])))) {
+      const told = parts.findIndex((part) => part && reported.facts.includes(part.stem)), where = told + 1, who = words[opener + 2], isOne = words.length === opener + 4, last = parts.at(-1);
+      if (told < 0 || parts.includes(undefined) || parts[where]?.pos !== "pronoun" || parts.length < where + (isOne ? 1 : 2)) return;
+      const fact = `${parts[where].lemma} ${rules.fact}${rules.facts[isOne ? persons[who] : "3"] ?? rules.facts["3"]}`;
+      const theirs = isOne ? undefined : withEnding(last, "genitive"), meaning = asSaid(words.slice(opener + 1));
+      if (isOne) parts.splice(where, parts.length, { ...inWords([reported.whose[who], fact].filter(Boolean).join(" "), meaning), pos: "pronoun", stem: parts[where].stem });
+      else if (theirs) parts.splice(where, parts.length, ...parts.slice(where + 1, -1), { ...inWords(theirs, last.meanings[0]), pos: last.pos, stem: last.stem }, { ...inWords(fact, `${asked} … ${words.at(-1)}`), pos: "pronoun", stem: parts[where].stem });
+      return;
+    }
+    const whom = words[opener + 2] === "that" && Object.hasOwn(grammar.english.objects.pronouns, words[opener + 1]) ? 1 : 0;
     const start = opener + whom + (words[opener + whom + 1] === "that" ? 2 : 1), subject = words[start];
     if (opener < 1 || !(Object.hasOwn(persons, subject ?? "") || beforeThing.includes(subject) || split.whose.includes(subject))) return;
     const is = words.findIndex((word, i) => i > start && rules.is.includes(word)), told = parts.findIndex((part) => part && (reported.facts.includes(part.stem) || reported.thoughts.includes(part.stem)));
@@ -2068,6 +2080,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         all.splice(i + 1, all[i + 1] === "with" ? 1 : 0, "with=");
         if (all[i] === "talk" && (!i || (i === 1 && all[0] === "to"))) all[i] = "talk=";
       }
+      // "He taught my son English" is "he taught English to my son".
+      else if (["teach", "teaches", "taught", "teaching"].includes(all[i]) && split.whose.includes(all[i + 1]) && grammar.english.aged.people.includes(all[i + 2]) && i + 4 === all.length && Object.hasOwn(tongues, all[i + 3])) all.splice(i + 1, 3, all[i + 3], "to", all[i + 1], all[i + 2]);
       // "He taught my son" is "he taught to my son", ئوغلۇمغا.
       else if (["teach", "teaches", "taught", "teaching"].includes(all[i]) && split.whose.includes(all[i + 1]) && grammar.english.aged.people.includes(all[i + 2]) && [undefined, "to"].includes(all[i + 3])) all.splice(i + 1, 0, "to");
       // "Class starts at eight" is about a lesson.
@@ -2483,8 +2497,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
       const has = mode ? undefined : (nounEnd === at ? afterNoun(words, at) : undefined) ?? hasThing(words, at) ?? isThing(words, at);
       if (has) {
-        const owner = answers.at(-1), whose = has.hasIt && owner && withEnding(owner, "genitive");
-        if (whose) answers[answers.length - 1] = { ...inWords(whose, `${asSaid(words.slice(nounFrom, at))}'s`.replace(/s's$/, "s'")), pos: owner.pos, stem: owner.stem };
+        const owner = answers.at(-1), isNeed = words.slice(at, at + has.size).some((word) => word.startsWith("need")), whose = has.hasIt && owner && withEnding(owner, isNeed ? "dative" : "genitive");
+        // "My father needs a car" is ئاتامغا ماشىنا كېرەك.
+        if (whose) answers[answers.length - 1] = { ...inWords(whose, isNeed ? asSaid(words.slice(nounFrom, at)) : `${asSaid(words.slice(nounFrom, at))}'s`.replace(/s's$/, "s'")), pos: owner.pos, stem: owner.stem };
         size = has.size;
         if ((has.drops || all[at - 1] === "even_if") && clausePlace >= 0) answers.splice(clausePlace, 1);
         answers.push(has.entry);

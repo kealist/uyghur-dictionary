@@ -1088,6 +1088,7 @@ public sealed partial class UyghurDictionary
         var number = CountOf(string.Join(' ', all[..size]));
         var rest = string.Join(' ', all[size..]);
         var meaning = number.ToString(CultureInfo.InvariantCulture) + " " + rest;
+        if (Regex.IsMatch(rest, "^(next|last|this|every) ")) return null;
         if (rest is "year old" or "years old") return InWords($"{Spell(number)} {_amounts["old"]}", meaning);
         var when = rest.EndsWith(" ago", StringComparison.Ordinal) ? "ago" : rest.EndsWith(" later", StringComparison.Ordinal) ? "later" : null;
         var thing = when is null ? rest : rest[..^(when.Length + 1)];
@@ -2148,6 +2149,27 @@ public sealed partial class UyghurDictionary
     {
         var opener = Array.FindIndex(words, _saidOpeners.Contains);
         if (opener < 1 || opener + 1 >= words.Length) return;
+        // "I know where he is" is ئۇنىڭ قەيەردە ئىكەنلىكىنى.
+        if (words[opener + 1] is ("where" or "who" or "what") && opener + 3 < words.Length && words[^1] is ("am" or "is" or "are"))
+        {
+            string who = words[opener + 2];
+            var isOne = words.Length == opener + 4;
+            if (isOne ? _persons.ContainsKey(who) : words.Length <= opener + 6 && (_beforeThing.Contains(who) || _splitWhose.Contains(who)))
+            {
+                var where = parts.FindIndex(part => part is not null && _reported.GetValueOrDefault(part.Stem) == "facts") + 1;
+                if (where == 0 || parts.Contains(null) || parts.Count < where + (isOne ? 1 : 2) || parts[where]!.Pos != "pronoun") return;
+                var place = parts[where]!;
+                var known = $"{place.Lemma} {_saidSo["fact"]}{(isOne ? _saidFacts.GetValueOrDefault(_persons[who]) : null) ?? _saidFacts["3"]}";
+                List<Entry?> made;
+                if (isOne) made = [InWords($"{_reportedWhose.GetValueOrDefault(who)} {known}".Trim(), AsSaid(words[(opener + 1)..])) with { Pos = "pronoun", Stem = place.Stem }];
+                else if (parts[^1]! is var thing && WithEnding(thing, "genitive") is { } theirs)
+                    made = [.. parts.Skip(where + 1).Take(parts.Count - where - 2), InWords(theirs, thing.Meanings[0]) with { Pos = thing.Pos, Stem = thing.Stem }, InWords(known, $"{words[opener + 1]} … {words[^1]}") with { Pos = "pronoun", Stem = place.Stem }];
+                else return;
+                parts.RemoveRange(where, parts.Count - where);
+                parts.AddRange(made);
+                return;
+            }
+        }
         // "He told me that she is ill" names who heard it first.
         var whom = opener + 2 < words.Length && words[opener + 2] == "that" && _objectPronouns.ContainsKey(words[opener + 1]) ? 1 : 0;
         var start = opener + whom + (words[opener + whom + 1] == "that" ? 2 : 1);
@@ -2232,6 +2254,8 @@ public sealed partial class UyghurDictionary
                 else all.Insert(i + 1, "with=");
                 if (word == "talk" && (i == 0 || (i == 1 && before == "to"))) all[i] = "talk=";
             }
+            // "He taught my son English" is "he taught English to my son".
+            else if ((word is "teach" or "teaches" or "taught" or "teaching") && _splitWhose.Contains(next) && i + 4 == all.Count && _agedPeople.Contains(all[i + 2]) && _tongues.ContainsKey(all[i + 3])) Put(i + 1, 3, [all[i + 3], "to", all[i + 1], all[i + 2]]);
             // "He taught my son" is "he taught to my son", ئوغلۇمغا.
             else if ((word is "teach" or "teaches" or "taught" or "teaching") && _splitWhose.Contains(next) && i + 2 < all.Count && _agedPeople.Contains(all[i + 2]) && (i + 3 == all.Count || all[i + 3] == "to")) all.Insert(i + 1, "to");
             // "Class starts at eight" is about a lesson.
@@ -2578,7 +2602,8 @@ public sealed partial class UyghurDictionary
             if (how == "" && !_manyWords.Contains(word) && (word.EndsWith("ed", StringComparison.Ordinal) || (word.EndsWith("ing", StringComparison.Ordinal) && !word.EndsWith("thing", StringComparison.Ordinal))
                 || _sameInPast.Contains(word) || _irregular.ContainsKey(word))) return null;
             // "To have a cold" and "to have lunch" are verbs.
-            for (var size = 1; size <= 3 && next + size <= words.Length; size++)
+            var isEnough = word == "enough" && next + 1 < words.Length && !_smallWords.Contains(words[next + 1]);
+            for (var size = isEnough ? 4 : 1; size <= 3 && next + size <= words.Length; size++)
             {
                 var phrase = "have " + (how is "a" or "an" ? how + " " : "") + string.Join(' ', words[next..(next + size)]);
                 if (giving is null && IsKnown(phrase) && SearchPhrase("to " + phrase, phrase).FirstOrDefault()?.Pos == "verb") return null;
@@ -2617,7 +2642,7 @@ public sealed partial class UyghurDictionary
         if (isYet) uyghur = Regex.Replace(uyghur, "ا$", "ىمۇ");
         if (isPast && !isIf && !isWhen && !isAsked) uyghur += " " + _having["past"];
         if (opening != "") uyghur = $"{opening} {uyghur}";
-        if (isNeed) uyghur = $"{_needing[who]} {uyghur}";
+        if (isNeed) uyghur = $"{_needing.GetValueOrDefault(who)} {uyghur}".Trim();
         return (end - at, InWords(uyghur, AsSaid(words[at..end])) with { Pos = thing.Entry.Pos, Stem = thing.Entry.Stem });
     }
 
@@ -3371,7 +3396,9 @@ public sealed partial class UyghurDictionary
             {
                 if (after.HasIt && answers.Count > 0 && answers[^1] is { } owner)
                 {
-                    if (WithEnding(owner, "genitive") is { } whose) answers[^1] = InWords(whose, Regex.Replace(AsSaid(words[nounFrom..at]) + "'s", "s's$", "s'")) with { Pos = owner.Pos, Stem = owner.Stem };
+                    // "My father needs a car" is ئاتامغا ماشىنا كېرەك.
+                    var isNeed = words[at..(at + after.Size)].Any(one => one.StartsWith("need", StringComparison.Ordinal));
+                    if (WithEnding(owner, isNeed ? "dative" : "genitive") is { } whose) answers[^1] = InWords(whose, isNeed ? AsSaid(words[nounFrom..at]) : Regex.Replace(AsSaid(words[nounFrom..at]) + "'s", "s's$", "s'")) with { Pos = owner.Pos, Stem = owner.Stem };
                 }
                 size = after.Size;
                 if (after.Drops && clausePlace >= 0) answers.RemoveAt(clausePlace);

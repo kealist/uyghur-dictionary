@@ -417,7 +417,7 @@ const grammarJson = r'''
       "patterns": [
         "^(?:(?<ask>do|does|did) )?(?<who>i|you|he|she|it|we|they|=) (?:(?<not>(?:do|does|did) not|(?:don|doesn|didn) t) )?(?<have>have|has|had) (?:(?<how>a lot of|lots of|many|much|no|any|some|an?) )?",
         "^(?:(?<ask>is|are|was|were) )?(?<who>there) (?:(?<have>isn|aren|wasn|weren|is|are|was|were|s)(?<not> not| t)? )?(?:(?<how>a lot of|lots of|many|much|no|any|some|an?) )?",
-        "^(?:(?<ask>do|does|did) )?(?<who>i|you|he|she|we|they) (?:(?<not>(?:do|does|did) not|(?:don|doesn|didn) t) )?(?<have>needed|needs|need) (?:(?<how>a lot of|lots of|many|much|no|any|some|the|an?) )?"
+        "^(?:(?<ask>do|does|did) )?(?<who>i|you|he|she|it|we|they) (?:(?<not>(?:do|does|did) not|(?:don|doesn|didn) t) )?(?<have>needed|needs|need) (?:(?<how>a lot of|lots of|many|much|no|any|some|the|an?) )?"
       ],
       "needing": {"about":"'I need a key' is ماڭا ئاچقۇچ كېرەك: a key is needed to me.","whom":{"i":"ماڭا","you":"سىزگە","he":"ئۇنىڭغا","she":"ئۇنىڭغا","we":"بىزگە","they":"ئۇلارغا"},"who":{"you":"سىز","me":"مەن","him":"ئۇ","her":"ئۇ","us":"بىز","them":"ئۇلار"},"yes":"كېرەك","no":"كېرەك ئەمەس","asked":"كېرەكمۇ","askedPast":"كېرەكمىدى","past":"ئىدى","if":"كېرەك بولسا","ifNot":"كېرەك بولمىسا"},
       "owners": {"i":"my","you":"your-polite","he":"his-her-its-their","she":"his-her-its-their","it":"his-her-its-their","they":"his-her-its-their","we":"our","=":"his-her-its-their"},

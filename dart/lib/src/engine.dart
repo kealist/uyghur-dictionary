@@ -1720,6 +1720,7 @@ class UyghurDictionary {
     if (size == 0) return null;
     final number = _count(all.sublist(0, size).join(' '));
     final rest = all.sublist(size).join(' '), meaning = '$number $rest';
+    if (RegExp('^(next|last|this|every) ').hasMatch(rest)) return null;
     if (RegExp(r'^years? old$').hasMatch(rest)) {
       return _inWords('${_spell(number)} ${amounts['old']}', meaning);
     }
@@ -3612,6 +3613,49 @@ class UyghurDictionary {
     final facts = reported['facts'] as List;
     final opener = words.indexWhere((rules['openers'] as List).contains);
     if (opener < 1 || opener + 1 >= words.length) return;
+    // "I know where he is" is ئۇنىڭ قەيەردە ئىكەنلىكىنى.
+    final asked = words[opener + 1];
+    if (const ['where', 'who', 'what'].contains(asked) &&
+        opener + 3 < words.length &&
+        const ['am', 'is', 'are'].contains(words.last)) {
+      final who = words[opener + 2], isOne = words.length == opener + 4;
+      if (isOne
+          ? (told['persons'] as Map).containsKey(who)
+          : words.length <= opener + 6 &&
+              ((_english['beforeThing'] as List).contains(who) ||
+                  ((_english['split'] as Map)['whose'] as List)
+                      .contains(who))) {
+        final teller = parts
+            .indexWhere((part) => part != null && facts.contains(part.stem));
+        final where = teller + 1;
+        if (teller < 0 ||
+            parts.contains(null) ||
+            parts.length < where + (isOne ? 1 : 2) ||
+            parts[where]!.pos != 'pronoun') {
+          return;
+        }
+        final endings = rules['facts'] as Map, place = parts[where]!;
+        final ending =
+            (isOne ? endings[(told['persons'] as Map)[who]] : null) ??
+                endings['3'];
+        final fact = '${place.lemma} ${rules['fact']}$ending';
+        if (isOne) {
+          parts.replaceRange(where, parts.length, [
+            _inWords([if (whose[who] != null) whose[who], fact].join(' '),
+                _asSaid(words.sublist(opener + 1)), 'pronoun', place.stem)
+          ]);
+          return;
+        }
+        final last = parts.last!, theirs = _withEnding(last, 'genitive');
+        if (theirs == null) return;
+        parts.replaceRange(where, parts.length, [
+          ...parts.sublist(where + 1, parts.length - 1),
+          _inWords(theirs, last.meanings[0], last.pos, last.stem),
+          _inWords(fact, '$asked … ${words.last}', 'pronoun', place.stem)
+        ]);
+        return;
+      }
+    }
     // "He told me that she is ill" names who heard it first.
     final whom = opener + 2 < words.length &&
             words[opener + 2] == 'that' &&
@@ -3811,6 +3855,15 @@ class UyghurDictionary {
         if (word == 'talk' && (i == 0 || i == 1 && before == 'to')) {
           all[i] = 'talk=';
         }
+      } else if (const ['teach', 'teaches', 'taught', 'teaching']
+              .contains(word) &&
+          whoseWords.contains(next) &&
+          i + 4 == all.length &&
+          people.contains(all[i + 2]) &&
+          (rules['tongues'] as Map).containsKey(all[i + 3])) {
+        // "He taught my son English" is "he taught English to my son".
+        all.replaceRange(
+            i + 1, i + 4, [all[i + 3], 'to', all[i + 1], all[i + 2]]);
       } else if (const ['teach', 'teaches', 'taught', 'teaching']
               .contains(word) &&
           whoseWords.contains(next) &&
@@ -4689,7 +4742,12 @@ class UyghurDictionary {
         return null;
       }
       // "To have a cold" and "to have lunch" are verbs.
-      for (var size = 1; size <= 3 && next + size <= words.length; size++) {
+      final isEnough = word == 'enough' &&
+          next + 1 < words.length &&
+          !(_english['skip'] as List).contains(words[next + 1]);
+      for (var size = isEnough ? 4 : 1;
+          size <= 3 && next + size <= words.length;
+          size++) {
         final article = how == 'a' || how == 'an' ? '$how ' : '';
         final phrase =
             'have $article${words.sublist(next, next + size).join(' ')}';
@@ -4780,7 +4838,7 @@ class UyghurDictionary {
                         ? (isPast ? 'askedPast' : 'asked')
                         : 'yes'] as String;
     final uyghur = [
-      if (isNeed) (saying['whom'] as Map)[who],
+      if (isNeed && who != 'it') (saying['whom'] as Map)[who],
       if (opening.isNotEmpty) opening,
       if (lead.isNotEmpty) lead,
       '$glue$lemma',
@@ -6744,12 +6802,16 @@ class UyghurDictionary {
         final after = nounEnd == at ? _afterNoun(words, at) : null;
         final owner = answers.lastOrNull;
         if (after != null && after.$3 && owner != null) {
-          final whose = _withEnding(owner, 'genitive');
+          // "My father needs a car" is ئاتامغا ماشىنا كېرەك.
+          final isNeed = words
+              .sublist(at, at + after.$1)
+              .any((word) => word.startsWith('need'));
+          final whose = _withEnding(owner, isNeed ? 'dative' : 'genitive');
           if (whose != null) {
+            final named = _asSaid(words.sublist(nounFrom, at));
             answers.last = _inWords(
                 whose,
-                "${_asSaid(words.sublist(nounFrom, at))}'s"
-                    .replaceFirst(RegExp(r"s's$"), "s'"),
+                isNeed ? named : "$named's".replaceFirst(RegExp(r"s's$"), "s'"),
                 owner.pos,
                 owner.stem);
           }
