@@ -760,7 +760,7 @@
 {"stem":"ئىچى سىقىل","harmony":"back","meanings":["to feel low, to be depressed"],"common":4},
 {"stem":"ئىچى پۇش","harmony":"back","meanings":["to be bored"],"start":"verb-ur","common":4},
 {"stem":"ئىچىك","harmony":"front","meanings":["to feel homesick, to miss"]},
-{"stem":"ئىچىم پۇش","harmony":"back","meanings":["I am bored, to be bored"],"start":"verb-ur","common":4},
+{"stem":"ئىچىم پۇش","harmony":"back","meanings":["to be bored"],"start":"verb-ur","common":4},
 {"stem":"ئىچىنى ئاغرىت","harmony":"back","meanings":["to make someone feel pity"],"start":"verb-guz","common":4},
 {"stem":"ئىچگىر","harmony":"front","start":"verb-guz"},
 {"stem":"ئىچۈر","harmony":"front","meanings":["to make drink, to give to drink"],"start":"verb-guz"},

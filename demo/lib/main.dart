@@ -31,12 +31,20 @@ Future<void> main() async {
 /// The script words are shown in: a key of [scripts].
 final chosenScript = ValueNotifier('arabic');
 
-/// Brings back the script and text size chosen last time, and keeps new choices.
+/// What was looked up lately, newest first.
+final recent = ValueNotifier<List<String>>(const []);
+
+void rememberLookup(String text) => recent.value =
+    [text, ...recent.value.where((t) => t != text)].take(12).toList();
+
+/// Brings back the script, text size and words of last time, and keeps new ones.
 /// Where the browser allows no storage, the usual ones are used.
 Future<void> rememberChoices() async {
   try {
     final kept = await SharedPreferences.getInstance();
     final script = kept.getString('script'), size = kept.getDouble('textSize');
+    recent.value = kept.getStringList('recent') ?? const [];
+    recent.addListener(() => kept.setStringList('recent', recent.value));
     if (scripts.containsKey(script)) chosenScript.value = script!;
     if (_textSizes.contains(size)) textSize.value = size!;
     chosenScript
@@ -560,7 +568,8 @@ class Readings extends StatelessWidget {
         for (final match in matches)
           _MatchTile(match, script,
               key: ValueKey((word, match.lemma)),
-              open: matches.length == 1,
+              // Where the forms follow, they should be in view.
+              open: matches.length == 1 && linked,
               linked: linked),
       ],
     );
@@ -846,7 +855,10 @@ class _MatchTileState extends State<_MatchTile> {
               padding: const EdgeInsets.only(top: 8),
               child: Text('“$gloss”', style: theme.textTheme.titleMedium),
             ),
-          if (match.tags.isNotEmpty && !(_open && match.steps.length > 1))
+          // "to do" on a dictionary word says nothing.
+          if (match.tags.isNotEmpty &&
+              match.written != match.lemma &&
+              !(_open && match.steps.length > 1))
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Wrap(
@@ -1006,12 +1018,21 @@ class _WordField extends StatelessWidget {
       {required this.controller,
       required this.label,
       required this.examples,
-      required this.onChanged});
+      required this.onChanged,
+      this.recents = false});
 
   final TextEditingController controller;
   final String label;
   final List<String> examples;
   final VoidCallback onChanged;
+
+  /// Whether to offer what was looked up lately.
+  final bool recents;
+
+  void _enter(String text) {
+    controller.text = text;
+    onChanged();
+  }
 
   @override
   Widget build(BuildContext context) =>
@@ -1036,23 +1057,70 @@ class _WordField extends StatelessWidget {
                     )),
         ),
         const SizedBox(height: 12),
-        SelectionContainer.disabled(
-            child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-              const Text('Try'),
-              for (final example in examples)
-                ActionChip(
-                  label: Text(example),
-                  onPressed: () {
-                    controller.text = example;
-                    onChanged();
-                  },
-                ),
-            ])),
+        _ChipLine(label: 'Try', texts: examples, onChosen: _enter),
+        if (recents)
+          ValueListenableBuilder(
+            valueListenable: recent,
+            builder: (context, texts, _) => texts.isEmpty
+                ? const SizedBox()
+                : Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: _ChipLine(
+                      label: 'Recent',
+                      texts: texts,
+                      onChosen: _enter,
+                      onClear: () => recent.value = const [],
+                    ),
+                  ),
+          ),
       ]);
+}
+
+/// Words to tap, on one line that scrolls sideways, so the results stay in view.
+class _ChipLine extends StatelessWidget {
+  const _ChipLine(
+      {required this.label,
+      required this.texts,
+      required this.onChosen,
+      this.onClear});
+
+  final String label;
+  final List<String> texts;
+  final ValueChanged<String> onChosen;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) => SelectionContainer.disabled(
+        child: Row(children: [
+          Text(label),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ScrollConfiguration(
+              // A mouse can drag the line too.
+              behavior: ScrollConfiguration.of(context).copyWith(
+                  scrollbars: false,
+                  dragDevices: PointerDeviceKind.values.toSet()),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  for (final text in texts)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ActionChip(
+                          label: Text(text), onPressed: () => onChosen(text)),
+                    ),
+                ]),
+              ),
+            ),
+          ),
+          if (onClear != null)
+            IconButton(
+              tooltip: 'Forget these words',
+              icon: const Icon(Icons.delete_outline, size: 20),
+              onPressed: onClear,
+            ),
+        ]),
+      );
 }
 
 class LookupPage extends StatefulWidget {
@@ -1069,7 +1137,7 @@ class _LookupPageState extends State<LookupPage> {
 
   /// The text the results are for.
   late var _shown = _word.text;
-  Timer? _pause;
+  Timer? _pause, _settled;
 
   /// Shows a known word at once. Sentences and unknown words take longer to work
   /// out, so those wait until typing stops.
@@ -1077,6 +1145,15 @@ class _LookupPageState extends State<LookupPage> {
     _pause?.cancel();
     final text = _word.text.trim();
     void show() => setState(() => _shown = text);
+    _settled?.cancel();
+    if (text.isNotEmpty) {
+      // Not the half-typed words on the way.
+      _settled = Timer(const Duration(seconds: 2), () {
+        if (read(text).isNotEmpty || searchFor(text).isNotEmpty) {
+          rememberLookup(text);
+        }
+      });
+    }
     if (text.isEmpty ||
         read(text).isNotEmpty ||
         endingsFor(text).isNotEmpty ||
@@ -1091,6 +1168,7 @@ class _LookupPageState extends State<LookupPage> {
   @override
   void dispose() {
     _pause?.cancel();
+    _settled?.cancel();
     _word.dispose();
     super.dispose();
   }
@@ -1102,15 +1180,16 @@ class _LookupPageState extends State<LookupPage> {
           label: 'Uyghur or English word or sentence',
           examples: const [
             'بالىلىرىمىز',
-            'ئۇ ماڭا ياردەم بەردى',
+            'house',
             'kelduq',
+            'ئۇ ماڭا ياردەم بەردى',
             'кәлдим',
             'uyƣurqə',
             'kordum',
-            'باشلىغى',
-            'house'
+            'باشلىغى'
           ],
           onChanged: _changed,
+          recents: true,
         ),
         const SizedBox(height: 24),
         ..._resultsShown(),
@@ -1459,11 +1538,11 @@ class _FormsPageState extends State<FormsPage> {
         label: 'A word in Uyghur or English',
         examples: const [
           'كەلمەك',
+          'to go',
           'يازدىم',
           'oqumaq',
           'بالا',
           'китаб',
-          'to go',
           'city'
         ],
         onChanged: _changed,

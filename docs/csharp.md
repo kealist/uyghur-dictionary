@@ -191,6 +191,7 @@ there is an answer to most of them. The parts have the endings that English says
 | the official said | ئەمەلدار دېدى |
 | I wish you were here | كاشكى بۇ يەردە بولسىڭىز |
 | when the water is hot | سۇ ئىسسىق بولغاندا |
+| call me tomorrow | ماڭا تېلېفون قىلىڭ, ئەتە |
 | the children are tired | بالىلار ھارغىن |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |

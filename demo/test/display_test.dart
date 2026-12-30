@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,6 +94,7 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('house'));
     await tester.tap(find.text('house'));
     await tester.pumpAndSettle();
     final from = tester.getTopRight(find.text('ئۆي').last);
@@ -109,5 +111,32 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
     expect(copied, startsWith('ئۆي  öy  [ʔøj]\nnoun  house'));
+  });
+
+  testWidgets('words looked up are offered again, until forgotten',
+      (tester) async {
+    addTearDown(() => recent.value = const []);
+    SharedPreferences.setMockInitialValues({
+      'recent': ['كىتاب']
+    });
+    await rememberChoices();
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField).first;
+    // Neither a word on the way to another nor an unknown one is kept.
+    for (final text in ['hous', 'house', 'xyzable']) {
+      await tester.enterText(field, text);
+      await tester.pump(Duration(seconds: text == 'hous' ? 1 : 3));
+    }
+    expect(recent.value, ['house', 'كىتاب']);
+    await tester.tap(find.widgetWithText(ActionChip, 'كىتاب'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('book', findRichText: true), findsWidgets);
+    final kept = await SharedPreferences.getInstance();
+    expect(kept.getStringList('recent'), ['house', 'كىتاب']);
+    await tester.tap(find.byTooltip('Forget these words'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent'), findsNothing);
   });
 }

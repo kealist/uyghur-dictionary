@@ -22,6 +22,7 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('kordum'));
     await tester.tap(find.text('kordum'));
     await tester.pumpAndSettle();
     expect(find.textContaining(RegExp(r'^kord  \[')), findsOneWidget);
@@ -36,6 +37,7 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('ئۇ ماڭا ياردەم بەردى'));
     await tester.tap(find.text('ئۇ ماڭا ياردەم بەردى'));
     await tester.pumpAndSettle();
     expect(find.textContaining(RegExp(r'^yardem bermek  \[')), findsOneWidget);
@@ -150,6 +152,7 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('house'));
     await tester.tap(find.text('house'));
     await tester.pumpAndSettle();
     expect(find.textContaining(RegExp(r'^öy  \[')), findsOneWidget);
