@@ -100,7 +100,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Amount> _amountWords;
     private readonly Dictionary<string, string> _singular;
     private readonly HashSet<string> _mass;
-    private readonly HashSet<string> _states, _sourceVerbs, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
+    private readonly HashSet<string> _states, _sourceVerbs, _tiredOf, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
     private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany, _notWhole, _rightWords, _rightBetween, _rightModes, _rightAfter, _howAsks, _howObject, _whomAsk, _whomAsks, _whomAfter, _oppositeHelpers, _requests, _cost, _costNot;
@@ -297,6 +297,7 @@ public sealed partial class UyghurDictionary
         (_objectPointers, _objectVerbs, _goalVerbs, _givers) = (Objects("pointers"), Objects("verbs"), Objects("goalVerbs"), Objects("givers"));
         _objectPronouns = objects.GetProperty("pronouns").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _sourceVerbs = Objects("sourceVerbs");
+        _tiredOf = Objects("tiredOf");
         _sources = objects.GetProperty("sources").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _states = english.GetProperty("told").GetProperty("states").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _goals = objects.GetProperty("goals").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -1755,7 +1756,7 @@ public sealed partial class UyghurDictionary
                 && Told(loosely[0], parted, verb, parted.Length - verb, -1, false) is { } saying ? [saying.Said, .. loosely] : loosely;
         }
         var answers = new List<Entry>();
-        var parts = PartsKnown(Rejoined(parted), Regex.Match(english, "^ *(an?|the|to) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Groups[1].Value.ToLowerInvariant());
+        var parts = PartsKnown(Rejoined(ToldToDo(parted, english)), Regex.Match(english, "^ *(an?|the|to) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Groups[1].Value.ToLowerInvariant());
         if (parts.Count > 1 && IsWish(wanted.Split(' ')))
             return [InWords(_wishWords["word"], _wishWords["meaning"]) with { Pos = "adverb" }, .. parts.Skip(parts[0]?.Lemma == _wishWords["if"] ? 1 : 0).OfType<Entry>()
                 .Select(part => part with { Meanings = [.. part.Meanings.Select(one => one.StartsWith("if ", StringComparison.Ordinal) ? one[3..] : one)] })];
@@ -1764,6 +1765,7 @@ public sealed partial class UyghurDictionary
         KeepTyped(parts, wanted.Split(' '));
         SaidToBe(parts, wanted.Split(' '));
         ThoughtOfMe(parts, wanted.Split(' '));
+        SeenDoing(parts);
         // An unknown word or two is left out, but most of the sentence must be known.
         if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
         foreach (var answer in parts.OfType<Entry>())
@@ -1996,6 +1998,7 @@ public sealed partial class UyghurDictionary
         }
         if (all.Count > 1 && all[0] == "congratulations" && all[1] == "on") all[1] = "to";
         Describing(all);
+        Sensing(all);
         // "He went in" is كىردى.
         for (var i = 0; i + 1 < all.Count; i++)
         {
@@ -2397,6 +2400,44 @@ public sealed partial class UyghurDictionary
             var isKnowing = (WordAt(at) is "know" or "knows" or "knew") && IsNoun(all[i]) && (isAny || IsThe(i - 1) || (IsThe(i - 2) && IsThing(WordAt(i - 1))));
             if (isKnowing) all[at] += "=";
             if ((isAny || isKnowing) && after == i + 1) all.Insert(i + 1, "that");
+        }
+    }
+
+    /// <summary>"Try to sleep" tells somebody to: ئۇخلاشقا ئۇرۇنۇڭ. "Remember to come" is "don't forget to come", كېلىشنى ئۇنتۇماڭ.</summary>
+    private static string[] ToldToDo(string[] words, string english)
+    {
+        if (Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) return words;
+        var at = words[0] == "please" ? 1 : 0;
+        if (words.Length > at + 2 && words[at] == "remember" && words[at + 1] == "to") return ["do", "not", "forget", .. words.Skip(at + 1)];
+        if (at > 0 || words.Length < 2 || !(words[0] is "start" or "stop" or "begin" or "try" or "forget" or "finish")) return words;
+        var isMore = (words[1] == "to" && words.Length > 2) || (Regex.IsMatch(words[1], "^[a-z]{2,}ing$") && !(words[1] is "something" or "anything" or "everything" or "nothing"));
+        return isMore ? ["please", .. words] : words;
+    }
+
+    /// <summary>"Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him sing".</summary>
+    private void Sensing(List<string> all)
+    {
+        for (var i = 1; i < all.Count; i++)
+        {
+            if (all[i] == "dark" && all[i - 1] == "the" && i > 1 && (i + 1 == all.Count || (all[i + 1] is "and" or "or" or "but" or "with" or "when" or "because"))) all[i] = "darkness";
+            if (i + 1 >= all.Count || !(all[i - 1] is "saw" or "see" or "heard" or "hear") || !(all[i] is "me" or "you" or "him" or "us" or "them") || !Regex.IsMatch(all[i + 1], "^[a-z]{2,}ing$")) continue;
+            if (FormsOf(all[i + 1]).Skip(1).FirstOrDefault(form => SearchPhrase("to " + form, form).FirstOrDefault()?.Pos == "verb") is { } plain) all[i + 1] = plain;
+        }
+    }
+
+    /// <summary>"I saw the children playing" is بالىلارنىڭ ئوينىغىنىنى, and "I helped my mother cook" ئانامغا پىشۇرۇشقا.</summary>
+    private void SeenDoing(List<Entry?> parts)
+    {
+        for (var i = 0; i + 2 < parts.Count; i++)
+        {
+            if (parts[i] is not { Pos: "verb" } does || parts[i + 1] is not { Pos: "noun" } who || parts[i + 2] is not { Pos: "verb" } doing || !Regex.IsMatch(doing.Lemma, "م[اە][قك]$")) continue;
+            var isSeen = (does.Stem is "كۆر" or "ئاڭلا") && who.Lemma.EndsWith("نى", StringComparison.Ordinal);
+            var isHelped = (does.Stem is "ياردەم بەر" or "ياردەم قىل") && Regex.IsMatch(who.Lemma, "[غقگك][اە]$");
+            if (!isSeen && !isHelped) continue;
+            var lemma = (isSeen ? Conjugate(doing.Stem, "participle", "past", "his-her-its-their", "accusative") : Conjugate(doing.Stem, "verbal-noun", "dative")).FirstOrDefault();
+            if (lemma is null) continue;
+            parts[i + 2] = InWords(lemma, doing.Meanings[0]) with { Pos = "verb", Stem = doing.Stem };
+            if (isSeen) parts[i + 1] = InWords(who.Lemma[..^2] + "نىڭ", who.Meanings[0]) with { Pos = who.Pos, Stem = who.Stem };
         }
     }
 
@@ -4216,8 +4257,13 @@ public sealed partial class UyghurDictionary
                 // "Killed the" may have been found as one.
                 var last = size > 1 ? all[at + size - 1] : "";
                 (isDefinite, isPointed) = (_definite.Contains(last), _objectPointers.Contains(last));
-                var acts = (found.Pos == "verb" || (found.Pos == "interjection" && _objectVerbs.Contains(found.Stem))) && saying?.IsDone != true;
+                // "She was afraid of the dog" is ئىتتىن قورقتى.
+                var isOf = at + size < all.Length && all[at + size] == "of";
+                var isTired = isOf && _tiredOf.Contains(found.Stem);
+                var isMoved = isTired || (isOf && _sourceVerbs.Contains(found.Stem));
+                var acts = (found.Pos == "verb" || (found.Pos == "interjection" && _objectVerbs.Contains(found.Stem))) && (saying?.IsDone != true || isMoved);
                 takes = !acts ? ((takes is not null || gives) && given ? "accusative" : null) : _objectVerbs.Contains(WithoutBefore(found.Stem)) ? "accusative" : _goalVerbs.Contains(found.Stem) ? "dative" : _sourceVerbs.Contains(found.Stem) ? "ablative" : null;
+                if (acts && isTired) takes = "ablative";
                 gives = acts && _givers.Contains(found.Stem);
                 if (acts && _whomAsk.Contains(found.Stem)) takes = IsSomeoneAt(at + size) || HasWho(at) ? "ablative" : "accusative";
                 if (acts && HasWho(at) && (takes is not null || gives) && answers.FindLastIndex(answer => answer?.Lemma == _whomCases["who"]["nominative"]) is >= 0 and var asked1)

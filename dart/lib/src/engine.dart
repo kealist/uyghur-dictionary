@@ -2747,7 +2747,7 @@ class UyghurDictionary {
       return saying == null ? loosely : [saying.$1, ...loosely];
     }
     final answers = <Entry>[];
-    final parts = _partsKnown(_rejoined(parted),
+    final parts = _partsKnown(_rejoined(_toldToDo(parted, english)),
         article: RegExp('^ *(an?|the|to) ', caseSensitive: false)
             .firstMatch(english)?[1]
             ?.toLowerCase());
@@ -2775,6 +2775,7 @@ class UyghurDictionary {
     _keepTyped(parts, wanted.split(' '));
     _saidToBe(parts, wanted.split(' '));
     _thoughtOfMe(parts, wanted.split(' '));
+    _seenDoing(parts);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (parts.nonNulls.length * 2 <= parts.length) return [];
     for (final answer in parts.nonNulls) {
@@ -2982,6 +2983,97 @@ class UyghurDictionary {
           (isAny || isThe(i - 1) || isThe(i - 2) && isThing(wordAt(i - 1)));
       if (isKnowing) all[at] += '=';
       if ((isAny || isKnowing) && after == i + 1) all.insert(i + 1, 'that');
+    }
+  }
+
+  /// "Try to sleep" tells somebody to: ئۇخلاشقا ئۇرۇنۇڭ. "Remember to come" is "don't
+  /// forget to come", كېلىشنى ئۇنتۇماڭ.
+  static List<String> _toldToDo(List<String> words, String english) {
+    if (RegExp('^ *to ', caseSensitive: false).hasMatch(english)) return words;
+    final at = words[0] == 'please' ? 1 : 0;
+    if (words.length > at + 2 &&
+        words[at] == 'remember' &&
+        words[at + 1] == 'to') {
+      return ['do', 'not', 'forget', ...words.sublist(at + 1)];
+    }
+    if (at > 0 ||
+        words.length < 2 ||
+        !const ['start', 'stop', 'begin', 'try', 'forget', 'finish']
+            .contains(words[0])) {
+      return words;
+    }
+    final isMore = words[1] == 'to' && words.length > 2 ||
+        _isDoing.hasMatch(words[1]) &&
+            !const ['something', 'anything', 'everything', 'nothing']
+                .contains(words[1]);
+    return isMore ? ['please', ...words] : words;
+  }
+
+  static final _isDoing = RegExp(r'^[a-z]{2,}ing$');
+
+  /// "Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him
+  /// sing".
+  void _sensing(List<String> all) {
+    for (var i = 1; i < all.length; i++) {
+      if (all[i] == 'dark' &&
+          all[i - 1] == 'the' &&
+          i > 1 &&
+          (i + 1 == all.length ||
+              const ['and', 'or', 'but', 'with', 'when', 'because']
+                  .contains(all[i + 1]))) {
+        all[i] = 'darkness';
+      }
+      if (i + 1 >= all.length ||
+          !const ['saw', 'see', 'heard', 'hear'].contains(all[i - 1]) ||
+          !const ['me', 'you', 'him', 'us', 'them'].contains(all[i]) ||
+          !_isDoing.hasMatch(all[i + 1])) {
+        continue;
+      }
+      final plain = _formsOf(all[i + 1])
+          .skip(1)
+          .where((form) =>
+              _searchPhrase('to $form', form).firstOrNull?.pos == 'verb')
+          .firstOrNull;
+      if (plain != null) all[i + 1] = plain;
+    }
+  }
+
+  /// "I saw the children playing" is بالىلارنىڭ ئوينىغىنىنى, and "I helped my mother
+  /// cook" ئانامغا پىشۇرۇشقا.
+  void _seenDoing(List<Entry?> parts) {
+    for (var i = 0; i + 2 < parts.length; i++) {
+      final does = parts[i], who = parts[i + 1], doing = parts[i + 2];
+      if (does?.pos != 'verb' ||
+          who?.pos != 'noun' ||
+          doing?.pos != 'verb' ||
+          !RegExp(r'م[اە][قك]$').hasMatch(doing!.lemma)) {
+        continue;
+      }
+      final isSeen = const ['كۆر', 'ئاڭلا'].contains(does!.stem) &&
+          who!.lemma.endsWith('نى');
+      final isHelped = const ['ياردەم بەر', 'ياردەم قىل'].contains(does.stem) &&
+          RegExp(r'[غقگك][اە]$').hasMatch(who!.lemma);
+      if (!isSeen && !isHelped) continue;
+      final lemma = conjugate(
+              doing.stem,
+              isSeen
+                  ? const [
+                      'participle',
+                      'past',
+                      'his-her-its-their',
+                      'accusative'
+                    ]
+                  : const ['verbal-noun', 'dative'])
+          .firstOrNull;
+      if (lemma == null) continue;
+      parts[i + 2] = _inWords(lemma, doing.meanings[0], 'verb', doing.stem);
+      if (isSeen) {
+        parts[i + 1] = _inWords(
+            '${who.lemma.substring(0, who.lemma.length - 2)}نىڭ',
+            who.meanings[0],
+            who.pos,
+            who.stem);
+      }
     }
   }
 
@@ -3473,6 +3565,7 @@ class UyghurDictionary {
       all[1] = 'to';
     }
     _describing(all);
+    _sensing(all);
     // "He went in" is كىردى.
     for (var i = 0; i + 1 < all.length; i++) {
       final entered = const {
@@ -8809,10 +8902,16 @@ class UyghurDictionary {
         final last = size > 1 ? all[at + size - 1] : '';
         isDefinite = definite.contains(last);
         isPointed = objectPointers.contains(last);
+        // "She was afraid of the dog" is ئىتتىن قورقتى.
+        final isOf = at + size < all.length && all[at + size] == 'of';
+        final isTired =
+            isOf && (objects['tiredOf'] as List).contains(found.stem);
+        final isMoved = isTired ||
+            isOf && (objects['sourceVerbs'] as List).contains(found.stem);
         final acts = (found.pos == 'verb' ||
                 found.pos == 'interjection' &&
                     _objectVerbs.contains(found.stem)) &&
-            !(saying?.$3 ?? false);
+            (!(saying?.$3 ?? false) || isMoved);
         takes = !acts
             ? ((takes != null || gives) && given ? 'accusative' : null)
             : _objectVerbs.contains(_withoutBefore(found.stem))
@@ -8822,6 +8921,7 @@ class UyghurDictionary {
                     : (objects['sourceVerbs'] as List).contains(found.stem)
                         ? 'ablative'
                         : null;
+        if (acts && isTired) takes = 'ablative';
         gives = acts && (objects['givers'] as List).contains(found.stem);
         if (acts && (whom['ask'] as List).contains(found.stem)) {
           takes =

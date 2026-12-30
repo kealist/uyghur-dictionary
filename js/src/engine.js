@@ -1164,7 +1164,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const saying = loosely[0]?.pos === "verb" && Object.hasOwn(persons, parted[0]) && verb > 0 && told(loosely[0], parted, verb, parted.length - verb, -1, false);
       return saying ? [saying.said, ...loosely] : loosely;
     }
-    const parts = partsKnown(rejoined(parted), english.match(/^ *(an?|the|to) /i)?.[1].toLowerCase());
+    const parts = partsKnown(rejoined(toldToDo(parted, english)), english.match(/^ *(an?|the|to) /i)?.[1].toLowerCase());
     if (parts.length > 1 && isWish(wanted.split(" "))) {
       const { word, meaning } = grammar.english.wish;
       const wished = parts.slice(parts[0]?.lemma === grammar.english.wish.if ? 1 : 0).filter(Boolean);
@@ -1175,6 +1175,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     keepTyped(parts, wanted.split(" "));
     saidToBe(parts, wanted.split(" "));
     thoughtOfMe(parts, wanted.split(" "));
+    seenDoing(parts);
     const answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (answers.length * 2 <= parts.length) return [];
@@ -1321,6 +1322,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     if (all[0] === "congratulations" && all[1] === "on") all[1] = "to";
     describing(all);
+    sensing(all);
     // "He went in" is كىردى.
     for (let i = 0; i + 1 < all.length; i++) {
       const entered = { go: "enter", goes: "enters", went: "entered", going: "entering" };
@@ -2212,6 +2214,36 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     parts[parts.indexOf(verb)] = { ...inWords(`${doing} ${isAsked ? "باققانمۇ" : "باقمىغان"}${{ i: "مەن", you: "سىز", we: "مىز" }[who] ?? ""}`, verb.meanings[0]), pos: "verb", stem: verb.stem };
     const adverb = parts.findIndex((part) => part?.stem === "ھەرگىز");
     if (adverb >= 0) parts.splice(adverb, 1);
+  }
+  /** "Try to sleep" tells somebody to: ئۇخلاشقا ئۇرۇنۇڭ. "Remember to come" is "don't forget to come", كېلىشنى ئۇنتۇماڭ. */
+  function toldToDo(words, english) {
+    if (/^ *to /i.test(english)) return words;
+    const at = words[0] === "please" ? 1 : 0;
+    if (words[at] === "remember" && words[at + 1] === "to" && at + 2 < words.length) return ["do", "not", "forget", ...words.slice(at + 1)];
+    const isMore = (words[at + 1] === "to" && at + 2 < words.length) || (/^[a-z]{2,}ing$/.test(words[at + 1] ?? "") && !["something", "anything", "everything", "nothing"].includes(words[at + 1]));
+    return at === 0 && ["start", "stop", "begin", "try", "forget", "finish"].includes(words[0]) && isMore ? ["please", ...words] : words;
+  }
+  /** "Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him sing". */
+  function sensing(all) {
+    for (let i = 1; i < all.length; i++) {
+      if (all[i] === "dark" && all[i - 1] === "the" && i > 1 && (i + 1 === all.length || ["and", "or", "but", "with", "when", "because"].includes(all[i + 1]))) all[i] = "darkness";
+      if (!["saw", "see", "heard", "hear"].includes(all[i - 1]) || !["me", "you", "him", "us", "them"].includes(all[i]) || !/^[a-z]{2,}ing$/.test(all[i + 1] ?? "")) continue;
+      const plain = formsOf(all[i + 1]).slice(1).find((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb");
+      if (plain) all[i + 1] = plain;
+    }
+  }
+  /** "I saw the children playing" is بالىلارنىڭ ئوينىغىنىنى, and "I helped my mother cook" ئانامغا پىشۇرۇشقا. */
+  function seenDoing(parts) {
+    for (let i = 0; i + 2 < parts.length; i++) {
+      const [does, who, doing] = parts.slice(i, i + 3);
+      if (does?.pos !== "verb" || who?.pos !== "noun" || doing?.pos !== "verb" || !/م[اە][قك]$/.test(doing.lemma)) continue;
+      const isSeen = ["كۆر", "ئاڭلا"].includes(does.stem) && who.lemma.endsWith("نى"), isHelped = ["ياردەم بەر", "ياردەم قىل"].includes(does.stem) && /[غقگك][اە]$/.test(who.lemma);
+      if (!isSeen && !isHelped) continue;
+      const lemma = conjugate(doing.stem, isSeen ? ["participle", "past", "his-her-its-their", "accusative"] : ["verbal-noun", "dative"])[0];
+      if (!lemma) continue;
+      parts[i + 2] = { ...inWords(lemma, doing.meanings[0]), pos: "verb", stem: doing.stem };
+      if (isSeen) parts[i + 1] = { ...inWords(`${who.lemma.slice(0, -2)}نىڭ`, who.meanings[0]), pos: who.pos, stem: who.stem };
+    }
   }
   /** "Everything he said", "the food my mother cooks" and "the best film I have ever seen" say of a thing what "that" would open. */
   function describing(all) {
@@ -3120,9 +3152,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         // "Killed the" may have been found as one.
         const last = size > 1 ? all[at + size - 1] : "";
         [isDefinite, isPointed] = [definite.includes(last), objects.pointers.includes(last)];
-        const acts = (found.pos === "verb" || (found.pos === "interjection" && objects.verbs.includes(found.stem))) && !saying?.isDone;
+        // "She was afraid of the dog" is ئىتتىن قورقتى.
+        const isTired = all[at + size] === "of" && objects.tiredOf.includes(found.stem), isMoved = isTired || (all[at + size] === "of" && objects.sourceVerbs.includes(found.stem));
+        const acts = (found.pos === "verb" || (found.pos === "interjection" && objects.verbs.includes(found.stem))) && (!saying?.isDone || isMoved);
         takes = !acts ? ((takes || gives) && isGiven(at + size) ? "accusative" : undefined) : objects.verbs.includes(withoutBefore(found.stem)) ? "accusative" : objects.goalVerbs.includes(found.stem) ? "dative" : objects.sourceVerbs.includes(found.stem) ? "ablative" : undefined;
         gives = acts && objects.givers.includes(found.stem);
+        if (acts && isTired) takes = "ablative";
         if (acts && whom.ask.includes(found.stem)) takes = isSomeoneAt(at + size) || hasWho(at) ? "ablative" : "accusative";
         const who = acts && hasWho(at) && (takes || gives) ? answers.findLastIndex((answer) => answer?.lemma === whom.who.nominative) : -1;
         if (who >= 0) answers[who] = { ...inWords(whom.who[takes ?? "dative"], ["who", "whom"].includes(all[0]) ? all[0] : all[at - 2]), pos: "pronoun", stem: answers[who].stem };
