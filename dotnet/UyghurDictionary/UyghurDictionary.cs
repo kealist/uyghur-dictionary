@@ -108,6 +108,9 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _likened, _timed, _timeEnds, _timeAfter, _howMany;
     private readonly Dictionary<string, string> _sources;
     private readonly (string Tag, HashSet<string> Verbs)[] _ruled;
+    private readonly HashSet<string> _ruledBare, _ruledUnowned, _leadsPlain, _leadsDative;
+    private readonly string _leadsVery, _leadsEnough;
+    private readonly Dictionary<string, string> _leadsInstead;
     private readonly HashSet<string> _purposeVerbs, _wishVerbs;
     private readonly Dictionary<string, string[]> _ruledOwners;
     private readonly Dictionary<string, Dictionary<string, string>> _whomCases;
@@ -250,6 +253,11 @@ public sealed partial class UyghurDictionary
         HashSet<string> Rule(string name) => ruled.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _ruled = [.. new[] { "accusative", "dative", "ablative" }.Select(name => (name, Rule(name)))];
         (_purposeVerbs, _wishVerbs) = (Rule("purpose"), Rule("wishes"));
+        (_ruledBare, _ruledUnowned) = (Rule("bare"), Rule("unowned"));
+        var leads = english.GetProperty("leads");
+        (_leadsPlain, _leadsDative) = ([.. ListIn(leads, "plain")], [.. ListIn(leads, "dative")]);
+        (_leadsVery, _leadsEnough) = (leads.GetProperty("very").GetString()!, leads.GetProperty("enough").GetString()!);
+        _leadsInstead = Pairs(leads.GetProperty("instead"));
         _ruledOwners = ruled.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
         _links = english.GetProperty("relative").GetProperty("words").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _tellers = english.GetProperty("relative").GetProperty("notAfter").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -2631,6 +2639,49 @@ public sealed partial class UyghurDictionary
     /// A verb after another, as the first one asks: "began to cry" is يىغلاشقا باشلىدى, "came to see" كۆرگىلى كەلدى.
     /// In "want him to come" the ruler has "him"; then also gives him as the owner, ئۇنىڭ.
     /// </summary>
+    /// <summary>What the word before asks of "to do": "easy to learn" is ئۆگىنىش ئاسان. May change the answers before it.</summary>
+    private Entry? Led(Entry entry, string[] words, int at, int size, List<Entry?> answers, bool isTold, bool isTooMuch)
+    {
+        var isTo = at > 0 && words[at - 1] == "to";
+        if (answers.Count == 0 || answers[^1] is not { } last || !(isTo || words[at].EndsWith("ing", StringComparison.Ordinal))) return null;
+        Entry? Said(params string[] tags) => Conjugate(entry.Stem, tags).FirstOrDefault() is { } lemma
+            ? InWords(lemma, AsSaid(words[(isTo ? at - 1 : at)..(at + size)])) with { Pos = "verb", Stem = entry.Stem } : null;
+        // "To start working" and "to go to see".
+        if (last.Pos == "verb" && Regex.IsMatch(last.Lemma, "م[اە][قك]$") && !(at > 1 && _smallWords.Contains(words[at - 2])))
+        {
+            var tag = _ruled.FirstOrDefault(rule => rule.Verbs.Contains(last.Stem)).Tag;
+            return tag is not null ? Said("verbal-noun", tag) : isTo && _purposeVerbs.Contains(last.Stem) ? Said("converb", "in-order-to") : null;
+        }
+        if (!isTo) return null;
+        void Instead(int place)
+        {
+            if (answers[place] is { } old && _leadsInstead.TryGetValue(old.Stem, out var word))
+                answers[place] = InWords(ReplaceFirst(old.Lemma, old.Stem, word), old.Meanings[0]) with { Pos = old.Pos, Stem = word };
+        }
+        var before = answers.Count > 1 ? answers[^2] : null;
+        var isEnough = last.Lemma == _leadsEnough && at > 1 && words[at - 2] == "enough" && answers.Count > 1;
+        var isMuch = before?.Lemma == _leadsEnough && at > 2 && words[at - 3] == "enough" && last.Pos == "noun";
+        if (isEnough || isMuch)
+        {
+            if (Said("converb", "enough-to") is not { } enough) return null;
+            answers.RemoveAt(answers.Count - (isEnough ? 1 : 2));
+            if (isEnough) Instead(answers.Count - 1);
+            return enough;
+        }
+        if (last.Pos == "adjective" && isTooMuch && before?.Lemma == _leadsVery)
+        {
+            if (Said("ability", "negative", "converb", "enough-to") is not { } tooMuch) return null;
+            answers.RemoveAt(answers.Count - 2);
+            return tooMuch;
+        }
+        if (last.Pos == "noun" && !isTold) return Said("participle", "present-future");
+        if (last.Pos != "adjective") return null;
+        if (_leadsDative.Contains(last.Stem)) return Said("verbal-noun", "dative");
+        if (!last.Stem.Split(' ').Any(_leadsPlain.Contains)) return null;
+        Instead(answers.Count - 1);
+        return Said("verbal-noun");
+    }
+
     private (Entry Said, string? Owner)? Ruled(Entry entry, string[] words, int at, int size, Ruler ruler)
     {
         var tag = _ruled.FirstOrDefault(rule => rule.Verbs.Contains(ruler.Stem)).Tag;
@@ -2639,11 +2690,11 @@ public sealed partial class UyghurDictionary
         if (isTo && ruler.End < from) from--;
         var isDenial = ruler.End < from && words[from - 1] == "not";
         if (isDenial) from--;
-        if (ruler.End != from || !(isTo || (ruler.Who is null && words[at].EndsWith("ing", StringComparison.Ordinal)))) return null;
+        if (ruler.End != from || !(isTo || (ruler.Who is null && words[at].EndsWith("ing", StringComparison.Ordinal)) || _ruledBare.Contains(ruler.Stem))) return null;
         var isPurpose = _purposeVerbs.Any(one => ruler.Stem == one || ruler.Stem.EndsWith(" " + one, StringComparison.Ordinal))
             && !(at > 1 && words[at - 2] == "going") && !isDenial && ruler.Who is null && isTo;
         if (tag is null && !isPurpose) return null;
-        var owner = ruler.Who is null ? null : _ruledOwners.GetValueOrDefault(ruler.Who);
+        var owner = ruler.Who is null || _ruledUnowned.Contains(ruler.Stem) ? null : _ruledOwners.GetValueOrDefault(ruler.Who);
         string[] tags = isPurpose ? ["converb", "in-order-to"] : [.. new[] { isDenial ? "negative" : null, "verbal-noun", owner?[0], tag }.OfType<string>()];
         if (Conjugate(entry.Stem, tags).FirstOrDefault() is not { } lemma) return null;
         return (InWords(lemma, AsSaid(words[(isTo ? Math.Min(from, at - 1) : at)..(at + size)])) with { Pos = "verb", Stem = entry.Stem }, _wishVerbs.Contains(ruler.Stem) ? owner?[1] : null);
@@ -3323,7 +3374,7 @@ public sealed partial class UyghurDictionary
                 if (ruled.Owner is not null && ruler.Place is { } whose && answers[whose] is { } who) answers[whose] = ruler.Owner ?? InWords(ruled.Owner, ruler.Who!) with { Pos = who.Pos, Stem = who.Stem };
             }
             // "What to do" is نېمە قىلىش, and "I know what to do" نېمە قىلىشنى بىلىمەن.
-            else if (need is null && saying is null && !isOrder && found?.Pos == "verb") found = AskedHow(found, all, at, size, lastVerb) ?? found;
+            else if (need is null && saying is null && !isOrder && found?.Pos == "verb") found = AskedHow(found, all, at, size, lastVerb) ?? Led(found, all, at, size, answers, lastVerb is not null || article == "to", at > 2 && words.Length == all.Length && words[at - 3] == "too") ?? found;
             // "The children" are بالىلار, but "apples", any apples, just ئالما.
             if (_definite.Contains(all[at])) isDefinite = true;
             var start = _definite.Contains(all[at]) ? at + 1 : at;

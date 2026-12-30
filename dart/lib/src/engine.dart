@@ -4892,6 +4892,86 @@ class UyghurDictionary {
             lemma, _asSaid(words.sublist(at - 1, at + size)), 'verb', stem);
   }
 
+  /// What the word before asks of "to do": "easy to learn" is ئۆگىنىش ئاسان. May
+  /// change the answers before it.
+  Entry? _led(Entry entry, List<String> words, int at, int size,
+      List<Entry?> answers, bool isTold, bool isTooMuch) {
+    final leads = _english['leads'] as Map, rules = _english['ruled'] as Map;
+    final isTo = at > 0 && words[at - 1] == 'to';
+    final last = answers.lastOrNull;
+    if (last == null || !(isTo || words[at].endsWith('ing'))) return null;
+    Entry? said(List<String> tags) {
+      final lemma = conjugate(entry.stem, tags).firstOrNull;
+      return lemma == null
+          ? null
+          : _inWords(
+              lemma,
+              _asSaid(words.sublist(isTo ? at - 1 : at, at + size)),
+              'verb',
+              entry.stem);
+    }
+
+    // "To start working" and "to go to see".
+    if (last.pos == 'verb' &&
+        _infinitive.hasMatch(last.lemma) &&
+        !(at > 1 && (_english['skip'] as List).contains(words[at - 2]))) {
+      final tag = ['accusative', 'dative', 'ablative']
+          .where((name) => (rules[name] as List).contains(last.stem))
+          .firstOrNull;
+      return tag != null
+          ? said(['verbal-noun', tag])
+          : isTo && (rules['purpose'] as List).contains(last.stem)
+              ? said(const ['converb', 'in-order-to'])
+              : null;
+    }
+    if (!isTo) return null;
+    void instead(int place) {
+      final old = answers[place]!, word = (leads['instead'] as Map)[old.stem];
+      if (word is String) {
+        answers[place] = _inWords(old.lemma.replaceFirst(old.stem, word),
+            old.meanings[0], old.pos, word);
+      }
+    }
+
+    final before = answers.length > 1 ? answers[answers.length - 2] : null;
+    final enough = leads['enough'];
+    final isEnough = last.lemma == enough &&
+        at > 1 &&
+        words[at - 2] == 'enough' &&
+        answers.length > 1;
+    final isMuch = before?.lemma == enough &&
+        at > 2 &&
+        words[at - 3] == 'enough' &&
+        last.pos == 'noun';
+    if (isEnough || isMuch) {
+      final found = said(const ['converb', 'enough-to']);
+      if (found != null) {
+        answers.removeAt(answers.length - (isEnough ? 1 : 2));
+        if (isEnough && answers.last != null) instead(answers.length - 1);
+      }
+      return found;
+    }
+    if (last.pos == 'adjective' &&
+        isTooMuch &&
+        before?.lemma == leads['very']) {
+      final found = said(const ['ability', 'negative', 'converb', 'enough-to']);
+      if (found != null) answers.removeAt(answers.length - 2);
+      return found;
+    }
+    if (last.pos == 'noun' && !isTold) {
+      return said(const ['participle', 'present-future']);
+    }
+    if (last.pos != 'adjective') return null;
+    if ((leads['dative'] as List).contains(last.stem)) {
+      return said(const ['verbal-noun', 'dative']);
+    }
+    if (!last.stem.split(' ').any((leads['plain'] as List).contains)) {
+      return null;
+    }
+    instead(answers.length - 1);
+    return said(const ['verbal-noun']);
+  }
+
   (Entry, String?)? _ruled(Entry entry, List<String> words, int at, int size,
       String stem, int end, String? who) {
     final rules = _english['ruled'] as Map;
@@ -4903,7 +4983,10 @@ class UyghurDictionary {
     if (isTo && end < from) from--;
     final isDenial = end < from && words[from - 1] == 'not';
     if (isDenial) from--;
-    if (end != from || !(isTo || who == null && words[at].endsWith('ing'))) {
+    if (end != from ||
+        !(isTo ||
+            who == null && words[at].endsWith('ing') ||
+            (rules['bare'] as List).contains(stem))) {
       return null;
     }
     final isPurpose = (rules['purpose'] as List)
@@ -4913,7 +4996,9 @@ class UyghurDictionary {
         who == null &&
         isTo;
     if (tag == null && !isPurpose) return null;
-    final owner = (rules['owners'] as Map)[who] as List?;
+    final owner = (rules['unowned'] as List).contains(stem)
+        ? null
+        : (rules['owners'] as Map)[who] as List?;
     final lemma = conjugate(
             entry.stem,
             isPurpose
@@ -6708,7 +6793,18 @@ class UyghurDictionary {
           saying == null &&
           !isOrder &&
           found?.pos == 'verb') {
-        found = _askedHow(found!, all, at, size, teller) ?? found;
+        found = _askedHow(found!, all, at, size, teller) ??
+            _led(
+                found,
+                all,
+                at,
+                size,
+                answers,
+                teller != null || article == 'to',
+                at > 2 &&
+                    words.length == all.length &&
+                    words[at - 3] == 'too') ??
+            found;
       }
       // "The children" are بالىلار, but "apples", any apples, just ئالما.
       if (definite.contains(all[at])) isDefinite = true;

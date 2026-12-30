@@ -424,13 +424,16 @@ const grammarJson = r'''
     },
     "ruled": {
       "about": "What a verb asks of the next one: 'began to cry' is يىغلاشقا باشلىدى, 'I want to go' كېتىشنى خالايمەن and 'he came to see' كۆرگىلى كەلدى. Any other verb leaves the next one as it is. In 'I want him to come' the verb says who, and after the verbs of 'wishes' he is its owner: ئۇنىڭ كېلىشىنى خالايمەن.",
-      "accusative": ["خالا","نىيەت قىل","ئۆتۈن","ئۇنتۇ","ئۇنتۇپ قال","ئۇنتۇپ قالدىم","ياخشى كۆر","ياقتۇر","ئۆچ كۆر","ئۆگەن","قارار قىل","رەت قىل","پىلانلا","ئارزۇ قىل","ئۈمىد قىل","تەلەپ قىل","سورا","ئېيت","داۋاملاشتۇر","بىل","ئويلا","كۈت","توختات"],
+      "accusative": ["خالا","نىيەت قىل","ئۆتۈن","ئۇنتۇ","ئۇنتۇپ قال","ئۇنتۇپ قالدىم","ياخشى كۆر","ياقتۇر","ئۆچ كۆر","ئۆگەن","قارار قىل","رەت قىل","پىلانلا","ئارزۇ قىل","ئۈمىد قىل","تەلەپ قىل","سورا","ئېيت","داۋاملاشتۇر","بىل","ئويلا","كۈت","توختات","تۈگەت","ئۆگەت"],
+      "unowned": ["ئۆگەت"], "bare": ["ياردەم بەر","ياردەم قىل","ياردەم قىلىڭ"],
       "dative": ["باشلا","تىرىش","ئۇرۇن","بۇيرۇ","ۋەدە قىل","ۋەدە بەر","رۇخسەت قىل","ياردەم بەر","ياردەم قىل","ياردەم قىلىڭ"],
       "ablative": ["قورق","توختا","بەھرىمەن بول"],
       "purpose": ["كەل","بار","كەت","كىر","چىق","قايت","قايتىپ كەل","يۈگۈر"],
       "wishes": ["خالا","ياخشى كۆر","ياقتۇر","ئارزۇ قىل","ئۈمىد قىل","تەلەپ قىل","كۈت"],
       "owners": {"me":["my","مېنىڭ"],"you":["your-polite","سىزنىڭ"],"him":["his-her-its-their","ئۇنىڭ"],"her":["his-her-its-their","ئۇنىڭ"],"it":["his-her-its-their","ئۇنىڭ"],"us":["our","بىزنىڭ"],"them":["his-her-its-their","ئۇلارنىڭ"]}
     },
+    "leads": {"about":"What a word before 'to do' asks of it: 'easy to learn' is ئۆگىنىش ئاسان, 'ready to go' كېتىشكە تەييار, 'too heavy to carry' ئاپىرالمىغۇدەك ئېغىر, 'old enough to go' كەتكۈدەك چوڭ and 'a book to read' ئوقۇيدىغان كىتاب.",
+      "plain":["ئاسان","ئوڭاي","تەس","قىيىن","قاتتىق","مۇھىم","زۆرۈر","ياخشى","پايدىلىق","خەتەرلىك","مۇمكىن","قىزىقارلىق"],"dative":["تەييار","رازى"],"very":"بەك","enough":"يېتەرلىك","instead":{"قاتتىق":"تەس","كونا":"چوڭ"}},
     "relative": {
       "about": "'The house that he built' is ئۇ سالغان ئۆي: the clause is a participle and stands before its noun. After the verbs of notAfter, as in 'I told him that', there is no such clause.",
       "words": ["who","that","which","where"],

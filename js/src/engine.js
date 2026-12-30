@@ -1655,16 +1655,54 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return lemma && { ...inWords(lemma, asSaid(words.slice(at - 1, at + size))), pos: "verb", stem };
   }
 
+  /** What the word before asks of "to do": "easy to learn" is ئۆگىنىش ئاسان. May change the answers before it. */
+  function led(entry, words, at, size, answers, isTold, isTooMuch) {
+    const { leads, ruled: rules } = grammar.english, isTo = words[at - 1] === "to", last = answers.at(-1);
+    if (!last || !(isTo || words[at].endsWith("ing"))) return undefined;
+    const said = (tags) => {
+      const lemma = conjugate(entry.stem, tags)[0];
+      return lemma && { ...inWords(lemma, asSaid(words.slice(isTo ? at - 1 : at, at + size))), pos: "verb", stem: entry.stem };
+    };
+    // "To start working" and "to go to see".
+    if (last.pos === "verb" && /م[اە][قك]$/.test(last.lemma) && !grammar.english.skip.includes(words[at - 2])) {
+      const tag = ["accusative", "dative", "ablative"].find((name) => rules[name].includes(last.stem));
+      return tag ? said(["verbal-noun", tag]) : isTo && rules.purpose.includes(last.stem) ? said(["converb", "in-order-to"]) : undefined;
+    }
+    if (!isTo) return undefined;
+    const instead = (place) => {
+      const { lemma, stem, pos, meanings } = answers[place], word = Object.keys(leads.instead).find((word) => word === stem);
+      if (word) answers[place] = { ...inWords(lemma.replace(word, leads.instead[word]), meanings[0]), pos, stem: leads.instead[word] };
+    };
+    const isEnough = last.lemma === leads.enough && words[at - 2] === "enough" && answers.length > 1, isMuch = answers.at(-2)?.lemma === leads.enough && words[at - 3] === "enough" && last.pos === "noun";
+    if (isEnough || isMuch) {
+      const found = said(["converb", "enough-to"]);
+      if (found) answers.splice(isEnough ? -1 : -2, 1);
+      if (found && isEnough) instead(answers.length - 1);
+      return found;
+    }
+    if (last.pos === "adjective" && isTooMuch && answers.at(-2)?.lemma === leads.very) {
+      const found = said(["ability", "negative", "converb", "enough-to"]);
+      if (found) answers.splice(-2, 1);
+      return found;
+    }
+    if (last.pos === "noun" && !isTold) return said(["participle", "present-future"]);
+    if (last.pos !== "adjective") return undefined;
+    if (leads.dative.includes(last.stem)) return said(["verbal-noun", "dative"]);
+    if (!leads.plain.some((word) => last.stem.split(" ").includes(word))) return undefined;
+    instead(answers.length - 1);
+    return said(["verbal-noun"]);
+  }
+
   function ruled(entry, words, at, size, { stem, end, who }) {
     const rules = grammar.english.ruled, tag = ["accusative", "dative", "ablative"].find((name) => rules[name].includes(stem));
     let from = at;
     if (words[from - 1] === "to" && end < from) from--;
     const isDenial = words[from - 1] === "not" && end < from;
     if (isDenial) from--;
-    if (end !== from || !(words[at - 1] === "to" || (!who && words[at].endsWith("ing")))) return undefined;
+    if (end !== from || !(words[at - 1] === "to" || (!who && words[at].endsWith("ing")) || rules.bare.includes(stem))) return undefined;
     const isPurpose = rules.purpose.some((one) => stem === one || stem.endsWith(` ${one}`)) && words[at - 2] !== "going" && !isDenial && !who && words[at - 1] === "to";
     if (!tag && !isPurpose) return undefined;
-    const [owner, whose] = who ? rules.owners[who] : [], lemma = conjugate(entry.stem, isPurpose ? ["converb", "in-order-to"] : [...(isDenial ? ["negative"] : []), "verbal-noun", ...(owner ? [owner] : []), tag])[0];
+    const [owner, whose] = who && !rules.unowned.includes(stem) ? rules.owners[who] : [], lemma = conjugate(entry.stem, isPurpose ? ["converb", "in-order-to"] : [...(isDenial ? ["negative"] : []), "verbal-noun", ...(owner ? [owner] : []), tag])[0];
     return lemma && { said: { ...inWords(lemma, asSaid(words.slice(words[at - 1] === "to" ? Math.min(from, at - 1) : at, at + size))), pos: "verb", stem: entry.stem }, owner: rules.wishes.includes(stem) ? whose : undefined };
   }
 
@@ -2504,7 +2542,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         }
       }
       // "What to do" is نېمە قىلىش, and "I know what to do" نېمە قىلىشنى بىلىمەن.
-      if (!next && !need && !saying && !isOrder && found?.pos === "verb") found = askedHow(found, all, at, size, teller) ?? found;
+      if (!next && !need && !saying && !isOrder && found?.pos === "verb") found = askedHow(found, all, at, size, teller) ?? led(found, all, at, size, answers, Boolean(teller) || began === "to", words.length === all.length && words[at - 3] === "too") ?? found;
       const phrase = all.slice(at, at + size).join(" "), isSomeone = people.includes(phrase);
       // "The children" are بالىلار, but "apples", any apples, just ئالما.
       if (definite.includes(all[at])) isDefinite = true;
