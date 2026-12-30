@@ -1786,7 +1786,7 @@ class _LookupPageState extends State<LookupPage> {
     final isByWord =
         isPart || text.contains(' ') && _isWordByWord(text, english);
     final ordered = isByWord && !isPart && _missing(text).isEmpty
-        ? inUyghurOrder(english)
+        ? inUyghurOrder(text, english)
         : null;
     final parts = ResultList(
       title: isByWord
@@ -1830,8 +1830,7 @@ class _LookupPageState extends State<LookupPage> {
     );
     if (ordered == null) return parts;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _InOrder([for (final entry in ordered) entry.lemma].join(' '),
-          script: widget.script, onOpen: (sentence) {
+      _InOrder(ordered, script: widget.script, onOpen: (sentence) {
         _word.text = sentence;
         _changed();
       }),

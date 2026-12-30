@@ -225,8 +225,7 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-        find.byType(TextField).first, 'where is the hospital');
+    await tester.enterText(find.byType(TextField).first, 'a cup of hot tea');
     await tester.pumpAndSettle();
     expect(
         find.text('Not a translation: Uyghur for each part'), findsOneWidget);
@@ -251,8 +250,7 @@ void main() {
   });
 
   test('the parts of an English sentence are put in Uyghur order', () {
-    String? order(String text) =>
-        inUyghurOrder(searchFor(text))?.map((e) => e.lemma).join(' ');
+    String? order(String text) => inUyghurOrder(text, searchFor(text));
     for (final (english, uyghur) in [
       ('I lost my passport', 'پاسپورتۇمنى يوقاتتىم'),
       ('my parents live in Kashgar', 'ئاتا-ئانام قەشقەردە ياشايدۇ'),
@@ -260,12 +258,24 @@ void main() {
       ('where can I buy bread', 'نان قەيەردە سېتىۋالالايمەن'),
       ('I want to go home', 'ئۆيگە قايتىشنى خالايمەن'),
       ('the city where I was born is small', 'مەن تۇغۇلغان شەھەر كىچىك'),
+      ('he is taller than his brother', 'ئاكىسىدىن ئېگىزرەك'),
+      ('who is your teacher', 'ئوقۇتقۇچىڭىز كىم'),
+      ('when he comes I will tell him', 'ئۇ كەلگەندە، ئۇنىڭغا ئېيتىمەن'),
+      ('I will go if you come', 'ئەگەر كەلسىڭىز، كېتىمەن'),
+      ("he didn't come because he was sick", 'كەلمىدى، چۈنكى كېسەل بولدى'),
+      ("you speak Uyghur, don't you", 'ئۇيغۇرچە سۆزلەيسىز، شۇنداقمۇ'),
+      ('she said she would come', 'كېلەتتى دېدى'),
+      ('this is my wife', 'بۇ ئايالىم'),
     ]) {
       expect(order(english), uyghur, reason: english);
     }
     // Several clauses, or parts that this order would tear apart.
     for (final english in [
       'while I was sleeping the phone rang',
+      'we ate bread and cheese',
+      'she thinks that I am rich',
+      'the book you gave me is interesting',
+      'a cup of hot tea',
       'both my brothers are teachers',
       'I hope you get well soon',
       'I am used to getting up early',

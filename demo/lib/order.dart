@@ -2,12 +2,15 @@ import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 
 final _infinitive = RegExp(r'م(اق|ەك|اسلىق|ەسلىك)$');
 
-/// "To read" in "I want to read", ئوقۇشنى, and "seeing" in "glad to see", كۆرۈپ.
-final _tied = RegExp(r'ش(نى|قا|كە|تىن)$|[ۇۈ]دەك$|[ىۇۈاە][شپ]$');
+/// "To read" in "I want to read", ئوقۇشنى, "seeing" in "glad to see", كۆرۈپ, and
+/// "that he is ill", ending in دەپ.
+final _tied =
+    RegExp(r'ش(نى|قا|كە|تىن)$|ش[ىۇۈ](م|ڭىز|مىز)?نى$|لى[قك]ى(م|ڭىز|مىز)?نى$|'
+        r'[ۇۈ]دەك$|[ىۇۈاە][شپ]$|(^| )دەپ$');
 
-/// "When he came" and "if he comes" are clauses of their own.
-final _clause = RegExp(r'(غاندا|قاندا|گەندە|كەندە|سا|سە|سام|سەم)$');
 final _participle = RegExp(r'(غان|قان|گەن|كەن)$');
+
+const _person = '(I|you|he|she|it|we|they)';
 
 /// The meaning of a word that says something of the subject: "is tall", "I am a teacher".
 final _says = RegExp(
@@ -16,59 +19,207 @@ final _says = RegExp(
     r"is|are|was|were|am|do|does|did|can|has|have|isn't|aren't)\b",
     caseSensitive: false);
 
+/// A verb with its own subject: "I lived". It starts a part of the sentence.
+final _starts = RegExp('^$_person ');
+
+/// A clause that comes before what happens then: "when he came".
+final _clause =
+    RegExp('^(when|while|before|after|until|as soon as|even if|if) $_person |'
+        r'^(without|after|before) [a-z]+ing\b');
+
 /// Words that ask stand right before the verb: دۇكان قاچان ئېچىلىدۇ.
 final _asks = RegExp(r'^(how|what|where|when|why|who|whom|at what time)$');
 
 /// What ties the parts together in a way that this simple order would break.
-final _joins = RegExp(r'^(both|instead|who|that|which|if|while|when)\b.* '
-    r'|^(both|instead)\b');
+final _joins =
+    RegExp(r'^(who|that|which|if|while|when)\b.* |^(both|instead)\b');
 
-/// The [answers] for the parts of an English sentence in the order of a Uyghur one,
-/// whose verb comes last: "I", "read", "a book" as كىتاب ئوقۇيمەن. Nothing for a
-/// sentence of several clauses, or one without a sure verb.
-List<Entry>? inUyghurOrder(List<Entry> answers) {
-  if (answers.length < 2 || answers.length > 8) return null;
-  String meaning(Entry entry) => entry.meanings.firstOrNull ?? '';
-  final verbs = answers.where((e) => e.pos == 'verb').toList();
-  final tied = verbs.where((e) => _tied.hasMatch(e.lemma)).toList();
-  if (tied.length > 1 ||
-      // "I hope you get well" and "used to getting up" are not finished sentences.
-      verbs.any((e) =>
-          _infinitive.hasMatch(e.lemma) ||
-          _participle.hasMatch(e.lemma) ||
-          meaning(e).endsWith(' hope')) ||
-      answers.any((e) =>
-          const ['conjunction', 'interjection'].contains(e.pos) ||
-          _joins.hasMatch(meaning(e)) && !_asks.hasMatch(meaning(e)) ||
-          _clause.hasMatch(e.lemma))) {
-    return null;
+/// Words that stand between two sentences: "but" and "because".
+const _between = {'ئەمما', 'لېكىن', 'بىراق', 'چۈنكى'};
+
+String _meaning(Entry entry) => entry.meanings.firstOrNull ?? '';
+String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
+
+/// The [answers] for the parts of the English [text] as a Uyghur sentence, whose verb
+/// comes last: "I", "read", "a book" is كىتاب ئوقۇيمەن. Nothing for a mere phrase,
+/// or where the parts would not stand in a sure order.
+String? inUyghurOrder(String text, List<Entry> answers) {
+  if (answers.length < 2 || answers.length > 10) return null;
+  final low = text.toLowerCase();
+  // "Bread and cheese" would lose its "and".
+  if (RegExp(r'\b(and|or)\b').hasMatch(low)) return null;
+  // "You are tired, aren't you?"
+  if (answers.last.lemma == 'شۇنداقمۇ') {
+    final said = _sentence(low, answers.sublist(0, answers.length - 1));
+    return said == null ? null : '$said، شۇنداقمۇ';
   }
+  final first = answers.first;
+  // "Because I was sick I stayed at home" and "if I had money I would travel": the
+  // first part is one answer when the next has a subject of its own.
+  if (answers.length > 2 &&
+      const ['چۈنكى', 'ئەگەر', 'گەرچە'].contains(first.lemma) &&
+      _starts.hasMatch(_meaning(answers[2]))) {
+    final then = _sentence('', answers.sublist(2));
+    if (then == null) return null;
+    return first.lemma == 'چۈنكى'
+        ? '$then، چۈنكى ${answers[1].lemma}'
+        : '${first.lemma} ${answers[1].lemma}، $then';
+  }
+  // The words before the second part of the sentence.
+  final head = low
+      .split(RegExp(
+          r' (because|but|if|even if|when|while|until|before|after|without|as soon as) '))
+      .first;
+  final joint = answers.indexWhere((e) => _between.contains(e.lemma));
+  if (joint > 0) {
+    final before = _sentence(head, answers.sublist(0, joint));
+    final after = _sentence('', answers.sublist(joint + 1));
+    return before == null || after == null
+        ? null
+        : '$before، ${answers[joint].lemma} $after';
+  }
+  // "I will go if you come"
+  final condition = answers.indexWhere((e) => e.lemma == 'ئەگەر');
+  if (condition > 0) {
+    final main = _sentence(head, answers.sublist(0, condition));
+    final own = _lemmas(answers.sublist(condition + 1));
+    return main == null || condition + 2 != answers.length
+        ? null
+        : 'ئەگەر $own، $main';
+  }
+  // "When he came I was asleep", and "I was asleep when he came".
+  final clause = answers.indexWhere((e) => _clause.hasMatch(_meaning(e)));
+  if (clause == 0) {
+    final then = _starts.hasMatch(_meaning(answers[1]))
+        ? _sentence('', answers.sublist(1))
+        : null;
+    return then == null ? null : '${first.lemma}، $then';
+  }
+  if (clause > 0) {
+    final main = _sentence(head, answers.sublist(0, clause));
+    if (main == null) return null;
+    final own = answers.sublist(clause + 1);
+    return '${_lemmas([...own, answers[clause]])}، $main';
+  }
+  return _sentence(low, answers);
+}
+
+/// One clause with its verb last, or nothing when it has no sure verb.
+String? _sentence(String text, List<Entry> answers) {
+  if (answers.isEmpty) return null;
   // "The book I read" stays whole; a clause without its noun is no sure answer.
   bool isRelative(Entry e) =>
       e.pos == 'adjective' &&
       _participle.hasMatch(e.lemma) &&
       e.lemma != e.stem;
-  for (final (i, entry) in answers.indexed) {
-    if (isRelative(entry) &&
-        (i + 1 == answers.length || answers[i + 1].pos != 'noun')) {
+  // "I forgot" is a saying in the dictionary, but does what a verb does.
+  bool isVerb(Entry e) =>
+      e.pos == 'verb' ||
+      _starts.hasMatch(_meaning(e)) &&
+          e.pos == 'interjection' &&
+          RegExp(r'(دىم|تىم|مەن)$').hasMatch(e.lemma);
+  final verbs = answers.where(isVerb).toList();
+  final tied = answers.where((e) =>
+      _tied.hasMatch(e.lemma) && (isVerb(e) || e.lemma.endsWith(' دەپ')));
+  for (final (i, e) in answers.indexed) {
+    if (e.pos == 'conjunction' ||
+        e.pos == 'interjection' && !isVerb(e) ||
+        _clause.hasMatch(_meaning(e)) ||
+        _joins.hasMatch(_meaning(e)) &&
+            !tied.contains(e) &&
+            // "Who told you that" asks.
+            !(isVerb(e) && _asks.hasMatch(_meaning(answers.first))) &&
+            // "The letter that she wrote" stands as it should.
+            !(isRelative(e) &&
+                _starts.hasMatch(_meaning(e).split(' ').skip(1).join(' '))) ||
+        isRelative(e) &&
+            (i + 1 == answers.length || answers[i + 1].pos != 'noun')) {
       return null;
     }
   }
+  // "I hope you get well" and "used to getting up" are not finished sentences.
+  if (tied.length > 2 ||
+      verbs.any((e) =>
+          _infinitive.hasMatch(e.lemma) ||
+          _participle.hasMatch(e.lemma) ||
+          _meaning(e).endsWith(' hope') &&
+              !tied.any((e) => e.lemma.endsWith(' دەپ')))) {
+    return null;
+  }
   final main = verbs.where((e) => !tied.contains(e)).toList();
-  final last = main.isNotEmpty
-      ? main
-      : [
-          for (final e in answers)
-            if (e.pos != 'verb' && !isRelative(e) && _says.hasMatch(meaning(e)))
-              e,
-        ];
-  if (last.length != 1) return null;
+  // "She said she would come" ends with "she said".
+  if (main.length == 2 &&
+      answers.first == main.first &&
+      main.first.stem == 'دە') {
+    final said = _sentence('', answers.sublist(1));
+    return said == null ? null : '$said ${main.first.lemma}';
+  }
+  // "She thinks that I am rich" and "the book you gave me is interesting" have a part
+  // that is said in no answer.
+  final being = RegExp(r"\b(is|are|was|were|am)\b");
+  if (main.isNotEmpty &&
+      (main.first.stem == 'ئويلا' && tied.isEmpty && text.contains(' that ') ||
+          being.hasMatch(text) &&
+              !answers.any((e) => being.hasMatch(_meaning(e))))) {
+    return null;
+  }
+  var last = main;
+  if (main.isEmpty) {
+    last = [
+      for (final e in answers)
+        if (!isVerb(e) &&
+            !tied.contains(e) &&
+            !isRelative(e) &&
+            _says.hasMatch(_meaning(e)))
+          e,
+    ];
+  }
+  if (last.isEmpty) last = _predicate(text, answers, isRelative);
+  if (last.isEmpty || main.length > 1) return null;
+  if (last.length > 1 && last.any((e) => _says.hasMatch(_meaning(e))))
+    return null;
   final rest = [
     for (final e in answers)
       if (!last.contains(e) && !tied.contains(e)) e,
   ];
-  if (rest.isNotEmpty && _asks.hasMatch(meaning(rest.first))) {
+  if (rest.isNotEmpty && _asks.hasMatch(_meaning(rest.first))) {
     rest.add(rest.removeAt(0));
   }
-  return [...rest, ...tied, ...last];
+  return _lemmas([...rest, ...tied.toList().reversed, ...last]);
+}
+
+/// What is said of the subject where "is" has no word of its own: "taller" in "he is
+/// taller than me", "the best student" in "he is the best student in our school".
+List<Entry> _predicate(
+    String text, List<Entry> answers, bool Function(Entry) isRelative) {
+  if (!RegExp(r"\b(is|are|am)\b|'(s|m|re)\b").hasMatch(text)) return const [];
+  // "How is the weather" and "whose car is this".
+  if (_asks.hasMatch(_meaning(answers.first))) return [answers.first];
+  if (RegExp(r'^whose .* (is|are) (this|that)$').hasMatch(text)) {
+    return answers.sublist(0, answers.length - 1);
+  }
+  // "Is your father at home" and "this is my wife".
+  if (RegExp('^(is|are) ').hasMatch(text) &&
+          answers.last.lemma.endsWith('مۇ') ||
+      answers.length == 2 &&
+          RegExp(r'^(this|that|these|those) (is|are) ').hasMatch(text)) {
+    return [answers.last];
+  }
+  final hasPronoun = RegExp(r"^(i|you|he|she|it|we|they)('| )").hasMatch(text);
+  // "It is my birthday today"
+  if (hasPronoun && answers.first.pos == 'noun') return [answers.first];
+  for (final (i, e) in answers.indexed) {
+    if (e.pos != 'adjective' || isRelative(e)) continue;
+    // "The best book I have read" has its clause in between.
+    if (i + 1 < answers.length && isRelative(answers[i + 1])) return const [];
+    // "Taller than his brother", but "the best student".
+    final isBare = i + 1 == answers.length ||
+        answers[i + 1].pos != 'noun' ||
+        RegExp(r'^(than|in|at|on|to|from|with|for|of|by|like|as) ')
+            .hasMatch(_meaning(answers[i + 1]));
+    // "It is important to sleep well": what follows the verb goes with it.
+    if (isBare || text.startsWith('it')) return [e];
+    if (hasPronoun) return [e, answers[i + 1]];
+  }
+  return const [];
 }
