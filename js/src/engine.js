@@ -1074,15 +1074,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /**
    * "He came and sat down" becomes "he came and he sat down", and "I have a brother and a sister" "… and I have a sister".
-   * After a noun, as in "my father came and sat down", an "=" stands for it.
+   * After a noun, as in "my father came and sat down", an "=" stands for it. "Don't come and go" is "don't come and don't go".
    */
   function carrySubject(all) {
-    const { skip, being, helpers, irregular, wishes, split, told: { persons, joinedNot, asking, sameInPast } } = grammar.english;
+    const { skip, being, helpers, irregular, commands, wishes, split, told: { persons, joinedNot, asking, sameInPast } } = grammar.english;
     if (all.indexOf("and", 2) < 0) return;
-    const isPerson = Object.hasOwn(persons, all[0]), isAsked = !isPerson && Object.hasOwn(asking, all[0]) && !being.includes(all[0]) && Object.hasOwn(persons, all[1]);
-    const whose = split.whose.includes(all[0]) ? 1 : 0, noun = isPerson || isAsked || skip.includes(all[whose]) ? undefined : nounAt(all, whose, false);
-    if (!isPerson && !isAsked && !noun) return;
-    const who = isPerson ? [all[0]] : isAsked ? all.slice(0, 2) : ["="], start = noun ? whose + noun.size : who.length;
+    const isOrder = [4, 3, 2, 1].some((n) => n < all.length && !Object.hasOwn(persons, all[n]) && (Object.hasOwn(commands, all.slice(0, n).join(" ")) || (all[0] === "let" && Object.hasOwn(helpers, all.slice(0, n).join(" ")))));
+    const isPerson = Object.hasOwn(persons, all[0]), isAsked = !isPerson && !isOrder && Object.hasOwn(asking, all[0]) && !being.includes(all[0]) && Object.hasOwn(persons, all[1]);
+    const whose = split.whose.includes(all[0]) ? 1 : 0, noun = isPerson || isAsked || isOrder || skip.includes(all[whose]) ? undefined : nounAt(all, whose, false);
+    if (!isPerson && !isAsked && !isOrder && !noun) return;
+    const who = isPerson ? [all[0]] : isAsked ? all.slice(0, 2) : isOrder ? [] : ["="], start = noun ? whose + noun.size : who.length;
     const isVerb = (word) => searchPhrase(`to ${word}`, word)[0]?.pos === "verb";
     const isPast = (word) => Object.hasOwn(irregular, word) ? irregular[word] !== word && isVerb(irregular[word]) : word.endsWith("ed") && formsOf(word).slice(1).some(isVerb);
     const isDone = (word) => wasDone(word) && searchPhrase(word, word)[0]?.pos !== "adjective";
@@ -1639,6 +1640,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (began === "to" || followsThe || isPastForm(all[at]) || /([aeiouy].*ing|[^s]s|ation)$/.test(all[at])) return false;
       if (wasOrder && ["and", "or"].includes(all[at - 1])) return true;
       if (!all.slice(0, at).every((word) => word === "please")) return false;
+      // "Sit down and eat", though "to sit and eat" is no command.
+      if (all[next] === "and" && all[next + 1] && !skip.includes(all[next + 1]) && searchPhrase(`to ${all[next + 1]}`, all[next + 1])[0]?.pos === "verb") return true;
       return at > 0 || all.at(-1) === "please" || pointsAt(next) || none.words.includes(all[next]) || (size > 1 && pointsAt(next - 1)) || ((Object.hasOwn(withEnding, all[next] ?? "") || Object.hasOwn(relations, all[next] ?? "")) && pointsAt(next + 1));
     };
     let ruler; // the verb before, and where it ended: "want" in "want to go", with "him" in "want him to go"
@@ -1875,7 +1878,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           if (mode) standsAlone();
           [place, size] = [answers.length, helper.split(" ").length];
           [helpFrom, helpTo] = [at, at + size];
-          const isOrder = all.slice(0, at).every((word) => word === "please") && !notBefore.includes(all[at + size]);
+          const isOrder = (all.slice(0, at).every((word) => word === "please") || (all[at - 1] === "and" && all[at] === all[0])) && !notBefore.includes(all[at + size]);
           mode = (isOrder && commands[helper]) || helpers[helper];
           continue;
         }
@@ -1889,7 +1892,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const isAfterNoun = found?.pos === "noun" && (answers.at(-1)?.pos === "noun" || (nounEnd === at && answers.at(-1)?.pos === "pronoun")) && !answers.some((answer) => answer?.pos === "verb")
           && !skip.includes(all[at - 1]) && !Object.hasOwn(first, all[at]) && formsOf(all[at])[1] && !being.includes(all[at + 1]);
         // "Feed the cat" and "to book a room" begin with a verb; "the lift" and "my walk" are things.
-        const isAction = ((at === 0 && !followsThe) || ["to", "please"].includes(all[at - 1])) && afterAction.includes(all[at + 1]);
+        const isAction = ((at === 0 && !followsThe) || ["to", "please"].includes(all[at - 1])) && afterAction.includes(all[at + 1])
+          || (wasOrder && all[at - 1] === "and" && answers.at(-1)?.pos === "verb");
         if (found?.pos === "verb" && !asked && (at ? beforeThing.includes(all[at - 1]) : followsThe)) {
           const thing = searchPhrase(`the ${all[at]}`, all[at])[0];
           if (thing?.pos === "noun") found = thing;
@@ -1898,7 +1902,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           found = (found.pos === "adjective" && !hasCooked(at) ? [spelt(grammar.english.irregular[all[at]])] : formsOf(all[at]).slice(asked || isAction ? 0 : 1)).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
       }
       // "Dry your hands" is what to do with them.
-      if (at === 0 && size === 1 && !followsThe && found?.pos === "adjective" && afterAction.includes(all[1])) found = searchPhrase(`to ${all[0]}`, all[0]).find((entry) => entry.pos === "verb" && objects.verbs.includes(entry.stem)) ?? found;
+      if ((at === 0 ? !followsThe : wasOrder && all[at - 1] === "and") && size === 1 && found?.pos === "adjective" && afterAction.includes(all[at + 1])) found = searchPhrase(`to ${all[at]}`, all[at]).find((entry) => entry.pos === "verb" && objects.verbs.includes(entry.stem)) ?? found;
       const hadVerb = answers.some((answer) => answer?.pos === "verb"), need = mode && found && needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd, hadVerb), clause = !need && relative && found?.pos === "verb" && related(found, words, at, size, nounEnd, relative.at, relative.isBare);
       const saying = !need && !clause && found?.pos === "verb" && told(found, words, at, size, nounEnd, hadVerb, clauseEnd, teller, nounFrom);
       // The clause goes before its noun, with all that is in it.

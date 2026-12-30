@@ -1463,17 +1463,19 @@ public sealed partial class UyghurDictionary
 
     /// <summary>
     /// "He came and sat down" becomes "he came and he sat down", and "I have a brother and a sister" "… and I have a sister".
-    /// After a noun, as in "my father came and sat down", an "=" stands for it.
+    /// After a noun, as in "my father came and sat down", an "=" stands for it. "Don't come and go" is "don't come and don't go".
     /// </summary>
     private void CarrySubject(List<string> all)
     {
         if (all.Count < 4 || all.IndexOf("and", 2) < 0) return;
         var isPerson = _persons.ContainsKey(all[0]);
-        var isAsked = !isPerson && _asking.ContainsKey(all[0]) && !_being.Contains(all[0]) && _persons.ContainsKey(all[1]);
+        var isOrder = new[] { 4, 3, 2, 1 }.Where(n => n < all.Count && !_persons.ContainsKey(all[n])).Select(n => string.Join(' ', all.Take(n)))
+            .Any(said => _commands.ContainsKey(said) || (all[0] == "let" && _helpers.ContainsKey(said)));
+        var isAsked = !isPerson && !isOrder && _asking.ContainsKey(all[0]) && !_being.Contains(all[0]) && _persons.ContainsKey(all[1]);
         var whose = _splitWhose.Contains(all[0]) ? 1 : 0;
-        var noun = isPerson || isAsked || _smallWords.Contains(all[whose]) ? null : NounAt([.. all], whose, false);
-        if (!isPerson && !isAsked && noun is null) return;
-        string[] who = isPerson ? [all[0]] : isAsked ? [all[0], all[1]] : ["="];
+        var noun = isPerson || isAsked || isOrder || _smallWords.Contains(all[whose]) ? null : NounAt([.. all], whose, false);
+        if (!isPerson && !isAsked && !isOrder && noun is null) return;
+        string[] who = isPerson ? [all[0]] : isAsked ? [all[0], all[1]] : isOrder ? [] : ["="];
         var start = noun is { } thing ? whose + thing.Size : who.Length;
         if (start >= all.Count) return;
         bool IsVerb(string word) => SearchPhrase("to " + word, word).FirstOrDefault()?.Pos == "verb";
@@ -2239,6 +2241,8 @@ public sealed partial class UyghurDictionary
             if (article == "to" || followsThe || IsPastForm(all[at]) || Regex.IsMatch(all[at], "([aeiouy].*ing|[^s]s|ation)$")) return false;
             if (wasOrder && all[at - 1] is "and" or "or") return true;
             if (!all[..at].All(word => word == "please")) return false;
+            // "Sit down and eat", though "to sit and eat" is no command.
+            if (next + 1 < all.Length && all[next] == "and" && !_smallWords.Contains(all[next + 1]) && SearchPhrase("to " + all[next + 1], all[next + 1]).FirstOrDefault()?.Pos == "verb") return true;
             return at > 0 || all[^1] == "please" || PointsAt(next) || (size > 1 && PointsAt(next - 1))
                 || (next < all.Length && (_none.Contains(all[next]) || ((_withEnding.ContainsKey(all[next]) || _relations.ContainsKey(all[next])) && PointsAt(next + 1))));
         }
@@ -2457,7 +2461,7 @@ public sealed partial class UyghurDictionary
                     if (mode is not null) StandsAlone();
                     (place, size) = (answers.Count, helper.Split(' ').Length);
                     (helpFrom, helpTo) = (at, at + size);
-                    var opens = all[..at].All(word => word == "please") && (at + size == all.Length || !_notBefore.Contains(all[at + size]));
+                    var opens = (all[..at].All(word => word == "please") || (before == "and" && all[at] == all[0])) && (at + size == all.Length || !_notBefore.Contains(all[at + size]));
                     mode = opens && _commands.TryGetValue(helper, out var command) ? command : _helpers[helper];
                     continue;
                 }
@@ -2472,7 +2476,8 @@ public sealed partial class UyghurDictionary
                     && !_smallWords.Contains(before) && !_bestAnswers.ContainsKey(all[at]) && FormsOf(all[at]).Count > 1
                     && !(at + 1 < all.Length && _being.Contains(all[at + 1]));
                 // "Feed the cat" and "to book a room" begin with a verb; "the lift" and "my walk" are things.
-                var isAction = ((at == 0 && !followsThe) || before is "to" or "please") && at + 1 < all.Length && _afterAction.Contains(all[at + 1]);
+                var isAction = (((at == 0 && !followsThe) || before is "to" or "please") && at + 1 < all.Length && _afterAction.Contains(all[at + 1]))
+                    || (wasOrder && before == "and" && answers.LastOrDefault()?.Pos == "verb");
                 if (found?.Pos == "verb" && asked == "" && (at == 0 ? followsThe : _beforeThing.Contains(before))
                     && SearchPhrase("the " + all[at], all[at]).FirstOrDefault() is { Pos: "noun" } thing) found = thing;
                 if (((asked.Length > 0 || isAfterNoun || isAction) && found?.Pos == "noun") || (asked.Length > 0 && (mode is not null || isGone || _persons.ContainsKey(before)) && found?.Pos == "adjective" && (hasCooked || _irregular.ContainsKey(all[at]))))
@@ -2480,8 +2485,8 @@ public sealed partial class UyghurDictionary
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }
             // "Dry your hands" is what to do with them.
-            if (at == 0 && size == 1 && article == "" && all.Length > 1 && found?.Pos == "adjective" && _afterAction.Contains(all[1]))
-                found = SearchPhrase("to " + all[0], all[0]).FirstOrDefault(entry => entry.Pos == "verb" && _objectVerbs.Contains(entry.Stem)) ?? found;
+            if ((at == 0 ? article == "" : wasOrder && before == "and") && size == 1 && at + 1 < all.Length && found?.Pos == "adjective" && _afterAction.Contains(all[at + 1]))
+                found = SearchPhrase("to " + all[at], all[at]).FirstOrDefault(entry => entry.Pos == "verb" && _objectVerbs.Contains(entry.Stem)) ?? found;
             var need = mode is not null && found is not null ? Needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd, answers.Exists(answer => answer?.Pos == "verb")) : null;
             var clause = need is null && relative is { } link && found?.Pos == "verb" ? Related(found, words, at, size, nounEnd, link.At, link.IsBare) : null;
             if (relative is { } its && (clause is not null || (found?.Pos == "adjective" && at > its.At + 1 && all[(its.At + 1)..at].All(_being.Contains))))

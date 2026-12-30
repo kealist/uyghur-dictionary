@@ -2448,7 +2448,7 @@ class UyghurDictionary {
 
   /// "He came and sat down" becomes "he came and he sat down", and "I have a brother
   /// and a sister" "… and I have a sister". After a noun, as in "my father came and sat
-  /// down", an "=" stands for it.
+  /// down", an "=" stands for it. "Don't come and go" is "don't come and don't go".
   void _carrySubject(List<String> all) {
     if (all.length < 4 || all.indexOf('and', 2) < 0) return;
     final told = _english['told'] as Map, persons = told['persons'] as Map;
@@ -2458,21 +2458,30 @@ class UyghurDictionary {
     final being = _english['being'] as List;
     final irregular = _english['irregular'] as Map;
     final isPerson = persons.containsKey(all[0]);
+    final isOrder = [4, 3, 2, 1].any((n) {
+      if (n >= all.length || persons.containsKey(all[n])) return false;
+      final opening = all.sublist(0, n).join(' ');
+      return (_english['commands'] as Map).containsKey(opening) ||
+          all[0] == 'let' && helpers.containsKey(opening);
+    });
     final isAsked = !isPerson &&
+        !isOrder &&
         (told['asking'] as Map).containsKey(all[0]) &&
         !being.contains(all[0]) &&
         persons.containsKey(all[1]);
     final whose =
         ((_english['split'] as Map)['whose'] as List).contains(all[0]) ? 1 : 0;
-    final noun = isPerson || isAsked || skip.contains(all[whose])
+    final noun = isPerson || isAsked || isOrder || skip.contains(all[whose])
         ? null
         : _nounAt(all, whose, false);
-    if (!isPerson && !isAsked && noun == null) return;
+    if (!isPerson && !isAsked && !isOrder && noun == null) return;
     final who = isPerson
         ? [all[0]]
         : isAsked
             ? all.sublist(0, 2)
-            : ['='];
+            : isOrder
+                ? const <String>[]
+                : ['='];
     final start = noun != null ? whose + noun.$2 : who.length;
     if (start >= all.length) return;
     bool isVerb(String word) =>
@@ -4342,6 +4351,16 @@ class UyghurDictionary {
       }
       if (wasOrder && const ['and', 'or'].contains(all[at - 1])) return true;
       if (!all.take(at).every((word) => word == 'please')) return false;
+      // "Sit down and eat", though "to sit and eat" is no command.
+      if (next + 1 < all.length &&
+          all[next] == 'and' &&
+          !skip.contains(all[next + 1]) &&
+          _searchPhrase('to ${all[next + 1]}', all[next + 1])
+                  .firstOrNull
+                  ?.pos ==
+              'verb') {
+        return true;
+      }
       return at > 0 ||
           all.last == 'please' ||
           pointsAt(next) ||
@@ -4833,7 +4852,8 @@ class UyghurDictionary {
           if (mode != null) standsAlone();
           place = answers.length;
           final next = at + helper.split(' ').length;
-          final isOrder = all.take(at).every((word) => word == 'please') &&
+          final isOrder = (all.take(at).every((word) => word == 'please') ||
+                  before == 'and' && all[at] == all[0]) &&
               (next == all.length ||
                   !(_english['notBefore'] as List).contains(all[next]));
           mode = (isOrder ? (_english['commands'] as Map)[helper] : null) ??
@@ -4879,10 +4899,12 @@ class UyghurDictionary {
             !(at + 1 < all.length && being.contains(all[at + 1]));
         // "Feed the cat" and "to book a room" begin with a verb; "the lift" and
         // "my walk" are things.
-        final isAction =
-            (at == 0 && !followsThe || before == 'to' || before == 'please') &&
+        final isAction = (at == 0 && !followsThe ||
+                    before == 'to' ||
+                    before == 'please') &&
                 at + 1 < all.length &&
-                (_english['afterAction'] as List).contains(all[at + 1]);
+                (_english['afterAction'] as List).contains(all[at + 1]) ||
+            wasOrder && before == 'and' && answers.lastOrNull?.pos == 'verb';
         if (found?.pos == 'verb' &&
             !asksVerb &&
             (at == 0
@@ -4910,13 +4932,12 @@ class UyghurDictionary {
         }
       }
       // "Dry your hands" is what to do with them.
-      if (at == 0 &&
+      if ((at == 0 ? article == null : wasOrder && before == 'and') &&
           size == 1 &&
-          article == null &&
-          all.length > 1 &&
+          at + 1 < all.length &&
           found?.pos == 'adjective' &&
-          (_english['afterAction'] as List).contains(all[1])) {
-        found = _searchPhrase('to ${all[0]}', all[0])
+          (_english['afterAction'] as List).contains(all[at + 1])) {
+        found = _searchPhrase('to ${all[at]}', all[at])
                 .where((entry) =>
                     entry.pos == 'verb' && _objectVerbs.contains(entry.stem))
                 .firstOrNull ??
