@@ -1640,6 +1640,22 @@ class _LookupPageState extends State<LookupPage> {
               word,
       ];
 
+  /// The answers for the rest of an English sentence with unknown words in it. A thing
+  /// that is known stands in for each, as "I love" alone would find "I love you".
+  List<Entry> _aroundUnknown(String text, List<String> unknown) {
+    final hasCar = text.toLowerCase().contains(RegExp(r'\bcars?\b'));
+    final (word, sign) =
+        hasCar ? ('book', RegExp('كىت[اى]ب')) : ('car', RegExp('ماشىن'));
+    final known = unknown.fold(
+        text,
+        (text, one) =>
+            text.replaceAll(RegExp('\\b${RegExp.escape(one)}\\b'), word));
+    return [
+      for (final entry in searchFor(known))
+        if (!entry.lemma.contains(sign)) entry,
+    ];
+  }
+
   String? _likely(String word) =>
       uyghur.suggestEnglish(word, most: 1).firstOrNull;
 
@@ -1690,6 +1706,7 @@ class _LookupPageState extends State<LookupPage> {
     if (text.isEmpty) return const [];
     var asked = text, english = searchFor(text);
     final matches = matchesFor(text), endings = endingsFor(text);
+    var unknown = const <String>[];
     // For "recieve", which is no Uyghur either, the answers for "receive".
     if (english.isEmpty && matches.isEmpty && endings.isEmpty) {
       final words = uyghur.analyzeText(text);
@@ -1704,13 +1721,23 @@ class _LookupPageState extends State<LookupPage> {
         asked = meant;
         english = searchFor(meant);
       }
+      // "I love tiramisu" still has an answer for "I love".
+      if (english.isEmpty && text.contains(' ') && !isUyghur) {
+        final left = _missing(meant);
+        if (left.length < RegExp(r'\S+').allMatches(meant).length) {
+          unknown = left;
+          english = left.isEmpty ? english : _aroundUnknown(meant, left);
+        }
+      }
     }
     final explained = [
       if (endings.isNotEmpty) _Endings(text, endings, widget.script),
     ];
     final asWord = [
       if (matches.isNotEmpty ||
-          (endings.isEmpty && (english.isEmpty || asked != text)))
+          (endings.isEmpty &&
+              unknown.isEmpty &&
+              (english.isEmpty || asked != text)))
         Readings(word: text, script: widget.script),
     ];
     // A word spelled just like this comes before the ending.
@@ -1718,9 +1745,15 @@ class _LookupPageState extends State<LookupPage> {
         matches.any((match) => match.written == _asEnding(text));
     final sections = [
       ...isWord ? [...asWord, ...explained] : [...explained, ...asWord],
-      if (english.isNotEmpty) _english(asked, english, meant: asked != text),
+      if (english.isNotEmpty)
+        _english(asked, english,
+            meant: asked != text, isPart: unknown.isNotEmpty),
     ];
-    final missing = english.isEmpty ? const <String>[] : _missing(asked);
+    final missing = unknown.isNotEmpty
+        ? unknown
+        : english.isEmpty
+            ? const <String>[]
+            : _missing(asked);
     return [
       for (final (i, section) in sections.indexed) ...[
         if (i > 0) const SizedBox(height: 28),
@@ -1747,9 +1780,10 @@ class _LookupPageState extends State<LookupPage> {
         .any((one) => shared.any((other) => one.intersection(other).isEmpty));
   }
 
-  Widget _english(String text, List<Entry> english, {bool meant = false}) =>
+  Widget _english(String text, List<Entry> english,
+          {bool meant = false, bool isPart = false}) =>
       ResultList(
-        title: text.contains(' ') && _isWordByWord(text, english)
+        title: isPart || text.contains(' ') && _isWordByWord(text, english)
             ? 'Not a translation: Uyghur for each part'
                 '${verbComesEarly(english) ? '. The verb goes last in Uyghur.' : ''}'
             : meant

@@ -196,6 +196,30 @@ void main() {
     expect(find.textContaining('Nothing for'), findsNothing);
   });
 
+  testWidgets('One unknown word does not hide the rest of a sentence',
+      (tester) async {
+    Future<void> type(String text) async {
+      await tester.enterText(find.byType(TextField).first, text);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await type('I love tiramisu');
+    expect(find.text('Nothing for “tiramisu”'), findsOneWidget);
+    expect(find.textContaining('Not a translation'), findsOneWidget);
+    expect(find.textContaining('is not in the dictionary'), findsNothing);
+    expect(find.textContaining('I love', findRichText: true), findsWidgets);
+    expect(find.textContaining('love you', findRichText: true), findsNothing);
+    expect(find.textContaining('car', findRichText: true), findsNothing);
+    await type('she is a podiatrist');
+    expect(find.text('Nothing for “podiatrist”'), findsOneWidget);
+    await type('qwrtz xyzzy');
+    expect(find.textContaining('is not in the dictionary'), findsOneWidget);
+  });
+
   testWidgets('An English sentence is answered word by word', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
