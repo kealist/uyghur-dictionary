@@ -166,6 +166,28 @@ const persons = {
   '2pl': 'you (to several people)',
 };
 
+/// Who has the thing, by the tag of the ending: the name of the choice, and the word
+/// that stands before the noun.
+const owners = {
+  '': ('no owner', 'the'),
+  'my': ('my', 'my'),
+  'your': ('your (a friend’s)', 'your'),
+  'your-polite': ('your (polite)', 'your'),
+  'his-her-its-their': ('his, her, their', 'his or her'),
+  'our': ('our', 'our'),
+  'your-plural': ('your (several people’s)', 'your'),
+};
+
+/// The cases, by the tag of the ending, with "the" where the owner goes.
+const cases = {
+  '': 'the …',
+  'accusative': 'the … (object)',
+  'genitive': 'of the …',
+  'dative': 'to the …',
+  'locative': 'in, at the …',
+  'ablative': 'from the …',
+};
+
 /// The rows of the noun table; [nounLabel] puts the word's own meaning in them.
 const nounTable = {
   'plural': ['plural'],

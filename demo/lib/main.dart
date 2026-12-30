@@ -2161,6 +2161,10 @@ List<Widget> formTables(BuildContext context, String word, String script,
     return nounLabel(label, noun, name: name);
   }
 
+  final noun = [
+    for (final e in shown)
+      if (e.pos == 'noun') tableWord('noun', e.meanings)?.$1 ?? '…'
+  ].firstOrNull;
   final tables = [
     if (shown.any((e) => e.pos == 'verb'))
       (
@@ -2171,9 +2175,10 @@ List<Widget> formTables(BuildContext context, String word, String script,
         verbTable,
         uyghur.conjugate
       ),
-    if (shown.any((e) => _declined.contains(e.pos)))
+    // A noun has its own section, where every ending can be chosen.
+    if (noun == null && shown.any((e) => _declined.contains(e.pos)))
       (
-        shown.any((e) => e.pos == 'noun' || e.pos == 'name')
+        shown.any((e) => e.pos == 'name')
             ? 'Noun forms'
             : 'Forms with noun endings',
         null,
@@ -2184,6 +2189,8 @@ List<Widget> formTables(BuildContext context, String word, String script,
   final children = <Widget>[
     if (shown.any((e) => e.pos == 'verb'))
       WholeTense(word, script, english: verb, key: ValueKey(word)),
+    if (noun != null)
+      WholeNoun(word, script, english: noun, key: ValueKey('$word noun')),
   ];
   for (final (title, note, table, make) in tables) {
     final rows = [
@@ -2213,6 +2220,38 @@ List<Widget> formTables(BuildContext context, String word, String script,
   return children;
 }
 
+/// A heading, [chips] to choose with, and the forms that are chosen, by what each
+/// is in English.
+Widget _chosenForms(BuildContext context, String script,
+        {required String title,
+        required List<Widget> chips,
+        String? note,
+        required Iterable<(String, String?)> rows}) =>
+    Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(title, style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      SelectionContainer.disabled(
+        child: Wrap(spacing: 8, runSpacing: 8, children: chips),
+      ),
+      const SizedBox(height: 8),
+      if (note != null)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(note,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ),
+      for (final (label, form) in rows)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: [
+            Expanded(child: Text(label)),
+            Expanded(child: Wrap(children: [Uyghur(form ?? '–', script)])),
+          ]),
+        ),
+      const SizedBox(height: 28),
+    ]);
+
 /// One tense of a verb for every person, with and without a "not".
 class WholeTense extends StatefulWidget {
   const WholeTense(this.verb, this.script, {super.key, this.english});
@@ -2232,58 +2271,98 @@ class _WholeTenseState extends State<WholeTense> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final (_, says, saysNot, before, after) = wholeTenses[_tense];
     final english = widget.english;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('One tense, every person', style: theme.textTheme.titleMedium),
-      const SizedBox(height: 8),
-      SelectionContainer.disabled(
-        child: Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final (i, tense) in wholeTenses.indexed)
+    return _chosenForms(
+      context,
+      widget.script,
+      title: 'One tense, every person',
+      chips: [
+        for (final (i, tense) in wholeTenses.indexed)
+          ChoiceChip(
+            label: Text(tense.$1),
+            selected: i == _tense,
+            onSelected: (_) => setState(() => _tense = i),
+          ),
+        FilterChip(
+          label: const Text('with “not”'),
+          selected: _isNot,
+          onSelected: (value) => setState(() => _isNot = value),
+        ),
+      ],
+      note: english == null
+          ? null
+          : 'The first is “${verbLabel(_isNot ? saysNot : says, english)}”.',
+      rows: [
+        for (final MapEntry(key: tag, value: who) in persons.entries)
+          (
+            who,
+            uyghur.conjugate(widget.verb,
+                [...before, if (_isNot) 'negative', ...after, tag]).firstOrNull
+          ),
+      ],
+    );
+  }
+}
+
+/// A noun in every case, for the owner that is chosen, one thing or more.
+class WholeNoun extends StatefulWidget {
+  const WholeNoun(this.noun, this.script, {super.key, this.english = '…'});
+
+  final String noun, script;
+
+  /// The noun in English, such as "city".
+  final String english;
+
+  @override
+  State<WholeNoun> createState() => _WholeNounState();
+}
+
+class _WholeNounState extends State<WholeNoun> {
+  var _owner = '';
+  var _isPlural = false;
+
+  @override
+  Widget build(BuildContext context) => _chosenForms(
+        context,
+        widget.script,
+        title: 'Noun forms',
+        chips: [
+          for (final MapEntry(:key, value: (name, _)) in owners.entries)
             ChoiceChip(
-              label: Text(tense.$1),
-              selected: i == _tense,
-              onSelected: (_) => setState(() => _tense = i),
+              label: Text(name),
+              selected: key == _owner,
+              onSelected: (_) => setState(() => _owner = key),
             ),
           FilterChip(
-            label: const Text('with “not”'),
-            selected: _isNot,
-            onSelected: (value) => setState(() => _isNot = value),
+            label: const Text('more than one'),
+            selected: _isPlural,
+            onSelected: (value) => setState(() => _isPlural = value),
           ),
-        ]),
-      ),
-      if (english != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 4),
-          child: Text(
-              'The first is “${verbLabel(_isNot ? saysNot : says, english)}”.',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        ),
-      for (final MapEntry(key: tag, value: who) in persons.entries)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(children: [
-            Expanded(child: Text(who)),
-            Expanded(
-              child: Wrap(children: [
-                Uyghur(
-                    uyghur.conjugate(widget.verb, [
-                          ...before,
-                          if (_isNot) 'negative',
-                          ...after,
-                          tag,
-                        ]).firstOrNull ??
-                        '–',
-                    widget.script)
-              ]),
+        ],
+        rows: [
+          for (final MapEntry(key: tag, value: label) in cases.entries)
+            (
+              nounLabel(
+                  label
+                      .replaceFirst('the', owners[_owner]!.$2)
+                      .replaceFirst('…', _isPlural ? '… (plural)' : '…'),
+                  widget.english),
+              [_owner, tag].every((e) => e.isEmpty) && !_isPlural
+                  ? widget.noun
+                  : uyghur.decline(widget.noun, [
+                      if (_isPlural) 'plural',
+                      if (_owner.isNotEmpty) _owner,
+                      if (tag.isNotEmpty) tag,
+                    ]).firstOrNull
             ),
-          ]),
-        ),
-      const SizedBox(height: 28),
-    ]);
-  }
+          if (_owner.isEmpty && !_isPlural)
+            (
+              nounLabel('without any …', widget.english),
+              uyghur.decline(widget.noun, ['without']).firstOrNull
+            ),
+        ],
+      );
 }
 
 class FormsPage extends StatefulWidget {

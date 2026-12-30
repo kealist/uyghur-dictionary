@@ -37,6 +37,34 @@ void main() {
         'I am not, will not be late');
   });
 
+  testWidgets('a noun can be seen in every case for each owner',
+      (tester) async {
+    for (final owner in owners.keys) {
+      for (final tag in cases.keys.skip(1)) {
+        expect(uyghur.decline('شەھەر', [if (owner.isNotEmpty) owner, tag]),
+            isNotEmpty,
+            reason: '$owner $tag');
+      }
+    }
+    await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: FormsPage(script: 'arabic'))));
+    await tester.enterText(find.byType(TextField), 'شەھەر');
+    await tester.pumpAndSettle();
+    expect(find.text('the city'), findsOneWidget);
+    await tester.tap(find.text('our'));
+    await tester.pumpAndSettle();
+    expect(find.text('from our city'), findsOneWidget);
+    expect(find.text('شەھىرىمىزدىن'), findsOneWidget);
+    await tester.tap(find.text('more than one'));
+    await tester.pumpAndSettle();
+    expect(find.text('our cities (object)'), findsOneWidget);
+    expect(find.text('شەھەرلىرىمىزنى'), findsOneWidget);
+    // A verb has no owner.
+    await tester.enterText(find.byType(TextField), 'كەلمەك');
+    await tester.pumpAndSettle();
+    expect(find.text('Noun forms'), findsNothing);
+  });
+
   testWidgets('a tense can be seen for every person', (tester) async {
     await tester.pumpWidget(
         const MaterialApp(home: Scaffold(body: FormsPage(script: 'arabic'))));
