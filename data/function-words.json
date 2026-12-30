@@ -214,7 +214,7 @@
 {"stem":"ئەلۋەتتە","pos":"adverb","harmony":"front","meanings":["of course"],"common":5},
 {"stem":"ئەلەيھىسالام","pos":"interjection","harmony":"back","fixed":true,"meanings":["peace be upon him"],"lemma":"ئەلەيھىسسالام","tags":["old-spelling"]},
 {"stem":"ئەلەيھىسسالام","pos":"interjection","harmony":"back","meanings":["peace be upon him"],"common":1},
-{"stem":"ئەمدى","pos":"adverb","harmony":"front","meanings":["now","from now on"],"common":8},
+{"stem":"ئەمدى","pos":"adverb","harmony":"front","meanings":["now","from now on","anymore, any longer (with a negative)"],"common":8},
 {"stem":"ئەمدىزە","pos":"adverb","harmony":"front","fixed":true,"meanings":["well now"]},
 {"stem":"ئەمدىلا","pos":"adverb","harmony":"back","meanings":["only just now"],"common":4},
 {"stem":"ئەمدىلىكتە","pos":"adverb","harmony":"front","meanings":["now"],"common":4},

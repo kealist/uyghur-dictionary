@@ -3209,10 +3209,14 @@ class UyghurDictionary {
     if (all.length > start + 3 &&
         all[start + 1] == 't' &&
         asked.containsKey(all[start])) {
+      final isThis = const ['this', 'that'].contains(all[start + 2]) &&
+          _searchPhrase(all[start + 3], all[start + 3]).firstOrNull?.pos !=
+              'noun';
       final isWhose = ((_english['split'] as Map)['whose'] as List)
-          .contains(all[start + 2]);
+              .contains(all[start + 2]) ||
+          const ['this', 'that', 'these', 'those'].contains(all[start + 2]);
       final from = start + 2 + (isWhose ? 1 : 0);
-      final end = persons.containsKey(all[start + 2])
+      final end = isThis || persons.containsKey(all[start + 2])
           ? start + 3
           : from < all.length &&
                   !(_english['skip'] as List).contains(all[from]) &&
@@ -3231,12 +3235,68 @@ class UyghurDictionary {
         ]);
       }
     }
+    final cost = rules['cost'] as List, being = _english['being'] as List;
+    final isHowMuch = all.length > 2 && all[0] == 'how' && all[1] == 'much';
+    // "How much does this book cost" is "how much is this book", and "it costs ten
+    // dollars" is about its price.
+    if (isHowMuch &&
+        cost.contains(all.last) &&
+        const ['do', 'does', 'did', 'will'].contains(all[2])) {
+      all[2] = 'is';
+      all.removeLast();
+    }
+    // "How much is this book" asks of the book: بۇ كىتاب قانچە پۇل.
+    if (isHowMuch &&
+        const ['is', 'are'].contains(all[2]) &&
+        all.length > 4 &&
+        _isObjectOnly(all, 3)) {
+      all.removeRange(0, 3);
+      all.addAll(const ['how', 'much', 'is', 'it']);
+    }
+    // "He no longer works" is "he does not work anymore".
+    for (var i = 1; i + 2 < all.length; i++) {
+      if (all[i] != 'no' || all[i + 1] != 'longer') continue;
+      final verb = all[i + 2];
+      if (being.contains(all[i - 1]) || helpers.contains(all[i - 1])) {
+        all.replaceRange(i, i + 2, ['not']);
+      } else {
+        final plain = _formsOf(verb)
+            .skip(1)
+            .where((form) =>
+                _searchPhrase('to $form', form).firstOrNull?.pos == 'verb')
+            .firstOrNull;
+        all.replaceRange(i, i + 3, [
+          plain == null
+              ? 'don'
+              : verb.endsWith('s')
+                  ? 'doesn'
+                  : 'didn',
+          't',
+          plain ?? verb,
+        ]);
+      }
+      all.add('anymore');
+      break;
+    }
+    final costs = all.indexWhere(cost.contains, 1);
+    if (costs > 0 &&
+        costs + 1 < all.length &&
+        !(rules['costNot'] as List).contains(all[costs + 1])) {
+      final owner = all[costs - 1];
+      if (owner == 'it') {
+        all.replaceRange(costs - 1, costs + 1, ['its', 'price']);
+      } else if (!(_english['skip'] as List).contains(owner) &&
+          const ['noun', 'name']
+              .contains(_searchPhrase('a $owner', owner).firstOrNull?.pos)) {
+        all.replaceRange(costs, costs + 1, ['s', 'price']);
+      }
+    }
     for (var i = 0; i < all.length; i++) {
       if (all[i] == 'unable' &&
           i > 0 &&
           i + 1 < all.length &&
           all[i + 1] == 'to' &&
-          (_english['being'] as List).contains(all[i - 1])) {
+          being.contains(all[i - 1])) {
         all.replaceRange(i, i + 1, ['not', 'able']);
         i++;
       }
@@ -3617,7 +3677,10 @@ class UyghurDictionary {
     final isPast = RegExp('^was|^were').hasMatch(ask ?? be ?? not!);
     final isWhen = before == 'when';
     if (isWhen && (!isPast || not != null || ask != null)) return null;
-    final isAsked = ask != null;
+    // "Why is he here" has no مۇ.
+    final isAsked = ask != null &&
+        !(((_english['told'] as Map)['reported'] as Map)['asks'] as List)
+            .contains(before);
     if (person == '3' &&
         not == null &&
         !isAsked &&
@@ -3689,8 +3752,16 @@ class UyghurDictionary {
       }
     }
     final more = _compared(words, next);
-    final quality = more?.$2 ?? _searchPhrase(word, word).firstOrNull;
+    final alsoSo = _saysWhat['alsoSo'] as Map;
+    final isSo = more == null &&
+        (not != null || ask != null) &&
+        alsoSo.containsKey(word);
+    // "Open" is first of all to open, but "is it open" is ئوچۇق.
+    final quality = more?.$2 ??
+        (isSo ? lookup(alsoSo[word] as String) : _searchPhrase(word, word))
+            .firstOrNull;
     final isQuality = more != null ||
+        isSo ||
         quality?.pos == 'adjective' &&
             !(_english['irregular'] as Map).containsKey(word);
     final past = next + (more?.$1 ?? 1);

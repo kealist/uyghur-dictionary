@@ -1414,7 +1414,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if ((ask && be) || !(ask || be || not?.endsWith(" t")) || (!isIf && before !== "when" && notAfter.includes(before)) || Object.hasOwn(asking, before) || before === "t") return undefined;
     const isPast = /^was|^were/.test(ask ?? be ?? not), isWhen = before === "when";
     if (isWhen && (!isPast || not || ask)) return undefined;
-    const isAsked = Boolean(ask);
+    // "Why is he here" has no مۇ.
+    const isAsked = Boolean(ask) && !grammar.english.told.reported.asks.includes(before);
     if (person === "3" && !not && !isAsked && !isPast && !isIf && !afterNoun && !later) return undefined;
     let next = at + match[0].trim().split(" ").length;
     const word = words[next];
@@ -1429,8 +1430,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (next >= words.length || skip.includes(word) || (afterNoun ? saysWhat.notAfterNoun : ["it", "this", "that"].includes(who) ? [] : saysWhat.notSo).includes(word)) return undefined;
     // "It will be built" is what is done, and "he will be tired" has a verb of its own.
     if (later && (wasDone(word) || !how && (saysWhat.persons[who] ?? (afterNoun || ["it", "this", "that"].includes(who) ? undefined : who)) && ((verb) => verb?.pos === "verb" && !verb.stem.endsWith(` ${saysWhat.become}`))(searchPhrase(`to be ${word}`, word)[0]))) return undefined;
-    const more = compared(words, next), quality = more?.entry ?? searchPhrase(word, word)[0];
-    const isQuality = Boolean(more) || (quality?.pos === "adjective" && !Object.hasOwn(irregular, word)), past = next + (more?.size ?? 1), lead = much ? [saysWhat.much[much]] : [];
+    const more = compared(words, next), isSo = !more && Boolean(not || ask) && Object.hasOwn(saysWhat.alsoSo, word);
+    // "Open" is first of all to open, but "is it open" is ئوچۇق.
+    const quality = more?.entry ?? (isSo ? lookup(saysWhat.alsoSo[word]) : searchPhrase(word, word))[0];
+    const isQuality = Boolean(more) || isSo || (quality?.pos === "adjective" && !Object.hasOwn(irregular, word)), past = next + (more?.size ?? 1), lead = much ? [saysWhat.much[much]] : [];
     let thing = nounAt(words, isQuality ? past : next, true);
     if (thing && !(how || thing.isPlural || /^[A-Z](?!.*language)/.test(thing.entry.meanings[0] ?? ""))) thing = undefined;
     if (isQuality && (thing || !how)) {
@@ -1708,12 +1711,31 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** "I disagree" as "I don't agree", and "is unable to" as "is not able to". */
   function plainly(words) {
-    const { opposite: { verbs, helpers, asked }, being, skip, split, told: { persons, reported } } = grammar.english, all = [...words];
+    const { opposite: { verbs, helpers, asked, cost, costNot }, being, skip, split, told: { persons, reported } } = grammar.english, all = [...words];
     // "Didn't you eat" is "did you not eat".
     const start = reported.asks.includes(all[0]) ? 1 : 0;
     if (all.length > start + 3 && all[start + 1] === "t" && Object.hasOwn(asked, all[start])) {
-      const from = start + 2 + (split.whose.includes(all[start + 2]) ? 1 : 0), end = Object.hasOwn(persons, all[start + 2]) ? start + 3 : from < all.length && !skip.includes(all[from]) && (from > start + 2 || searchPhrase(`to ${all[from]}`, all[from])[0]?.pos !== "verb") ? from + (nounAt(all, from, true)?.size ?? all.length) : all.length;
+      const isThis = ["this", "that"].includes(all[start + 2]) && searchPhrase(all[start + 3], all[start + 3])[0]?.pos !== "noun";
+      const from = start + 2 + (split.whose.includes(all[start + 2]) || ["this", "that", "these", "those"].includes(all[start + 2]) ? 1 : 0), end = isThis || Object.hasOwn(persons, all[start + 2]) ? start + 3 : from < all.length && !skip.includes(all[from]) && (from > start + 2 || searchPhrase(`to ${all[from]}`, all[from])[0]?.pos !== "verb") ? from + (nounAt(all, from, true)?.size ?? all.length) : all.length;
       if (end < all.length) all.splice(start, end - start, asked[all[start]], ...all.slice(start + 2, end), "not");
+    }
+    // "How much does this book cost" is "how much is this book", and "it costs ten dollars" is about its price.
+    if (cost.includes(all.at(-1)) && all[0] === "how" && all[1] === "much" && ["do", "does", "did", "will"].includes(all[2])) all.splice(2, 1, "is") && all.pop();
+    // "How much is this book" asks of the book: بۇ كىتاب قانچە پۇل.
+    if (all[0] === "how" && all[1] === "much" && ["is", "are"].includes(all[2]) && all.length > 4 && isObjectOnly(all, 3)) all.splice(0, all.length, ...all.slice(3), "how", "much", "is", "it");
+    // "He no longer works" is "he does not work anymore".
+    const longer = all.findIndex((word, i) => i && word === "no" && all[i + 1] === "longer" && i + 2 < all.length);
+    if (longer > 0) {
+      const isBeing = being.includes(all[longer - 1]) || helpers.includes(all[longer - 1]), verb = all[longer + 2];
+      const plain = isBeing ? undefined : formsOf(verb).slice(1).find((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb");
+      if (isBeing) all.splice(longer, 2, "not");
+      else all.splice(longer, 3, plain ? (verb.endsWith("s") ? "doesn" : "didn") : "don", "t", plain ?? verb);
+      all.push("anymore");
+    }
+    const costs = all.findIndex((word, i) => i && cost.includes(word));
+    if (costs > 0 && costs + 1 < all.length && !costNot.includes(all[costs + 1]) && (all[costs - 1] === "it" || (!skip.includes(all[costs - 1]) && ["noun", "name"].includes(searchPhrase(`a ${all[costs - 1]}`, all[costs - 1])[0]?.pos)))) {
+      if (all[costs - 1] === "it") all.splice(costs - 1, 2, "its", "price");
+      else all.splice(costs, 1, "s", "price");
     }
     for (let i = 0; i < all.length; i++) {
       if (all[i] === "unable" && all[i + 1] === "to" && being.includes(all[i - 1])) all.splice(i++, 1, "not", "able");

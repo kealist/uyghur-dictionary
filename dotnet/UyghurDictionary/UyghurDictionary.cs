@@ -76,8 +76,8 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _states, _sourceVerbs, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
-    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany, _notWhole, _rightWords, _rightBetween, _rightModes, _rightAfter, _howAsks, _howObject, _whomAsk, _whomAsks, _whomAfter, _oppositeHelpers, _requests;
-    private readonly Dictionary<string, string> _partWords, _partMass, _partOwners, _partWhose, _opposites, _oppositeSays, _oppositeAsked, _howWhere, _whomKnow, _agedSays, _rightSays, _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
+    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany, _notWhole, _rightWords, _rightBetween, _rightModes, _rightAfter, _howAsks, _howObject, _whomAsk, _whomAsks, _whomAfter, _oppositeHelpers, _requests, _cost, _costNot;
+    private readonly Dictionary<string, string> _partWords, _partMass, _partOwners, _partWhose, _opposites, _alsoSo, _oppositeSays, _oppositeAsked, _howWhere, _whomKnow, _agedSays, _rightSays, _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
     private readonly string _fold, _foldMore, _mineEnding, _mineAsks;
     private readonly string _askedPlace;
     private readonly string _reportedAs, _time, _toDoIt;
@@ -287,7 +287,8 @@ public sealed partial class UyghurDictionary
         (_partWords, _partMass, _partOwners, _partWhose, _partMany) = (Pairs(parts.GetProperty("words")), Pairs(parts.GetProperty("mass")), Pairs(parts.GetProperty("owners")), Pairs(parts.GetProperty("whose")), ListIn(parts, "many"));
         var opposite = english.GetProperty("opposite");
         (_opposites, _oppositeSays, _oppositeAsked) = (Pairs(opposite.GetProperty("verbs")), Pairs(opposite.GetProperty("says")), Pairs(opposite.GetProperty("asked")));
-        (_oppositeHelpers, _requests) = (ListIn(opposite, "helpers"), ListIn(opposite, "requests"));
+        (_oppositeHelpers, _requests, _cost, _costNot) = (ListIn(opposite, "helpers"), ListIn(opposite, "requests"), ListIn(opposite, "cost"), ListIn(opposite, "costNot"));
+        _alsoSo = Pairs(what.GetProperty("alsoSo"));
         var howTo = english.GetProperty("howTo");
         (_howAsks, _howObject, _howWhere) = (ListIn(howTo, "asks"), ListIn(howTo, "accusative"), Pairs(howTo.GetProperty("where")));
         var whomRules = english.GetProperty("whom");
@@ -1844,8 +1845,9 @@ public sealed partial class UyghurDictionary
         var start = _reportedAsks.Contains(all[0]) ? 1 : 0;
         if (all.Count > start + 3 && all[start + 1] == "t" && _oppositeAsked.TryGetValue(all[start], out var asks))
         {
-            var from = start + 2 + (_splitWhose.Contains(all[start + 2]) ? 1 : 0);
-            var end = _persons.ContainsKey(all[start + 2]) ? start + 3
+            var isThis = all[start + 2] is "this" or "that" && SearchPhrase(all[start + 3], all[start + 3]).FirstOrDefault()?.Pos != "noun";
+            var from = start + 2 + (_splitWhose.Contains(all[start + 2]) || all[start + 2] is "this" or "that" or "these" or "those" ? 1 : 0);
+            var end = isThis || _persons.ContainsKey(all[start + 2]) ? start + 3
                 : from < all.Count && !_smallWords.Contains(all[from]) && (from > start + 2 || SearchPhrase("to " + all[from], all[from]).FirstOrDefault()?.Pos != "verb")
                     ? from + (NounAt([.. all], from, true)?.Size ?? all.Count) : all.Count;
             if (end < all.Count)
@@ -1859,6 +1861,40 @@ public sealed partial class UyghurDictionary
         {
             all.RemoveRange(at, size);
             all.InsertRange(at, put);
+        }
+        var isHowMuch = all.Count > 2 && all[0] == "how" && all[1] == "much";
+        // "How much does this book cost" is "how much is this book", and "it costs ten dollars" is about its price.
+        if (isHowMuch && _cost.Contains(all[^1]) && all[2] is "do" or "does" or "did" or "will")
+        {
+            all[2] = "is";
+            all.RemoveAt(all.Count - 1);
+        }
+        // "How much is this book" asks of the book: بۇ كىتاب قانچە پۇل.
+        if (isHowMuch && all[2] is "is" or "are" && all.Count > 4 && IsObjectOnly([.. all], 3))
+        {
+            all.RemoveRange(0, 3);
+            all.AddRange(["how", "much", "is", "it"]);
+        }
+        // "He no longer works" is "he does not work anymore".
+        for (var i = 1; i + 2 < all.Count; i++)
+        {
+            if (all[i] != "no" || all[i + 1] != "longer") continue;
+            var works = all[i + 2];
+            if (_being.Contains(all[i - 1]) || _oppositeHelpers.Contains(all[i - 1])) Put(i, 2, "not");
+            else
+            {
+                var plain = FormsOf(works).Skip(1).FirstOrDefault(form => SearchPhrase("to " + form, form).FirstOrDefault()?.Pos == "verb");
+                Put(i, 3, plain is null ? "don" : works.EndsWith('s') ? "doesn" : "didn", "t", plain ?? works);
+            }
+            all.Add("anymore");
+            break;
+        }
+        var costs = all.FindIndex(1, _cost.Contains);
+        if (costs > 0 && costs + 1 < all.Count && !_costNot.Contains(all[costs + 1]))
+        {
+            var owner = all[costs - 1];
+            if (owner == "it") Put(costs - 1, 2, "its", "price");
+            else if (!_smallWords.Contains(owner) && SearchPhrase("a " + owner, owner).FirstOrDefault()?.Pos is "noun" or "name") Put(costs, 1, "s", "price");
         }
         for (var i = 0; i < all.Count; i++)
         {
@@ -2043,9 +2079,10 @@ public sealed partial class UyghurDictionary
         if ((ask != "" && be != "") || (ask == "" && be == "" && !not.EndsWith(" t", StringComparison.Ordinal)) || (!isIf && before != "when" && _notAfter.Contains(before))
             || _asking.ContainsKey(before) || before == "t") return null;
         bool isPast = (ask != "" ? ask : be != "" ? be : not).StartsWith("was", StringComparison.Ordinal) || (ask != "" ? ask : be != "" ? be : not).StartsWith("were", StringComparison.Ordinal);
-        var isAsked = ask != "";
+        // "Why is he here" has no مۇ.
+        var isAsked = ask != "" && !_reportedAsks.Contains(before);
         var isWhen = before == "when";
-        if (isWhen && (!isPast || not != "" || isAsked)) return null;
+        if (isWhen && (!isPast || not != "" || ask != "")) return null;
         if (person == "3" && not == "" && !isAsked && !isPast && !isIf && !afterNoun && later is null) return null;
         var next = at + match.Value.Trim().Split(' ').Length;
         // "I am at home" is ئۆيدىمەن, "he is not at home" ئۆيدە ئەمەس.
@@ -2066,8 +2103,10 @@ public sealed partial class UyghurDictionary
         if (later is not null && (WasDone(word) || (how == "" && who is not ("it" or "this" or "that")
             && SearchPhrase("to be " + word, word).FirstOrDefault() is { Pos: "verb" } own && !own.Stem.EndsWith(" " + _beingWords["become"], StringComparison.Ordinal)))) return null;
         var more = Compared(words, next);
-        var quality = more?.Entry ?? SearchPhrase(word, word).FirstOrDefault();
-        var isQuality = more is not null || (quality?.Pos == "adjective" && !_irregular.ContainsKey(word));
+        var isSo = more is null && (not != "" || ask != "") && _alsoSo.ContainsKey(word);
+        // "Open" is first of all to open, but "is it open" is ئوچۇق.
+        var quality = more?.Entry ?? (isSo ? Lookup(_alsoSo[word]) : SearchPhrase(word, word)).FirstOrDefault();
+        var isQuality = more is not null || isSo || (quality?.Pos == "adjective" && !_irregular.ContainsKey(word));
         var past = next + (more?.Size ?? 1);
         List<string> lead = much == "" ? [] : [_much[much]];
         var place = isQuality ? past : next;

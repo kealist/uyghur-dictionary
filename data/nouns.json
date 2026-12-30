@@ -2543,7 +2543,7 @@
 {"stem":"ئىمتىھان","pos":"noun","harmony":"back","fixed":true,"meanings":["examination; test","exam"],"common":1},
 {"stem":"ئىمتىھان سوئاللىرى","pos":"noun","harmony":"back","meanings":["exam question"],"lemma":"ئىمتىھان سوئالى","tags":["plural"]},
 {"stem":"ئىمتىھان سوئالى","pos":"noun","harmony":"back","meanings":["exam question"],"common":4},
-{"stem":"ئىمدى","pos":"adverb","harmony":"front","meanings":["now","from now on"],"lemma":"ئەمدى","tags":["old-spelling"]},
+{"stem":"ئىمدى","pos":"adverb","harmony":"front","meanings":["now","from now on","anymore, any longer (with a negative)"],"lemma":"ئەمدى","tags":["old-spelling"]},
 {"stem":"ئىمزا","pos":"noun","harmony":"back","fixed":true,"fixedGuessed":true,"meanings":["signature"],"common":2},
 {"stem":"ئىمزاسىز","pos":"adjective","harmony":"back","meanings":["unsigned"]},
 {"stem":"ئىمكان","pos":"noun","harmony":"back","fixed":true,"meanings":["possibility, opportunity","ability"],"common":4},
