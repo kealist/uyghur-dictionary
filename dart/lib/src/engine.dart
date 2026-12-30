@@ -2779,13 +2779,15 @@ class UyghurDictionary {
     final ask = match.namedGroup('ask'), who = match.namedGroup('who')!;
     final be = match.namedGroup('be'), not = match.namedGroup('not');
     final how = match.namedGroup('how'), much = match.namedGroup('much');
-    final person = (_saysWhat['persons'] as Map)[who] as String? ?? '3';
+    final person =
+        who == 'i' && before == 'and' && (be == 'are' || be == 'were')
+            ? '1pl'
+            : (_saysWhat['persons'] as Map)[who] as String? ?? '3';
     if (ask != null && be != null ||
         ask == null && be == null && !(not?.endsWith(' t') ?? false) ||
         !isIf && (told['notAfter'] as List).contains(before) ||
         (told['asking'] as Map).containsKey(before) ||
-        before == 't' ||
-        who == 'i' && before == 'and') {
+        before == 't') {
       return null;
     }
     final isPast = RegExp('^was|^were').hasMatch(ask ?? be ?? not!);
@@ -2799,6 +2801,47 @@ class UyghurDictionary {
       return null;
     }
     var next = at + match[0]!.trim().split(' ').length;
+    // "I am at home" is ئۆيدىمەن, "he is not at home" ئۆيدە ئەمەس.
+    final place = how == null &&
+            much == null &&
+            !isIf &&
+            next < words.length &&
+            words[next] != 'out'
+        ? _ended(words, next)
+        : null;
+    if (place case (final size, final entries, _, false)
+        when !entries.contains(null) &&
+            _somewhere.hasMatch(entries.last!.lemma)) {
+      final spot = entries.last!, end = next + size;
+      final isShort = not == null && !isPast;
+      final stem = isShort && (isAsked || person != '3')
+          ? spot.lemma.replaceFirst(RegExp(r'[اە]$'), 'ى')
+          : spot.lemma;
+      final copula = isShort
+          ? null
+          : decline(_saysWhat[isPast ? 'past' : 'not'] as String, [
+              if (isPast) 'past',
+              person,
+              if (isAsked) 'also-or-question',
+            ]).firstOrNull;
+      final pointer = (_saysWhat['pointers'] as Map)[who];
+      final personal = (_saysWhat['personal'] as Map)[person] ?? '';
+      return (
+        end - at,
+        _inWords(
+            [
+              if (pointer != null) pointer,
+              for (final entry in entries.take(entries.length - 1))
+                entry!.lemma,
+              isShort ? '$stem${isAsked ? 'مۇ' : ''}$personal' : stem,
+              if (not != null && isPast) _saysWhat['not'],
+              if (copula != null) copula,
+            ].join(' '),
+            _asSaid(words.sublist(at, end)),
+            spot.pos,
+            spot.stem)
+      );
+    }
     if (next >= words.length || skip.contains(words[next])) return null;
     final word = words[next];
     if ((afterNoun || !['it', 'this', 'that'].contains(who)) &&
@@ -2953,8 +2996,20 @@ class UyghurDictionary {
   }
 
   static final _infinitive = RegExp(r'م[اە][قك]$');
+
+  /// Whether the "I" here is one of us, as in "my friend and I".
+  bool _isUs(List<String> words, int at, int nounEnd) =>
+      at > 1 &&
+      words[at] == 'i' &&
+      words[at - 1] == 'and' &&
+      (nounEnd == at - 1 ||
+          ((_english['told'] as Map)['persons'] as Map)
+              .containsKey(words[at - 2]));
+
   static final _stateHelper =
       RegExp(r'^(am|is|are|was|were|m|s|re|isn|aren|wasn|weren)( not| t)?$');
+  static final _somewhere = RegExp(r'([دت][اە]|[دت]ىن)$');
+  static final _builtHelper = RegExp(r'^(is|are|isn|aren)( not| t)?$');
   static final _noOrder = RegExp(r'([aeiouy].*ing|[^s]s|ation)$');
 
   bool _isPastForm(String verb) =>
@@ -3171,13 +3226,12 @@ class UyghurDictionary {
                 clauseOf(start - 1) == null)) {
       return null;
     }
-    final person =
-        isNoun || subject == 'who' ? '3' : persons[subject] as String?;
-    if (person == null ||
-        subject == 'i' && start > 1 && before == 'and' ||
-        before == 't') {
-      return null;
-    }
+    final person = isNoun || subject == 'who'
+        ? '3'
+        : !hadVerb && _isUs(words, start, nounEnd)
+            ? '1pl'
+            : persons[subject] as String?;
+    if (person == null || before == 't') return null;
     // "I have a fever" is how I am, not what I do.
     if ((verb == 'have' || verb == 'has') &&
         at + 1 < words.length &&
@@ -3236,6 +3290,14 @@ class UyghurDictionary {
     List<String>? tags;
     // "He is afraid" is a state, and so is "not afraid".
     final states = rules['states'] as List;
+    final isBuilt = done == null &&
+        person == '3' &&
+        size == 1 &&
+        (_wasDone(verb) || states.contains(verb)) &&
+        !(at + 1 < words.length && words[at + 1] == 'to') &&
+        _builtHelper.hasMatch(helper) &&
+        (isNoun || !(rules['toSomeone'] as List).contains(verb)) &&
+        _objectVerbs.contains(entry.stem);
     final state = size > 1 && const ['am', 'is', 'are'].contains(verb)
         ? words[at + 1]
         : entry.meanings.any(
@@ -3263,6 +3325,13 @@ class UyghurDictionary {
       ];
     } else if (done != null) {
       tags = done;
+    } else if (isBuilt) {
+      // "The house is built" is قۇرۇلغان, but "tea is sold here" is what happens.
+      tags = [
+        'passive',
+        if (helper.endsWith('t')) 'negative',
+        states.contains(verb) ? 'present-future' : 'past-perfect',
+      ];
     } else if (isDoing || helper.isNotEmpty) {
       tags = ((rules[isDoing ? 'doing' : 'plain'] as Map)[helper] as List?)
           ?.cast<String>();
@@ -3293,6 +3362,7 @@ class UyghurDictionary {
     if (lemma == null) return null;
     final from = isNoun ? start + 1 : (asks >= 0 ? asks : start);
     final isDone = done != null ||
+        isBuilt ||
         size > 1 &&
             (verb == 'was' || verb == 'were') &&
             at + 1 < words.length &&
@@ -3422,6 +3492,7 @@ class UyghurDictionary {
             (_english['irregular'] as Map).containsKey(all[at]) ||
             all[at].endsWith('ed') ||
             all[at].endsWith('s'));
+    bool isAnd(int at) => at < all.length && all[at] == 'and';
     // "Show me the book" and "I gave my brother a book" name first who gets it.
     bool isGiven(int at) =>
         at < all.length &&
@@ -3446,6 +3517,10 @@ class UyghurDictionary {
     // The verb before, where it ended, and who is between, with the place among the
     // answers: "want" in "want to go", with "him" in "want him to go".
     (String, int, String?, int?)? ruler;
+    // Whether a "whose" came before, and the ending of the object before an "and":
+    // "sell the house and the car" sells both.
+    var isOwned = false;
+    String? joined;
     // "Close the window" and "please sit" are orders, but "wash clothes" may only name
     // what is done.
     var wasOrder = false;
@@ -3653,6 +3728,7 @@ class UyghurDictionary {
                 : 'pronouns'] as Map)[all[at]] as String;
         answers.add(_inWords(lemma, all[at], 'pronoun',
             analyze(lemma).firstOrNull?.entry.stem ?? lemma));
+        joined = isAnd(at + 1) ? takes : null;
         ruler = ruler?.$2 == at
             ? (ruler!.$1, at + 1, all[at], answers.length - 1)
             : null;
@@ -3677,6 +3753,7 @@ class UyghurDictionary {
                   (size <= over ||
                       !_isKnown(all.sublist(at, at + size).join(' ')))) {
         final given = isGiven(at + words);
+        joined = isPlain && isAnd(at + words) ? takes : null;
         final last = entries.lastOrNull;
         if ((takes != null || gives && given) &&
             isPlain &&
@@ -3693,12 +3770,13 @@ class UyghurDictionary {
         continue;
       }
       if (_amountAt(all, at, at == 0 && article == 'a')
-          case (final words, final entry, final isMany)
+          case (final words, final entry, final isMany, final isOwner)
           when (found == null || size <= words) &&
               !(all[at] == 'more' &&
                   (answers.lastOrNull?.pos == 'numeral' ||
                       at > 0 && const ['no', 'any'].contains(all[at - 1])))) {
         if (definite.contains(all[at]) || isMany) isDefinite = true;
+        isOwned = isOwner;
         if (objectPointers.contains(all[at])) isPointed = true;
         answers.add(entry);
         at += words;
@@ -3737,7 +3815,7 @@ class UyghurDictionary {
         } else if (skip.contains(all[at]) &&
             !const ['a', 'an', 'the'].contains(all[at]) &&
             !(takes == 'ablative' && all[at] == 'of')) {
-          takes = null;
+          takes = all[at] == 'and' ? joined : null;
           gives = false;
         }
         if (ruler?.$2 == at &&
@@ -3793,7 +3871,8 @@ class UyghurDictionary {
         }
       }
       final need = mode != null && found != null
-          ? _needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd)
+          ? _needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd,
+              answers.any((answer) => answer?.pos == 'verb'))
           : null;
       final clause = need == null && relative != null && found?.pos == 'verb'
           ? _related(found!, words, at, size, nounEnd, relative.$1, relative.$4)
@@ -3898,7 +3977,17 @@ class UyghurDictionary {
           }
         }
       }
+      if (isOwned && found?.pos == 'noun') {
+        final lemma = decline(found!.stem, ['his-her-its-their']).firstOrNull;
+        if (lemma != null) {
+          found = _inWords(
+              lemma, _asSaid(all.sublist(at, at + size)), 'noun', found.stem);
+        }
+        isOwned = false;
+      }
       if (objectPointers.contains(all[at])) isPointed = true;
+      final had = takes;
+      var isObject = false;
       final given = isGiven(at + size);
       final whole = all.sublist(at, at + size).join(' ');
       if (found != null &&
@@ -3909,6 +3998,7 @@ class UyghurDictionary {
               (none['people'] as List).contains(whole)) &&
           endsHere(at + size)) {
         found = asObject(found, at + size);
+        isObject = true;
       }
       if (found != null && found.pos != 'adjective') {
         // "Killed the" may have been found as one.
@@ -3927,6 +4017,7 @@ class UyghurDictionary {
                         : null;
         gives = acts && (objects['givers'] as List).contains(found.stem);
       }
+      joined = isObject && isAnd(at + size) ? had : null;
       if (size == 1 && clauses.containsKey(all[at])) {
         clausePlace = answers.length;
       }
@@ -3947,7 +4038,8 @@ class UyghurDictionary {
 
   /// "This", "some" or "a little" before a noun: بۇ كىتاب, بەزى ئادەملەر, ئازراق سۇ.
   /// An "a" may stand before the words. Also tells whether the noun gets its plural.
-  (int, Entry, bool)? _amountAt(List<String> all, int at, bool followsA) {
+  /// And whether it gets the ending of what is owned: كىمنىڭ كىتابى, "whose book".
+  (int, Entry, bool, bool)? _amountAt(List<String> all, int at, bool followsA) {
     final rules = _english['amounts'] as Map, words = rules['words'] as Map;
     final mass = rules['mass'] as List, being = _english['being'] as List;
     final start = followsA ? 'a ' : '';
@@ -3982,7 +4074,8 @@ class UyghurDictionary {
       return (
         size,
         _inWords(word as String, said, 'determiner'),
-        amount['isMany'] == true && word == amount['many']
+        amount['isMany'] == true && word == amount['many'],
+        amount['isOwner'] == true && noun != null
       );
     }
     return null;
@@ -3992,7 +4085,7 @@ class UyghurDictionary {
   /// place to another in the words, before the verb; its subject stands before it, or
   /// after it in "should I go".
   Entry? _needed(Entry entry, List<String> words, int at, int size, String mode,
-      int from, int to, int nounEnd) {
+      int from, int to, int nounEnd, bool hadVerb) {
     final needs = _english['needs'] as Map, told = _english['told'] as Map;
     final said = needs['said'] as Map, owners = needs['owners'] as Map;
     final persons = told['persons'] as Map, asking = told['asking'] as Map;
@@ -4008,9 +4101,11 @@ class UyghurDictionary {
     final isNoun = !isTurned && start >= 0 && nounEnd == start + 1;
     final person = isNoun
         ? '3'
-        : start >= 0
-            ? persons[words[start]] as String?
-            : null;
+        : !hadVerb && _isUs(words, start, nounEnd)
+            ? '1pl'
+            : start >= 0
+                ? persons[words[start]] as String?
+                : null;
     if (person == null || person != '3' && _isOwnNoun(entry)) return null;
     // "Do I have to go" and "does my father have to work".
     final asks = isTurned

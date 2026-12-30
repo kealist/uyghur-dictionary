@@ -163,6 +163,7 @@ there is an answer to most of them. The parts have the endings that English says
 | give me the book, please sit | بېرىڭ ماڭا كىتابنى، ئولتۇرۇڭ |
 | I want to go, he came to see me | خالايمەن كېتىشنى، كەلدى كۆرگىلى مېنى |
 | he is afraid of dogs, let him go | قورقىدۇ ئىتتىن، كەتسۇن |
+| whose book, he is not at home | كىمنىڭ كىتابى، ئۆيدە ئەمەس |
 | the children are tired | بالىلار ھارغىن |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |

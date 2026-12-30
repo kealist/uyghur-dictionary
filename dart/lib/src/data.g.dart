@@ -310,7 +310,7 @@ const grammarJson = r'''
       "notAfter": ["tell","tells","told","telling","ask","asks","asked","asking","inform","informed","warn","warned","promise","promised","remind","reminded"]
     },
     "amounts": {
-      "about": "What stands before a noun: 'some' is بەزى before many things and ئازراق before a mass such as water. 'Any' is for every noun, 'quality' before an adjective, 'alone' at the end; 'isBare' lets no adjective between, 'isMany' gives the noun its plural, and 'itself' is for 'this is' and 'who is that'.",
+      "about": "What stands before a noun: 'some' is بەزى before many things and ئازراق before a mass such as water. 'Any' is for every noun, 'quality' before an adjective, 'alone' at the end; 'isBare' lets no adjective between, 'isMany' gives the noun its plural, 'isOwner' the ending of what is owned, and 'itself' is for 'this is' and 'who is that'.",
       "words": {
         "this":{"any":"بۇ","itself":"بۇ"},"that":{"one":"ئۇ","mass":"ئۇ","itself":"ئۇ"},"these":{"any":"بۇ","itself":"بۇلار"},"those":{"any":"ئۇ","itself":"ئۇلار"},
         "some":{"isMany":true,"many":"بەزى","mass":"ئازراق"},
@@ -323,7 +323,8 @@ const grammarJson = r'''
         "too much":{"any":"بەك كۆپ","alone":"بەك كۆپ"},"too many":{"any":"بەك كۆپ"},
         "most":{"isMany":true,"many":"كۆپىنچە","isBare":true},"both":{"many":"ھەر ئىككى"},
         "more":{"many":"تېخىمۇ كۆپ","mass":"تېخىمۇ كۆپ","isBare":true},"less":{"mass":"تېخىمۇ ئاز","isBare":true},
-        "another":{"any":"يەنە بىر"}
+        "another":{"any":"يەنە بىر"},
+        "whose":{"any":"كىمنىڭ","itself":"كىمنىڭ","isOwner":true}
       },
       "singular": {"these":"this","those":"that"},
       "mass": ["water","bread","milk","tea","coffee","sugar","salt","rice","meat","fish","fruit","food","money","time","oil","butter","cheese","soup","wine","juice","flour","honey","snow","rain","sand","wood","gold","silver","news","information","advice","help","work","music","air","fire","light","hope","love","paper","soap","grass","blood","dust","smoke","wool","cotton","patience","strength","rest","sleep","uyghur","english","chinese","turkish","arabic","russian","kazakh","uzbek"]
@@ -351,6 +352,7 @@ const grammarJson = r'''
       "pattern": "^(?:(?<ask>am|is|are|was|were) )?(?<who>i|you|he|she|it|we|they|this|that) (?:(?<be>am|is|are|was|were|m|re|s) )?(?:(?<not>not|never|(?:isn|aren|wasn|weren) t) )?(?:(?<how>an?|the|my|your|his|her|its|our|their) )?(?:(?<much>very|really|so|quite) )?",
       "persons": {"i":"1sg","you":"2sg-polite","we":"1pl"},
       "pointers": {"this":"بۇ","that":"ئۇ"},
+      "personal": {"1sg":"مەن","2sg-polite":"سىز","1pl":"مىز"},
       "much": {"very":"بەك","really":"بەك","so":"بەك","quite":"خېلى"},
       "not": "ئەمەس", "never": "ھەرگىز", "past": "ئىدى", "become": "بول",
       "notAfterNoun": ["right","late","sorry","able","about","sure","used","like","worth","well","welcome","fine","ok","okay"],
