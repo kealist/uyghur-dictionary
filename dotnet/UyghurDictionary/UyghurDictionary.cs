@@ -2706,7 +2706,7 @@ public sealed partial class UyghurDictionary
         if (found is not { } thing) return null;
         var end = next + thing.Size;
         // "I have a school bag" is about the bag, and "a cup of tea" about the tea.
-        if (end < words.Length && (words[end] is "s" or "of" || (words[end] != "here" && !_smallWords.Contains(words[end]) && !_times.Contains(words[end])
+        if (end < words.Length && (words[end] is "s" or "of" || (words[end] != "here" && !(_relations.ContainsKey(words[end]) && end + 1 < words.Length) && !_smallWords.Contains(words[end]) && !_times.Contains(words[end])
             && SearchPhrase(words[end], words[end]).FirstOrDefault()?.Pos is "noun" or "name"))) return null;
         bool isNo = not != "" || how == "no" || isNone, isAsked = ask != "" && !isIf, isPast = Regex.IsMatch($"{ask} {not} {have}", @"\b(did|had|was|were|needed)");
         List<string> tags = thing.IsPlural && lead == "" && !isNo && !isAsked && !isIf ? ["plural"] : [];
@@ -3205,7 +3205,7 @@ public sealed partial class UyghurDictionary
             tags = (person == "3" && subject != "they") || (subject != "you" && (next is "a" or "an" or "it" || _objectPointers.Contains(next) || _ownerTags.ContainsKey(next))) ? ["past"] : _nowToo.Contains(verb) ? ["present-future"] : null;
         }
         // "Traitor, rebel" are two nouns: after one thing, a verb has its -s.
-        else if (isNoun && !isPast && !verb.EndsWith('s') && !subject.EndsWith('s') && !_manyWords.Contains(subject)) return null;
+        else if (isNoun && !isPast && !words[Math.Max(0, nounFrom - 2)..nounFrom].Contains("and") && !verb.EndsWith('s') && !subject.EndsWith('s') && !_manyWords.Contains(subject)) return null;
         else if (verb is not ("am" or "is" or "are" or "be")) tags = [isPast ? "past" : "present-future"];
         if (isIll && tags?[^1] == "present-future" && !Regex.IsMatch(helper, "will|ll|going")) tags = [.. tags[..^1], "past"];
         if (tags is null) return null;
@@ -3281,6 +3281,7 @@ public sealed partial class UyghurDictionary
         }
         var all = words.Select(Meant).ToArray();
         var answers = new List<Entry?>();
+        var ands = new List<Entry>();
         // What a "not", "can" or "must" before this does to the next verb, and where it stood.
         string? mode = null;
         var place = 0;
@@ -3706,6 +3707,7 @@ public sealed partial class UyghurDictionary
                 if (_objectPointers.Contains(all[at])) isPointed = true;
                 else if (_smallWords.Contains(all[at]) && all[at] is not ("a" or "an" or "the") && !(takes == "ablative" && all[at] == "of")) (takes, gives) = (all[at] == "and" ? joined : null, false);
                 if (ruler?.End == at && _ruledOwners.ContainsKey(all[at]) && at + 1 < all.Length && (all[at + 1] == "to" || (_seenVerbs.Contains(ruler.Stem) && !_smallWords.Contains(all[at + 1])))) ruler = new Ruler(ruler.Stem, at + 1, all[at]);
+                if (all[at] == "and" && answers.LastOrDefault() is { } joinedTo && !(at + 1 < all.Length && _persons.ContainsKey(all[at + 1]))) ands.Add(joinedTo);
                 if (_smallWords.Contains(all[at]) || (all[at] == "being" && _being.Contains(before) && at + 1 < all.Length)) continue;
                 found = SearchPhrase(asked + all[at], all[at].EndsWith('=') ? all[at] : Bare(all[at])).FirstOrDefault();
                 // In "the train leaves", the first verb after a noun is no noun.
@@ -3821,8 +3823,22 @@ public sealed partial class UyghurDictionary
             answers.Add(found);
         }
         if (mode is not null) StandsAlone();
+        // "Bread and cheese" are نان ۋە پىشلاق. "I read a book and my father slept" joins no things.
+        static string? Kind(Entry? entry) => entry is null || NotJoined().IsMatch(entry.Lemma) ? null
+            : entry.Pos is "noun" or "name" or "pronoun" ? "thing" : entry.Pos == "adjective" ? "adjective" : null;
+        foreach (var left in ands)
+        {
+            var index = answers.FindIndex(entry => ReferenceEquals(entry, left));
+            var right = index + 1 < answers.Count ? answers[index + 1] : null;
+            if (index < 0 || all.Contains("between") || Kind(left) is not { } kind || left.Lemma == right?.Lemma || kind != Kind(right)
+                || (answers.Take(index).Any(entry => entry?.Pos == "verb") && answers.Skip(index + 2).Any(entry => entry?.Pos == "verb"))) continue;
+            answers.Insert(index + 1, InWords("ۋە", "and") with { Pos = "conjunction", Stem = "ۋە" });
+        }
         return answers;
     }
+
+    [GeneratedRegex("(^| )(بار|يوق|بارمۇ|يوقمۇ|ئىدى|كېرەك|بىلەن|ئۈچۈن)$")]
+    private static partial Regex NotJoined();
 
     [GeneratedRegex(@"(?:^|[,;] )to ([^,;(]*[^,;( ])")]
     private static partial Regex ToDo();

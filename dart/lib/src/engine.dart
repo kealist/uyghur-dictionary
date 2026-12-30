@@ -4968,6 +4968,9 @@ class UyghurDictionary {
       if (after == 's' ||
           after == 'of' ||
           after != 'here' &&
+              // "There is a cat under the table" is not about a cat under.
+              !((_english['relations'] as Map).containsKey(after) &&
+                  end + 1 < words.length) &&
               !skip.contains(after) &&
               ['noun', 'name']
                   .contains(_searchPhrase(after, after).firstOrNull?.pos) &&
@@ -6261,10 +6264,12 @@ class UyghurDictionary {
               : null;
     } else if (isNoun &&
         !isPast &&
+        !words.sublist(max(0, nounFrom - 2), nounFrom).contains('and') &&
         !verb.endsWith('s') &&
         !subject.endsWith('s') &&
         !(_english['plurals'] as List).contains(subject)) {
-      // "Traitor, rebel" are two nouns: after one thing, a verb has its -s.
+      // "Traitor, rebel" are two nouns: after one thing, a verb has its -s, but not after
+      // "my father and my mother".
       return null;
     } else if (!['am', 'is', 'are', 'be'].contains(verb)) {
       tags = [isPast ? 'past' : 'present-future'];
@@ -6473,7 +6478,7 @@ class UyghurDictionary {
     final modes = _english['modes'] as Map;
     final first = _english['first'] as Map;
     final being = _english['being'] as List;
-    final answers = <Entry?>[];
+    final answers = <Entry?>[], ands = <Entry>[];
     // What a "not", "can" or "must" before this does to the next verb, and where
     // it stood.
     String? mode;
@@ -7612,6 +7617,10 @@ class UyghurDictionary {
                     !skip.contains(all[at + 1]))) {
           ruler = (ruler!.$1, at + 1, all[at], null, null);
         }
+        if (all[at] == 'and' &&
+            !persons.containsKey(all.elementAtOrNull(at + 1))) {
+          if (answers.lastOrNull case final before?) ands.add(before);
+        }
         if (skip.contains(all[at]) || isBeing) {
           at += size;
           continue;
@@ -7949,9 +7958,36 @@ class UyghurDictionary {
       }
     }
     if (mode != null) standsAlone();
+    // "Bread and cheese" are نان ۋە پىشلاق. "I read a book and my father slept" joins no
+    // things.
+    String? kind(Entry? entry) =>
+        entry == null || _notJoined.hasMatch(entry.lemma)
+            ? null
+            : const ['noun', 'name', 'pronoun'].contains(entry.pos)
+                ? 'thing'
+                : entry.pos == 'adjective'
+                    ? 'adjective'
+                    : null;
+    bool isVerb(Entry? entry) => entry?.pos == 'verb';
+    for (final before in ands) {
+      final place = answers.indexOf(before);
+      final after = answers.elementAtOrNull(place + 1);
+      if (place < 0 ||
+          all.contains('between') ||
+          kind(before) == null ||
+          before.lemma == after?.lemma ||
+          kind(before) != kind(after) ||
+          answers.take(place).any(isVerb) &&
+              answers.skip(place + 2).any(isVerb)) {
+        continue;
+      }
+      answers.insert(place + 1, _inWords('ۋە', 'and', 'conjunction', 'ۋە'));
+    }
     return answers;
   }
 
+  static final _notJoined =
+      RegExp(r'(^| )(بار|يوق|بارمۇ|يوقمۇ|ئىدى|كېرەك|بىلەن|ئۈچۈن)$');
   static final _toDo = RegExp(r'(?:^|[,;] )to ([^,;(]*[^,;( ])');
 
   /// "This", "some" or "a little" before a noun: بۇ كىتاب, بەزى ئادەملەر, ئازراق سۇ.

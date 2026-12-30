@@ -266,13 +266,20 @@ void main() {
       ("you speak Uyghur, don't you", 'ئۇيغۇرچە سۆزلەيسىز، شۇنداقمۇ'),
       ('she said she would come', 'كېلەتتى دېدى'),
       ('this is my wife', 'بۇ ئايالىم'),
+      (
+        'my father and my mother live in Kashgar',
+        'ئاتام ۋە ئانام قەشقەردە ياشايدۇ'
+      ),
+      ('we ate bread and cheese', 'نان ۋە پىشلاق يېدۇق'),
+      ('the food is hot and good', 'تاماق ئىسسىق ۋە ياخشى'),
+      ('there is a cat under the table', 'ئۈستەلنىڭ ئاستىدا مۈشۈك بار'),
     ]) {
       expect(order(english), uyghur, reason: english);
     }
     // Several clauses, or parts that this order would tear apart.
     for (final english in [
       'while I was sleeping the phone rang',
-      'we ate bread and cheese',
+      'he came and sat down',
       'she thinks that I am rich',
       'the book you gave me is interesting',
       'a cup of hot tea',

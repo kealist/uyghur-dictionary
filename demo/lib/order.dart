@@ -37,6 +37,9 @@ final _joins =
 /// Words that stand between two sentences: "but" and "because".
 const _between = {'ئەمما', 'لېكىن', 'بىراق', 'چۈنكى'};
 
+/// "And" and "or" between two things, which stay together.
+const _joined = {'ۋە', 'ياكى'};
+
 String _meaning(Entry entry) => entry.meanings.firstOrNull ?? '';
 String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 
@@ -46,8 +49,13 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 String? inUyghurOrder(String text, List<Entry> answers) {
   if (answers.length < 2 || answers.length > 10) return null;
   final low = text.toLowerCase();
-  // "Bread and cheese" would lose its "and".
-  if (RegExp(r'\b(and|or)\b').hasMatch(low)) return null;
+  // "Bread and cheese" may have lost its "and".
+  for (final (word, joined) in [(r'\band\b', 'ۋە'), (r'\bor\b', 'ياكى')]) {
+    if (RegExp(word).allMatches(low).length !=
+        answers.where((e) => e.lemma == joined).length) {
+      return null;
+    }
+  }
   // "You are tired, aren't you?"
   if (answers.last.lemma == 'شۇنداقمۇ') {
     final said = _sentence(low, answers.sublist(0, answers.length - 1));
@@ -122,7 +130,7 @@ String? _sentence(String text, List<Entry> answers) {
   final tied = answers.where((e) =>
       _tied.hasMatch(e.lemma) && (isVerb(e) || e.lemma.endsWith(' دەپ')));
   for (final (i, e) in answers.indexed) {
-    if (e.pos == 'conjunction' ||
+    if (e.pos == 'conjunction' && !_joined.contains(e.lemma) ||
         e.pos == 'interjection' && !isVerb(e) ||
         _clause.hasMatch(_meaning(e)) ||
         _joins.hasMatch(_meaning(e)) &&
@@ -178,6 +186,23 @@ String? _sentence(String text, List<Entry> answers) {
   if (last.isEmpty || main.length > 1) return null;
   if (last.length > 1 && last.any((e) => _says.hasMatch(_meaning(e))))
     return null;
+  // "He is tall and thin" says two things at the end.
+  final place = answers.indexOf(last.last);
+  if (main.isEmpty &&
+      last.length == 1 &&
+      place + 2 < answers.length &&
+      _joined.contains(answers[place + 1].lemma)) {
+    last = answers.sublist(place, place + 3);
+  }
+  for (final (i, e) in answers.indexed) {
+    if (_joined.contains(e.lemma) &&
+        (i == 0 ||
+            i + 1 == answers.length ||
+            last.contains(answers[i - 1]) != last.contains(e) ||
+            last.contains(answers[i + 1]) != last.contains(e))) {
+      return null;
+    }
+  }
   final rest = [
     for (final e in answers)
       if (!last.contains(e) && !tied.contains(e)) e,
@@ -218,6 +243,9 @@ List<Entry> _predicate(
         RegExp(r'^(than|in|at|on|to|from|with|for|of|by|like|as) ')
             .hasMatch(_meaning(answers[i + 1]));
     // "It is important to sleep well": what follows the verb goes with it.
+    if (i + 2 < answers.length && _joined.contains(answers[i + 1].lemma)) {
+      return answers.sublist(i, i + 3);
+    }
     if (isBare || text.startsWith('it')) return [e];
     if (hasPronoun) return [e, answers[i + 1]];
   }

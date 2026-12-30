@@ -1517,7 +1517,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     const end = next + thing.size, after = words[end];
     // "I have a school bag" is about the bag, and "a cup of tea" about the tea.
-    if (["s", "of"].includes(after) || (after && after !== "here" && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !grammar.english.times.includes(after))) return undefined;
+    // "There is a cat under the table" is not about a cat under.
+    const isPlace = Object.hasOwn(grammar.english.relations, after ?? "") && end + 1 < words.length;
+    if (["s", "of"].includes(after) || (after && after !== "here" && !isPlace && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !grammar.english.times.includes(after))) return undefined;
     const isNo = Boolean(not) || how === "no" || isNone, isAsked = Boolean(ask) && !isIf;
     const tags = [thing.isPlural && !lead && !isNo && !isAsked && !isIf && "plural", giving ?? (!isNeed && having.owners[who])].filter(Boolean);
     const lemma = tags.length ? decline(thing.entry.stem, tags)[0] : thing.entry.lemma;
@@ -1946,8 +1948,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     else if (isDoing || helper) tags = (isDoing ? doing : plain)[helper];
     // "I put the book there" is over, but "I put on shoes" may be what I do.
     else if (sameInPast.includes(verb.replace(/^(re|mis)(?=[a-z]{3})/, ""))) tags = (person === "3" && subject !== "they") || (subject !== "you" && pointsTo(words[at + 1] ?? "")) ? ["past"] : nowToo.includes(verb) ? ["present-future"] : undefined;
-    // "Traitor, rebel" are two nouns: after one thing, a verb has its -s.
-    else if (isNoun && !isPast && !verb.endsWith("s") && !subject.endsWith("s") && !grammar.english.plurals.includes(subject)) return undefined;
+    // "Traitor, rebel" are two nouns: after one thing, a verb has its -s, but not after "my father and my mother".
+    else if (isNoun && !isPast && !words.slice(Math.max(0, nounFrom - 2), nounFrom).includes("and") && !verb.endsWith("s") && !subject.endsWith("s") && !grammar.english.plurals.includes(subject)) return undefined;
     else if (!["am", "is", "are", "be"].includes(verb)) tags = [isPast ? "past" : "present-future"];
     if (isIll && tags?.at(-1) === "present-future" && !/will|ll|going/.test(helper)) tags = [...tags.slice(0, -1), "past"];
     tags = deny(tags);
@@ -2367,7 +2369,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   function partsKnown(words, began) {
     const followsThe = began === "to" ? undefined : began;
-    const { skip, helpers, commands, notBefore, modes, subjects, being, wishes, beforeAdjective, beforeDoing, beforeThing, afterAction, degrees, first, definite, spans, notWhole } = grammar.english, answers = [];
+    const { skip, helpers, commands, notBefore, modes, subjects, being, wishes, beforeAdjective, beforeDoing, beforeThing, afterAction, degrees, first, definite, spans, notWhole } = grammar.english, answers = [], ands = [];
     // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
     const all = words.map((word, i) => {
       if (Object.hasOwn(beforeDoing, word) && words[i + 1]?.endsWith("ing") && !isKnown(`${word} ${words[i + 1]}`)) return beforeDoing[word];
@@ -2757,6 +2759,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (objects.pointers.includes(all[at])) isPointed = true;
         else if (skip.includes(all[at]) && !articles.includes(all[at]) && !(takes === "ablative" && all[at] === "of")) [takes, gives] = [all[at] === "and" ? joined : undefined, false];
         if (ruler?.end === at && Object.hasOwn(grammar.english.ruled.owners, all[at]) && (all[at + 1] === "to" || (grammar.english.ruled.seen.includes(ruler.stem) && at + 1 < all.length && !skip.includes(all[at + 1])))) ruler = { ...ruler, end: at + 1, who: all[at] };
+        if (all[at] === "and" && answers.at(-1) && !Object.hasOwn(grammar.english.told.persons, all[at + 1] ?? "")) ands.push(answers.at(-1));
         if (skip.includes(all[at]) || isBeing) continue;
         found = searchPhrase(asked + all[at], all[at].endsWith("=") ? all[at] : bare(all[at]))[0];
         // In "the train leaves", the first verb after a noun is no noun.
@@ -2872,6 +2875,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       answers.push(found);
     }
     if (mode) standsAlone();
+    // "Bread and cheese" are نان ۋە پىشلاق. "I read a book and my father slept" joins no things.
+    const kind = (entry) => (!entry || /(^| )(بار|يوق|بارمۇ|يوقمۇ|ئىدى|كېرەك|بىلەن|ئۈچۈن)$/.test(entry.lemma) ? undefined : ["noun", "name", "pronoun"].includes(entry.pos) ? "thing" : entry.pos === "adjective" ? "adjective" : undefined);
+    for (const before of ands) {
+      const place = answers.indexOf(before), isVerb = (entry) => entry?.pos === "verb";
+      if (place < 0 || all.includes("between") || !kind(before) || before.lemma === answers[place + 1]?.lemma || kind(before) !== kind(answers[place + 1]) || (answers.slice(0, place).some(isVerb) && answers.slice(place + 2).some(isVerb))) continue;
+      answers.splice(place + 1, 0, { ...inWords("ۋە", "and"), pos: "conjunction", stem: "ۋە" });
+    }
     return answers;
   }
 
