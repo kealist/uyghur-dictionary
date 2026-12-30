@@ -147,7 +147,7 @@ Dart copy, and after changing a licence or NOTICE.md too.
 - Some 2,000 common entries of two or more words, such as ياردەم بەرمەك "to help", are read and
   conjugated like one word. They are listed in `tools/phrases.json`. `analyzeText`
   reads a whole text and finds them in it.
-- Some 6,000 of the 29,500 entries have no English meaning yet. They are mostly rare
+- Some 6,000 of the 30,000 entries have no English meaning yet. They are mostly rare
   words: in running text, more than nine words in ten get a meaning.
 - Most of the meanings were written for this project and have not been checked by a
   Uyghur speaker.

@@ -70,11 +70,11 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
-    private readonly Dictionary<string, string> _tongues, _takes, _moves, _asksThat;
+    private readonly Dictionary<string, string> _tongues, _takes, _moves, _asksThat, _gets, _breaks;
     private readonly HashSet<string> _oftenPer;
     private readonly Dictionary<string, string> _oftenSpans;
     private readonly string _oftenTime;
-    private readonly HashSet<string> _goingsIs, _goingsNot, _goingsTo;
+    private readonly HashSet<string> _goingsIs, _goingsNot, _goingsTo, _goingsWas, _goingsWasNot, _machines, _named, _namedThings;
     private readonly HashSet<string> _tongueVerbs, _movesTo, _seasons, _ages;
     private readonly HashSet<string> _alsoThings, _wishOpens, _wishPast, _lasting;
     private readonly Dictionary<string, string> _wishWords;
@@ -315,6 +315,11 @@ public sealed partial class UyghurDictionary
         (_oppositeHelpers, _requests, _cost, _costNot) = (ListIn(opposite, "helpers"), ListIn(opposite, "requests"), ListIn(opposite, "cost"), ListIn(opposite, "costNot"));
         (_seasons, _ages) = (ListIn(what, "seasons"), ListIn(what, "ages"));
         (_goingsIs, _goingsNot, _goingsTo) = (ListIn(opposite.GetProperty("goings"), "is"), ListIn(opposite.GetProperty("goings"), "not"), ListIn(opposite.GetProperty("goings"), "to"));
+        (_goingsWas, _goingsWasNot) = (ListIn(opposite.GetProperty("goings"), "was"), ListIn(opposite.GetProperty("goings"), "wasNot"));
+        (_gets, _breaks) = (Pairs(opposite.GetProperty("gets")), Pairs(opposite.GetProperty("breaks")));
+        _gets.Remove("about");
+        _breaks.Remove("about");
+        (_machines, _named, _namedThings) = (ListIn(opposite, "machines"), ListIn(opposite.GetProperty("named"), "words"), ListIn(opposite.GetProperty("named"), "things"));
         _asksThat = Pairs(opposite.GetProperty("asks"));
         _asksThat.Remove("about");
         (_tongues, _takes, _moves) = (Pairs(opposite.GetProperty("tongues")), Pairs(opposite.GetProperty("takes")), Pairs(opposite.GetProperty("moves")));
@@ -2014,6 +2019,32 @@ public sealed partial class UyghurDictionary
             else if (next is "be" or "have" || (!_smallWords.Contains(next) && !IsKnown("go to " + next) && SearchPhrase("to " + next, next).FirstOrDefault()?.Pos == "verb")) Put(going - 2, 4, ["will", "not"]);
         }
         else if (going > 0 && going + 2 < all.Count && all[going + 1] == "to" && _goingsTo.Contains(all[going + 2]) && all.Take(going).Any(_goingsIs.Contains)) all[going + 2] += "=";
+        // "I was going to eat" is about meaning to, but "I was going to school" about the way there.
+        if (going >= 0 && going + 2 < all.Count && all[going + 1] == "to" && (all[going + 2] is "be" or "have" or "sleep" || (!_smallWords.Contains(all[going + 2]) && !IsKnown("go to " + all[going + 2]) && SearchPhrase("to " + all[going + 2], all[going + 2]).FirstOrDefault()?.Pos == "verb")))
+        {
+            if (going > 2 && _goingsWasNot.Contains(all[going - 2] + " " + all[going - 1])) Put(going - 2, 3, ["did", "not", "intend"]);
+            else if (going > 1 && _goingsWas.Contains(all[going - 1])) Put(going - 1, 2, ["intended"]);
+            else if (going == 2 && _goingsWas.Contains(all[0]) && _persons.ContainsKey(all[1])) Put(0, 3, ["did", all[1], "intend"]);
+        }
+        string? WordAt(int i) => i < all.Count ? all[i] : null;
+        for (var i = 0; i < all.Count; i++)
+        {
+            // "He got me a book" is ئېلىپ بەردى, got it for me.
+            if (_gets.TryGetValue(all[i], out var getter) && WordAt(i + 1) is { } forWhom && forWhom != "it" && _objectPronouns.ContainsKey(forWhom) && (WordAt(i + 2) is "a" or "an" or "some") && i + 3 < all.Count)
+                Put(i, 1, getter == "" ? ["get=="] : [getter, "get=="]);
+            // "Two glasses of water" are not for the eyes.
+            if (i > 0 && (all[i] is "glass" or "glasses") && WordAt(i + 1) == "of" && CountOf(all[i - 1]) > 0) Put(i++, 0, ["drinking"]);
+            // "My phone is broken" is بۇزۇلدى, though a window is چېقىلدى.
+            if (i > 0 && WordAt(i + 1) == "broken" && i + 2 == all.Count && _breaks.TryGetValue(all[i], out var breaker) && _machines.Contains(all[i - 1])) Put(i, 2, [breaker, "broken", "down"]);
+            // "A man named Ali" has that name, ئىسىملىك.
+            if (i > 0 && _named.Contains(all[i]) && (i > 1 ? all[i - 2] is "a" or "an" : _namedThings.Contains(all[0])) && WordAt(i + 1) is { } name && !_smallWords.Contains(name) && (all[i] == "named" || SearchPhrase(name, name).FirstOrDefault()?.Pos == "name")) Put(i, 1, ["having", "the", "name"]);
+        }
+        // "What is the name of this village" asks for a name, not "what is your name".
+        if (all.Count > 5 && all[0] == "what" && (all[1] is "is" or "s" or "was") && all[2] == "the" && all[3] == "name" && all[4] == "of")
+        {
+            Put(0, 2, []);
+            Put(all.Count, 0, ["what"]);
+        }
         // "Let's go to school" is بارايلى, though "let's go" alone is قېنى ماڭايلى.
         for (var i = 2; i + 1 < all.Count; i++)
             if (all[i] == "go" && all[i - 2] == "let" && all[i - 1] is ("s" or "us") && (all[i + 1] == "there" || (all[i + 1] == "to" && all.Count > i + 2))) all[i] = "go=";

@@ -3491,6 +3491,84 @@ class UyghurDictionary {
         all.take(going).any((goings['is'] as List).contains)) {
       all[going + 2] += '=';
     }
+    // "I was going to eat" is about meaning to, but "I was going to school" about
+    // the way there.
+    if (going >= 0 && going + 2 < all.length && all[going + 1] == 'to') {
+      final next = all[going + 2], was = goings['was'] as List;
+      if (const ['be', 'have', 'sleep'].contains(next) ||
+          (!skip.contains(next) &&
+              !_isKnown('go to $next') &&
+              _searchPhrase('to $next', next).firstOrNull?.pos == 'verb')) {
+        if (going > 2 &&
+            (goings['wasNot'] as List)
+                .contains(all.sublist(going - 2, going).join(' '))) {
+          all.replaceRange(going - 2, going + 1, ['did', 'not', 'intend']);
+        } else if (going > 1 && was.contains(all[going - 1])) {
+          all.replaceRange(going - 1, going + 1, ['intended']);
+        } else if (going == 2 &&
+            was.contains(all[0]) &&
+            persons.containsKey(all[1])) {
+          all.replaceRange(0, 3, ['did', all[1], 'intend']);
+        }
+      }
+    }
+    final gets = rules['gets'] as Map, breaks = rules['breaks'] as Map;
+    final named = (rules['named'] as Map)['words'] as List;
+    final things = (rules['named'] as Map)['things'] as List;
+    String? wordAt(int i) => i < all.length ? all[i] : null;
+    for (var i = 0; i < all.length; i++) {
+      // "He got me a book" is ئېلىپ بەردى, got it for me.
+      if (gets[all[i]] is String &&
+          all[i] != 'about' &&
+          wordAt(i + 1) != 'it' &&
+          whom.containsKey(wordAt(i + 1)) &&
+          const ['a', 'an', 'some'].contains(wordAt(i + 2)) &&
+          i + 3 < all.length) {
+        final helper = gets[all[i]] as String;
+        all.replaceRange(i, i + 1, [if (helper.isNotEmpty) helper, 'get==']);
+      }
+      // "Two glasses of water" are not for the eyes.
+      if (i > 0 &&
+          const ['glass', 'glasses'].contains(all[i]) &&
+          wordAt(i + 1) == 'of' &&
+          _count(all[i - 1]) > 0) {
+        all.insert(i++, 'drinking');
+      }
+      // "My phone is broken" is بۇزۇلدى, though a window is چېقىلدى.
+      if (i > 0 &&
+          wordAt(i + 1) == 'broken' &&
+          i + 2 == all.length &&
+          all[i] != 'about' &&
+          breaks[all[i]] is String &&
+          (rules['machines'] as List).contains(all[i - 1])) {
+        all.replaceRange(
+            i, i + 2, [breaks[all[i]] as String, 'broken', 'down']);
+      }
+      // "A man named Ali" has that name, ئىسىملىك.
+      if (i > 0 &&
+          i + 1 < all.length &&
+          named.contains(all[i]) &&
+          (i > 1
+              ? const ['a', 'an'].contains(all[i - 2])
+              : things.contains(all[0])) &&
+          !skip.contains(all[i + 1]) &&
+          (all[i] == 'named' ||
+              _searchPhrase(all[i + 1], all[i + 1]).firstOrNull?.pos ==
+                  'name')) {
+        all.replaceRange(i, i + 1, ['having', 'the', 'name']);
+      }
+    }
+    // "What is the name of this village" asks for a name, not "what is your name".
+    if (all.length > 5 &&
+        all[0] == 'what' &&
+        const ['is', 's', 'was'].contains(all[1]) &&
+        all[2] == 'the' &&
+        all[3] == 'name' &&
+        all[4] == 'of') {
+      all
+        ..removeRange(0, 2)
+        ..add('what');
+    }
     // "Let's go to school" is بارايلى, though "let's go" alone is قېنى ماڭايلى.
     for (var i = 2; i + 1 < all.length; i++) {
       if (all[i] == 'go' &&

@@ -1177,6 +1177,7 @@
 {"stem":"ئېلان قىل","harmony":"back","meanings":["to announce","to advertise"],"common":4},
 {"stem":"ئېلىش","harmony":"back","meanings":["to grapple","to struggle"],"common":5},
 {"stem":"ئېلىن","harmony":"back","meanings":["to be taken"],"common":5},
+{"stem":"ئېلىپ بەر","harmony":"front","meanings":["to fetch for someone, to buy for someone"],"start":"verb-guz","common":4},
 {"stem":"ئېلىپ كەل","harmony":"front","meanings":["to bring"],"common":4},
 {"stem":"ئېلىۋەت","harmony":"front","meanings":["to remove, to take away"],"root":4,"start":"verb-guz"},
 {"stem":"ئېلېكتىرلەش","harmony":"front","meanings":["to become electrified"]},

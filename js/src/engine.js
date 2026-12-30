@@ -1782,7 +1782,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return words.slice(from + 1, from + (isPerson ? 2 : 4)).some((word) => past.includes(word) || isPastForm(word));
   }
   function plainly(words) {
-    const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo, goings, asks }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
+    const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo, goings, asks, gets, breaks, machines, named }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
     const joinsClause = Object.keys(clauses).filter((name) => name.includes("_"));
     // "Didn't you eat" is "did you not eat".
     const start = reported.asks.includes(all[0]) ? 1 : 0;
@@ -1815,6 +1815,23 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (goings.to.includes(next)) all.splice(going - 2, 3, "will", "not", "go");
       else if (["be", "have"].includes(next) || (!skip.includes(next) && !isKnown(`go to ${next}`) && searchPhrase(`to ${next}`, next)[0]?.pos === "verb")) all.splice(going - 2, 4, "will", "not");
     } else if (going > 0 && all[going + 1] === "to" && goings.to.includes(all[going + 2]) && all.slice(0, going).some((word) => goings.is.includes(word))) all[going + 2] += "=";
+    // "I was going to eat" is about meaning to, but "I was going to school" about the way there.
+    const isMeant = next && all[going + 1] === "to" && (["be", "have", "sleep"].includes(next) || (!skip.includes(next) && !isKnown(`go to ${next}`) && searchPhrase(`to ${next}`, next)[0]?.pos === "verb"));
+    if (isMeant && going > 2 && goings.wasNot.includes(all.slice(going - 2, going).join(" "))) all.splice(going - 2, 3, "did", "not", "intend");
+    else if (isMeant && going > 1 && goings.was.includes(all[going - 1])) all.splice(going - 1, 2, "intended");
+    else if (isMeant && going === 2 && goings.was.includes(all[0]) && Object.hasOwn(persons, all[1])) all.splice(0, 3, "did", all[1], "intend");
+    for (let i = 0; i < all.length; i++) {
+      // "He got me a book" is ئېلىپ بەردى, got it for me.
+      if (typeof gets[all[i]] === "string" && all[i] !== "about" && all[i + 1] !== "it" && Object.hasOwn(objects.pronouns, all[i + 1] ?? "") && ["a", "an", "some"].includes(all[i + 2]) && all[i + 3]) all.splice(i, 1, ...(gets[all[i]] ? [gets[all[i]]] : []), "get==");
+      // "Two glasses of water" are not for the eyes.
+      if (i > 0 && ["glass", "glasses"].includes(all[i]) && all[i + 1] === "of" && count(all[i - 1])) all.splice(i++, 0, "drinking");
+      // "My phone is broken" is بۇزۇلدى, though a window is چېقىلدى.
+      if (i > 0 && all[i + 1] === "broken" && i + 2 === all.length && typeof breaks[all[i]] === "string" && machines.includes(all[i - 1])) all.splice(i, 2, breaks[all[i]], "broken", "down");
+      // "A man named Ali" has that name, ئىسىملىك.
+      if (i > 0 && named.words.includes(all[i]) && (i > 1 ? ["a", "an"].includes(all[i - 2]) : named.things.includes(all[0])) && all[i + 1] && !skip.includes(all[i + 1]) && (all[i] === "named" || searchPhrase(all[i + 1], all[i + 1])[0]?.pos === "name")) all.splice(i, 1, "having", "the", "name");
+    }
+    // "What is the name of this village" asks for a name, not "what is your name".
+    if (all[0] === "what" && ["is", "s", "was"].includes(all[1]) && all[2] === "the" && all[3] === "name" && all[4] === "of" && all[5]) all.push(...all.splice(0, 2).slice(0, 1));
     // "Let's go to school" is بارايلى, though "let's go" alone is قېنى ماڭايلى.
     for (let i = 2; i + 1 < all.length; i++) if (all[i] === "go" && ["to", "there"].includes(all[i + 1]) && all[i - 2] === "let" && ["s", "us"].includes(all[i - 1]) && (all[i + 1] === "there" || all.length > i + 2)) all[i] = "go=";
     // "He asked me to come" is ئۆتۈندى, but "he asked me" and "he asked the way" سورىدى.
