@@ -4852,7 +4852,7 @@
     ["ئادىتى","بويىچە",["as was one's habit"],"adverb","front"],
     ["ئادەت","بويىچە",["as usual, by custom"],"adverb","front"],
     ["قائىدە","بويىچە",["according to the rules"],"adverb","front"],
-    ["كۈن","بويى",["all day long"],"adverb","back"],
+    ["كۈن","بويى",["all day long","all day","the whole day"],"adverb","back"],
     ["خېلىدىن","بېرى",["for quite a while"],"adverb","front"],
     ["يېقىندىن","بېرى",["recently, lately"],"adverb","front"],
     ["يېقىندىن","بۇيان",["recently, lately"],"adverb","back"],
@@ -5318,6 +5318,7 @@
     ["تۆت","كوچا",["crossroads"]]
   ],
   "pair": [
+    ["بوۋا","موما",["grandparents"]],
     ["ئەقلى","ھوشى",["one's wits, one's senses"]],
     ["كۆڭلى","كۆكسى",["one's heart, one's feelings"]],
     ["خەت","ئالاقە",["letters, correspondence"]],

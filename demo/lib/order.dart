@@ -480,7 +480,12 @@ List<Entry> _predicate(
   if (RegExp('^(is|are) ').hasMatch(text) &&
           answers.last.lemma.endsWith('مۇ') ||
       answers.length == 2 &&
-          RegExp(r'^(this|that|these|those) (is|are) ').hasMatch(text)) {
+          (RegExp(r'^(this|that|these|those) (is|are) ').hasMatch(text) ||
+              // "My birthday is in May"
+              answers.first.pos == 'noun' &&
+                  answers.last.pos == 'noun' &&
+                  RegExp(r'^[a-z]+( [a-z]+){0,2} (is|are) (in|on|at|under|near|behind) ')
+                      .hasMatch(text))) {
     return [answers.last];
   }
   final hasPronoun = RegExp(r"^(i|you|he|she|it|we|they)('| )").hasMatch(text);

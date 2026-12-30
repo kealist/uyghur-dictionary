@@ -1098,6 +1098,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** "He came home, ate and slept" is "he came home and ate and slept", but "I bought bread, milk and eggs" stays. */
   function joinedByAnd(english) {
+    // "For a living" adds nothing to "what do you do".
+    if (/^ *what do(es)? .* do for a living\W*$/i.test(english)) return english.replace(/ for a living\W*$/i, "");
     if (!/^ *(i|you|he|she|we|they|(my|your|his|her|our|their|the) [a-z]+) [^?]*, .*\band /i.test(english) || /\b(am|is|are|was|were|be|been|have|has|had|not|if|when|because|while|after|before|although|who|that|which)\b|n't/i.test(english)) return english;
     return english.replace(/, ([a-z]+)\b/gi, (part, word) => (isPastForm(word.toLowerCase()) ? ` and ${word}` : part));
   }
@@ -1266,6 +1268,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     if (all.join(" ") === "where does it hurt") all.splice(0, 4, "where_does_it_hurt=");
     if (all[0] === "where" && ["can", "could", "do", "did", "does"].includes(all[1]) && Object.hasOwn(persons, all[2] ?? "") && all[3] === "buy" && !all.includes("from")) all.push("from");
+    // "Uyghur is difficult" is about the language, "at seven every morning" is "every morning at seven", "he failed the exam" and "he failed the exam" ئىمتىھاندىن ئۆتمىدى.
+    if (all[0] === "uyghur" && ["is", "was"].includes(all[1]) && all.length > 2) all[0] = "uyghur_language=";
+    for (let i = 0; i + 2 < all.length; i++) {
+      if (i + 3 < all.length && all[i] === "at" && count(all[i + 1]) > 0 && all[i + 2] === "every" && grammar.english.spans.concat("morning", "evening").includes(all[i + 3])) all.splice(i, 4, "every", all[i + 3], "at", all[i + 1]);
+      else if (["fail", "fails", "failed"].includes(all[i]) && ["exam", "test"].includes(all[i + 1] === "the" || split.whose.includes(all[i + 1]) ? all[i + 2] : all[i + 1]) && (Object.hasOwn(persons, all[i - 1] ?? ""))) all.splice(i, 1, { fail: "do", fails: "does", failed: "did" }[all[i]], "not", "pass");
+    }
     // "He went in" is كىردى.
     for (let i = 0; i + 1 < all.length; i++) {
       const entered = { go: "enter", goes: "enters", went: "entered", going: "entering" };

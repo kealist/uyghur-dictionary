@@ -2565,12 +2565,17 @@ class UyghurDictionary {
       r'\b(am|is|are|was|were|be|been|have|has|had|not|if|when|because|while|'
       r"after|before|although|who|that|which)\b|n't",
       caseSensitive: false);
+  static final _forALiving =
+      RegExp(r'^ *what do(es)? .* do for a living\W*$', caseSensitive: false);
   static final _afterComma = RegExp(r', ([a-z]+)\b', caseSensitive: false);
 
   /// "He came home, ate and slept" is "he came home and ate and slept", but "I bought
   /// bread, milk and eggs" stays.
-  String _joinedByAnd(String english) =>
-      !_listed.hasMatch(english) || _notListed.hasMatch(english)
+  String _joinedByAnd(String english) => _forALiving.hasMatch(english)
+      // "For a living" adds nothing to "what do you do".
+      ? english.replaceFirst(
+          RegExp(r' for a living\W*$', caseSensitive: false), '')
+      : !_listed.hasMatch(english) || _notListed.hasMatch(english)
           ? english
           : english.replaceAllMapped(
               _afterComma,
@@ -3088,6 +3093,34 @@ class UyghurDictionary {
         all[3] == 'buy' &&
         !all.contains('from')) {
       all.add('from');
+    }
+    // "Uyghur is difficult" is about the language, "at seven every morning" is "every
+    // morning at seven", "he failed the exam" ئىمتىھاندىن ئۆتمىدى.
+    if (all.length > 2 &&
+        all[0] == 'uyghur' &&
+        const ['is', 'was'].contains(all[1])) {
+      all[0] = 'uyghur_language=';
+    }
+    for (var i = 0; i + 2 < all.length; i++) {
+      if (i + 3 < all.length &&
+          all[i] == 'at' &&
+          _count(all[i + 1]) > 0 &&
+          all[i + 2] == 'every' &&
+          ((_english['spans'] as List).contains(all[i + 3]) ||
+              const ['morning', 'evening'].contains(all[i + 3]))) {
+        all.replaceRange(i, i + 4, ['every', all[i + 3], 'at', all[i + 1]]);
+        continue;
+      }
+      final helper =
+          const {'fail': 'do', 'fails': 'does', 'failed': 'did'}[all[i]];
+      if (helper == null || i == 0) continue;
+      final isGiven =
+          all[i + 1] == 'the' || (split['whose'] as List).contains(all[i + 1]);
+      if (const ['exam', 'test'].contains(all[isGiven ? i + 2 : i + 1]) &&
+          ((_english['told'] as Map)['persons'] as Map)
+              .containsKey(all[i - 1])) {
+        all.replaceRange(i, i + 1, [helper, 'not', 'pass']);
+      }
     }
     // "He went in" is كىردى.
     for (var i = 0; i + 1 < all.length; i++) {

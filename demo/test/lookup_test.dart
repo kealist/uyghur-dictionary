@@ -315,6 +315,11 @@ void main() {
       ('is the museum open today', 'بۈگۈن مۇزېي ئوچۇقمۇ'),
       ('I have been ill for three days', 'ئۈچ كۈندىن بېرى بىمار'),
       ('can I pay by card', 'كارت بىلەن تۆلىيەلەمدىمەن'),
+      (
+        'I wake up at seven every morning',
+        'ھەر كۈنى ئەتىگەندە سائەت يەتتىدە ئويغىنىمەن'
+      ),
+      ('my birthday is in May', 'تۇغۇلغان كۈنۈم مايدا'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

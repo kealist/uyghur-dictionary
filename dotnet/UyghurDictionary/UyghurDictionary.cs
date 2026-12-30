@@ -1660,7 +1660,9 @@ public sealed partial class UyghurDictionary
 
     /// <summary>"He came home, ate and slept" is "he came home and ate and slept", but "I bought bread, milk and eggs" stays.</summary>
     private string JoinedByAnd(string english) =>
-        !Regex.IsMatch(english, @"^ *(i|you|he|she|we|they|(my|your|his|her|our|their|the) [a-z]+) [^?]*, .*\band ", RegexOptions.IgnoreCase) || Regex.IsMatch(english, @"\b(am|is|are|was|were|be|been|have|has|had|not|if|when|because|while|after|before|although|who|that|which)\b|n't", RegexOptions.IgnoreCase) ? english
+        // "For a living" adds nothing to "what do you do".
+        Regex.IsMatch(english, @"^ *what do(es)? .* do for a living\W*$", RegexOptions.IgnoreCase) ? Regex.Replace(english, @" for a living\W*$", "", RegexOptions.IgnoreCase)
+        : !Regex.IsMatch(english, @"^ *(i|you|he|she|we|they|(my|your|his|her|our|their|the) [a-z]+) [^?]*, .*\band ", RegexOptions.IgnoreCase) || Regex.IsMatch(english, @"\b(am|is|are|was|were|be|been|have|has|had|not|if|when|because|while|after|before|although|who|that|which)\b|n't", RegexOptions.IgnoreCase) ? english
             : Regex.Replace(english, @", ([a-z]+)\b", part => IsPastForm(part.Groups[1].Value.ToLowerInvariant()) ? " and " + part.Groups[1].Value : part.Value, RegexOptions.IgnoreCase);
 
     /// <summary>"In kashgar" is "in Kashgar": the capitals of names, as the dictionary word behind the answer has them.</summary>
@@ -1894,6 +1896,19 @@ public sealed partial class UyghurDictionary
             all.Add("where_does_it_hurt=");
         }
         if (all.Count > 3 && all[0] == "where" && (all[1] is "can" or "could" or "do" or "did" or "does") && _persons.ContainsKey(all[2]) && all[3] == "buy" && !all.Contains("from")) all.Add("from");
+        // "Uyghur is difficult" is about the language, "at seven every morning" is "every morning at seven", "he failed the exam" and "he failed the exam" ئىمتىھاندىن ئۆتمىدى.
+        if (all.Count > 2 && all[0] == "uyghur" && (all[1] is "is" or "was")) all[0] = "uyghur_language=";
+        for (var i = 0; i + 2 < all.Count; i++)
+        {
+            if (i + 3 < all.Count && all[i] == "at" && CountOf(all[i + 1]) > 0 && all[i + 2] == "every" && (_spans.Contains(all[i + 3]) || all[i + 3] is "morning" or "evening"))
+            {
+                (all[i], all[i + 1], all[i + 2], all[i + 3]) = ("every", all[i + 3], "at", all[i + 1]);
+                continue;
+            }
+            if (i == 0 || !(all[i] is "fail" or "fails" or "failed") || !_persons.ContainsKey(all[i - 1]) || !(all[all[i + 1] == "the" || _splitWhose.Contains(all[i + 1]) ? i + 2 : i + 1] is "exam" or "test")) continue;
+            all[i] = all[i] switch { "fail" => "do", "fails" => "does", _ => "did" };
+            all.InsertRange(i + 1, ["not", "pass"]);
+        }
         // "He went in" is كىردى.
         for (var i = 0; i + 1 < all.Count; i++)
         {
