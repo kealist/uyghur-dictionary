@@ -3266,6 +3266,46 @@ class UyghurDictionary {
         all[i + 2] = 'hurts';
       }
     }
+    for (var i = 0; i + 2 < all.length; i++) {
+      // "An hour ago" is بىر سائەت بۇرۇن.
+      if (const ['a', 'an'].contains(all[i]) &&
+          all[i + 2] == 'ago' &&
+          const [
+            'second',
+            'minute',
+            'hour',
+            'day',
+            'week',
+            'month',
+            'year',
+            'century'
+          ].contains(all[i + 1])) {
+        all[i] = 'one';
+      }
+      // "They were singing and dancing" says "were" of both.
+      if (i > 0 &&
+          const ['was', 'were', 'are', 'is', 'am'].contains(all[i - 1]) &&
+          all[i].endsWith('ing') &&
+          all[i + 1] == 'and' &&
+          all[i + 2].endsWith('ing') &&
+          !const ['eating', 'reading'].contains(all[i])) {
+        all.insertAll(i + 2, [
+          i > 1 && const ['i', 'we', 'you'].contains(all[i - 2])
+              ? all[i - 2]
+              : 'they',
+          all[i - 1]
+        ]);
+      }
+      // "To get there" is to go there, and "to book a room" to order it.
+      if (all[i] == 'to' && all[i + 1] == 'get' && all[i + 2] == 'there') {
+        all.replaceRange(i + 1, i + 2, const ['go', 'to']);
+      }
+      if (all[i] == 'to' &&
+          all[i + 1] == 'book' &&
+          const ['a', 'an', 'the', 'two', 'this', 'my'].contains(all[i + 2])) {
+        all[i + 1] = 'book=';
+      }
+    }
     // "He went in" is كىردى.
     for (var i = 0; i + 1 < all.length; i++) {
       final entered = const {
@@ -6289,6 +6329,10 @@ class UyghurDictionary {
         words.any(const ['will', 'll'].contains) ? 'present-future' : 'past'
       ]);
     }
+    // "It takes two hours to go there" is بېرىشقا.
+    if (last.pos == 'numeral' && words[0] == 'it' && words.contains('take=')) {
+      return said(const ['verbal-noun', 'dative']);
+    }
     if (last.pos == 'noun' && !isTold) {
       return said(const ['participle', 'present-future']);
     }
@@ -6470,6 +6514,37 @@ class UyghurDictionary {
       isItself,
       given == null ? 0 : 1
     );
+  }
+
+  /// The words with those before a new sentence left empty: "the door opened" in "when I
+  /// came the door opened".
+  List<String>? _anew(List<String> words, int nounFrom, (String, int)? teller) {
+    final beforeThing = _english['beforeThing'] as List;
+    final told = _english['told'] as Map;
+    final from = nounFrom > 0 && beforeThing.contains(words[nounFrom - 1])
+        ? nounFrom - 1
+        : nounFrom;
+    if (teller == null ||
+        teller.$2 > from ||
+        !beforeThing.contains(words[from])) {
+      return null;
+    }
+    final led = words.sublist(teller.$2, from);
+    final isClause =
+        words[0] == 'if' || (told['clauses'] as Map).containsKey(words[0]);
+    final begins = led.isNotEmpty && const ['and', 'but'].contains(led.last) ||
+        isClause &&
+            (led.isNotEmpty ||
+                !((_english['objects'] as Map)['verbs'] as List)
+                    .contains(teller.$1) ||
+                words[teller.$2 - 1].endsWith('ing')) &&
+            !led.any((word) =>
+                const ['that', 'who', 'which', 'or', 'and', 'to']
+                    .contains(word) ||
+                (told['notAfter'] as List).contains(word));
+    return begins
+        ? [for (final (i, word) in words.indexed) i < from ? '' : word]
+        : null;
   }
 
   /// A verb as its subject says it: "I went" is باردىم and "she is sleeping"
@@ -7582,7 +7657,9 @@ class UyghurDictionary {
         continue;
       }
       if (mode == null) {
-        final after = nounEnd == at ? _afterNoun(words, at) : null;
+        final after = nounEnd == at
+            ? _afterNoun(_anew(words, nounFrom, teller) ?? words, at)
+            : null;
         final owner = answers.lastOrNull;
         if (after != null && after.$3 && owner != null) {
           // "My father needs a car" is ئاتامغا ماشىنا كېرەك.
@@ -8385,17 +8462,16 @@ class UyghurDictionary {
         nounEnd = clauseEnd = at;
         continue;
       }
+      final hadVerb = answers.any((answer) => answer?.pos == 'verb');
+      final fresh =
+          nounEnd > nounFrom && hadVerb ? _anew(words, nounFrom, teller) : null;
       final saying = need == null && found?.pos == 'verb'
-          ? _told(
-              found!,
-              words,
-              at,
-              size,
-              nounEnd,
-              answers.any((answer) => answer?.pos == 'verb'),
-              clauseEnd,
-              teller,
-              nounFrom)
+          ? (fresh == null
+                  ? null
+                  : _told(found!, fresh, at, size, nounEnd, false, 0, null,
+                      nounFrom)) ??
+              _told(found!, words, at, size, nounEnd, hadVerb, clauseEnd,
+                  teller, nounFrom)
           : null;
       final isOrder = need == null &&
           saying == null &&

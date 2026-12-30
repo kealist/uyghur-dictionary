@@ -397,6 +397,17 @@ void main() {
       ('the king had three sons', 'پادىشاھنىڭ ئۈچ ئوغلى بار ئىدى'),
       ('that makes me sad', 'ئۇ مېنى غەمكىن قىلىدۇ'),
       ('my back hurts', 'دۈمبەم ئاغرىيدۇ'),
+      (
+        'while I was sleeping the phone rang',
+        'مەن ئۇخلاۋاتقاندا، تېلېفون جىرىڭلىدى'
+      ),
+      ('when I came the door opened', 'مەن كەلگەندە، ئىشىك ئېچىلدى'),
+      (
+        "if you don't come the children will cry",
+        'ئەگەر كەلمىسىڭىز، بالىلار يىغلايدۇ'
+      ),
+      ('he sat down and the dog barked', 'ئولتۇردى، ئىت قاۋىدى'),
+      ('I would like to book a room', 'ئۆي زاكاز قىلىشنى خالايمەن'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
@@ -411,7 +422,6 @@ void main() {
     }
     // Several clauses, or parts that this order would tear apart.
     for (final english in [
-      'while I was sleeping the phone rang',
       'I came and he left',
       'he is good at maths and works at home',
       'the man standing there is my father',

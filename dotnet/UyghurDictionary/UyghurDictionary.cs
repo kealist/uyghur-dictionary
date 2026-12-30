@@ -1949,6 +1949,20 @@ public sealed partial class UyghurDictionary
             // "My eyes hurt" is said of now.
             if (i + 3 == all.Count && _splitWhose.Contains(all[i]) && all[i + 2] == "hurt" && (all[i + 1].EndsWith('s') || (all[i + 1] is "teeth" or "feet"))) all[i + 2] = "hurts";
         }
+        for (var i = 0; i + 2 < all.Count; i++)
+        {
+            // "An hour ago" is بىر سائەت بۇرۇن.
+            if ((all[i] is "a" or "an") && all[i + 2] == "ago" && (all[i + 1] is "second" or "minute" or "hour" or "day" or "week" or "month" or "year" or "century")) all[i] = "one";
+            // "They were singing and dancing" says "were" of both.
+            if (i > 0 && (all[i - 1] is "was" or "were" or "are" or "is" or "am") && all[i].EndsWith("ing") && all[i + 1] == "and" && all[i + 2].EndsWith("ing") && all[i] is not ("eating" or "reading")) all.InsertRange(i + 2, [i > 1 && (all[i - 2] is "i" or "we" or "you") ? all[i - 2] : "they", all[i - 1]]);
+            // "To get there" is to go there, and "to book a room" to order it.
+            if (all[i] == "to" && all[i + 1] == "get" && all[i + 2] == "there")
+            {
+                all[i + 1] = "go";
+                all.Insert(i + 2, "to");
+            }
+            if (all[i] == "to" && all[i + 1] == "book" && (all[i + 2] is "a" or "an" or "the" or "two" or "this" or "my")) all[i + 1] = "book=";
+        }
         // "He went in" is كىردى.
         for (var i = 0; i + 1 < all.Count; i++)
         {
@@ -3267,6 +3281,8 @@ public sealed partial class UyghurDictionary
             answers[^1] = InWords(order, words[at - 2]) with { Pos = "adverb", Stem = last.Stem };
             return Said("participle", words.Any(word => word is "will" or "ll") ? "present-future" : "past");
         }
+        // "It takes two hours to go there" is بېرىشقا.
+        if (last.Pos == "numeral" && words[0] == "it" && words.Contains("take=")) return Said("verbal-noun", "dative");
         if (last.Pos == "noun" && !isTold) return Said("participle", "present-future");
         if (last.Pos != "adjective") return null;
         if (_leadsDative.Contains(last.Stem)) return Said("verbal-noun", "dative");
@@ -3352,6 +3368,17 @@ public sealed partial class UyghurDictionary
         if (Conjugate(entry.Stem, [.. kept, "participle", said.Contains("present-future") && !said.Contains("progressive") ? "present-future" : "past"]).FirstOrDefault() is not { } lemma) return null;
         var name = isItself || isNoun ? "" : _pronounsSaid.GetValueOrDefault(words[start], "") + " ";
         return (InWords((name + (given is null ? "" : given + " ") + lemma).Trim(), AsSaid(words[(isNoun ? start + 1 : isBare ? link + 1 : link)..(given is null ? end : end + 1)])) with { Pos = "adjective", Stem = entry.Stem }, isItself, given is null ? 0 : 1);
+    }
+
+    /// <summary>The words with those before a new sentence left empty: "the door opened" in "when I came the door opened".</summary>
+    private string[]? Anew(string[] words, int nounFrom, (string Stem, int End)? teller)
+    {
+        var from = nounFrom > 0 && _beforeThing.Contains(words[nounFrom - 1]) ? nounFrom - 1 : nounFrom;
+        if (teller is not { } last || last.End > from || !_beforeThing.Contains(words[from])) return null;
+        var led = words[last.End..from];
+        var begins = (led.Length > 0 && led[^1] is "and" or "but")
+            || ((words[0] == "if" || _clauses.ContainsKey(words[0])) && (led.Length > 0 || !_objectVerbs.Contains(last.Stem) || words[last.End - 1].EndsWith("ing")) && !led.Any(word => word is "that" or "who" or "which" or "or" or "and" or "to" || _notAfter.Contains(word)));
+        return begins ? [.. words.Select((word, i) => i < from ? "" : word)] : null;
     }
 
     /// <summary>
@@ -3748,7 +3775,7 @@ public sealed partial class UyghurDictionary
                 (nounFrom, nounEnd, takes, gives, size) = (at, at + 1, null, false, 1);
                 continue;
             }
-            if (mode is null && nounEnd == at && AfterNoun(words, at) is { } after)
+            if (mode is null && nounEnd == at && AfterNoun(Anew(words, nounFrom, lastVerb) ?? words, at) is { } after)
             {
                 if (after.HasIt && answers.Count > 0 && answers[^1] is { } owner)
                 {
@@ -4037,7 +4064,10 @@ public sealed partial class UyghurDictionary
                 (nounFrom, nounEnd, clauseEnd) = (its.From, at + size, at + size);
                 continue;
             }
-            var saying = need is null && found?.Pos == "verb" ? Told(found, words, at, size, nounEnd, answers.Exists(answer => answer?.Pos == "verb"), clauseEnd, lastVerb, nounFrom) : null;
+            var hadVerb = answers.Exists(answer => answer?.Pos == "verb");
+            var fresh = nounEnd > nounFrom && hadVerb ? Anew(words, nounFrom, lastVerb) : null;
+            var saying = need is not null || found?.Pos != "verb" ? null
+                : (fresh is null ? null : Told(found, fresh, at, size, nounEnd, false, 0, null, nounFrom)) ?? Told(found, words, at, size, nounEnd, hadVerb, clauseEnd, lastVerb, nounFrom);
             var isOrder = need is null && saying is null && mode is null && found?.Pos == "verb" && IsOrdered(at, size);
             if (need is not null) (found, mode) = (need, null);
             else if (saying is { } said)

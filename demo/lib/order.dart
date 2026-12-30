@@ -116,6 +116,7 @@ String? inUyghurOrder(String text, List<Entry> parts) {
     final one = answers.first.lemma;
     return '${one.substring(0, one.length - 4)} ۋە ${answers.last.lemma}';
   }
+  if (_twoParts(low, answers) case final said?) return said;
   // "I think this is a good book" has "this" in no answer.
   final pointed = RegExp(r' think (?:that )?(this|that) is ').firstMatch(low);
   if (pointed != null && answers.last.lemma.endsWith(' دەپ')) {
@@ -231,6 +232,40 @@ String? inUyghurOrder(String text, List<Entry> parts) {
     return '${own.isEmpty ? answers[clause].lemma : _within(answers[clause].lemma, _lemmas(own))}، $main';
   }
   return _sentence(low, answers);
+}
+
+/// "When I came the door opened" and "I came and the door opened": the second part has
+/// a thing of its own that does something.
+String? _twoParts(String text, List<Entry> answers) {
+  final from = answers.length - 2;
+  if (from < 1) return null;
+  final [thing, does] = answers.sublist(from);
+  final before = answers.sublist(0, from), last = before.last;
+  if (thing.pos != 'noun' ||
+      !const ['verb', 'adjective'].contains(does.pos) ||
+      _starts.hasMatch(_meaning(does)) ||
+      _meaning(does).startsWith(RegExp('to |when |if '))) {
+    return null;
+  }
+  final then = '${thing.lemma} ${does.lemma}';
+  if (before.first.lemma == 'ئەگەر') {
+    return before.length > 1 &&
+            before.length < 4 &&
+            _meaning(last).startsWith('if ')
+        ? '${_lemmas(before)}، $then'
+        : null;
+  }
+  if (RegExp('^(when|while) ').hasMatch(text)) {
+    return before.length < 3 &&
+            _meaning(last).startsWith(RegExp('(when|while) '))
+        ? '${_lemmas(before)}، $then'
+        : null;
+  }
+  final joined = RegExp(r'^(.*) and (the|my|your|his|her|our|their) [a-z]+ ')
+      .firstMatch(text);
+  if (joined == null || last.pos != 'verb' || does.pos != 'verb') return null;
+  final first = _sentence(joined[1]!, before);
+  return first == null ? null : '$first، $then';
 }
 
 /// The [entry] written as [lemma], or said of something with a [meaning] of its own.

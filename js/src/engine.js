@@ -1296,6 +1296,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       // "My eyes hurt" is said of now.
       if (i + 3 === all.length && split.whose.includes(all[i]) && all[i + 2] === "hurt" && (all[i + 1].endsWith("s") || ["teeth", "feet"].includes(all[i + 1]))) all[i + 2] = "hurts";
     }
+    for (let i = 0; i + 2 < all.length; i++) {
+      // "An hour ago" is بىر سائەت بۇرۇن.
+      if (["a", "an"].includes(all[i]) && all[i + 2] === "ago" && ["second", "minute", "hour", "day", "week", "month", "year", "century"].includes(all[i + 1])) all[i] = "one";
+      // "They were singing and dancing" says "were" of both.
+      if (i > 0 && ["was", "were", "are", "is", "am"].includes(all[i - 1]) && all[i].endsWith("ing") && all[i + 1] === "and" && all[i + 2]?.endsWith("ing") && !["eating", "reading"].includes(all[i])) all.splice(i + 2, 0, ["i", "we", "you"].includes(all[i - 2]) ? all[i - 2] : "they", all[i - 1]);
+      // "To get there" is to go there, and "to book a room" to order it.
+      if (all[i] === "to" && all[i + 1] === "get" && all[i + 2] === "there") all.splice(i + 1, 1, "go", "to");
+      if (all[i] === "to" && all[i + 1] === "book" && ["a", "an", "the", "two", "this", "my"].includes(all[i + 2])) all[i + 1] = "book=";
+    }
     // "He went in" is كىردى.
     for (let i = 0; i + 1 < all.length; i++) {
       const entered = { go: "enter", goes: "enters", went: "entered", going: "entering" };
@@ -1912,6 +1921,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       answers[answers.length - 1] = { ...inWords(leads.order[words[at - 2]], words[at - 2]), pos: "adverb", stem: last.stem };
       return said(["participle", words.some((word) => ["will", "ll"].includes(word)) ? "present-future" : "past"]);
     }
+    // "It takes two hours to go there" is بېرىشقا.
+    if (last.pos === "numeral" && words[0] === "it" && words.includes("take=")) return said(["verbal-noun", "dative"]);
     if (last.pos === "noun" && !isTold) return said(["participle", "present-future"]);
     if (last.pos !== "adjective") return undefined;
     if (leads.dative.includes(last.stem)) return said(["verbal-noun", "dative"]);
@@ -1976,6 +1987,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * its "when".
    */
   const pointsTo = (word) => ["a", "an", "it"].includes(word) || grammar.english.objects.pointers.includes(word) || Object.hasOwn(grammar.english.owners, word);
+  /** The words with those before a new sentence left empty: "the door opened" in "when I came the door opened". */
+  function anew(words, nounFrom, teller) {
+    const { beforeThing, told: { clauses, notAfter }, objects } = grammar.english, from = beforeThing.includes(words[nounFrom - 1]) ? nounFrom - 1 : nounFrom;
+    if (!teller || teller.end > from || !beforeThing.includes(words[from])) return undefined;
+    const led = words.slice(teller.end, from), isClause = words[0] === "if" || Object.hasOwn(clauses, words[0]);
+    const begins = led.length && ["and", "but"].includes(led.at(-1)) ? true : isClause && (led.length > 0 || !objects.verbs.includes(teller.stem) || words[teller.end - 1].endsWith("ing")) && !led.some((word) => ["that", "who", "which", "or", "and", "to"].includes(word) || notAfter.includes(word));
+    return begins ? words.map((word, i) => (i < from ? "" : word)) : undefined;
+  }
+
   function told(entry, words, at, size, nounEnd, hadVerb, clauseEnd = 0, teller = undefined, nounFrom = 0) {
     const { persons, plain, doing, between, adverbs, asking, askingDone, notAfter, sameInPast, clauses, pronouns, passive, toSomeone, states, notDoing, feelings, seeming } = grammar.english.told, verb = words[at], isDoing = verb.endsWith("ing") && !notDoing.includes(verb);
     // In "the man who has no car died" he did die.
@@ -2723,7 +2743,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         [nounFrom, nounEnd, takes, gives] = [at, at + 1, undefined, false];
         continue;
       }
-      const has = mode ? undefined : (nounEnd === at ? afterNoun(words, at) : undefined) ?? hasThing(words, at) ?? isThing(words, at);
+      const has = mode ? undefined : (nounEnd === at ? afterNoun(anew(words, nounFrom, teller) ?? words, at) : undefined) ?? hasThing(words, at) ?? isThing(words, at);
       if (has) {
         const owner = answers.at(-1), isNeed = words.slice(at, at + has.size).some((word) => word.startsWith("need")), whose = has.hasIt && owner && withEnding(owner, isNeed ? "dative" : "genitive");
         // "My father needs a car" is ئاتامغا ماشىنا كېرەك.
@@ -2970,7 +2990,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         found = { ...lookup(infinitive).find((other) => other.pos === "verb") };
       }
       const hadVerb = answers.some((answer) => answer?.pos === "verb"), need = mode && found && needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd, hadVerb), clause = !need && relative && found?.pos === "verb" && related(found, words, at, size, nounEnd, relative.at, relative.isBare);
-      const saying = !need && !clause && found?.pos === "verb" && told(found, words, at, size, nounEnd, hadVerb, clauseEnd, teller, nounFrom);
+      const fresh = nounEnd > nounFrom && hadVerb ? anew(words, nounFrom, teller) : undefined;
+      const saying = !need && !clause && found?.pos === "verb" && ((fresh && told(found, fresh, at, size, nounEnd, false, 0, undefined, nounFrom)) || told(found, words, at, size, nounEnd, hadVerb, clauseEnd, teller, nounFrom));
       // The clause goes before its noun, with all that is in it.
       const isState = relative && found?.pos === "adjective" && at > relative.at + 1 && all.slice(relative.at + 1, at).every((word) => being.includes(word));
       if (clause || isState) {
