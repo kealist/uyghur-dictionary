@@ -2369,7 +2369,7 @@ class UyghurDictionary {
     final found = wanted.isEmpty ? <Entry>[] : _searchPhrase(english, wanted);
     final skip = _english['skip'] as List;
     final each = {...wanted.split(' ')}.where((word) => !skip.contains(word));
-    final parted = _agedOf(_rightOf(wanted.split(' ')));
+    final parted = _agedOf(_rightOf(_plainly(wanted.split(' '))));
     if (wanted.isNotEmpty &&
         !RegExp('^ *to ', caseSensitive: false).hasMatch(english)) {
       if (_compared(parted, 0) case (final size, final entry)
@@ -2394,6 +2394,16 @@ class UyghurDictionary {
       return [
         _inWords(lemma, wanted, 'pronoun'),
         ...found.where((entry) => entry.lemma != lemma),
+      ];
+    }
+    // "Disagree" is قوشۇلماسلىق, not to agree.
+    if (((_english['opposite'] as Map)['verbs'] as Map)[parted[0]]
+        case final String agree when parted.length == 1) {
+      final plain = _searchPhrase('to $agree', agree).first;
+      return [
+        _inWords(conjugate(plain.stem, ['negative', 'verbal-noun']).first,
+            'to ${parted[0]}', 'verb', plain.stem),
+        ...found,
       ];
     }
     // "One of them" is ئۇلارنىڭ بىرى before the pronouns that also mean it.
@@ -2493,7 +2503,7 @@ class UyghurDictionary {
     final who = isPerson
         ? [all[0]]
         : isAsked
-            ? all.sublist(0, 2)
+            ? all.sublist(0, all.length > 2 && all[2] == 'not' ? 3 : 2)
             : isOrder
                 ? const <String>[]
                 : ['='];
@@ -3185,6 +3195,99 @@ class UyghurDictionary {
         (from == start ||
             _searchPhrase(all[start], all[start]).firstOrNull?.pos ==
                 'adjective'));
+  }
+
+  /// "I disagree" as "I don't agree", and "is unable to" as "is not able to".
+  List<String> _plainly(List<String> words) {
+    final rules = _english['opposite'] as Map, verbs = rules['verbs'] as Map;
+    final helpers = rules['helpers'] as List, asked = rules['asked'] as Map;
+    final told = _english['told'] as Map, persons = told['persons'] as Map;
+    final all = [...words];
+    // "Didn't you eat" is "did you not eat".
+    final start =
+        ((told['reported'] as Map)['asks'] as List).contains(all[0]) ? 1 : 0;
+    if (all.length > start + 3 &&
+        all[start + 1] == 't' &&
+        asked.containsKey(all[start])) {
+      final isWhose = ((_english['split'] as Map)['whose'] as List)
+          .contains(all[start + 2]);
+      final from = start + 2 + (isWhose ? 1 : 0);
+      final end = persons.containsKey(all[start + 2])
+          ? start + 3
+          : from < all.length &&
+                  !(_english['skip'] as List).contains(all[from]) &&
+                  (from > start + 2 ||
+                      _searchPhrase('to ${all[from]}', all[from])
+                              .firstOrNull
+                              ?.pos !=
+                          'verb')
+              ? from + (_nounAt(all, from, true)?.$2 ?? all.length)
+              : all.length;
+      if (end < all.length) {
+        all.replaceRange(start, end, [
+          asked[all[start]] as String,
+          ...all.sublist(start + 2, end),
+          'not',
+        ]);
+      }
+    }
+    for (var i = 0; i < all.length; i++) {
+      if (all[i] == 'unable' &&
+          i > 0 &&
+          i + 1 < all.length &&
+          all[i + 1] == 'to' &&
+          (_english['being'] as List).contains(all[i - 1])) {
+        all.replaceRange(i, i + 1, ['not', 'able']);
+        i++;
+      }
+      final word = all[i], before = i > 0 ? all[i - 1] : null;
+      final base = [word, ..._formsOf(word).skip(1)]
+          .where(verbs.containsKey)
+          .firstOrNull;
+      if (base == null) continue;
+      final verb = verbs[base] as String, isBase = word == base;
+      if (isBase &&
+          (i == 0 ||
+              before == 'to' && i == 1 ||
+              i == 2 && all[0] == 'don' && before == 't')) {
+        // "Don't disobey" is "obey".
+        if (i == 2) all.replaceRange(0, 3, [verb]);
+      } else if (isBase && before == 'not') {
+        i--;
+        all.replaceRange(i, i + 2, [verb]);
+      } else if (isBase &&
+          before == 't' &&
+          i > 1 &&
+          const ['don', 'doesn', 'didn'].contains(all[i - 2])) {
+        // "He didn't disagree" is "he did agree".
+        i -= 2;
+        all.replaceRange(
+            i, i + 3, [all[i].substring(0, all[i].length - 1), verb]);
+      } else if (isBase && before == 'to') {
+        all.replaceRange(i - 1, i + 1, ['not', 'to', verb]);
+      } else if (isBase &&
+          (helpers.contains(before) ||
+              helpers.contains(all[0]) &&
+                  i == 2 &&
+                  persons.containsKey(before))) {
+        all.replaceRange(i, i + 1, ['not', verb]);
+        i++;
+      } else if (word.endsWith('ing') || before == 't') {
+        continue;
+      } else {
+        all.replaceRange(i, i + 1, [
+          word.endsWith('s')
+              ? 'doesn'
+              : isBase
+                  ? 'don'
+                  : 'didn',
+          't',
+          verb,
+        ]);
+        i += 2;
+      }
+    }
+    return all;
   }
 
   /// "Right" with a mark where it is about what is said or done, and "erred" for a person
@@ -3980,7 +4083,7 @@ class UyghurDictionary {
     final clauses = rules['clauses'] as Map;
     final verb = words[at];
     // In "the man who has no car died" he did die.
-    final denied = _isDenied(
+    var denied = _isDenied(
         [for (final (i, word) in words.indexed) i < clauseEnd ? '' : word], at);
     // The verb of "nobody came" is negative, though "came" is not.
     String spoken(int from) {
@@ -4048,6 +4151,14 @@ class UyghurDictionary {
         .sublist(start + 1, at)
         .where((word) => !adverbs.contains(word))
         .join(' ');
+    // "Did you not eat" asks as "did you eat" does.
+    if (helper == 'not' &&
+        words.take(start).any((word) =>
+            asking.containsKey(word) ||
+            (rules['askingDone'] as List).contains(word))) {
+      helper = '';
+      denied = true;
+    }
     final isNoun = nounEnd == start + 1, subject = words[start];
     final before = start > 0 ? words[start - 1] : '';
     // "I know that he came" and "I think my father came" tell of something else that
@@ -4931,6 +5042,11 @@ class UyghurDictionary {
           isAsked ||
           isGone ||
           isToCome ||
+          at > 2 &&
+              before == 'not' &&
+              persons.containsKey(all[at - 2]) &&
+              asking.containsKey(all[at - 3]) &&
+              !being.contains(all[at - 3]) ||
           (mode == null
               ? (_english['subjects'] as List).contains(before)
               : mode != 'be' && mode != 'have');
@@ -4953,6 +5069,21 @@ class UyghurDictionary {
         if ((_english['notWhole'] as List).cast<String>().any((opening) =>
             '$phrase '.startsWith('$opening ') &&
             _isObjectOnly(all, at + opening.split(' ').length))) {
+          continue;
+        }
+        // "He came here" and "I look at you" are no orders: "come here!"
+        final opposite = _english['opposite'] as Map;
+        if (at > 0 &&
+            (persons.containsKey(before) ||
+                nounEnd == at ||
+                const ['to', 't', 'not'].contains(before) ||
+                (opposite['helpers'] as List).contains(before)) &&
+            !(before == 'you' &&
+                at > 1 &&
+                (opposite['requests'] as List).contains(all[at - 2])) &&
+            _searchPhrase(phrase, phrase).firstOrNull?.pos == 'interjection' &&
+            _searchPhrase('to ${all[at]}', all[at]).firstOrNull?.pos ==
+                'verb') {
           continue;
         }
         // "Where to buy bread" is about a place, not about where it goes.
@@ -5901,6 +6032,22 @@ class UyghurDictionary {
   static final _asksFor = RegExp(r'^ *(to|an?|the) ', caseSensitive: false);
 
   List<Entry> _searchPhrase(String english, String wanted) {
+    if (((_english['opposite'] as Map)['says'] as Map)[wanted]
+        case final String stem) {
+      return [
+        for (final one in lookup(conjugate(stem, ['infinitive']).first))
+          if (one.pos == 'verb')
+            Entry(
+              pos: one.pos,
+              lemma: one.lemma,
+              latin: one.latin,
+              ipa: one.ipa,
+              stem: one.stem,
+              meanings: ['to ${_unmarked(wanted)}', ...one.meanings],
+              uncertain: one.uncertain,
+            ),
+      ];
+    }
     final marked = wanted.endsWith('=')
         ? (((_english['aged'] as Map)['says'] as Map)[wanted] ??
             ((_english['right'] as Map)['says'] as Map)[wanted]) as String?

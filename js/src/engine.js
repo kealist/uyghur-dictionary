@@ -1026,7 +1026,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const wanted = bare(english);
     const found = wanted ? searchPhrase(english, wanted) : [];
     const each = [...new Set(wanted.split(" "))].filter((word) => !grammar.english.skip.includes(word));
-    const parted = agedOf(rightOf(wanted.split(" "))), more = wanted && !/^ *to /i.test(english) && compared(parted, 0);
+    const parted = agedOf(rightOf(plainly(wanted.split(" ")))), more = wanted && !/^ *to /i.test(english) && compared(parted, 0);
     if (more && more.size === parted.length) return [more.entry, ...found];
     // "To the city" and "to me" have lost their "to", as "to go" does.
     const { beforeThing, split } = grammar.english;
@@ -1036,6 +1036,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (parted.length === 1 && wanted !== "his" && Object.hasOwn(mine.words, wanted) && !/^ *(an?|the|to) /i.test(english)) {
       const lemma = mine.words[wanted] + mine.ending;
       return [{ ...inWords(lemma, wanted), pos: "pronoun" }, ...found.filter((entry) => entry.lemma !== lemma)];
+    }
+    // "Disagree" is قوشۇلماسلىق, not to agree.
+    const { opposite } = grammar.english;
+    if (parted.length === 1 && Object.hasOwn(opposite.verbs, parted[0])) {
+      const plain = searchPhrase(`to ${opposite.verbs[parted[0]]}`, opposite.verbs[parted[0]])[0];
+      return [{ ...inWords(conjugate(plain.stem, ["negative", "verbal-noun"])[0], `to ${parted[0]}`), pos: "verb", stem: plain.stem }, ...found];
     }
     // "One of them" is ئۇلارنىڭ بىرى before the pronouns that also mean it.
     if (partAt(parted, 0)?.size === parted.length - 1) {
@@ -1089,7 +1095,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const isPerson = Object.hasOwn(persons, all[0]), isAsked = !isPerson && !isOrder && Object.hasOwn(asking, all[0]) && !being.includes(all[0]) && Object.hasOwn(persons, all[1]);
     const whose = split.whose.includes(all[0]) ? 1 : 0, noun = isPerson || isAsked || isOrder || skip.includes(all[whose]) ? undefined : nounAt(all, whose, false);
     if (!isPerson && !isAsked && !isOrder && !noun) return;
-    const who = isPerson ? [all[0]] : isAsked ? all.slice(0, 2) : isOrder ? [] : ["="], start = noun ? whose + noun.size : who.length;
+    const who = isPerson ? [all[0]] : isAsked ? all.slice(0, all[2] === "not" ? 3 : 2) : isOrder ? [] : ["="], start = noun ? whose + noun.size : who.length;
     const isVerb = (word) => searchPhrase(`to ${word}`, word)[0]?.pos === "verb";
     const isPast = (word) => Object.hasOwn(irregular, word) ? irregular[word] !== word && isVerb(irregular[word]) : word.endsWith("ed") && formsOf(word).slice(1).some(isVerb);
     const isDone = (word) => wasDone(word) && searchPhrase(word, word)[0]?.pos !== "adjective";
@@ -1574,9 +1580,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    */
   const pointsTo = (word) => ["a", "an", "it"].includes(word) || grammar.english.objects.pointers.includes(word) || Object.hasOwn(grammar.english.owners, word);
   function told(entry, words, at, size, nounEnd, hadVerb, clauseEnd = 0, teller = undefined, nounFrom = 0) {
-    const { persons, plain, doing, between, adverbs, asking, notAfter, sameInPast, clauses, pronouns, passive, toSomeone, states } = grammar.english.told, verb = words[at];
+    const { persons, plain, doing, between, adverbs, asking, askingDone, notAfter, sameInPast, clauses, pronouns, passive, toSomeone, states } = grammar.english.told, verb = words[at];
     // In "the man who has no car died" he did die.
-    const denied = isDenied(words.map((word, i) => (i < clauseEnd ? "" : word)), at);
+    let denied = isDenied(words.map((word, i) => (i < clauseEnd ? "" : word)), at);
     // The verb of "nobody came" is negative, though "came" is not.
     const spoken = (from) => { const part = words.slice(from, at + size); return asSaid(part) + (denied && !part.some((word) => ["never", "not", "t", "cannot"].includes(word)) ? " (negative)" : ""); };
     const deny = (tags) => (denied && tags && !tags.includes("negative") ? [...tags.slice(0, -1), "negative", ...tags.slice(-1)] : tags);
@@ -1591,9 +1597,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     let start = at - 1, isAsked = false;
     while (start >= 0 && (between.includes(words[start]) || adverbs.includes(words[start]))) start--;
     let helper = words.slice(start + 1, at).filter((word) => !adverbs.includes(word)).join(" ");
+    // "Did you not eat" asks as "did you eat" does.
+    const isAskedNot = helper === "not" && words.slice(0, start).some((word) => Object.hasOwn(asking, word) || askingDone.includes(word));
+    if (isAskedNot) [helper, denied] = ["", true];
     const isNoun = nounEnd === start + 1 && start >= 0, subject = words[start], isPast = isPastForm(verb);
     // "I know that he came" and "I think my father came" tell of something else that is done.
-    const { reported, askingDone, doneAlike, nowToo } = grammar.english.told, led = teller && start >= 0 ? words.slice(teller.end, isNoun ? nounFrom : start) : [];
+    const { reported, doneAlike, nowToo } = grammar.english.told, led = teller && start >= 0 ? words.slice(teller.end, isNoun ? nounFrom : start) : [];
     // "I know what he did" and "tell me where he lives".
     const isAbout = led.some((word) => reported.asks.includes(word)), isToSomeone = reported.toSomeone.includes(teller?.stem);
     const isTold = teller && start >= 0 && led.every((word, i) => word === "that" || word === "the" || grammar.english.beforeThing.includes(word) || reported.asks.includes(word) || (i === 0 && isToSomeone && Object.hasOwn(grammar.english.objects.pronouns, word)));
@@ -1695,6 +1704,38 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (partAt(all, at)) return ended(all, at)?.size === left;
     const start = at + (["a", "an", "the"].includes(all[at]) || pointers.includes(all[at]) || Object.hasOwn(owners, all[at]) ? 1 : 0);
     return [start, start + 1].some((from) => from < all.length && from + (nounAt(all, from, true)?.size ?? 0) === all.length && (from === start || searchPhrase(all[start], all[start])[0]?.pos === "adjective"));
+  }
+
+  /** "I disagree" as "I don't agree", and "is unable to" as "is not able to". */
+  function plainly(words) {
+    const { opposite: { verbs, helpers, asked }, being, skip, split, told: { persons, reported } } = grammar.english, all = [...words];
+    // "Didn't you eat" is "did you not eat".
+    const start = reported.asks.includes(all[0]) ? 1 : 0;
+    if (all.length > start + 3 && all[start + 1] === "t" && Object.hasOwn(asked, all[start])) {
+      const from = start + 2 + (split.whose.includes(all[start + 2]) ? 1 : 0), end = Object.hasOwn(persons, all[start + 2]) ? start + 3 : from < all.length && !skip.includes(all[from]) && (from > start + 2 || searchPhrase(`to ${all[from]}`, all[from])[0]?.pos !== "verb") ? from + (nounAt(all, from, true)?.size ?? all.length) : all.length;
+      if (end < all.length) all.splice(start, end - start, asked[all[start]], ...all.slice(start + 2, end), "not");
+    }
+    for (let i = 0; i < all.length; i++) {
+      if (all[i] === "unable" && all[i + 1] === "to" && being.includes(all[i - 1])) all.splice(i++, 1, "not", "able");
+      const base = [all[i], ...formsOf(all[i]).slice(1)].find((form) => Object.hasOwn(verbs, form));
+      if (!base) continue;
+      const verb = verbs[base], before = all[i - 1];
+      if (all[i] === base && (i === 0 || (before === "to" && i === 1) || (i === 2 && all[0] === "don" && before === "t"))) {
+        // "Don't disobey" is "obey".
+        if (i === 2) all.splice(0, 3, verb);
+      }
+      // "He didn't disagree" is "he did agree".
+      else if (all[i] === base && before === "not") all.splice(--i, 2, verb);
+      else if (all[i] === base && before === "t" && ["don", "doesn", "didn"].includes(all[i - 2])) all.splice(i -= 2, 3, all[i].slice(0, -1), verb);
+      else if (all[i] === base && before === "to") all.splice(i - 1, 2, "not", "to", verb);
+      else if (all[i] === base && (helpers.includes(before) || (helpers.includes(all[0]) && i === 2 && Object.hasOwn(persons, before)))) all.splice(i++, 1, "not", verb);
+      else if (all[i].endsWith("ing") || before === "t") continue;
+      else {
+        all.splice(i, 1, ...(all[i] !== base && !all[i].endsWith("s") ? ["didn", "t"] : all[i].endsWith("s") ? ["doesn", "t"] : ["don", "t"]), verb);
+        i += 2;
+      }
+    }
+    return all;
   }
 
   /** "Right" with a mark where it is about what is said or done, and "erred" for a person who was wrong. */
@@ -1930,7 +1971,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const { timed: { gone, goneAfter, leaving, places } } = grammar.english, isGone = all[at] === gone && (nounEnd === at || goneAfter.includes(all[at - 1]));
       // "It will work" is about working, not about work.
       const isToCome = ["will", "would", "ll"].includes(all[at - 1]) && (isPerson(at - 2) || nounEnd === at - 1 || nounEnd === at);
-      const asked = isDoing || isWished || isAsked || isGone || isToCome || (mode ? !["be", "have"].includes(mode) : subjects.includes(all[at - 1])) ? "to " : "";
+      const asked = isDoing || isWished || isAsked || isGone || isToCome || (all[at - 1] === "not" && isPerson(at - 2) && Object.hasOwn(grammar.english.told.asking, all[at - 3]) && !being.includes(all[at - 3])) || (mode ? !["be", "have"].includes(mode) : subjects.includes(all[at - 1])) ? "to " : "";
       for (size = Math.min(6, all.length - at); size > 1; size--) {
         const part = all.slice(at, at + size), phrase = part.join(" ");
         if ((part.every((word) => skip.includes(word)) && !formsOf(phrase).some((form) => Object.hasOwn(first, form))) || Object.hasOwn(helpers, phrase) || (phrase === "got to" && isGoingToDo(at + 2)) || cutsHelper(at + 1, at + size) || hidesCompared(all, at + size - 1, phrase)) continue;
@@ -1938,6 +1979,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (answers.at(-1)?.pos === "verb" && grammar.english.apart.includes(phrase)) continue;
         // "I know him" is about knowing him, though "I know" is a phrase.
         if (notWhole.some((opening) => `${phrase} `.startsWith(`${opening} `) && isObjectOnly(all, at + opening.split(" ").length))) continue;
+        // "He came here" and "I look at you" are no orders: "come here!"
+        const { opposite: { helpers: auxiliaries, requests } } = grammar.english;
+        if (at && (isPerson(at - 1) || nounEnd === at || ["to", "t", "not"].includes(all[at - 1]) || auxiliaries.includes(all[at - 1])) && !(all[at - 1] === "you" && requests.includes(all[at - 2])) && searchPhrase(phrase, phrase)[0]?.pos === "interjection" && searchPhrase(`to ${all[at]}`, all[at])[0]?.pos === "verb") continue;
         // "Where to buy bread" is about a place, not about where it goes.
         if (phrase === "where to" && at + size < all.length) continue;
         // "I know nobody" is no "I know".
@@ -2225,7 +2269,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   function searchPhrase(english, wanted) {
     if (!meaningParts) readMeanings();
-    const { irregular, aged, right } = grammar.english, marked = wanted.endsWith("=") ? aged.says[wanted] ?? right.says[wanted] : undefined;
+    const { irregular, aged, right, opposite } = grammar.english, marked = wanted.endsWith("=") ? aged.says[wanted] ?? right.says[wanted] : undefined;
+    if (Object.hasOwn(opposite.says, wanted)) return lookup(conjugate(opposite.says[wanted], ["infinitive"])[0]).filter((one) => one.pos === "verb").map((one) => ({ ...one, meanings: [`to ${unmarked(wanted)}`, ...one.meanings] }));
     if (marked) {
       const known = lookup(marked), entry = known.find((one) => one.pos === "adjective") ?? known[0];
       return [{ ...entry, pos: "adjective", meanings: [unmarked(wanted), ...entry.meanings] }];

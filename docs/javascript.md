@@ -180,6 +180,7 @@ there is an answer to most of them. The parts have the endings that English says
 | one of my friends, all of us | دوستلىرىمنىڭ، بىرى; ھەممىمىز |
 | you may be right, I was wrong | ھەقلىق بولۇشىڭىز مۇمكىن; خاتالاشتىم |
 | I know what to do, who did you see | مەن بىلىمەن، نېمە، قىلىشنى; كىمنى، كۆردىڭىز |
+| I disagree, didn't you eat | قوشۇلمايمەن; يېمىدىڭىزمۇ |
 | the children are tired | بالىلار ھارغىن |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |
