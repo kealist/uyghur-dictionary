@@ -270,6 +270,9 @@ void main() {
         'my father and my mother live in Kashgar',
         'ئاتام ۋە ئانام قەشقەردە ياشايدۇ'
       ),
+      ('he came and sat down', 'كېلىپ ئولتۇردى'),
+      ('I got up and washed my face', 'ئورنۇمدىن تۇرۇپ يۈزۈمنى يۇدۇم'),
+      ('come and sit down', 'كېلىپ ئولتۇرۇڭ'),
       ('we ate bread and cheese', 'نان ۋە پىشلاق يېدۇق'),
       ('the food is hot and good', 'تاماق ئىسسىق ۋە ياخشى'),
       ('there is a cat under the table', 'ئۈستەلنىڭ ئاستىدا مۈشۈك بار'),
@@ -279,7 +282,8 @@ void main() {
     // Several clauses, or parts that this order would tear apart.
     for (final english in [
       'while I was sleeping the phone rang',
-      'he came and sat down',
+      'I came and he left',
+      'he is a doctor and works here',
       'she thinks that I am rich',
       'the book you gave me is interesting',
       'a cup of hot tea',

@@ -1209,16 +1209,22 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (joinedNot.includes(all[i]) || (Object.hasOwn(persons, next) && all[i] === "and")) return;
       if (all[i] !== "and") continue;
       const owned = owns && hasThing([...who, ...all.slice(start, i)], 0)?.size === who.length + i - start && hasThing([...who, all[start], ...all.slice(i + 1)], 0) ? [...who, all[start]] : undefined;
-      if (!owned) {
+      // "He did not eat and went to bed" did go, and "she sat down and read a book" did read.
+      const isOver = !isPassive && (opening.includes("did") || opening.includes("didn")) && !skip.includes(next) && isPast(next), after = all[i + 2] ?? "";
+      const isRead = !isPassive && !isHelped && isPast(all[start]) && sameInPast.includes(next) && !isPast(next) && (grammar.english.beforeThing.includes(after) || Object.hasOwn(grammar.english.objects.pronouns, after));
+      const carried = owned ?? (isOver ? who : isRead ? [...who, "did"] : opening);
+      if (!owned && !isOver && !isRead) {
         if (skip.includes(next)) return;
         // "I will eat and sleep" and "I ate and slept", but "I will eat bread and fish" and "the school bag and book".
         const goesOn = isPassive || (isHelped || !(isPast(all[start]) || (sameInPast.includes(all[start]) && isPast(next)))
           ? (i === start + size + 1 && isVerb(all[i - 1]) && isVerb(next) && (!noun || isHelped || (all[i - 1].endsWith("s") && next.endsWith("s")))) || (isHelped && searchPhrase(next, next)[0]?.pos === "verb")
           : isPast(next));
+        // "I bought bread and milk and went home"
+        if (!goesOn && !isPassive && !isHelped && isPast(all[start])) continue;
         if (!goesOn) return;
       }
-      all.splice(i + 1, 0, ...(owned ?? opening));
-      i += (owned ?? opening).length;
+      all.splice(i + 1, 0, ...carried);
+      i += carried.length;
     }
   }
 

@@ -49,6 +49,9 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 String? inUyghurOrder(String text, List<Entry> answers) {
   if (answers.length < 2 || answers.length > 10) return null;
   final low = text.toLowerCase();
+  // "He is a doctor and works here"
+  if (RegExp(r'^(he|she|it) is .* and [a-z]+s\b').hasMatch(low)) return null;
+  if (_twoActions(low, answers) case final said?) return said;
   // "Bread and cheese" may have lost its "and".
   for (final (word, joined) in [(r'\band\b', 'ۋە'), (r'\bor\b', 'ياكى')]) {
     if (RegExp(word).allMatches(low).length !=
@@ -110,6 +113,46 @@ String? inUyghurOrder(String text, List<Entry> answers) {
     return '${_lemmas([...own, answers[clause]])}، $main';
   }
   return _sentence(low, answers);
+}
+
+/// "He came and sat down" is كېلىپ ئولتۇردى, "coming, he sat": the first of two actions
+/// of one subject takes ـىپ. Nothing for other sentences.
+String? _twoActions(String text, List<Entry> answers) {
+  final verbs = answers.where((e) => e.pos == 'verb').toList();
+  if (RegExp(r'\band\b').allMatches(text).length != 1 ||
+      verbs.length != 2 ||
+      RegExp(r"^(what|who|where|when|why|how)\b|\b(if|but|or|not|never|can|must)\b|n't")
+          .hasMatch(text) ||
+      verbs.any((e) =>
+          _infinitive.hasMatch(e.lemma) ||
+          _tied.hasMatch(e.lemma) ||
+          _clause.hasMatch(_meaning(e)))) {
+    return null;
+  }
+  // "I came and he left" has two subjects.
+  String who(Entry e) => _starts.firstMatch(_meaning(e))?[0] ?? '';
+  final [first, second] = verbs;
+  final after = text.split(RegExp(r'\band\b')).last.trim();
+  if (who(first) != who(second) ||
+      who(second).isNotEmpty && after.startsWith(who(second).toLowerCase())) {
+    return null;
+  }
+  final converb =
+      uyghur.conjugate(first.stem, const ['converb', 'and-then']).firstOrNull;
+  final split = answers.indexOf(second);
+  final before = _sentence('', answers.sublist(0, split));
+  final then = _sentence('', answers.sublist(split));
+  if (converb == null ||
+      before == null ||
+      then == null ||
+      !before.endsWith(first.lemma) ||
+      !then.endsWith(second.lemma)) {
+    return null;
+  }
+  final own = before.substring(0, before.length - first.lemma.length);
+  // "I got up" is ئورنۇمدىن تۇردۇم, though the dictionary has ئورنىدىن تۇرماق.
+  final said = first.lemma.split(' ')..removeLast();
+  return '$own${[...said, converb.split(' ').last].join(' ')} $then';
 }
 
 /// One clause with its verb last, or nothing when it has no sure verb.

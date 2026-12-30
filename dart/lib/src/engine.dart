@@ -2854,7 +2854,22 @@ class UyghurDictionary {
           _hasThing([...who, ...all.sublist(start, i)], 0)?.$1 ==
               who.length + i - start &&
           _hasThing([...who, verb, ...all.sublist(i + 1)], 0) != null;
-      if (!isOwned) {
+      // "He did not eat and went to bed" did go, and "she sat down and read a book" did
+      // read.
+      final isGone = !isPassive &&
+          (opening.contains('did') || opening.contains('didn')) &&
+          !skip.contains(next) &&
+          isPast(next);
+      final after = all.elementAtOrNull(i + 2);
+      final isRead = !isPassive &&
+          !isHelped &&
+          isPast(verb) &&
+          sameInPast.contains(next) &&
+          !isPast(next) &&
+          ((_english['beforeThing'] as List).contains(after) ||
+              ((_english['objects'] as Map)['pronouns'] as Map)
+                  .containsKey(after));
+      if (!isOwned && !isGone && !isRead) {
         if (skip.contains(next)) return;
         // "I will eat and sleep" and "I ate and slept", but "I will eat bread and
         // fish" and "the school bag and book".
@@ -2871,9 +2886,17 @@ class UyghurDictionary {
                     isHelped &&
                         _searchPhrase(next, next).firstOrNull?.pos == 'verb'
                 : isPast(next));
+        // "I bought bread and milk and went home"
+        if (!goesOn && !isPassive && !isHelped && isPast(verb)) continue;
         if (!goesOn) return;
       }
-      final carried = isOwned ? [...who, verb] : opening;
+      final carried = isOwned
+          ? [...who, verb]
+          : isGone
+              ? who
+              : isRead
+                  ? [...who, 'did']
+                  : opening;
       all.insertAll(i + 1, carried);
       i += carried.length;
     }

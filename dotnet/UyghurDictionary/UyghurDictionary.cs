@@ -1805,7 +1805,11 @@ public sealed partial class UyghurDictionary
             if (_joinedNot.Contains(all[i]) || (_persons.ContainsKey(next) && all[i] == "and")) return;
             if (all[i] != "and") continue;
             var isOwned = owns && HasThing([.. who, .. all.Skip(start).Take(i - start)], 0)?.Size == who.Length + i - start && HasThing([.. who, verb, .. all.Skip(i + 1)], 0) is not null;
-            if (!isOwned)
+            // "He did not eat and went to bed" did go, and "she sat down and read a book" did read.
+            var isGone = !isPassive && (opening.Contains("did") || opening.Contains("didn")) && !_smallWords.Contains(next) && IsPast(next);
+            var after = i + 2 < all.Count ? all[i + 2] : "";
+            var isRead = !isPassive && !isHelped && IsPast(verb) && _sameInPast.Contains(next) && !IsPast(next) && (_beforeThing.Contains(after) || _objectPronouns.ContainsKey(after));
+            if (!isOwned && !isGone && !isRead)
             {
                 if (_smallWords.Contains(next)) return;
                 // "I will eat and sleep" and "I ate and slept", but "I will eat bread and fish" and "the school bag and book".
@@ -1813,9 +1817,11 @@ public sealed partial class UyghurDictionary
                 var goesOn = isPassive || (isHelped || !(IsPast(verb) || (_sameInPast.Contains(verb) && IsPast(next)))
                     ? (i == start + size + 1 && IsVerb(last) && IsVerb(next) && (noun is null || isHelped || (last.EndsWith('s') && next.EndsWith('s')))) || (isHelped && SearchPhrase(next, next).FirstOrDefault()?.Pos == "verb")
                     : IsPast(next));
+                // "I bought bread and milk and went home"
+                if (!goesOn && !isPassive && !isHelped && IsPast(verb)) continue;
                 if (!goesOn) return;
             }
-            string[] carried = isOwned ? [.. who, verb] : opening;
+            string[] carried = isOwned ? [.. who, verb] : isGone ? [.. who] : isRead ? [.. who, "did"] : opening;
             all.InsertRange(i + 1, carried);
             i += carried.Length;
         }
