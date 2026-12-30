@@ -1995,6 +1995,7 @@ public sealed partial class UyghurDictionary
             }
         }
         if (all.Count > 1 && all[0] == "congratulations" && all[1] == "on") all[1] = "to";
+        Describing(all);
         // "He went in" is كىردى.
         for (var i = 0; i + 1 < all.Count; i++)
         {
@@ -2363,6 +2364,40 @@ public sealed partial class UyghurDictionary
         var isPerson = _persons.ContainsKey(words[from]);
         return (isPerson || _beforeThing.Contains(words[from]) || _splitWhose.Contains(words[from]))
             && words.Skip(from + 1).Take(isPerson ? 1 : 3).Any(word => _wishPast.Contains(word) || IsPastForm(word));
+    }
+
+    /// <summary>"Everything he said", "the food my mother cooks" and "the best film I have ever seen" say of a thing what "that" would open.</summary>
+    private void Describing(List<string> all)
+    {
+        static bool IsWho(string? word) => word is "i" or "you" or "he" or "she" or "we" or "they";
+        string? WordAt(int at) => at >= 0 && at < all.Count ? all[at] : null;
+        // A "the" that opened the whole has gone by now.
+        bool IsThe(int at) => at < 0 || all[at] == "the";
+        bool IsThing(string? word) => !string.IsNullOrEmpty(word) && !_smallWords.Contains(word);
+        bool IsNoun(string word) => IsThing(word) && !_times.Contains(word) && (word.EndsWith('=') || SearchPhrase(word, word).FirstOrDefault()?.Pos == "noun");
+        if (all.Count > 2 && all[0] == "all" && IsWho(all[1])) all[0] = "everything";
+        for (var i = 0; i + 2 < all.Count; i++)
+        {
+            // "The only friend" and "the first person" that somebody met.
+            var isMet = IsWho(all[i + 2]) || all[i + 2] == "that";
+            if (all[i] == "only" && IsThe(i - 1) && all[i + 1] is not ("one" or "ones") && IsThing(all[i + 1]) && (i > 0 || isMet)) all[i] = "only=";
+            if ((all[i] is "first" or "last" or "only=") && all[i + 1] == "person" && isMet) all[i + 1] = "person=";
+            // "The best film I have ever seen"
+            if (all[i + 2] == "ever" && (all[i + 1] is "have" or "ve" or "has" or "had") && IsWho(all[i]) && all.Take(i).Any(word => Regex.IsMatch(word, "^(best|worst|most|first|only=)$|est$"))) all.RemoveAt(i + 2);
+            // "The food my mother cooks"
+            if (IsThe(i - 1) && IsNoun(all[i]) && all[i + 1] is not ("a" or "an" or "the") && _beforeThing.Contains(all[i + 1]) && IsThing(WordAt(i + 2)) && WordAt(i + 3) is { } does && IsThing(does)
+                && Regex.IsMatch(does, "[a-z]s$") && !_being.Contains(does) && SearchPhrase("to " + does, does).FirstOrDefault()?.Pos == "verb") all.Insert(i + 1, "that");
+            var after = all[i + 1] == "that" ? i + 2 : i + 1;
+            if (!IsWho(WordAt(after)) || after + 1 >= all.Count) continue;
+            var next = all[after + 1];
+            var isAny = (all[i] is "everything" or "something" or "anything") && WordAt(i - 1) is not ("t" or "not") && !_being.Contains(next) && next is not ("need" or "needs" or "have" or "has" or "had");
+            if (isAny) all[i] += "=";
+            // "I know" is no phrase in "the people I know".
+            var at = next is "don" or "doesn" or "didn" ? after + 3 : after + 1;
+            var isKnowing = (WordAt(at) is "know" or "knows" or "knew") && IsNoun(all[i]) && (isAny || IsThe(i - 1) || (IsThe(i - 2) && IsThing(WordAt(i - 1))));
+            if (isKnowing) all[at] += "=";
+            if ((isAny || isKnowing) && after == i + 1) all.Insert(i + 1, "that");
+        }
     }
 
     /// <summary>"He thinks I will come" is مېنى كېلىدۇ دەپ: with كېلىمەن it would be himself.</summary>

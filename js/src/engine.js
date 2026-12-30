@@ -1320,6 +1320,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (all[i] === "cost" && ["will", "ll", "would"].includes(all[i - 1]) && all[i + 1] === "a" && all[i + 2] === "lot") all.splice(i, 3, "be", "expensive");
     }
     if (all[0] === "congratulations" && all[1] === "on") all[1] = "to";
+    describing(all);
     // "He went in" is كىردى.
     for (let i = 0; i + 1 < all.length; i++) {
       const entered = { go: "enter", goes: "enters", went: "entered", going: "entering" };
@@ -2212,6 +2213,33 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const adverb = parts.findIndex((part) => part?.stem === "ھەرگىز");
     if (adverb >= 0) parts.splice(adverb, 1);
   }
+  /** "Everything he said", "the food my mother cooks" and "the best film I have ever seen" say of a thing what "that" would open. */
+  function describing(all) {
+    const isWho = (word) => ["i", "you", "he", "she", "we", "they"].includes(word), { skip, beforeThing, being } = grammar.english;
+    if (all[0] === "all" && isWho(all[1]) && all.length > 2) all[0] = "everything";
+    // A "the" that opened the whole has gone by now.
+    const isThe = (at) => at < 0 || all[at] === "the", isThing = (word) => Boolean(word) && !skip.includes(word);
+    const isNoun = (word) => isThing(word) && !grammar.english.times.includes(word) && (word.endsWith("=") || searchPhrase(word, word)[0]?.pos === "noun");
+    for (let i = 0; i + 2 < all.length; i++) {
+      // "The only friend" and "the first person" that somebody met.
+      if (all[i] === "only" && isThe(i - 1) && !["one", "ones"].includes(all[i + 1]) && isThing(all[i + 1]) && (i > 0 || isWho(all[i + 2]) || all[i + 2] === "that")) all[i] = "only=";
+      if (["first", "last", "only="].includes(all[i]) && all[i + 1] === "person" && (isWho(all[i + 2]) || all[i + 2] === "that")) all[i + 1] = "person=";
+      // "The best film I have ever seen"
+      if (all[i + 2] === "ever" && ["have", "ve", "has", "had"].includes(all[i + 1]) && isWho(all[i]) && all.slice(0, i).some((word) => /^(best|worst|most|first|only=)$|est$/.test(word))) all.splice(i + 2, 1);
+      // "The food my mother cooks"
+      if (isThe(i - 1) && isNoun(all[i]) && all[i + 1] !== "a" && all[i + 1] !== "an" && all[i + 1] !== "the" && beforeThing.includes(all[i + 1]) && isThing(all[i + 2]) && isThing(all[i + 3]) && /[a-z]s$/.test(all[i + 3]) && !being.includes(all[i + 3]) && searchPhrase(`to ${all[i + 3]}`, all[i + 3])[0]?.pos === "verb") all.splice(i + 1, 0, "that");
+      const after = all[i + 1] === "that" ? i + 2 : i + 1;
+      if (!isWho(all[after]) || after + 1 >= all.length) continue;
+      const isAny = ["everything", "something", "anything"].includes(all[i]) && !["t", "not"].includes(all[i - 1]) && !being.includes(all[after + 1]) && !["need", "needs", "have", "has", "had"].includes(all[after + 1]);
+      if (isAny) all[i] += "=";
+      // "I know" is no phrase in "the people I know".
+      const at = ["don", "doesn", "didn"].includes(all[after + 1]) ? after + 3 : after + 1;
+      const isKnowing = ["know", "knows", "knew"].includes(all[at]) && isNoun(all[i]) && (isAny || isThe(i - 1) || (isThe(i - 2) && isThing(all[i - 1])));
+      if (isKnowing) all[at] += "=";
+      if ((isAny || isKnowing) && after === i + 1) all.splice(i + 1, 0, "that");
+    }
+  }
+
   /** "He thinks I will come" is مېنى كېلىدۇ دەپ: with كېلىمەن it would be himself. */
   function thoughtOfMe(parts, words) {
     const thinks = words.findIndex((word) => /^(think|thinks|thought|believes?|believed|hopes?|hoped)$/.test(word)), who = words.findIndex((word) => word === "i" || word === "we");

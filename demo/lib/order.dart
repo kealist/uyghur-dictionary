@@ -94,7 +94,10 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   }
   // "The reason he left", "something I don't know" and "the man standing there" have
   // clauses that no answer has whole.
-  if (_unsure.hasMatch(low)) return null;
+  if (_thingSaid(low, answers) case final said?) return said;
+  final isWhole = answers.any((e) => _meaning(e).startsWith('that '));
+  if (_unsure.hasMatch(low) && !(isWhole && low.contains('thing ')))
+    return null;
   // "Is the museum open today" and "I have been ill for three days" begin with the time.
   if (answers.length == 3 &&
       RegExp(r'^(is|are) .* (today|now|tomorrow|tonight)\??$').hasMatch(low) &&
@@ -232,6 +235,58 @@ String? inUyghurOrder(String text, List<Entry> parts) {
     return '${own.isEmpty ? answers[clause].lemma : _within(answers[clause].lemma, _lemmas(own))}، $main';
   }
   return _sentence(low, answers);
+}
+
+/// "The people I know" and "the first person I met": a thing with a clause of its own,
+/// which comes first: مەن بىلىدىغان كىشىلەر.
+String? _thingSaid(String text, List<Entry> answers) {
+  final last = answers.last;
+  // "The reason he left" is ئۇنىڭ كەتكەنلىكىنىڭ سەۋەبى.
+  final why =
+      RegExp(r"^the reason (?:why |that )?(i|you|he|she|we|they) [a-z']+$")
+          .firstMatch(text);
+  if (why != null &&
+      answers.first.lemma == 'سەۋەب' &&
+      last.pos == 'verb' &&
+      last.lemma.contains(RegExp('[دت][ىۇ]'))) {
+    final (who, owner) = switch (why[1]) {
+      'i' => ('مېنىڭ', 'my'),
+      'you' => ('سىزنىڭ', 'your-polite'),
+      'we' => ('بىزنىڭ', 'our'),
+      'they' => ('ئۇلارنىڭ', 'his-her-its-their'),
+      _ => ('ئۇنىڭ', 'his-her-its-their'),
+    };
+    final done = uyghur.conjugate(last.stem, [
+      'participle',
+      'past',
+      'having-or-being',
+      owner,
+      'genitive'
+    ]).firstOrNull;
+    return done == null ? null : '$who $done سەۋەبى';
+  }
+  if (!RegExp('^(the|all|everything|something|anything) ').hasMatch(text) ||
+      !const ['noun', 'pronoun'].contains(last.pos) ||
+      answers.length > 4) {
+    return null;
+  }
+  final clause = answers.lastIndexWhere((e) =>
+      e.pos == 'adjective' &&
+      e.lemma != e.stem &&
+      (answers.first.pos == 'noun' ||
+          RegExp(r'^(that|where|who) |^(I|you|he|she|it|we|they) ')
+              .hasMatch(_meaning(e))) &&
+      _participle.hasMatch(e.lemma));
+  if (clause != answers.length - 2) return null;
+  // "The food my mother cooks" has its subject in front.
+  final before = answers.sublist(0, clause);
+  if (before.length == 1 &&
+      before.single.pos == 'noun' &&
+      _meaning(before.single).startsWith(RegExp('(my|your|his|her|our) '))) {
+    return _lemmas(answers);
+  }
+  if (before.any((e) => e.pos != 'adjective')) return null;
+  return _lemmas([answers[clause], ...before, last]);
 }
 
 /// "When I came the door opened" and "I came and the door opened": the second part has

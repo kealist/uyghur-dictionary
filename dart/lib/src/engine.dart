@@ -2907,6 +2907,84 @@ class UyghurDictionary {
   static final _thinks =
       RegExp(r'^(think|thinks|thought|believes?|believed|hopes?|hoped)$');
 
+  /// "Everything he said", "the food my mother cooks" and "the best film I have ever seen"
+  /// say of a thing what "that" would open.
+  void _describing(List<String> all) {
+    bool isWho(String? word) =>
+        const ['i', 'you', 'he', 'she', 'we', 'they'].contains(word);
+    String? wordAt(int at) => at >= 0 && at < all.length ? all[at] : null;
+    final skip = _english['skip'] as List;
+    final beforeThing = _english['beforeThing'] as List;
+    final being = _english['being'] as List;
+    if (all.length > 2 && all[0] == 'all' && isWho(all[1])) {
+      all[0] = 'everything';
+    }
+    // A "the" that opened the whole has gone by now.
+    bool isThe(int at) => at < 0 || all[at] == 'the';
+    bool isThing(String? word) =>
+        word != null && word.isNotEmpty && !skip.contains(word);
+    bool isNoun(String word) =>
+        isThing(word) &&
+        !(_english['times'] as List).contains(word) &&
+        (word.endsWith('=') ||
+            _searchPhrase(word, word).firstOrNull?.pos == 'noun');
+    for (var i = 0; i + 2 < all.length; i++) {
+      // "The only friend" and "the first person" that somebody met.
+      final isMet = isWho(all[i + 2]) || all[i + 2] == 'that';
+      if (all[i] == 'only' &&
+          isThe(i - 1) &&
+          !const ['one', 'ones'].contains(all[i + 1]) &&
+          isThing(all[i + 1]) &&
+          (i > 0 || isMet)) {
+        all[i] = 'only=';
+      }
+      if (const ['first', 'last', 'only='].contains(all[i]) &&
+          all[i + 1] == 'person' &&
+          isMet) {
+        all[i + 1] = 'person=';
+      }
+      // "The best film I have ever seen"
+      if (all[i + 2] == 'ever' &&
+          const ['have', 've', 'has', 'had'].contains(all[i + 1]) &&
+          isWho(all[i]) &&
+          all
+              .take(i)
+              .any(RegExp(r'^(best|worst|most|first|only=)$|est$').hasMatch)) {
+        all.removeAt(i + 2);
+      }
+      // "The food my mother cooks"
+      final does = wordAt(i + 3);
+      if (isThe(i - 1) &&
+          isNoun(all[i]) &&
+          !const ['a', 'an', 'the'].contains(all[i + 1]) &&
+          beforeThing.contains(all[i + 1]) &&
+          isThing(wordAt(i + 2)) &&
+          isThing(does) &&
+          RegExp(r'[a-z]s$').hasMatch(does!) &&
+          !being.contains(does) &&
+          _searchPhrase('to $does', does).firstOrNull?.pos == 'verb') {
+        all.insert(i + 1, 'that');
+      }
+      final after = all[i + 1] == 'that' ? i + 2 : i + 1;
+      if (!isWho(wordAt(after)) || after + 1 >= all.length) continue;
+      final next = all[after + 1];
+      final isAny =
+          const ['everything', 'something', 'anything'].contains(all[i]) &&
+              !const ['t', 'not'].contains(wordAt(i - 1)) &&
+              !being.contains(next) &&
+              !const ['need', 'needs', 'have', 'has', 'had'].contains(next);
+      if (isAny) all[i] += '=';
+      // "I know" is no phrase in "the people I know".
+      final at =
+          const ['don', 'doesn', 'didn'].contains(next) ? after + 3 : after + 1;
+      final isKnowing = const ['know', 'knows', 'knew'].contains(wordAt(at)) &&
+          isNoun(all[i]) &&
+          (isAny || isThe(i - 1) || isThe(i - 2) && isThing(wordAt(i - 1)));
+      if (isKnowing) all[at] += '=';
+      if ((isAny || isKnowing) && after == i + 1) all.insert(i + 1, 'that');
+    }
+  }
+
   /// "He thinks I will come" is مېنى كېلىدۇ دەپ: with كېلىمەن it would be himself.
   void _thoughtOfMe(List<Entry?> parts, List<String> words) {
     final thinks = words.indexWhere(_thinks.hasMatch);
@@ -3394,6 +3472,7 @@ class UyghurDictionary {
     if (all.length > 1 && all[0] == 'congratulations' && all[1] == 'on') {
       all[1] = 'to';
     }
+    _describing(all);
     // "He went in" is كىردى.
     for (var i = 0; i + 1 < all.length; i++) {
       final entered = const {
