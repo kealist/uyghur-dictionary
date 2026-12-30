@@ -1960,8 +1960,7 @@ public sealed partial class UyghurDictionary
         {
             if (denied && !before.Contains("negative") && !clause.Tags.Contains("negative")) before = [.. before, "negative"];
             string[] tags = [.. before.Where(tag => tag is not ("present-future" or "past" or "past-habitual") && !clause.Tags.Contains(tag)), .. clause.Tags];
-            if (clause.HasPerson) tags = [.. tags, who!];
-            if (Conjugate(entry.Stem, tags).FirstOrDefault() is not { } form) return null;
+            if (ConjugateAs(entry, who ?? "3", one => clause.HasPerson ? [.. tags, one] : tags) is not { } form) return null;
             var name = clause.HasPerson || subject is null ? null : _pronounsSaid.GetValueOrDefault(subject);
             return (InWords(string.Join(' ', new[] { name, form, clause.Word }.OfType<string>()), Spoken(from)) with { Pos = "verb", Stem = entry.Stem }, !clause.Keeps, false, false);
         }
@@ -1991,9 +1990,9 @@ public sealed partial class UyghurDictionary
         var person = isNoun || subject == "who" ? "3" : !hadVerb && IsUs(words, start, nounEnd) ? "1pl" : _persons.GetValueOrDefault(subject);
         if (person is null || before == "t") return null;
         // "I have a fever" is how I am, not what I do.
-        if (verb is "have" or "has" && at + 1 < words.Length && words[at + 1] is "a" or "an") return null;
+        if (verb is "have" or "has" && at + 1 < words.Length && words[at + 1] is "a" or "an" && !(size > 2 && IsOwnNoun(entry))) return null;
         // "Did you see" and "where does your brother live": the helper stands before the subject.
-        var asks = helper != "" ? -1 : isNoun ? Array.FindIndex([0, 1], i => i < start && _asking.ContainsKey(words[i])) : _asking.ContainsKey(before) ? start - 1 : -1;
+        var asks = helper != "" ? -1 : isNoun ? Array.FindIndex(words, 0, Math.Min(AskedWithin(words), start), _asking.ContainsKey) : _asking.ContainsKey(before) ? start - 1 : -1;
         var isDoing = verb.EndsWith("ing", StringComparison.Ordinal);
         if (asks >= 0) (helper, isAsked) = (_asking[words[asks]], asks == 0);
         // "Have you eaten" and "has my father come".
@@ -2014,7 +2013,7 @@ public sealed partial class UyghurDictionary
             if (kind is null && from >= (isNoun ? clauseEnd : 0))
             {
                 var had = done ?? (helper != "" ? (isDoing ? _doingTenses : _plainTenses).GetValueOrDefault(helper) : isDoing ? null : []);
-                if (ClauseOf(from) is not { } clause || had is null || (verb is "am" or "is" or "are" or "was" or "were" or "be" && !(at + 1 < words.Length && WasDone(words[at + 1]))) || (person != "3" && IsOwnNoun(entry))) return null;
+                if (ClauseOf(from) is not { } clause || had is null || (verb is "am" or "is" or "are" or "was" or "were" or "be" && !(at + 1 < words.Length && WasDone(words[at + 1])))) return null;
                 return InClause(clause, from, had, person, isNoun ? null : subject);
             }
         }
@@ -2053,18 +2052,35 @@ public sealed partial class UyghurDictionary
         else if (verb is not ("am" or "is" or "are" or "be")) tags = [isPast ? "past" : "present-future"];
         if (tags is null) return null;
         if (denied && !tags.Contains("negative")) tags = [.. tags[..^1], "negative", tags[^1]];
-        if (person != "3" && IsOwnNoun(entry)) return null;
         if (kind == "facts")
         {
             var isNow = tags[^1] == "present-future" && !tags.Contains("progressive");
             var from = isNoun ? start + 1 : before == "that" ? start - 1 : start;
-            return Conjugate(entry.Stem, [.. tags[..^1], "participle", isNow ? "present-future" : "past", "having-or-being", _reportedOwners[person], "accusative"]).FirstOrDefault() is { } fact
+            return ConjugateAs(entry, person, one => [.. tags[..^1], "participle", isNow ? "present-future" : "past", "having-or-being", _reportedOwners[one], "accusative"]) is { } fact
                 ? (InWords(isNoun ? fact : $"{_reportedWhose.GetValueOrDefault(subject)} {fact}".Trim(), Spoken(from)) with { Pos = "verb", Stem = entry.Stem }, false, done is not null, isNoun) : null;
         }
-        string[] ending = !isAsked ? [person] : tags[^1] == "present-future" ? ["question", person] : [person, "also-or-question"];
-        if (Conjugate(entry.Stem, [.. tags, .. ending]).FirstOrDefault() is not { } lemma) return null;
+        string[] EndingFor(string one) => !isAsked ? [one] : tags[^1] == "present-future" ? ["question", one] : [one, "also-or-question"];
+        if (ConjugateAs(entry, person, one => [.. tags, .. EndingFor(one)]) is not { } lemma) return null;
         return (InWords(kind == "thoughts" ? $"{lemma} {_reportedAs}" : lemma, Spoken(isNoun ? start + 1 : isAskedDone ? 0 : asks >= 0 ? asks : start)) with { Pos = "verb", Stem = entry.Stem }, false,
             done is not null || isBuilt || (size > 1 && verb is "was" or "were" && at + 1 < words.Length && WasDone(words[at + 1])), false);
+    }
+
+    /// <summary>How far into a question its "do" may stand: "what time does the train leave".</summary>
+    private int AskedWithin(string[] words) => words.Length > 0 && _reportedAsks.Contains(words[0]) ? 6 : 2;
+
+    /// <summary>In بېشى ئاغرىماق, to have a headache, the noun agrees with the person: بېشىم ئاغرىيدۇ.</summary>
+    private string? ConjugateAs(Entry entry, string person, Func<string, string[]> tagsFor)
+    {
+        const string theirs = "his-her-its-their";
+        if (person == "3" || !IsOwnNoun(entry)) return Conjugate(entry.Stem, tagsFor(person)).FirstOrDefault();
+        // "To make (someone) angry" is about the anger of another.
+        if (entry.Meanings.Any(meaning => meaning.Contains("someone", StringComparison.Ordinal))) return null;
+        var words = entry.Stem.Split(' ');
+        var at = Array.FindIndex(words, word => Analyze(word).FirstOrDefault()?.Tags.Contains(theirs) == true);
+        var noun = Analyze(words[at])[0];
+        var own = Decline(noun.Entry.Stem, [.. noun.Tags.Select(tag => tag == theirs ? _reportedOwners[person] : tag)]).FirstOrDefault();
+        var lemma = Conjugate(entry.Stem, tagsFor(noun.Tags[^1] == theirs ? "3" : person)).FirstOrDefault();
+        return own is null || lemma is null ? null : string.Join(' ', lemma.Split(' ').Select((word, i) => i == at ? own : word));
     }
 
     /// <summary>In ئاچچىقى كەلمەك, to get angry, the noun would have to agree with the subject as well.</summary>
@@ -2119,6 +2135,8 @@ public sealed partial class UyghurDictionary
             var next = at + 1 < all.Length ? all[at + 1] : null;
             if (at == 0) return next == "it" || (all.Length == 2 && next is ("this" or "that"));
             if (!_persons.ContainsKey(all[at - 1]) && nounEnd != at && mode is null && !_didAfter.Contains(all[at - 1])) return false;
+            // "What kind of books does your father read" asks about reading.
+            if (next is not null and not "it" && all[..at].Any(_reportedAsks.Contains)) return false;
             if (next is null) return mode is not null || all.Any(_reportedAsks.Contains);
             return _didBefore.Contains(next) || _ownerTags.ContainsKey(next)
                 || (!_smallWords.Contains(next) && !_persons.ContainsKey(next) && SearchPhrase("to " + next, next).FirstOrDefault()?.Pos is "noun" or "pronoun");
@@ -2213,7 +2231,7 @@ public sealed partial class UyghurDictionary
             var isDoing = all[at].EndsWith("ing", StringComparison.Ordinal)
                 && (mode == "be" ? before is not ("a" or "an" or "the") : _being.Contains(before) || _beforeDoing.ContainsKey(before) || (before == "s" && at > 1 && _persons.ContainsKey(all[at - 2])) || _clauses.GetValueOrDefault(before) is { HasPerson: false });
             // "Does your father work" asks for a verb after the noun.
-            var isAsked = nounEnd == at && (_askingDone.Contains(all[0]) || all.Take(2).Any(word => _asking.ContainsKey(word) && !_being.Contains(word)));
+            var isAsked = nounEnd == at && (_askingDone.Contains(all[0]) || all.Take(AskedWithin(all)).Any(word => _asking.ContainsKey(word) && !_being.Contains(word)));
             // "It will work" is about working, not about work.
             var isToCome = before is "will" or "would" or "ll" && ((at > 1 && _persons.ContainsKey(all[at - 2])) || nounEnd == at - 1 || nounEnd == at);
             var isWished = before == "to" && at > 1 && (_wishes.Contains(all[at - 2]) || (ruler?.Owner is not null && ruler.End == at - 1));
@@ -2304,6 +2322,19 @@ public sealed partial class UyghurDictionary
                 continue;
             }
             if (Compared(all, at) is { } more && (found is null || size <= more.Size)) (size, found) = more;
+            // "The red one" is قىزىلى.
+            if (at > 0 && size == 1 && all[at] is ("one" or "ones") && !(at + 1 < all.Length && all[at + 1] == "of") && answers.LastOrDefault() is { Pos: "adjective" } quality && !_smallWords.Contains(all[at - 1]))
+            {
+                string? lemma = quality.Lemma;
+                foreach (var tag in new[] { all[at] == "ones" ? "plural" : null, "his-her-its-their", takes }.OfType<string>())
+                    if (lemma is not null) lemma = WithEnding(quality with { Lemma = lemma }, tag);
+                if (lemma is not null)
+                {
+                    answers[^1] = InWords(lemma, $"{all[at - 1]} {all[at]}") with { Pos = "adjective", Stem = quality.Stem };
+                    (nounEnd, takes, gives) = (at + 1, null, false);
+                    continue;
+                }
+            }
             // "He wants to be a doctor" is دوختۇر بولۇشنى, "please be strong" كۈچلۈك بولۇڭ and "be strong" كۈچلۈك بولماق.
             if (all[at] == "be" && found?.Pos != "verb" && at + 1 < all.Length)
             {
@@ -2353,6 +2384,9 @@ public sealed partial class UyghurDictionary
                     found = (found.Pos == "adjective" ? [Spelt(_irregular[all[at]])] : FormsOf(all[at]).Skip(asked.Length > 0 || isAction ? 0 : 1)).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }
+            // "Dry your hands" is what to do with them.
+            if (at == 0 && size == 1 && article == "" && all.Length > 1 && found?.Pos == "adjective" && _afterAction.Contains(all[1]))
+                found = SearchPhrase("to " + all[0], all[0]).FirstOrDefault(entry => entry.Pos == "verb" && _objectVerbs.Contains(entry.Stem)) ?? found;
             var need = mode is not null && found is not null ? Needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd, answers.Exists(answer => answer?.Pos == "verb")) : null;
             var clause = need is null && relative is { } link && found?.Pos == "verb" ? Related(found, words, at, size, nounEnd, link.At, link.IsBare) : null;
             if (relative is { } its && (clause is not null || (found?.Pos == "adjective" && at > its.At + 1 && all[(its.At + 1)..at].All(_being.Contains))))
@@ -2483,17 +2517,21 @@ public sealed partial class UyghurDictionary
         while (!isTurned && start >= 0 && _saidAdverbs.Contains(words[start])) start--;
         var isNoun = !isTurned && start >= 0 && nounEnd == start + 1;
         var person = isNoun ? "3" : !hadVerb && IsUs(words, start, nounEnd) ? "1pl" : start >= 0 ? _persons.GetValueOrDefault(words[start]) : null;
-        if (person is null || (person != "3" && IsOwnNoun(entry))) return null;
+        if (person is null) return null;
         // "Do I have to go" and "does my father have to work".
-        var asks = isTurned ? from : isNoun ? Array.FindIndex(words, 0, Math.Min(2, start), _asking.ContainsKey) : start > 0 && _asking.ContainsKey(words[start - 1]) ? start - 1 : -1;
+        var asks = isTurned ? from : isNoun ? Array.FindIndex(words, 0, Math.Min(AskedWithin(words), start), _asking.ContainsKey) : start > 0 && _asking.ContainsKey(words[start - 1]) ? start - 1 : -1;
         var helper = string.Join(' ', words[from..to]);
         var isPast = _needPast.Contains(helper) || (asks >= 0 && words[asks] == "did");
         // Nobody has to: there is no need. Nobody should: it is needed not to.
         if (mode == "must" && IsDenied(words, at)) mode = _needForced.Contains(helper) ? "need not" : "must not";
         if (mode == "may" && IsDenied(words, at)) mode = "may not";
-        var owner = _needOwners[person];
-        string[] tags = mode switch { "must" or "may" => ["verbal-noun", owner], "must not" or "may not" => ["negative", "verbal-noun", owner], _ => ["verbal-noun", owner, "genitive"] };
-        return Conjugate(entry.Stem, tags).FirstOrDefault() is { } lemma
+        string[] TagsFor(string person) => mode switch
+        {
+            "must" or "may" => ["verbal-noun", _needOwners[person]],
+            "must not" or "may not" => ["negative", "verbal-noun", _needOwners[person]],
+            _ => ["verbal-noun", _needOwners[person], "genitive"],
+        };
+        return ConjugateAs(entry, person, TagsFor) is { } lemma
             ? InWords($"{lemma} {_needSaid[mode][asks < 0 && start > 0 && words[isNoun ? 0 : start - 1] == "if" ? 4 : (isPast ? 1 : 0) + (asks == 0 ? 2 : 0)]}", AsSaid(words[(isNoun ? from : asks >= 0 ? asks : start)..(at + size)])) with { Pos = "verb", Stem = entry.Stem }
             : null;
     }

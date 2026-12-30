@@ -3592,20 +3592,24 @@ class UyghurDictionary {
         [String? who, String? subject]) {
       final tags = (clause['tags'] as List).cast<String>();
       final hasPerson = clause['person'] == true;
-      final lemma = conjugate(entry.stem, [
-        for (final tag in [
-          ...before,
-          if (denied &&
-              !before.contains('negative') &&
-              !tags.contains('negative'))
-            'negative',
-        ])
-          if (!['present-future', 'past', 'past-habitual'].contains(tag) &&
-              !tags.contains(tag))
-            tag,
-        ...tags,
-        if (hasPerson) who!,
-      ]).firstOrNull;
+      final lemma = _conjugateAs(
+          entry,
+          who ?? '3',
+          (one) => [
+                for (final tag in [
+                  ...before,
+                  if (denied &&
+                      !before.contains('negative') &&
+                      !tags.contains('negative'))
+                    'negative',
+                ])
+                  if (!['present-future', 'past', 'past-habitual']
+                          .contains(tag) &&
+                      !tags.contains(tag))
+                    tag,
+                ...tags,
+                if (hasPerson) one,
+              ]);
       if (lemma == null) return null;
       final name = hasPerson ? null : (rules['pronouns'] as Map)[subject];
       final word = clause['word'];
@@ -3682,7 +3686,8 @@ class UyghurDictionary {
     // "I have a fever" is how I am, not what I do.
     if ((verb == 'have' || verb == 'has') &&
         at + 1 < words.length &&
-        (words[at + 1] == 'a' || words[at + 1] == 'an')) {
+        (words[at + 1] == 'a' || words[at + 1] == 'an') &&
+        !(size > 2 && _isOwnNoun(entry))) {
       return null;
     }
     // "Did you see" and "where does your brother live": the helper stands before
@@ -3690,9 +3695,10 @@ class UyghurDictionary {
     final asks = helper.isNotEmpty
         ? -1
         : isNoun
-            ? [0, 1].firstWhere(
-                (i) => i < start && asking.containsKey(words[i]),
-                orElse: () => -1)
+            ? words
+                .take(min(start, _askedWithin(words)))
+                .toList()
+                .indexWhere(asking.containsKey)
             : asking.containsKey(before)
                 ? start - 1
                 : -1;
@@ -3768,8 +3774,7 @@ class UyghurDictionary {
         if (clause == null ||
             had == null ||
             ['am', 'is', 'are', 'was', 'were', 'be'].contains(verb) &&
-                !(at + 1 < words.length && _wasDone(words[at + 1])) ||
-            person != '3' && _isOwnNoun(entry)) {
+                !(at + 1 < words.length && _wasDone(words[at + 1]))) {
           return null;
         }
         return inClause(clause, from, had, person, isNoun ? null : subject);
@@ -3851,19 +3856,21 @@ class UyghurDictionary {
     if (denied && !tags.contains('negative')) {
       tags = [...tags.take(tags.length - 1), 'negative', tags.last];
     }
-    if (person != '3' && _isOwnNoun(entry)) return null;
     if (kind == 'facts') {
       final before = tags.take(tags.length - 1);
       final isNow =
           tags.last == 'present-future' && !before.contains('progressive');
-      final lemma = conjugate(entry.stem, [
-        ...before,
-        'participle',
-        isNow ? 'present-future' : 'past',
-        'having-or-being',
-        (reported['owners'] as Map)[person] as String,
-        'accusative',
-      ]).firstOrNull;
+      final lemma = _conjugateAs(
+          entry,
+          person,
+          (person) => [
+                ...before,
+                'participle',
+                isNow ? 'present-future' : 'past',
+                'having-or-being',
+                (reported['owners'] as Map)[person] as String,
+                'accusative',
+              ]);
       final from = isNoun
           ? start + 1
           : start > 0 && words[start - 1] == 'that'
@@ -3881,12 +3888,16 @@ class UyghurDictionary {
             );
     }
     final isPresent = tags.last == 'present-future';
-    final lemma = conjugate(entry.stem, [
-      ...tags,
-      if (isAsked && isPresent) 'question',
-      person,
-      if (isAsked && !isPresent) 'also-or-question',
-    ]).firstOrNull;
+    final ends = tags;
+    final lemma = _conjugateAs(
+        entry,
+        person,
+        (person) => [
+              ...ends,
+              if (isAsked && isPresent) 'question',
+              person,
+              if (isAsked && !isPresent) 'also-or-question',
+            ]);
     if (lemma == null) return null;
     final from = isNoun
         ? start + 1
@@ -3906,6 +3917,44 @@ class UyghurDictionary {
       isDone,
       false
     );
+  }
+
+  /// How far into a question its "do" may stand: "what time does the train leave".
+  int _askedWithin(List<String> words) =>
+      (((_english['told'] as Map)['reported'] as Map)['asks'] as List)
+              .contains(words.firstOrNull)
+          ? 6
+          : 2;
+
+  /// In بېشى ئاغرىماق, to have a headache, the noun agrees with the person: بېشىم
+  /// ئاغرىيدۇ.
+  String? _conjugateAs(
+      Entry entry, String person, List<String> Function(String) tagsFor) {
+    if (person == '3' || !_isOwnNoun(entry)) {
+      return conjugate(entry.stem, tagsFor(person)).firstOrNull;
+    }
+    // "To make (someone) angry" is about the anger of another.
+    if (entry.meanings.any((meaning) => meaning.contains('someone'))) {
+      return null;
+    }
+    const theirs = 'his-her-its-their';
+    final words = entry.stem.split(' ');
+    final at = words.indexWhere(
+        (word) => analyze(word).firstOrNull?.tags.contains(theirs) ?? false);
+    final noun = analyze(words[at]).first;
+    final owners =
+        ((_english['told'] as Map)['reported'] as Map)['owners'] as Map;
+    final own = decline(noun.entry.stem, [
+      for (final tag in noun.tags)
+        tag == theirs ? owners[person] as String : tag,
+    ]).firstOrNull;
+    final lemma =
+        conjugate(entry.stem, tagsFor(noun.tags.last == theirs ? '3' : person))
+            .firstOrNull;
+    if (own == null || lemma == null) return null;
+    return [
+      for (final (i, word) in lemma.split(' ').indexed) i == at ? own : word,
+    ].join(' ');
   }
 
   /// In ئاچچىقى كەلمەك, to get angry, the noun would have to agree with the subject
@@ -4031,6 +4080,12 @@ class UyghurDictionary {
         return false;
       }
       final reported = (_english['told'] as Map)['reported'] as Map;
+      // "What kind of books does your father read" asks about reading.
+      if (next != null &&
+          next != 'it' &&
+          all.take(at).any((reported['asks'] as List).contains)) {
+        return false;
+      }
       if (next == null) {
         return mode != null || all.any((reported['asks'] as List).contains);
       }
@@ -4240,7 +4295,7 @@ class UyghurDictionary {
       // "Does your father work" asks for a verb after the noun.
       final isAsked = nounEnd == at &&
           (askingDone.contains(all[0]) ||
-              all.take(2).any(
+              all.take(_askedWithin(all)).any(
                   (word) => asking.containsKey(word) && !being.contains(word)));
       // "It will work" is about working, not about work.
       final isToCome = const ['will', 'would', 'll'].contains(before) &&
@@ -4470,6 +4525,35 @@ class UyghurDictionary {
         size = words;
         found = entry;
       }
+      // "The red one" is قىزىلى.
+      final quality = answers.lastOrNull;
+      if (at > 0 &&
+          size == 1 &&
+          (all[at] == 'one' || all[at] == 'ones') &&
+          !(at + 1 < all.length && all[at + 1] == 'of') &&
+          quality?.pos == 'adjective' &&
+          !skip.contains(all[at - 1])) {
+        String? lemma = quality!.lemma;
+        for (final tag in [
+          if (all[at] == 'ones') 'plural',
+          'his-her-its-their',
+          if (takes != null) takes,
+        ]) {
+          if (lemma != null) {
+            lemma = _withEnding(
+                _inWords(lemma, '', quality.pos, quality.stem), tag);
+          }
+        }
+        if (lemma != null) {
+          answers.last = _inWords(
+              lemma, '${all[at - 1]} ${all[at]}', 'adjective', quality.stem);
+          at++;
+          nounEnd = at;
+          takes = null;
+          gives = false;
+          continue;
+        }
+      }
       // "He wants to be a doctor" is دوختۇر بولۇشنى, "please be strong" كۈچلۈك بولۇڭ and "be
       // strong" كۈچلۈك بولماق.
       if (all[at] == 'be' && found?.pos != 'verb' && at + 1 < all.length) {
@@ -4600,6 +4684,19 @@ class UyghurDictionary {
                   .firstOrNull ??
               found;
         }
+      }
+      // "Dry your hands" is what to do with them.
+      if (at == 0 &&
+          size == 1 &&
+          article == null &&
+          all.length > 1 &&
+          found?.pos == 'adjective' &&
+          (_english['afterAction'] as List).contains(all[1])) {
+        found = _searchPhrase('to ${all[0]}', all[0])
+                .where((entry) =>
+                    entry.pos == 'verb' && _objectVerbs.contains(entry.stem))
+                .firstOrNull ??
+            found;
       }
       final need = mode != null && found != null
           ? _needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd,
@@ -4880,14 +4977,15 @@ class UyghurDictionary {
             : start >= 0
                 ? persons[words[start]] as String?
                 : null;
-    if (person == null || person != '3' && _isOwnNoun(entry)) return null;
+    if (person == null) return null;
     // "Do I have to go" and "does my father have to work".
     final asks = isTurned
         ? from
         : isNoun
-            ? [0, 1].firstWhere(
-                (i) => i < start && asking.containsKey(words[i]),
-                orElse: () => -1)
+            ? words
+                .take(min(start, _askedWithin(words)))
+                .toList()
+                .indexWhere(asking.containsKey)
             : start > 0 && asking.containsKey(words[start - 1])
                 ? start - 1
                 : -1;
@@ -4901,12 +4999,15 @@ class UyghurDictionary {
       kind =
           (needs['forced'] as List).contains(helper) ? 'need not' : 'must not';
     }
-    final lemma = conjugate(entry.stem, [
-      if (kind == 'must not' || kind == 'may not') 'negative',
-      'verbal-noun',
-      owners[person] as String,
-      if (kind == 'need not') 'genitive',
-    ]).firstOrNull;
+    final lemma = _conjugateAs(
+        entry,
+        person,
+        (person) => [
+              if (kind == 'must not' || kind == 'may not') 'negative',
+              'verbal-noun',
+              owners[person] as String,
+              if (kind == 'need not') 'genitive',
+            ]);
     if (lemma == null) return null;
     final after = (said[kind] as List)[
         asks < 0 && start > 0 && words[isNoun ? 0 : start - 1] == 'if'
