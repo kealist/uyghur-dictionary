@@ -88,7 +88,7 @@ public sealed partial class UyghurDictionary
     private readonly string _roughlySaid;
     private readonly HashSet<string> _saidOpeners, _saidIs, _saidKinds, _roughlyWords, _roughlyAlways, _roughlyAfter;
     private readonly Dictionary<string, string[]> _had, _acting;
-    private readonly Dictionary<string, string> _placeWords, _needing;
+    private readonly Dictionary<string, string> _placeWords, _needing, _neededWho;
     private readonly HashSet<string> _leadsTime, _eyes;
     private readonly string _leadsTimed;
     private readonly HashSet<string> _crossingOf, _crossingAfter, _notCounted;
@@ -396,6 +396,7 @@ public sealed partial class UyghurDictionary
         _roughlySaid = roughly.GetProperty("said").GetString()!;
         _beyond = Pairs(roughly.GetProperty("beyond"));
         var needing = english.GetProperty("having").GetProperty("needing");
+        _neededWho = Pairs(needing.GetProperty("who"));
         _needing = needing.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.String).Concat(needing.GetProperty("whom").EnumerateObject()).ToDictionary(p => p.Name, p => p.Value.GetString()!);
         (_leadsTime, _leadsTimed) = (ListIn(english.GetProperty("leads"), "time"), english.GetProperty("leads").GetProperty("timed").GetString()!);
         _eyes = ListIn(english.GetProperty("right"), "eyes");
@@ -2197,6 +2198,8 @@ public sealed partial class UyghurDictionary
             // "He got me a book" is ئېلىپ بەردى, got it for me.
             if (_gets.TryGetValue(all[i], out var getter) && WordAt(i + 1) is { } forWhom && forWhom != "it" && _objectPronouns.ContainsKey(forWhom) && (WordAt(i + 2) is "a" or "an" or "some") && i + 3 < all.Count)
                 Put(i, 1, getter == "" ? ["get=="] : [getter, "get=="]);
+            // "Somewhere else" is one place, باشقا يەر.
+            if (i > 0 && all[i] == "somewhere" && WordAt(i + 1) == "else") Put(i, 2, ["elsewhere="]);
             // Eyes that are closed are يۇمۇق, a door is يېپىق.
             if (all[i] is "closed" or "shut" && all.Take(i).Any(_eyes.Contains)) all[i] += "=";
             // "They won" is no "won't", and "she grew flowers" is about growing them.
@@ -2211,7 +2214,7 @@ public sealed partial class UyghurDictionary
             // "My phone is broken" is بۇزۇلدى, though a window is چېقىلدى.
             if (i > 0 && WordAt(i + 1) == "broken" && i + 2 == all.Count && _breaks.TryGetValue(all[i], out var breaker) && _machines.Contains(all[i - 1])) Put(i, 2, [breaker, "broken", "down"]);
             // "A man named Ali" has that name, ئىسىملىك.
-            if (i > 0 && _named.Contains(all[i]) && (i > 1 ? all[i - 2] is "a" or "an" : _namedThings.Contains(all[0])) && WordAt(i + 1) is { } name && !_smallWords.Contains(name) && (all[i] == "named" || SearchPhrase(name, name).FirstOrDefault()?.Pos == "name")) Put(i, 1, ["having", "the", "name"]);
+            if (i > 0 && _named.Contains(all[i]) && (i > 1 ? all[i - 2] is "a" or "an" : _namedThings.Contains(all[0])) && WordAt(i + 1) is { } name && !_smallWords.Contains(name) && (all[i] == "named" || SearchPhrase(name, name).FirstOrDefault() is { Pos: "name" } or { Meanings: [[>= 'A' and <= 'Z', ..], ..] })) Put(i, 1, ["having", "the", "name"]);
         }
         // "What is the name of this village" asks for a name, not "what is your name".
         if (all.Count > 5 && all[0] == "what" && (all[1] is "is" or "s" or "was") && all[2] == "the" && all[3] == "name" && all[4] == "of")
@@ -2448,7 +2451,9 @@ public sealed partial class UyghurDictionary
             var there = $"{none} {_having[isIf ? "ifNot" : "no"]}{(have is "was" or "were" && !isIf ? " " + _having["past"] : "")}";
             return (next + size - at, InWords(there, AsSaid(words[at..(next + size)])) with { Pos = "pronoun" });
         }
-        if (next >= words.Length || _smallWords.Contains(words[next]) || words[next] == "twice" || _notOwned.Contains(words[next])) return null;
+        // "I need you" is ماڭا سىز كېرەك.
+        var needed = isNeed && how == "" && next < words.Length && (next + 1 == words.Length || _smallWords.Contains(words[next + 1])) ? _neededWho.GetValueOrDefault(words[next]) : null;
+        if (next >= words.Length || (_smallWords.Contains(words[next]) && needed is null) || words[next] == "twice" || _notOwned.Contains(words[next])) return null;
         var word = words[next];
         if (who != "there" && !isNeed)
         {
@@ -2470,7 +2475,7 @@ public sealed partial class UyghurDictionary
         var isNone = own?.Length == 2 || (isMore && whole == "nothing");
         var from = isNone || not != "" ? 0 : 2;
         var glue = own is null ? "" : own[from];
-        var found = own is null ? isMore ? toDo : NounAt(words, next, false) : (Lookup(own[from + 1])[0] with { Pos = "pronoun" }, 1, false);
+        var found = needed is not null ? (InWords(needed, word) with { Pos = "pronoun", Stem = needed }, 1, false) : own is null ? isMore ? toDo : NounAt(words, next, false) : (Lookup(own[from + 1])[0] with { Pos = "pronoun" }, 1, false);
         var lead = isMany ? _having["many"] : "";
         if (found is null)
         {

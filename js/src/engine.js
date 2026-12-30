@@ -1456,7 +1456,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const end = next + none, isPast = ["was", "were"].includes(have);
       return { size: end - at, entry: { ...inWords([there[words.slice(next, end).join(" ")], isIf ? having.ifNot : having.no, isPast && !isIf && having.past].filter(Boolean).join(" "), asSaid(words.slice(at, end))), pos: "pronoun" } };
     }
-    if (next >= words.length || skip.includes(word) || word === "twice" || having.notOwned.includes(word)) return undefined;
+    // "I need you" is ماڭا سىز كېرەك.
+    const needed = isNeed && !how && Object.hasOwn(saying.who, word ?? "") && (next + 1 === words.length || skip.includes(words[next + 1])) ? saying.who[word] : undefined;
+    if (next >= words.length || (skip.includes(word) && !needed) || word === "twice" || having.notOwned.includes(word)) return undefined;
     if (who !== "there" && !isNeed) {
       if (!how && !plurals.includes(word) && ((/(ed|ing)$/.test(word) && !word.endsWith("thing")) || sameInPast.includes(word) || Object.hasOwn(irregular, word))) return undefined;
       // "To have a cold" and "to have lunch" are verbs.
@@ -1471,7 +1473,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const toDo = who !== "there" && whole.endsWith("thing") ? nounAt([...words.slice(0, next), "anything", ...words.slice(next + 1)], next, false) : undefined, isMore = toDo?.size > 1;
     const had2 = who !== "there" && !isMore && whole !== "about" && Object.hasOwn(had, whole) ? had[whole] : undefined;
     const isNone = had2?.length === 2 || (isMore && whole === "nothing"), [glue, stem] = had2 ? (isNone || not ? had2 : had2.slice(2)) : [""];
-    let thing = had2 ? { entry: { ...lookup(stem)[0], pos: "pronoun" }, size: 1, isPlural: false } : isMore ? toDo : nounAt(words, next, false), lead = isMany ? having.many : undefined;
+    let thing = needed ? { entry: { lemma: needed, pos: "pronoun", stem: needed }, size: 1, isPlural: false } : had2 ? { entry: { ...lookup(stem)[0], pos: "pronoun" }, size: 1, isPlural: false } : isMore ? toDo : nounAt(words, next, false), lead = isMany ? having.many : undefined;
     if (!thing) {
       const first = searchPhrase(word, word)[0];
       thing = ["adjective", "numeral"].includes(first?.pos) ? nounAt(words, next + 1, true) : undefined;
@@ -1976,6 +1978,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (let i = 0; i < all.length; i++) {
       // "He got me a book" is ئېلىپ بەردى, got it for me.
       if (typeof gets[all[i]] === "string" && all[i] !== "about" && all[i + 1] !== "it" && Object.hasOwn(objects.pronouns, all[i + 1] ?? "") && ["a", "an", "some"].includes(all[i + 2]) && all[i + 3]) all.splice(i, 1, ...(gets[all[i]] ? [gets[all[i]]] : []), "get==");
+      // "Somewhere else" is one place, باشقا يەر.
+      if (i > 0 && all[i] === "somewhere" && all[i + 1] === "else") all.splice(i, 2, "elsewhere=");
       // Eyes that are closed are يۇمۇق, a door is يېپىق.
       if (["closed", "shut"].includes(all[i]) && all.slice(0, i).some((word) => grammar.english.right.eyes.includes(word))) all[i] += "=";
       // "They won" is no "won't", and "she grew flowers" is about growing them.
@@ -1986,7 +1990,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       // "My phone is broken" is بۇزۇلدى, though a window is چېقىلدى.
       if (i > 0 && all[i + 1] === "broken" && i + 2 === all.length && typeof breaks[all[i]] === "string" && machines.includes(all[i - 1])) all.splice(i, 2, breaks[all[i]], "broken", "down");
       // "A man named Ali" has that name, ئىسىملىك.
-      if (i > 0 && named.words.includes(all[i]) && (i > 1 ? ["a", "an"].includes(all[i - 2]) : named.things.includes(all[0])) && all[i + 1] && !skip.includes(all[i + 1]) && (all[i] === "named" || searchPhrase(all[i + 1], all[i + 1])[0]?.pos === "name")) all.splice(i, 1, "having", "the", "name");
+      if (i > 0 && named.words.includes(all[i]) && (i > 1 ? ["a", "an"].includes(all[i - 2]) : named.things.includes(all[0])) && all[i + 1] && !skip.includes(all[i + 1]) && (all[i] === "named" || searchPhrase(all[i + 1], all[i + 1])[0]?.pos === "name" || /^[A-Z]/.test(searchPhrase(all[i + 1], all[i + 1])[0]?.meanings[0] ?? ""))) all.splice(i, 1, "having", "the", "name");
     }
     // "What is the name of this village" asks for a name, not "what is your name".
     if (all[0] === "what" && ["is", "s", "was"].includes(all[1]) && all[2] === "the" && all[3] === "name" && all[4] === "of" && all[5]) all.push(...all.splice(0, 2).slice(0, 1));

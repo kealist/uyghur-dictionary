@@ -3028,6 +3028,11 @@ class UyghurDictionary {
     return null;
   }
 
+  /// Whether this names something: a name, or a noun such as غۇلجا "Ghulja (city)".
+  static bool _isNameLike(Entry? entry) =>
+      entry?.pos == 'name' ||
+      RegExp('^[A-Z]').hasMatch(entry?.meanings.firstOrNull ?? '');
+
   /// The ending of "here" or "where", as in "he lives here", "he went there" and "where
   /// does he come from"; none in "there is".
   String? _somewhereEnding(List<String> all, int at) {
@@ -3809,6 +3814,10 @@ class UyghurDictionary {
         final helper = gets[all[i]] as String;
         all.replaceRange(i, i + 1, [if (helper.isNotEmpty) helper, 'get==']);
       }
+      // "Somewhere else" is one place, باشقا يەر.
+      if (i > 0 && all[i] == 'somewhere' && wordAt(i + 1) == 'else') {
+        all.replaceRange(i, i + 2, ['elsewhere=']);
+      }
       // Eyes that are closed are يۇمۇق, a door is يېپىق.
       final eyes = (_english['right'] as Map)['eyes'] as List;
       if (const ['closed', 'shut'].contains(all[i]) &&
@@ -3862,8 +3871,7 @@ class UyghurDictionary {
               : things.contains(all[0])) &&
           !skip.contains(all[i + 1]) &&
           (all[i] == 'named' ||
-              _searchPhrase(all[i + 1], all[i + 1]).firstOrNull?.pos ==
-                  'name')) {
+              _isNameLike(_searchPhrase(all[i + 1], all[i + 1]).firstOrNull))) {
         all.replaceRange(i, i + 1, ['having', 'the', 'name']);
       }
     }
@@ -4361,8 +4369,15 @@ class UyghurDictionary {
         );
       }
     }
+    // "I need you" is ماڭا سىز كېرەك.
+    final needed = isNeed &&
+            how.isEmpty &&
+            next < words.length &&
+            (next + 1 == words.length || skip.contains(words[next + 1]))
+        ? (saying['who'] as Map)[words[next]] as String?
+        : null;
     if (next >= words.length ||
-        skip.contains(words[next]) ||
+        skip.contains(words[next]) && needed == null ||
         words[next] == 'twice' ||
         (having['notOwned'] as List).contains(words[next])) {
       return null;
@@ -4407,9 +4422,11 @@ class UyghurDictionary {
     final isNone = own?.length == 2 || isMore && whole == 'nothing';
     final from = isNone || not != null ? 0 : 2;
     final glue = own == null ? '' : own[from] as String;
-    var thing = own == null
-        ? (isMore ? toDo : _nounAt(words, next, false))
-        : (lookup(own[from + 1] as String).first, 1, false);
+    var thing = needed != null
+        ? (_inWords(needed, word, 'pronoun', needed), 1, false)
+        : own == null
+            ? (isMore ? toDo : _nounAt(words, next, false))
+            : (lookup(own[from + 1] as String).first, 1, false);
     var lead = isMany ? having['many'] as String : '';
     if (thing == null) {
       final first = _searchPhrase(word, word).firstOrNull;
