@@ -1237,6 +1237,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     carrySubject(all);
     const home = all.findIndex((word, i) => i > 0 && word === "home" && grammar.english.told.staying.includes(all[i - 1]));
     if (home > 0) all.splice(home, 0, "at");
+    // "This tastes good" has a verb, but "this bus" is a thing.
+    if (["this", "that"].includes(all[0]) && all[1]?.endsWith("s") && !skip.includes(all[1]) && !grammar.english.being.includes(all[1]) && !["has", "does"].includes(all[1]) && formsOf(all[1]).slice(1).some((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb") && !(all.length > 2 && isPastForm(all[2]))) all.splice(0, 1, `${all[0]}=`, "=");
     // "He died of hunger" is ئاچلىقتىن.
     for (let i = 0; i + 2 < all.length; i++) if (["die", "dies", "died", "dying"].includes(all[i]) && all[i + 1] === "of") all[i + 1] = "from";
     // "Would you like tea" is "do you want tea".
@@ -2036,10 +2038,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function saidToBe(parts, words) {
     const { saidToBe: rules, told: { persons, reported }, beforeThing, split } = grammar.english;
     // "He told me that she is ill" names who heard it first.
-    const opener = words.findIndex((word) => rules.openers.includes(word)), asked = words[opener + 1];
+    const opens = words.findIndex((word) => rules.openers.includes(word)), isTelling = (part) => part && (reported.facts.includes(part.stem) || reported.asked.includes(part.stem));
+    // "Tell me what happened" is نېمە بولغانلىقىنى.
+    if (words.at(-1) === "happened" && parts.at(-1)?.lemma === rules.happened[0] && parts.slice(0, -1).some(isTelling)) {
+      parts[parts.length - 1] = { ...parts.at(-1), ...inWords(rules.happened[1], "what happened"), pos: "pronoun" };
+      return;
+    }
+    const tells = words.findIndex((word) => rules.openers.includes(word) || rules.asking.includes(word)), opener = tells >= 0 && Object.hasOwn(grammar.english.objects.pronouns, words[tells + 1] ?? "") ? tells + 1 : tells, asked = words[opener + 1];
     // "I know where he is" is ئۇنىڭ قەيەردە ئىكەنلىكىنى.
-    if (opener > 0 && ["where", "who", "what"].includes(asked) && opener + 3 < words.length && ["am", "is", "are", "was", "were"].includes(words.at(-1)) && (words.length === opener + 4 ? Object.hasOwn(persons, words[opener + 2]) : words.length <= opener + 6 && (beforeThing.includes(words[opener + 2]) || split.whose.includes(words[opener + 2])))) {
-      const told = parts.findIndex((part) => part && reported.facts.includes(part.stem)), where = told + 1, who = words[opener + 2], isOne = words.length === opener + 4, last = parts.at(-1);
+    if (opener >= 0 && ["where", "who", "what"].includes(asked) && opener + 3 < words.length && ["am", "is", "are", "was", "were"].includes(words.at(-1)) && (words.length === opener + 4 ? Object.hasOwn(persons, words[opener + 2]) : words.length <= opener + 6 && (beforeThing.includes(words[opener + 2]) || split.whose.includes(words[opener + 2])))) {
+      const told = parts.findIndex(isTelling), where = told + 1 + opener - tells, who = words[opener + 2], isOne = words.length === opener + 4, last = parts.at(-1);
       if (told < 0 || parts.includes(undefined) || parts[where]?.pos !== "pronoun" || parts.length < where + (isOne ? 1 : 2)) return;
       const fact = `${parts[where].lemma} ${rules.fact}${rules.facts[isOne ? persons[who] : "3"] ?? rules.facts["3"]}`;
       const theirs = isOne ? undefined : withEnding(last, "genitive"), meaning = asSaid(words.slice(opener + 1));
@@ -2047,9 +2055,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       else if (theirs) parts.splice(where, parts.length, ...parts.slice(where + 1, -1), { ...inWords(theirs, last.meanings[0]), pos: last.pos, stem: last.stem }, { ...inWords(fact, `${asked} … ${words.at(-1)}`), pos: "pronoun", stem: parts[where].stem });
       return;
     }
-    const whom = words[opener + 2] === "that" && Object.hasOwn(grammar.english.objects.pronouns, words[opener + 1]) ? 1 : 0;
-    const start = opener + whom + (words[opener + whom + 1] === "that" ? 2 : 1), subject = words[start];
-    if (opener < 1 || !(Object.hasOwn(persons, subject ?? "") || beforeThing.includes(subject) || split.whose.includes(subject))) return;
+    const whom = words[opens + 2] === "that" && Object.hasOwn(grammar.english.objects.pronouns, words[opens + 1]) ? 1 : 0;
+    const start = opens + whom + (words[opens + whom + 1] === "that" ? 2 : 1), subject = words[start];
+    if (opens < 1 || !(Object.hasOwn(persons, subject ?? "") || beforeThing.includes(subject) || split.whose.includes(subject))) return;
     const is = words.findIndex((word, i) => i > start && rules.is.includes(word)), told = parts.findIndex((part) => part && (reported.facts.includes(part.stem) || reported.thoughts.includes(part.stem)));
     if (is < 0 || is > start + 3 || is + 1 === words.length || told < 0 || told + whom + 1 >= parts.length || parts.slice(told + 1).includes(undefined)) return;
     // "That he is not ill" has a word of its own for "not".
@@ -2184,8 +2192,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (let i = 1; i + 2 < all.length; i++) if ((all[i] === "got" ? Object.hasOwn(persons, all[i - 1]) : all[i] === "get" && (all[i - 1] === "t" || helpers.includes(all[i - 1]) || (helpers.includes(all[i - 2]) && Object.hasOwn(persons, all[i - 1])))) && (["a", "an", "the"].includes(all[i + 1]) || split.whose.includes(all[i + 1]) || count(all[i + 1])) && !notGot.includes(all[i + 2])) all.splice(i++, 1, ...(all[i - 1] === "got" ? ["did"] : []), "get=");
     // "I speak Uyghur" is about the language: ئۇيغۇرچە.
     for (let i = 1; i < all.length; i++) {
-      const by = Object.hasOwn(objects.pronouns, all[i - 1]) ? i - 2 : i - 1, isLast = i + 1 === all.length || skip.includes(all[i + 1]);
-      if (Object.hasOwn(tongues, all[i]) && tongueVerbs.includes(all[by]) && (isLast || !["noun", "name"].includes(searchPhrase(all[i + 1], all[i + 1])[0]?.pos))) all[i] += "=";
+      const by = all[i - 1] === "little" && all[i - 2] === "a" ? i - 3 : Object.hasOwn(objects.pronouns, all[i - 1]) ? i - 2 : i - 1, isLast = i + 1 === all.length || skip.includes(all[i + 1]);
+      if (Object.hasOwn(tongues, all[i]) && tongueVerbs.includes(all[by]) && (isLast || !["noun", "name"].includes(searchPhrase(all[i + 1], all[i + 1])[0]?.pos))) {
+        all[i] += "=";
+        if (by === i - 3) all.splice(i - 2, 2, "a_little=");
+      }
     }
     // "I am going to sleep" is ئۇخلايمەن, not "I am falling asleep".
     const going = all.indexOf("going"), next = all[going + 2];
@@ -2612,7 +2623,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (onWhom && ((size === 2 && !isExact(phrase) && !skip.includes(all[at]) && searchPhrase(`to ${all[at]}`, all[at])[0]?.pos === "verb") || (isActed && at))) continue;
         // "He came here" and "I look at you" are no orders: "come here!"
         const { opposite: { helpers: auxiliaries, requests } } = grammar.english;
-        if (at && (isPerson(at - 1) || nounEnd === at || ["to", "t", "not"].includes(all[at - 1]) || auxiliaries.includes(all[at - 1])) && !(all[at - 1] === "you" && requests.includes(all[at - 2])) && searchPhrase(phrase, phrase)[0]?.pos === "interjection" && searchPhrase(`to ${all[at]}`, all[at])[0]?.pos === "verb") continue;
+        if (at && (isPerson(at - 1) || nounEnd === at || ["to", "t", "not"].includes(all[at - 1]) || auxiliaries.includes(all[at - 1])) && !(all[at - 1] === "you" && requests.includes(all[at - 2])) && searchPhrase(phrase, phrase)[0]?.pos === "interjection" && (searchPhrase(`to ${all[at]}`, all[at])[0]?.pos === "verb" || isPastForm(all[at]))) continue;
         // "Does it hurt" is about hurting, though "he did it" is about doing.
         if (size === 2 && asksOfIt(at)) continue;
         // "After drinking water" is about doing so.

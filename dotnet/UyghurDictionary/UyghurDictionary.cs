@@ -89,7 +89,8 @@ public sealed partial class UyghurDictionary
     private readonly Relation _crossing;
     private readonly Dictionary<string, string> _saidSo, _saidEndings, _saidFacts, _beyond;
     private readonly string _roughlySaid;
-    private readonly HashSet<string> _saidOpeners, _saidIs, _saidKinds, _roughlyWords, _roughlyAlways, _roughlyAfter;
+    private readonly string[] _saidHappened;
+    private readonly HashSet<string> _saidAsking, _saidOpeners, _saidIs, _saidKinds, _roughlyWords, _roughlyAlways, _roughlyAfter;
     private readonly Dictionary<string, string[]> _had, _acting;
     private readonly Dictionary<string, string> _placeWords, _needing, _neededWho;
     private readonly HashSet<string> _leadsTime, _eyes;
@@ -409,6 +410,7 @@ public sealed partial class UyghurDictionary
         var said = english.GetProperty("saidToBe");
         _saidSo = new[] { "was", "not", "fact" }.ToDictionary(name => name, name => said.GetProperty(name).GetString()!);
         (_saidEndings, _saidFacts) = (Pairs(said.GetProperty("endings")), Pairs(said.GetProperty("facts")));
+        (_saidAsking, _saidHappened) = ([.. ListIn(said, "asking")], [.. ListIn(said, "happened")]);
         (_saidOpeners, _saidIs, _saidKinds) = ([.. ListIn(said, "openers")], [.. ListIn(said, "is")], [.. ListIn(said, "kinds")]);
         var roughly = english.GetProperty("roughly");
         (_roughlyWords, _roughlyAlways, _roughlyAfter) = ([.. ListIn(roughly, "words")], [.. ListIn(roughly, "always")], [.. ListIn(roughly, "after")]);
@@ -1842,6 +1844,13 @@ public sealed partial class UyghurDictionary
         // "I stay home" is "I stay at home".
         var home = Enumerable.Range(1, Math.Max(all.Count - 1, 0)).FirstOrDefault(i => all[i] == "home" && _staying.Contains(all[i - 1]));
         if (home > 0) all.Insert(home, "at");
+        // "This tastes good" has a verb, but "this bus" is a thing.
+        if (all.Count > 1 && all[0] is "this" or "that" && all[1].EndsWith('s') && !_smallWords.Contains(all[1]) && !_being.Contains(all[1]) && all[1] is not ("has" or "does")
+            && FormsOf(all[1]).Skip(1).Any(form => SearchPhrase("to " + form, form).FirstOrDefault()?.Pos == "verb") && !(all.Count > 2 && IsPastForm(all[2])))
+        {
+            all[0] += "=";
+            all.Insert(1, "=");
+        }
         // "He died of hunger" is ئاچلىقتىن.
         for (var i = 0; i + 2 < all.Count; i++) if (all[i] is "die" or "dies" or "died" or "dying" && all[i + 1] == "of") all[i + 1] = "from";
         // "Would you like tea" is "do you want tea".
@@ -2159,8 +2168,17 @@ public sealed partial class UyghurDictionary
     /// <summary>"I know that he is ill": what he is said to be gets its ending.</summary>
     private void SaidToBe(List<Entry?> parts, string[] words)
     {
-        var opener = Array.FindIndex(words, _saidOpeners.Contains);
-        if (opener < 1 || opener + 1 >= words.Length) return;
+        bool IsTelling(Entry? part) => part is not null && (_reported.GetValueOrDefault(part.Stem) == "facts" || _reportedAsked.Contains(part.Stem));
+        // "Tell me what happened" is نېمە بولغانلىقىنى.
+        if (words[^1] == "happened" && parts.Count > 0 && parts[^1] is { } happened && happened.Lemma == _saidHappened[0] && parts.Take(parts.Count - 1).Any(IsTelling))
+        {
+            parts[^1] = InWords(_saidHappened[1], "what happened") with { Pos = "pronoun", Stem = happened.Stem };
+            return;
+        }
+        var tells = Array.FindIndex(words, word => _saidOpeners.Contains(word) || _saidAsking.Contains(word));
+        if (tells < 0 || tells + 1 >= words.Length) return;
+        var opener = _objectPronouns.ContainsKey(words[tells + 1]) ? tells + 1 : tells;
+        if (opener + 1 >= words.Length) return;
         // "I know where he is" is ئۇنىڭ قەيەردە ئىكەنلىكىنى.
         if (words[opener + 1] is ("where" or "who" or "what") && opener + 3 < words.Length && words[^1] is ("am" or "is" or "are" or "was" or "were"))
         {
@@ -2168,8 +2186,9 @@ public sealed partial class UyghurDictionary
             var isOne = words.Length == opener + 4;
             if (isOne ? _persons.ContainsKey(who) : words.Length <= opener + 6 && (_beforeThing.Contains(who) || _splitWhose.Contains(who)))
             {
-                var where = parts.FindIndex(part => part is not null && _reported.GetValueOrDefault(part.Stem) == "facts") + 1;
-                if (where == 0 || parts.Contains(null) || parts.Count < where + (isOne ? 1 : 2) || parts[where]!.Pos != "pronoun") return;
+                var teller = parts.FindIndex(IsTelling);
+                var where = teller + 1 + opener - tells;
+                if (teller < 0 || parts.Contains(null) || parts.Count < where + (isOne ? 1 : 2) || parts[where]!.Pos != "pronoun") return;
                 var place = parts[where]!;
                 var known = $"{place.Lemma} {_saidSo["fact"]}{(isOne ? _saidFacts.GetValueOrDefault(_persons[who]) : null) ?? _saidFacts["3"]}";
                 List<Entry?> made;
@@ -2183,8 +2202,10 @@ public sealed partial class UyghurDictionary
             }
         }
         // "He told me that she is ill" names who heard it first.
-        var whom = opener + 2 < words.Length && words[opener + 2] == "that" && _objectPronouns.ContainsKey(words[opener + 1]) ? 1 : 0;
-        var start = opener + whom + (words[opener + whom + 1] == "that" ? 2 : 1);
+        var opens = Array.FindIndex(words, _saidOpeners.Contains);
+        if (opens < 1 || opens + 1 >= words.Length) return;
+        var whom = opens + 2 < words.Length && words[opens + 2] == "that" && _objectPronouns.ContainsKey(words[opens + 1]) ? 1 : 0;
+        var start = opens + whom + (words[opens + whom + 1] == "that" ? 2 : 1);
         if (start >= words.Length) return;
         var subject = words[start];
         if (!(_persons.ContainsKey(subject) || _beforeThing.Contains(subject) || _splitWhose.Contains(subject))) return;
@@ -2376,9 +2397,13 @@ public sealed partial class UyghurDictionary
         // "I speak Uyghur" is about the language: ئۇيغۇرچە.
         for (var i = 1; i < all.Count; i++)
         {
-            var by = _objectPronouns.ContainsKey(all[i - 1]) ? i - 2 : i - 1;
+            var by = i > 2 && all[i - 1] == "little" && all[i - 2] == "a" ? i - 3 : _objectPronouns.ContainsKey(all[i - 1]) ? i - 2 : i - 1;
             if (_tongues.ContainsKey(all[i]) && by >= 0 && _tongueVerbs.Contains(all[by]) && (i + 1 == all.Count || _smallWords.Contains(all[i + 1])
-                || SearchPhrase(all[i + 1], all[i + 1]).FirstOrDefault()?.Pos is not ("noun" or "name"))) all[i] += "=";
+                || SearchPhrase(all[i + 1], all[i + 1]).FirstOrDefault()?.Pos is not ("noun" or "name")))
+            {
+                all[i] += "=";
+                if (by == i - 3) Put(i - 2, 2, ["a_little="]);
+            }
         }
         // "I am going to sleep" is ئۇخلايمەن, not "I am falling asleep".
         var going = all.IndexOf("going");
@@ -3549,7 +3574,7 @@ public sealed partial class UyghurDictionary
                 if (_notWhole.Any(opening => (phrase + " ").StartsWith(opening + " ", StringComparison.Ordinal) && IsObjectOnly(all, at + opening.Split(' ').Length))) continue;
                 // "He came here" and "I look at you" are no orders: "come here!"
                 if (at > 0 && (_persons.ContainsKey(before) || nounEnd == at || before is "to" or "t" or "not" || _oppositeHelpers.Contains(before)) && !(before == "you" && at > 1 && _requests.Contains(all[at - 2]))
-                    && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "interjection" && SearchPhrase("to " + all[at], all[at]).FirstOrDefault()?.Pos == "verb") continue;
+                    && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "interjection" && (SearchPhrase("to " + all[at], all[at]).FirstOrDefault()?.Pos == "verb" || IsPastForm(all[at]))) continue;
                 // "Write it" is no "write it down for me", and "I have stopped it" no "stop it!"
                 if (_actedOn["whom"].Contains(all[at + 1]) && ((size == 2 && !IsExact(phrase) && !_smallWords.Contains(all[at]) && SearchPhrase("to " + all[at], all[at]).FirstOrDefault()?.Pos == "verb") || (isActed is not null && at > 0))) continue;
                 // "After drinking water" is about doing so.

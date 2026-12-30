@@ -2935,6 +2935,18 @@ class UyghurDictionary {
         break;
       }
     }
+    // "This tastes good" has a verb, but "this bus" is a thing.
+    if (all.length > 1 &&
+        const ['this', 'that'].contains(all[0]) &&
+        all[1].endsWith('s') &&
+        !skip.contains(all[1]) &&
+        !(_english['being'] as List).contains(all[1]) &&
+        !const ['has', 'does'].contains(all[1]) &&
+        _formsOf(all[1]).skip(1).any((form) =>
+            _searchPhrase('to $form', form).firstOrNull?.pos == 'verb') &&
+        !(all.length > 2 && _isPastForm(all[2]))) {
+      all.replaceRange(0, 1, ['${all[0]}=', '=']);
+    }
     // "He died of hunger" is ئاچلىقتىن.
     for (var i = 0; i + 2 < all.length; i++) {
       if (const ['die', 'dies', 'died', 'dying'].contains(all[i]) &&
@@ -3660,8 +3672,29 @@ class UyghurDictionary {
     final rules = _english['saidToBe'] as Map, told = _english['told'] as Map;
     final reported = told['reported'] as Map, whose = reported['whose'] as Map;
     final facts = reported['facts'] as List;
-    final opener = words.indexWhere((rules['openers'] as List).contains);
-    if (opener < 1 || opener + 1 >= words.length) return;
+    bool isTelling(Entry? part) =>
+        part != null &&
+        (facts.contains(part.stem) ||
+            (reported['asked'] as List).contains(part.stem));
+    // "Tell me what happened" is نېمە بولغانلىقىنى.
+    final happened = rules['happened'] as List;
+    if (words.last == 'happened' &&
+        parts.isNotEmpty &&
+        parts.last?.lemma == happened[0] &&
+        parts.take(parts.length - 1).any(isTelling)) {
+      parts.last = _inWords(
+          happened[1] as String, 'what happened', 'pronoun', parts.last!.stem);
+      return;
+    }
+    final openers = rules['openers'] as List;
+    final tells = words.indexWhere((word) =>
+        openers.contains(word) || (rules['asking'] as List).contains(word));
+    if (tells < 0 || tells + 1 >= words.length) return;
+    final opener = ((_english['objects'] as Map)['pronouns'] as Map)
+            .containsKey(words[tells + 1])
+        ? tells + 1
+        : tells;
+    if (opener + 1 >= words.length) return;
     // "I know where he is" is ئۇنىڭ قەيەردە ئىكەنلىكىنى.
     final asked = words[opener + 1];
     if (const ['where', 'who', 'what'].contains(asked) &&
@@ -3674,9 +3707,8 @@ class UyghurDictionary {
               ((_english['beforeThing'] as List).contains(who) ||
                   ((_english['split'] as Map)['whose'] as List)
                       .contains(who))) {
-        final teller = parts
-            .indexWhere((part) => part != null && facts.contains(part.stem));
-        final where = teller + 1;
+        final teller = parts.indexWhere(isTelling);
+        final where = teller + 1 + opener - tells;
         if (teller < 0 ||
             parts.contains(null) ||
             parts.length < where + (isOne ? 1 : 2) ||
@@ -3706,13 +3738,15 @@ class UyghurDictionary {
       }
     }
     // "He told me that she is ill" names who heard it first.
-    final whom = opener + 2 < words.length &&
-            words[opener + 2] == 'that' &&
+    final opens = words.indexWhere(openers.contains);
+    if (opens < 1 || opens + 1 >= words.length) return;
+    final whom = opens + 2 < words.length &&
+            words[opens + 2] == 'that' &&
             ((_english['objects'] as Map)['pronouns'] as Map)
-                .containsKey(words[opener + 1])
+                .containsKey(words[opens + 1])
         ? 1
         : 0;
-    final start = opener + whom + (words[opener + whom + 1] == 'that' ? 2 : 1);
+    final start = opens + whom + (words[opens + whom + 1] == 'that' ? 2 : 1);
     if (start >= words.length) return;
     final subject = words[start];
     if (!((told['persons'] as Map).containsKey(subject) ||
@@ -4145,7 +4179,11 @@ class UyghurDictionary {
     final whom = objects['pronouns'] as Map;
     // "I speak Uyghur" is about the language: ئۇيغۇرچە.
     for (var i = 1; i < all.length; i++) {
-      final by = whom.containsKey(all[i - 1]) ? i - 2 : i - 1;
+      final by = i > 2 && all[i - 1] == 'little' && all[i - 2] == 'a'
+          ? i - 3
+          : whom.containsKey(all[i - 1])
+              ? i - 2
+              : i - 1;
       if ((rules['tongues'] as Map).containsKey(all[i]) &&
           by >= 0 &&
           (rules['tongueVerbs'] as List).contains(all[by]) &&
@@ -4154,6 +4192,7 @@ class UyghurDictionary {
               !['noun', 'name'].contains(
                   _searchPhrase(all[i + 1], all[i + 1]).firstOrNull?.pos))) {
         all[i] += '=';
+        if (by == i - 3) all.replaceRange(i - 2, i, ['a_little=']);
       }
     }
     // "I am going to sleep" is ئۇخلايمەن, not "I am falling asleep".
@@ -7215,8 +7254,9 @@ class UyghurDictionary {
                 at > 1 &&
                 (opposite['requests'] as List).contains(all[at - 2])) &&
             _searchPhrase(phrase, phrase).firstOrNull?.pos == 'interjection' &&
-            _searchPhrase('to ${all[at]}', all[at]).firstOrNull?.pos ==
-                'verb') {
+            (_searchPhrase('to ${all[at]}', all[at]).firstOrNull?.pos ==
+                    'verb' ||
+                _isPastForm(all[at]))) {
           continue;
         }
         // "Write it" is no "write it down for me", and "I have stopped it" no "stop it!"

@@ -28,7 +28,18 @@ final _clause =
         r'^(without|after|before) [a-z]+ing\b');
 
 /// Words that ask stand right before the verb: دۇكان قاچان ئېچىلىدۇ.
-final _asks = RegExp(r'^(how|what|where|when|why|who|whom|at what time)$');
+final _asks = RegExp(
+    r'^(how|what|where|when|why|who|whom|at what time.*|how (old|far|long|often))$');
+
+/// The subject of a part that has its own: ئۇنىڭ in ئۇنىڭ دېگەنلىكىنى, "that he said".
+final _owner =
+    RegExp(r'^(مېنىڭ|سىزنىڭ|ئۇنىڭ|بىزنىڭ|ئۇلارنىڭ|مەن|سىز|ئۇ|بىز|ئۇلار) ');
+
+/// [words] put after the subject of [part], or before the part if it names none.
+String _within(String part, String words) {
+  final owner = _owner.firstMatch(part)?[0] ?? '';
+  return '$owner$words ${part.substring(owner.length)}';
+}
 
 /// Parts that say where, when or for whom.
 final _placed = RegExp(r'^(for|in|at|on|under|from|to|with|by|about) ');
@@ -113,7 +124,7 @@ String? inUyghurOrder(String text, List<Entry> answers) {
     final main = _sentence(head, answers.sublist(0, clause));
     if (main == null) return null;
     final own = answers.sublist(clause + 1);
-    return '${_lemmas([...own, answers[clause]])}، $main';
+    return '${own.isEmpty ? answers[clause].lemma : _within(answers[clause].lemma, _lemmas(own))}، $main';
   }
   return _sentence(low, answers);
 }
@@ -177,7 +188,7 @@ String? _sentence(String text, List<Entry> answers) {
       _tied.hasMatch(e.lemma) && (isVerb(e) || e.lemma.endsWith(' دەپ')));
   for (final (i, e) in answers.indexed) {
     if (e.pos == 'conjunction' && !_joined.contains(e.lemma) ||
-        e.pos == 'interjection' && !isVerb(e) ||
+        e.pos == 'interjection' && !isVerb(e) && !_asks.hasMatch(_meaning(e)) ||
         _clause.hasMatch(_meaning(e)) ||
         _joins.hasMatch(_meaning(e)) &&
             !tied.contains(e) &&
@@ -212,7 +223,9 @@ String? _sentence(String text, List<Entry> answers) {
   // that is said in no answer.
   final being = RegExp(r"\b(is|are|was|were|am)\b");
   if (main.isNotEmpty &&
-      (main.first.stem == 'ئويلا' && tied.isEmpty && text.contains(' that ') ||
+      (main.first.stem == 'ئويلا' &&
+              (tied.isEmpty && text.contains(' that ') ||
+                  RegExp(r'^(he|she|they|you) .* i am ').hasMatch(text)) ||
           being.hasMatch(text) &&
               !answers.any((e) => being.hasMatch(_meaning(e))))) {
     return null;
@@ -253,8 +266,19 @@ String? _sentence(String text, List<Entry> answers) {
     for (final e in answers)
       if (!last.contains(e) && !tied.contains(e)) e,
   ];
-  if (rest.isNotEmpty && _asks.hasMatch(_meaning(rest.first))) {
-    rest.add(rest.removeAt(0));
+  final asks = rest.indexWhere((e) => _asks.hasMatch(_meaning(e)));
+  if (asks >= 0) {
+    final asked = rest.removeAt(asks);
+    // "I forgot what he said" is ئۇنىڭ نېمە دېگەنلىكىنى ئۇنتۇپ قالدىم.
+    if (tied.isNotEmpty) {
+      return [
+        if (rest.isNotEmpty) _lemmas(rest),
+        ...tied.skip(1).toList().reversed.map((e) => e.lemma),
+        _within(tied.first.lemma, asked.lemma),
+        _lemmas(last),
+      ].join(' ');
+    }
+    rest.add(asked);
   }
   // "He bought a ring for his wife" is ئايالى ئۈچۈن ئۈزۈك سېتىۋالدى, but "the book",
   // كىتابنى, stays in front.
@@ -280,6 +304,8 @@ String? _sentence(String text, List<Entry> answers) {
 List<Entry> _predicate(
     String text, List<Entry> answers, bool Function(Entry) isRelative) {
   if (!RegExp(r"\b(is|are|am)\b|'(s|m|re)\b").hasMatch(text)) return const [];
+  // "What colour is your car"
+  if (RegExp(r'^what [a-z]+ (is|are) ').hasMatch(text)) return const [];
   // "How is the weather" and "whose car is this".
   if (_asks.hasMatch(_meaning(answers.first))) return [answers.first];
   if (RegExp(r'^whose .* (is|are) (this|that)$').hasMatch(text)) {

@@ -2285,7 +2285,7 @@
 {"stem":"تېلېفون ئۇر","harmony":"back","meanings":["to telephone","to call","to dial"],"start":"verb-guz","common":4},
 {"stem":"تېلېفون بەر","harmony":"front","meanings":["to telephone"],"start":"verb-guz","common":4},
 {"stem":"تېلېفون جىرىڭلا","harmony":"back","meanings":["for the telephone to ring"],"common":4},
-{"stem":"تېلېفون قىل","harmony":"back","meanings":["to telephone"],"common":4},
+{"stem":"تېلېفون قىل","harmony":"back","meanings":["to telephone, to phone"],"common":4},
 {"stem":"تېلېفونلاش","harmony":"back","meanings":["to talk by telephone"]},
 {"stem":"تېلېفوننى ئال","harmony":"back","meanings":["to pick up the phone, to answer the phone"],"common":4},
 {"stem":"تېلېفوننى قويۇۋەت","harmony":"front","meanings":["to hang up (the phone)"],"start":"verb-guz","common":4},
