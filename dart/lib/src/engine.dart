@@ -3014,8 +3014,9 @@ class UyghurDictionary {
         size > 0;
         size--) {
       final asked = all.sublist(at, at + size).join(' ');
+      // "Something to do" is a thing, though "do" is a small word.
       if (skip.contains(all[at]) ||
-          skip.contains(all[at + size - 1]) ||
+          skip.contains(all[at + size - 1]) && !asked.endsWith('thing to do') ||
           size > 1 && !_isKnown(asked)) continue;
       final first = _searchPhrase(asked, asked).firstOrNull;
       if (size == 1 && first?.pos == 'adjective' && !isOwned) return null;
@@ -4321,8 +4322,7 @@ class UyghurDictionary {
       if (how.isEmpty &&
           !(_english['plurals'] as List).contains(word) &&
           (word.endsWith('ed') ||
-              word.endsWith('ing') &&
-                  (!word.endsWith('thing') || word == 'nothing') ||
+              word.endsWith('ing') && !word.endsWith('thing') ||
               (told['sameInPast'] as List).contains(word) ||
               (_english['irregular'] as Map).containsKey(word))) {
         return null;
@@ -4338,7 +4338,28 @@ class UyghurDictionary {
         }
       }
     }
-    var thing = _nounAt(words, next, false);
+    // "I have nothing" is ھېچنېمەم يوق, and "I don't have anything" as well.
+    final had = (_english['none'] as Map)['had'] as Map;
+    final whole = how == 'no' && word == 'one'
+        ? 'no one'
+        : how.isEmpty
+            ? word
+            : '';
+    // "Nothing to eat" is not having "anything to eat".
+    final toDo = who != 'there' && whole.endsWith('thing')
+        ? _nounAt([...words.take(next), 'anything', ...words.skip(next + 1)],
+            next, false)
+        : null;
+    final isMore = toDo != null && toDo.$2 > 1;
+    final own = who == 'there' || isMore || whole == 'about'
+        ? null
+        : had[whole] as List?;
+    final isNone = own?.length == 2 || isMore && whole == 'nothing';
+    final from = isNone || not != null ? 0 : 2;
+    final glue = own == null ? '' : own[from] as String;
+    var thing = own == null
+        ? (isMore ? toDo : _nounAt(words, next, false))
+        : (lookup(own[from + 1] as String).first, 1, false);
     var lead = isMany ? having['many'] as String : '';
     if (thing == null) {
       final first = _searchPhrase(word, word).firstOrNull;
@@ -4365,7 +4386,8 @@ class UyghurDictionary {
         return null;
       }
     }
-    final isNo = not != null || how == 'no', isAsked = ask != null && !isIf;
+    final isNo = not != null || how == 'no' || isNone;
+    final isAsked = ask != null && !isIf;
     final owner = (having['owners'] as Map)[who] as String?;
     final tags = [
       if (isPlural && lead.isEmpty && !isNo && !isAsked && !isIf) 'plural',
@@ -4385,13 +4407,14 @@ class UyghurDictionary {
                 : 'yes'] as String;
     final uyghur = [
       if (lead.isNotEmpty) lead,
-      lemma,
+      '$glue$lemma',
       isYet ? being.replaceFirst(RegExp(r'ا$'), 'ىمۇ') : being,
       if (isPast && !isIf && !isAsked) having['past'],
     ].join(' ');
     return (
       end - at,
-      _inWords(uyghur, _asSaid(words.sublist(at, end)), entry.pos, entry.stem)
+      _inWords(uyghur, _asSaid(words.sublist(at, end)),
+          own == null ? entry.pos : 'pronoun', entry.stem)
     );
   }
 

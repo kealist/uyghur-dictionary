@@ -87,6 +87,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _saidSo, _saidEndings, _saidFacts, _beyond;
     private readonly string _roughlySaid;
     private readonly HashSet<string> _saidOpeners, _saidIs, _saidKinds, _roughlyWords, _roughlyAlways, _roughlyAfter;
+    private readonly Dictionary<string, string[]> _had;
     private readonly HashSet<string> _crossingOf, _crossingAfter, _notCounted;
     private readonly Relation _doneBy;
     private readonly Dictionary<string, Amount> _amountWords;
@@ -391,6 +392,8 @@ public sealed partial class UyghurDictionary
         (_roughlyWords, _roughlyAlways, _roughlyAfter) = ([.. ListIn(roughly, "words")], [.. ListIn(roughly, "always")], [.. ListIn(roughly, "after")]);
         _roughlySaid = roughly.GetProperty("said").GetString()!;
         _beyond = Pairs(roughly.GetProperty("beyond"));
+        _had = english.GetProperty("none").GetProperty("had").EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
+            .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
         var crossing = english.GetProperty("crossing");
         _crossing = new Relation(Part(crossing, "ending"), Part(crossing, "word"), null, null);
         _crossingOf = [.. ListIn(crossing, "of")];
@@ -1838,7 +1841,8 @@ public sealed partial class UyghurDictionary
         for (var size = Math.Min(3, all.Length - at); size > 0; size--)
         {
             var asked = string.Join(' ', all[at..(at + size)]);
-            if (_smallWords.Contains(all[at]) || _smallWords.Contains(all[at + size - 1]) || (size > 1 && !IsKnown(asked))) continue;
+            // "Something to do" is a thing, though "do" is a small word.
+            if (_smallWords.Contains(all[at]) || (_smallWords.Contains(all[at + size - 1]) && !asked.EndsWith("thing to do", StringComparison.Ordinal)) || (size > 1 && !IsKnown(asked))) continue;
             var first = SearchPhrase(asked, asked).FirstOrDefault();
             if (size == 1 && first?.Pos == "adjective" && !isOwned) return null;
             var entry = first?.Pos is "noun" or "name" || size > 1 || (isStrict && !isOwned) ? first : SearchPhrase("a " + asked, asked).FirstOrDefault();
@@ -2422,7 +2426,7 @@ public sealed partial class UyghurDictionary
         var word = words[next];
         if (who != "there")
         {
-            if (how == "" && !_manyWords.Contains(word) && (word.EndsWith("ed", StringComparison.Ordinal) || (word.EndsWith("ing", StringComparison.Ordinal) && (!word.EndsWith("thing", StringComparison.Ordinal) || word == "nothing"))
+            if (how == "" && !_manyWords.Contains(word) && (word.EndsWith("ed", StringComparison.Ordinal) || (word.EndsWith("ing", StringComparison.Ordinal) && !word.EndsWith("thing", StringComparison.Ordinal))
                 || _sameInPast.Contains(word) || _irregular.ContainsKey(word))) return null;
             // "To have a cold" and "to have lunch" are verbs.
             for (var size = 1; size <= 3 && next + size <= words.Length; size++)
@@ -2431,7 +2435,16 @@ public sealed partial class UyghurDictionary
                 if (IsKnown(phrase) && SearchPhrase("to " + phrase, phrase).FirstOrDefault()?.Pos == "verb") return null;
             }
         }
-        var found = NounAt(words, next, false);
+        // "I have nothing" is ھېچنېمەم يوق, and "I don't have anything" as well.
+        var whole = how == "no" && word == "one" ? "no one" : how == "" ? word : "";
+        // "Nothing to eat" is not having "anything to eat".
+        var toDo = who != "there" && whole.EndsWith("thing", StringComparison.Ordinal) ? NounAt([.. words[..next], "anything", .. words[(next + 1)..]], next, false) : null;
+        var isMore = toDo is { Size: > 1 };
+        var own = who == "there" || isMore ? null : _had.GetValueOrDefault(whole);
+        var isNone = own?.Length == 2 || (isMore && whole == "nothing");
+        var from = isNone || not != "" ? 0 : 2;
+        var glue = own is null ? "" : own[from];
+        var found = own is null ? isMore ? toDo : NounAt(words, next, false) : (Lookup(own[from + 1])[0] with { Pos = "pronoun" }, 1, false);
         var lead = isMany ? _having["many"] : "";
         if (found is null)
         {
@@ -2445,12 +2458,12 @@ public sealed partial class UyghurDictionary
         // "I have a school bag" is about the bag, and "a cup of tea" about the tea.
         if (end < words.Length && (words[end] is "s" or "of" || (words[end] != "here" && !_smallWords.Contains(words[end]) && !_times.Contains(words[end])
             && SearchPhrase(words[end], words[end]).FirstOrDefault()?.Pos is "noun" or "name"))) return null;
-        bool isNo = not != "" || how == "no", isAsked = ask != "" && !isIf, isPast = Regex.IsMatch($"{ask} {not} {have}", @"\b(did|had|was|were)");
+        bool isNo = not != "" || how == "no" || isNone, isAsked = ask != "" && !isIf, isPast = Regex.IsMatch($"{ask} {not} {have}", @"\b(did|had|was|were)");
         List<string> tags = thing.IsPlural && lead == "" && !isNo && !isAsked && !isIf ? ["plural"] : [];
         if (_havers.TryGetValue(who, out var owner)) tags.Add(owner);
         var lemma = tags.Count == 0 ? thing.Entry.Lemma : Decline(thing.Entry.Stem, [.. tags]).FirstOrDefault();
         if (lemma is null || (isAsked && isNo)) return null;
-        var uyghur = $"{lead} {lemma} {_having[isIf ? (isNo ? "ifNot" : "if") : isNo ? "no" : isAsked ? (isPast ? "askedPast" : "asked") : "yes"]}".Trim();
+        var uyghur = $"{lead} {glue}{lemma} {_having[isIf ? (isNo ? "ifNot" : "if") : isNo ? "no" : isAsked ? (isPast ? "askedPast" : "asked") : "yes"]}".Trim();
         if (isYet) uyghur = Regex.Replace(uyghur, "ا$", "ىمۇ");
         if (isPast && !isIf && !isAsked) uyghur += " " + _having["past"];
         return (end - at, InWords(uyghur, AsSaid(words[at..end])) with { Pos = thing.Entry.Pos, Stem = thing.Entry.Stem });

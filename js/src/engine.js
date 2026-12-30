@@ -1275,7 +1275,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       && formsOf(asked).slice(1).some((form) => searchPhrase(form, form)[0]?.stem === entry.stem));
     for (let size = Math.min(3, all.length - at); size > 0; size--) {
       const words = all.slice(at, at + size), asked = words.join(" ");
-      if (skip.includes(words[0]) || skip.includes(words.at(-1)) || (size > 1 && !isKnown(asked))) continue;
+      // "Something to do" is a thing, though "do" is a small word.
+      if (skip.includes(words[0]) || (skip.includes(words.at(-1)) && !asked.endsWith("thing to do")) || (size > 1 && !isKnown(asked))) continue;
       const first = searchPhrase(asked, asked)[0], isNoun = (entry) => entry?.pos === "noun" || entry?.pos === "name";
       if (size === 1 && first?.pos === "adjective" && !isOwned) return undefined;
       const entry = isNoun(first) || size > 1 || (isStrict && !isOwned) ? first : searchPhrase(`a ${asked}`, asked)[0];
@@ -1452,14 +1453,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     if (next >= words.length || skip.includes(word) || word === "twice" || having.notOwned.includes(word)) return undefined;
     if (who !== "there") {
-      if (!how && !plurals.includes(word) && ((/(ed|ing)$/.test(word) && (!word.endsWith("thing") || word === "nothing")) || sameInPast.includes(word) || Object.hasOwn(irregular, word))) return undefined;
+      if (!how && !plurals.includes(word) && ((/(ed|ing)$/.test(word) && !word.endsWith("thing")) || sameInPast.includes(word) || Object.hasOwn(irregular, word))) return undefined;
       // "To have a cold" and "to have lunch" are verbs.
       for (let size = 1; size <= 3 && next + size <= words.length; size++) {
         const phrase = `have ${how === "a" || how === "an" ? `${how} ` : ""}${words.slice(next, next + size).join(" ")}`;
         if (isKnown(phrase) && searchPhrase(`to ${phrase}`, phrase)[0]?.pos === "verb") return undefined;
       }
     }
-    let thing = nounAt(words, next, false), lead = isMany ? having.many : undefined;
+    // "I have nothing" is ھېچنېمەم يوق, and "I don't have anything" as well.
+    const { had } = grammar.english.none, whole = how === "no" && word === "one" ? "no one" : how ? "" : word;
+    // "Nothing to eat" is not having "anything to eat".
+    const toDo = who !== "there" && whole.endsWith("thing") ? nounAt([...words.slice(0, next), "anything", ...words.slice(next + 1)], next, false) : undefined, isMore = toDo?.size > 1;
+    const had2 = who !== "there" && !isMore && whole !== "about" && Object.hasOwn(had, whole) ? had[whole] : undefined;
+    const isNone = had2?.length === 2 || (isMore && whole === "nothing"), [glue, stem] = had2 ? (isNone || not ? had2 : had2.slice(2)) : [""];
+    let thing = had2 ? { entry: { ...lookup(stem)[0], pos: "pronoun" }, size: 1, isPlural: false } : isMore ? toDo : nounAt(words, next, false), lead = isMany ? having.many : undefined;
     if (!thing) {
       const first = searchPhrase(word, word)[0];
       thing = ["adjective", "numeral"].includes(first?.pos) ? nounAt(words, next + 1, true) : undefined;
@@ -1470,12 +1477,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const end = next + thing.size, after = words[end];
     // "I have a school bag" is about the bag, and "a cup of tea" about the tea.
     if (["s", "of"].includes(after) || (after && after !== "here" && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !grammar.english.times.includes(after))) return undefined;
-    const isNo = Boolean(not) || how === "no", isAsked = Boolean(ask) && !isIf;
+    const isNo = Boolean(not) || how === "no" || isNone, isAsked = Boolean(ask) && !isIf;
     const tags = [thing.isPlural && !lead && !isNo && !isAsked && !isIf && "plural", having.owners[who]].filter(Boolean);
     const lemma = tags.length ? decline(thing.entry.stem, tags)[0] : thing.entry.lemma;
     const isPast = /\b(did|had|was|were)/.test(helper), is = isIf ? (isNo ? having.ifNot : having.if) : isNo ? having.no : isAsked ? (isPast ? having.askedPast : having.asked) : having.yes;
     if (!lemma || (isAsked && isNo)) return undefined;
-    const uyghur = [lead, lemma, isYet ? is.replace(/ا$/, "ىمۇ") : is, isPast && !isIf && !isAsked && having.past].filter(Boolean).join(" ");
+    const uyghur = [lead, glue + lemma, isYet ? is.replace(/ا$/, "ىمۇ") : is, isPast && !isIf && !isAsked && having.past].filter(Boolean).join(" ");
     return { size: end - at, entry: { ...inWords(uyghur, asSaid(words.slice(at, end))), pos: thing.entry.pos, stem: thing.entry.stem } };
   }
 
