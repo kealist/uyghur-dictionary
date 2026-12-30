@@ -1901,7 +1901,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const plain = isFact ? bare(bare(bare(last.lemma, rules.was), rules.endings[subject]), rules.not) : last.lemma + (denied >= 0 ? rules.not : "");
     const fact = () => (isNot ? rules.not.trim() : rules.fact) + (rules.facts[persons[subject]] ?? rules.facts["3"]);
     const set = (at, lemma, meaning) => { parts[at] = { ...inWords(lemma, meaning), pos: parts[at].pos, stem: parts[at].stem }; };
-    set(parts.length - 1, `${plain} ${isFact ? fact() : reported.as}`, last.meanings[0]);
+    // One answer for all of it means all of it.
+    set(parts.length - 1, `${plain} ${isFact ? fact() : reported.as}`, told + whom + 2 === parts.length ? asSaid(["that", ...words.slice(start)]) : last.meanings[0]);
     if (isFact && reported.whose[subject]) set(told + whom + 1, `${reported.whose[subject]} ${parts[told + whom + 1].lemma}`, parts[told + whom + 1].meanings[0]);
   }
 

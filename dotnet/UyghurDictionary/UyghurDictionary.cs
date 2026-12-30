@@ -2084,7 +2084,7 @@ public sealed partial class UyghurDictionary
         var plain = isFact ? Bare(Bare(Bare(last.Lemma, was), _saidEndings.GetValueOrDefault(subject)), not) : last.Lemma + (isDenied ? not : "");
         string Fact() => (isNot ? not.Trim() : _saidSo["fact"]) + (_saidFacts.GetValueOrDefault(_persons.GetValueOrDefault(subject) ?? "3") ?? _saidFacts["3"]);
         void Set(int i, string lemma, string meaning) => parts[i] = InWords(lemma, meaning) with { Pos = parts[i]!.Pos, Stem = parts[i]!.Stem };
-        Set(parts.Count - 1, $"{plain} {(isFact ? Fact() : _reportedAs)}", last.Meanings[0]);
+        Set(parts.Count - 1, $"{plain} {(isFact ? Fact() : _reportedAs)}", at + whom + 2 == parts.Count ? AsSaid(["that", .. words[start..]]) : last.Meanings[0]); // One answer for all of it means all of it.
         if (isFact && _reportedWhose.TryGetValue(subject, out var whose)) Set(at + whom + 1, $"{whose} {parts[at + whom + 1]!.Lemma}", parts[at + whom + 1]!.Meanings[0]);
     }
 

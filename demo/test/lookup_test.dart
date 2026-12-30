@@ -197,6 +197,21 @@ void main() {
     expect(find.text('Uyghur for “post office”'), findsOneWidget);
   });
 
+  test('an answer of several words is a phrase, and early verbs are noticed',
+      () {
+    String kinds(String text) => searchFor(text).map(classOf).join(', ');
+    expect(kinds('I have nothing to say'), 'phrase');
+    expect(kinds('I know that he is ill'), 'phrase, phrase');
+    expect(
+        searchFor('I know that he is ill').last.meanings, ['that he is ill']);
+    expect(kinds('are you sure'), 'phrase');
+    expect(kinds('to help'), startsWith('verb'));
+    expect(kinds('post office'), startsWith('noun'));
+    expect(verbComesEarly(searchFor('I want a book')), isTrue);
+    expect(verbComesEarly(searchFor('I know that he is ill')), isTrue);
+    expect(verbComesEarly(searchFor('where is my book')), isFalse);
+  });
+
   testWidgets('Uyghur in Arabic script is typed from right to left',
       (tester) async {
     await tester.pumpWidget(const DemoApp());

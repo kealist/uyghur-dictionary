@@ -1069,7 +1069,7 @@ class _Headword extends StatelessWidget {
           child: Text.rich(
             TextSpan(children: [
               TextSpan(
-                  text: '${entry.pos}  ',
+                  text: '${classOf(entry)}  ',
                   style: TextStyle(
                       color: theme.colorScheme.tertiary,
                       fontStyle: FontStyle.italic)),
@@ -1698,6 +1698,7 @@ class _LookupPageState extends State<LookupPage> {
       ResultList(
         title: text.contains(' ') && _isWordByWord(text, english)
             ? 'Not a translation: Uyghur for each part'
+                '${verbComesEarly(english) ? '. The verb goes last in Uyghur.' : ''}'
             : meant
                 ? 'If you meant “$text” in English'
                 : 'Uyghur for “$text”',
@@ -1733,6 +1734,23 @@ class _LookupPageState extends State<LookupPage> {
         ],
       );
 }
+
+/// What kind of word [entry] is, or "phrase" for one of several words that is no
+/// single thing, such as "good morning" or "that he is ill".
+String classOf(Entry entry) {
+  if (!entry.lemma.contains(' ') || entry.pos == 'verb') return entry.pos;
+  return entry.pos == 'interjection' ||
+          uyghur.lookup(entry.lemma).every((e) => e.lemma != entry.lemma)
+      ? 'phrase'
+      : entry.pos;
+}
+
+/// Whether a verb stands before other answers, as in English: "I want a book".
+bool verbComesEarly(List<Entry> answers) =>
+    answers.take(answers.isEmpty ? 0 : answers.length - 1).any((entry) =>
+        entry.pos == 'verb' ||
+        entry.pos == 'interjection' &&
+            read(entry.lemma.split(' ').last).firstOrNull?.entry.pos == 'verb');
 
 /// The dictionary word that an English answer such as باردىم "I went" is made from,
 /// or nothing for an answer that is a dictionary word itself.

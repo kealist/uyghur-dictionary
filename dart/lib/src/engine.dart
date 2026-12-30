@@ -3569,8 +3569,14 @@ class UyghurDictionary {
 
     void set(int at, String lemma, String meaning) =>
         parts[at] = _inWords(lemma, meaning, parts[at]!.pos, parts[at]!.stem);
-    set(parts.length - 1, '$plain ${isFact ? fact() : reported['as']}',
-        last.meanings[0]);
+    // One answer for all of it means all of it.
+    final isWhole = at + whom + 2 == parts.length;
+    set(
+        parts.length - 1,
+        '$plain ${isFact ? fact() : reported['as']}',
+        isWhole
+            ? _asSaid(['that', ...words.sublist(start)])
+            : last.meanings[0]);
     if (isFact && whose[subject] != null) {
       final next = parts[at + whom + 1]!;
       set(at + whom + 1, '${whose[subject]} ${next.lemma}', next.meanings[0]);

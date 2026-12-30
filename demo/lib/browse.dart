@@ -201,7 +201,7 @@ class _Row extends StatelessWidget {
               Text.rich(
                 TextSpan(children: [
                   TextSpan(
-                      text: '${entry.pos}  ',
+                      text: '${classOf(entry)}  ',
                       style: TextStyle(
                           color: theme.colorScheme.tertiary,
                           fontStyle: FontStyle.italic)),
