@@ -2935,6 +2935,12 @@ class UyghurDictionary {
         words.contains(next)) {
       return 'ablative';
     }
+    if (at > 1 &&
+        all[at - 1] == 'to' &&
+        all[at - 2] == 'been' &&
+        words.contains(word)) {
+      return 'dative';
+    }
     if (word == rules['asked']) {
       return all.last == 'from'
           ? 'ablative'
@@ -3674,14 +3680,83 @@ class UyghurDictionary {
     }
     // "I have never been there" is about going.
     final been = all.indexOf('been');
-    if (been > 0 &&
-        been + 1 < all.length &&
-        const ['there', 'here'].contains(all[been + 1]) &&
-        persons.containsKey(all[0]) &&
-        all.contains('never')) {
-      all.insert(been + 1, 'to');
+    if (been > 0 && been + 1 < all.length) {
+      final hasGone = all[been + 1] == 'there' &&
+          !(been + 2 < all.length &&
+              const ['for', 'since'].contains(all[been + 2])) &&
+          all.take(been).any(const ['have', 'has', 'had', 've', 's'].contains);
+      if (hasGone ||
+          const ['there', 'here'].contains(all[been + 1]) &&
+              persons.containsKey(all[0]) &&
+              all.contains('never')) {
+        all.insert(been + 1, 'to');
+      }
     }
     final cost = rules['cost'] as List, being = _english['being'] as List;
+    // "Have you ever seen it" asks as "have you seen it" does: only "never" is ھەرگىز.
+    final ever = all.indexOf('ever');
+    if (ever > 1 &&
+        ever + 1 < all.length &&
+        const ['do', 'does', 'did', 'have', 'has', 'had'].contains(all[0]) &&
+        all[ever - 1] != 'hardly') {
+      all.removeAt(ever);
+    }
+    // "Does it matter" is "is it important", and "it costs a lot" is "it is expensive".
+    const asksOf = {'does': 'is', 'did': 'was'};
+    const says = {
+      'matters': 'is',
+      'mattered': 'was',
+      'costs': 'is',
+      'cost': 'was'
+    };
+    var price = -1;
+    for (var i = 1; i < all.length && price < 0; i++) {
+      if (all[i] == 'cost' || all[i] == 'costs') price = i;
+    }
+    final isDear = price > 0 &&
+        const ['much', 'a lot', 'a lot of money']
+            .contains(all.sublist(price + 1).join(' '));
+    if (all.length == 3 &&
+        asksOf.containsKey(all[0]) &&
+        const ['it', 'this', 'that'].contains(all[1]) &&
+        all[2] == 'matter') {
+      all
+        ..[0] = asksOf[all[0]]!
+        ..[2] = 'important';
+    } else if (all.length == 2 &&
+        const ['it', 'this', 'that'].contains(all[0]) &&
+        const ['matters', 'mattered'].contains(all[1])) {
+      all.replaceRange(1, 2, [says[all[1]]!, 'important']);
+    } else if (isDear && price > 1 && asksOf.containsKey(all[0])) {
+      all[0] = asksOf[all[0]]!;
+      all.replaceRange(price, all.length, ['expensive']);
+    } else if (isDear &&
+        all.last != 'much' &&
+        !(rules['helpers'] as List).contains(all[0]) &&
+        !(rules['helpers'] as List).contains(all[price - 1]) &&
+        !const ['not', 't', 'to'].contains(all[price - 1])) {
+      all.replaceRange(price, all.length, [says[all[price]]!, 'expensive']);
+    }
+    // "The bus is full" is لىق تولغان, though a person or the moon is not.
+    if (all.length > 2 &&
+        all.last == 'full' &&
+        (being.contains(all[all.length - 2]) ||
+            being.contains(all[0]) && all.length > 3) &&
+        !all.any((word) =>
+            (rules['notFull'] as List).contains(word) ||
+            word != 'it' && persons.containsKey(word))) {
+      all.last = 'packed';
+    }
+    // "Good at chess" is شاھماتقا ماھىر, skilful to it.
+    for (var i = 0; i + 2 < all.length; i++) {
+      if (all[i] != 'good' || all[i + 1] != 'at') continue;
+      if (!(_english['skip'] as List).contains(all[i + 2]) &&
+          !(rules['notSkilled'] as List).contains(all[i + 2]) &&
+          !_isKnown('good at ${all[i + 2]}')) {
+        all.replaceRange(i, i + 2, ['skillful', 'to']);
+      }
+      break;
+    }
     final isHowMuch = all.length > 2 && all[0] == 'how' && all[1] == 'much';
     // "How much does this book cost" is "how much is this book", and "it costs ten
     // dollars" is about its price.
@@ -4016,7 +4091,8 @@ class UyghurDictionary {
       final after = words[end];
       if (after == 's' ||
           after == 'of' ||
-          !skip.contains(after) &&
+          after != 'here' &&
+              !skip.contains(after) &&
               ['noun', 'name']
                   .contains(_searchPhrase(after, after).firstOrNull?.pos) &&
               !(_english['times'] as List).contains(after)) {

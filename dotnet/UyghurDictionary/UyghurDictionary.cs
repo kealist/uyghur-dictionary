@@ -74,7 +74,7 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _oftenPer;
     private readonly Dictionary<string, string> _oftenSpans;
     private readonly string _oftenTime;
-    private readonly HashSet<string> _goingsIs, _goingsNot, _goingsTo, _goingsWas, _goingsWasNot, _machines, _named, _namedThings;
+    private readonly HashSet<string> _goingsIs, _goingsNot, _goingsTo, _goingsWas, _goingsWasNot, _machines, _notFull, _notSkilled, _named, _namedThings;
     private readonly HashSet<string> _tongueVerbs, _movesTo, _seasons, _ages;
     private readonly HashSet<string> _alsoThings, _wishOpens, _wishPast, _lasting;
     private readonly Dictionary<string, string> _wishWords;
@@ -321,6 +321,7 @@ public sealed partial class UyghurDictionary
         (_gets, _breaks) = (Pairs(opposite.GetProperty("gets")), Pairs(opposite.GetProperty("breaks")));
         _gets.Remove("about");
         _breaks.Remove("about");
+        (_notFull, _notSkilled) = (ListIn(opposite, "notFull"), ListIn(opposite, "notSkilled"));
         (_machines, _named, _namedThings) = (ListIn(opposite, "machines"), ListIn(opposite.GetProperty("named"), "words"), ListIn(opposite.GetProperty("named"), "things"));
         _asksThat = Pairs(opposite.GetProperty("asks"));
         _asksThat.Remove("about");
@@ -1769,6 +1770,7 @@ public sealed partial class UyghurDictionary
         var word = all[at];
         var next = at + 1 < all.Length ? all[at + 1] : "";
         if (_withEnding.GetValueOrDefault(word) == "ablative" && _somewhere.Contains(next)) return "ablative";
+        if (at > 1 && all[at - 1] == "to" && all[at - 2] == "been" && _somewhere.Contains(word)) return "dative";
         if (word == _askedPlace) return all[^1] == "from" ? "ablative" : Moves(at, all.Length) ? "dative" : "locative";
         if (at == 0 || !_somewhere.Contains(word) || (word == "there" && (all[..at].Contains("how") || _being.Contains(next) || next == "s" || (at == 1 && _being.Contains(all[0]))))) return null;
         return Moves(0, at) ? "dative" : "locative";
@@ -2099,7 +2101,32 @@ public sealed partial class UyghurDictionary
         }
         // "I have never been there" is about going.
         var been = all.IndexOf("been");
-        if (been > 0 && been + 1 < all.Count && all[been + 1] is "there" or "here" && _persons.ContainsKey(all[0]) && all.Contains("never")) all.Insert(been + 1, "to");
+        var hasGone = been > 0 && WordAt(been + 1) == "there" && WordAt(been + 2) is not ("for" or "since") && all[..been].Exists(word => word is "have" or "has" or "had" or "ve" or "s");
+        if (hasGone || (been > 0 && WordAt(been + 1) is "there" or "here" && _persons.ContainsKey(all[0]) && all.Contains("never"))) all.Insert(been + 1, "to");
+        // "Have you ever seen it" asks as "have you seen it" does: only "never" is ھەرگىز.
+        var ever = all.IndexOf("ever");
+        if (ever > 1 && ever + 1 < all.Count && all[0] is "do" or "does" or "did" or "have" or "has" or "had" && all[ever - 1] != "hardly") all.RemoveAt(ever);
+        // "Does it matter" is "is it important", and "it costs a lot" is "it is expensive".
+        static string Is(string verb) => verb is "does" or "matters" or "costs" ? "is" : "was";
+        var price = all.FindIndex(Math.Min(1, all.Count), word => word is "cost" or "costs");
+        var isDear = price > 0 && string.Join(' ', all[(price + 1)..]) is "much" or "a lot" or "a lot of money";
+        if (all.Count == 3 && all[0] is "does" or "did" && all[1] is "it" or "this" or "that" && all[2] == "matter") (all[0], all[2]) = (Is(all[0]), "important");
+        else if (all.Count == 2 && all[0] is "it" or "this" or "that" && all[1] is "matters" or "mattered") Put(1, 1, [Is(all[1]), "important"]);
+        else if (isDear && price > 1 && all[0] is "does" or "did")
+        {
+            all[0] = Is(all[0]);
+            Put(price, all.Count - price, ["expensive"]);
+        }
+        else if (isDear && all[^1] != "much" && !_oppositeHelpers.Contains(all[0]) && !_oppositeHelpers.Contains(all[price - 1]) && all[price - 1] is not ("not" or "t" or "to")) Put(price, all.Count - price, [Is(all[price]), "expensive"]);
+        // "The bus is full" is لىق تولغان, though a person or the moon is not.
+        if (all.Count > 2 && all[^1] == "full" && (_being.Contains(all[^2]) || (_being.Contains(all[0]) && all.Count > 3)) && !all.Exists(word => _notFull.Contains(word) || (word != "it" && _persons.ContainsKey(word)))) all[^1] = "packed";
+        // "Good at chess" is شاھماتقا ماھىر, skilful to it.
+        for (var i = 0; i + 2 < all.Count; i++)
+        {
+            if (all[i] != "good" || all[i + 1] != "at") continue;
+            if (!_smallWords.Contains(all[i + 2]) && !_notSkilled.Contains(all[i + 2]) && !IsKnown("good at " + all[i + 2])) Put(i, 2, ["skillful", "to"]);
+            break;
+        }
         var isHowMuch = all.Count > 2 && all[0] == "how" && all[1] == "much";
         // "How much does this book cost" is "how much is this book", and "it costs ten dollars" is about its price.
         if (isHowMuch && _cost.Contains(all[^1]) && all[2] is "do" or "does" or "did" or "will")
@@ -2267,7 +2294,7 @@ public sealed partial class UyghurDictionary
         if (found is not { } thing) return null;
         var end = next + thing.Size;
         // "I have a school bag" is about the bag, and "a cup of tea" about the tea.
-        if (end < words.Length && (words[end] is "s" or "of" || (!_smallWords.Contains(words[end]) && !_times.Contains(words[end])
+        if (end < words.Length && (words[end] is "s" or "of" || (words[end] != "here" && !_smallWords.Contains(words[end]) && !_times.Contains(words[end])
             && SearchPhrase(words[end], words[end]).FirstOrDefault()?.Pos is "noun" or "name"))) return null;
         bool isNo = not != "" || how == "no", isAsked = ask != "" && !isIf, isPast = Regex.IsMatch($"{ask} {not} {have}", @"\b(did|had|was|were)");
         List<string> tags = thing.IsPlural && lead == "" && !isNo && !isAsked && !isIf ? ["plural"] : [];

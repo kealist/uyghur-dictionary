@@ -1253,6 +1253,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const { somewhere: { words, asked, going }, withEnding, motion, being } = grammar.english, word = all[at], moves = (from, to) => all.slice(from, to).some((word) => going.includes(word) || motion.includes(word));
     if (all.length === 1) return undefined;
     if (withEnding[word] === "ablative" && words.includes(all[at + 1])) return "ablative";
+    if (at > 1 && all[at - 1] === "to" && all[at - 2] === "been" && words.includes(word)) return "dative";
     if (word === asked) return all.at(-1) === "from" ? "ablative" : moves(at, all.length) ? "dative" : "locative";
     if (!at || !words.includes(word) || (word === "there" && (all.slice(0, at).includes("how") || being.includes(all[at + 1]) || all[at + 1] === "s" || (at === 1 && being.includes(all[0]))))) return undefined;
     return moves(0, at) ? "dative" : "locative";
@@ -1423,7 +1424,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     const end = next + thing.size, after = words[end];
     // "I have a school bag" is about the bag, and "a cup of tea" about the tea.
-    if (["s", "of"].includes(after) || (after && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !grammar.english.times.includes(after))) return undefined;
+    if (["s", "of"].includes(after) || (after && after !== "here" && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !grammar.english.times.includes(after))) return undefined;
     const isNo = Boolean(not) || how === "no", isAsked = Boolean(ask) && !isIf;
     const tags = [thing.isPlural && !lead && !isNo && !isAsked && !isIf && "plural", having.owners[who]].filter(Boolean);
     const lemma = tags.length ? decline(thing.entry.stem, tags)[0] : thing.entry.lemma;
@@ -1792,7 +1793,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return words.slice(from + 1, from + (isPerson ? 2 : 4)).some((word) => past.includes(word) || isPastForm(word));
   }
   function plainly(words) {
-    const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo, goings, asks, gets, breaks, machines, named }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
+    const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo, goings, asks, gets, breaks, machines, named, notFull, notSkilled }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
     const joinsClause = Object.keys(clauses).filter((name) => name.includes("_"));
     // "Didn't you eat" is "did you not eat".
     const start = reported.asks.includes(all[0]) ? 1 : 0;
@@ -1881,7 +1882,23 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     // "I have never been there" is about going.
     const been = all.indexOf("been");
-    if (been > 0 && ["there", "here"].includes(all[been + 1]) && Object.hasOwn(persons, all[0]) && all.includes("never")) all.splice(been + 1, 0, "to");
+    const hasGone = all[been + 1] === "there" && !["for", "since"].includes(all[been + 2]) && all.slice(0, Math.max(been, 0)).some((word) => ["have", "has", "had", "ve", "s"].includes(word));
+    if (been > 0 && (hasGone || (["there", "here"].includes(all[been + 1]) && Object.hasOwn(persons, all[0]) && all.includes("never")))) all.splice(been + 1, 0, "to");
+    // "Have you ever seen it" asks as "have you seen it" does: only "never" is ھەرگىز.
+    const ever = all.indexOf("ever"), isAsking = ["do", "does", "did", "have", "has", "had"].includes(all[0]);
+    if (ever > 1 && ever + 1 < all.length && isAsking && all[ever - 1] !== "hardly") all.splice(ever, 1);
+    // "Does it matter" is "is it important", and "it costs a lot" is "it is expensive".
+    const asksOf = { does: "is", did: "was" }, says = { matters: "is", mattered: "was", costs: "is", cost: "was" }, price = all.findIndex((word, i) => i && (word === "cost" || word === "costs"));
+    const isDear = price > 0 && ["much", "a lot", "a lot of money"].includes(all.slice(price + 1).join(" "));
+    if (all.length === 3 && Object.hasOwn(asksOf, all[0]) && ["it", "this", "that"].includes(all[1]) && all[2] === "matter") all.splice(0, 3, asksOf[all[0]], all[1], "important");
+    else if (all.length === 2 && ["it", "this", "that"].includes(all[0]) && ["matters", "mattered"].includes(all[1])) all.splice(1, 1, says[all[1]], "important");
+    else if (isDear && price > 1 && Object.hasOwn(asksOf, all[0])) all.splice(0, all.length, asksOf[all[0]], ...all.slice(1, price), "expensive");
+    else if (isDear && all.at(-1) !== "much" && !helpers.includes(all[0]) && !helpers.includes(all[price - 1]) && !["not", "t", "to"].includes(all[price - 1])) all.splice(price, all.length, says[all[price]], "expensive");
+    // "The bus is full" is لىق تولغان, though a person or the moon is not.
+    if (all.length > 2 && all.at(-1) === "full" && (being.includes(all.at(-2)) || (being.includes(all[0]) && all.length > 3)) && !all.some((word) => notFull.includes(word) || (word !== "it" && Object.hasOwn(persons, word)))) all[all.length - 1] = "packed";
+    // "Good at chess" is شاھماتقا ماھىر, skilful to it.
+    const good = all.findIndex((word, i) => word === "good" && all[i + 1] === "at" && i + 2 < all.length);
+    if (good >= 0 && !skip.includes(all[good + 2]) && !notSkilled.includes(all[good + 2]) && !isKnown(`good at ${all[good + 2]}`)) all.splice(good, 2, "skillful", "to");
     // "How much does this book cost" is "how much is this book", and "it costs ten dollars" is about its price.
     if (cost.includes(all.at(-1)) && all[0] === "how" && all[1] === "much" && ["do", "does", "did", "will"].includes(all[2])) all.splice(2, 1, "is") && all.pop();
     // "How much is this book" asks of the book: بۇ كىتاب قانچە پۇل.
