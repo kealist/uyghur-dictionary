@@ -3388,9 +3388,10 @@ class UyghurDictionary {
                 ending == null && owner == null ||
                 relation != null && isNamed);
     // "Without seeing" is كۆرمەي, about doing so.
-    final isThanks = small == 'for' &&
-        at > 0 &&
-        ((_english['gerunds'] as Map)['thanks'] as List).contains(all[at - 1]);
+    final gerunds = _english['gerunds'] as Map;
+    final isThanks = at > 0 &&
+        (gerunds['after'] as Map).containsKey(small) &&
+        (gerunds['words'] as List).contains(all[at - 1]);
     if ((isClause || isThanks) &&
         owner == null &&
         isNamed &&
@@ -5322,6 +5323,15 @@ class UyghurDictionary {
       if (found != null) answers.removeAt(answers.length - 2);
       return found;
     }
+    // "The first to come" is بىرىنچى بولۇپ كەلگەن.
+    final order = at > 1 ? (leads['order'] as Map)[words[at - 2]] : null;
+    if (order is String) {
+      answers.last = _inWords(order, words[at - 2], 'adverb', last.stem);
+      return said([
+        'participle',
+        words.any(const ['will', 'll'].contains) ? 'present-future' : 'past'
+      ]);
+    }
     if (last.pos == 'noun' && !isTold) {
       return said(const ['participle', 'present-future']);
     }
@@ -5359,6 +5369,27 @@ class UyghurDictionary {
                   entry.stem),
               owner[1] as String
             );
+    }
+    // "He seems to know" is بىلىدىغاندەك كۆرۈنىدۇ.
+    if (end == from &&
+        who == null &&
+        isTo &&
+        (rules['seeming'] as List).contains(stem)) {
+      final spoken = _asSaid(words.sublist(from, at + size));
+      // "He seems to be happy" is خۇشال كۆرۈنىدۇ.
+      if (words[at] == 'be' && !isDenial && entry.stem.endsWith(' بول')) {
+        final state = entry.stem.substring(0, entry.stem.length - 4);
+        return (_inWords(state, spoken, 'adjective', state), null);
+      }
+      final lemma = conjugate(entry.stem, [
+        if (isDenial) 'negative',
+        'participle',
+        'present-future',
+        'like'
+      ]).firstOrNull;
+      return lemma == null
+          ? null
+          : (_inWords(lemma, spoken, 'verb', entry.stem), null);
     }
     if (end != from ||
         !(isTo ||
@@ -5623,6 +5654,11 @@ class UyghurDictionary {
         words[whoAt - 1] == 'that' &&
         (rules['feelings'] as List).contains(words[whoAt - 2]);
     if (isFelt) kind = 'felt';
+    // "It seems that he came" is كەلگەندەك كۆرۈنىدۇ.
+    final seemsAt = whoAt - (whoAt > 0 && words[whoAt - 1] == 'that' ? 2 : 1);
+    final isSeen =
+        seemsAt >= 0 && (rules['seeming'] as List).contains(words[seemsAt]);
+    if (isSeen) kind = 'seen';
     if (hadVerb &&
         kind == null &&
         (isNoun ||
@@ -5655,7 +5691,7 @@ class UyghurDictionary {
     }
     // "Did you see" and "where does your brother live": the helper stands before
     // the subject.
-    final asks = helper.isNotEmpty || isFelt
+    final asks = helper.isNotEmpty || isFelt || isSeen
         ? -1
         : isNoun
             ? words
@@ -5847,6 +5883,28 @@ class UyghurDictionary {
     if (tags == null) return null;
     if (denied && !tags.contains('negative')) {
       tags = [...tags.take(tags.length - 1), 'negative', tags.last];
+    }
+    if (kind == 'seen') {
+      final had = tags;
+      final lemma = _conjugateAs(
+          entry,
+          person,
+          (_) => [
+                ...had.take(had.length - 1),
+                'participle',
+                had.last == 'present-future' ? 'present-future' : 'past',
+                'like',
+              ]);
+      final name = isNoun ? null : (rules['pronouns'] as Map)[subject];
+      return lemma == null
+          ? null
+          : (
+              _inWords([if (name != null) name, lemma].join(' '),
+                  spoken(isNoun ? start + 1 : start), 'verb', entry.stem),
+              null,
+              done != null,
+              false
+            );
     }
     if (kind == 'facts' || kind == 'felt') {
       final before = tags.take(tags.length - 1);
@@ -6094,11 +6152,11 @@ class UyghurDictionary {
                 helpers.containsKey(words) &&
                 (!words.endsWith('going to') ||
                     isGoingToDo(start + words.split(' ').length)) &&
-                (RegExp('^(must|may|might) ').hasMatch(words) ||
+                (RegExp('^(will|ll|won|must|may|might) ').hasMatch(words) ||
                     !(words.endsWith(' have') &&
                         hasDone(start + words.split(' ').length - 1))) &&
                 // "He must have come", but "you must have a ticket".
-                (!RegExp(r'^(must|may|might)( not)? (have|ve)$')
+                (!RegExp(r'^(will|ll|won|must|may|might)( not| t)? (have|ve)$')
                         .hasMatch(words) ||
                     isDoneAt(start + words.split(' ').length)) &&
                 // "In May" and "the might" are things.
@@ -6569,9 +6627,10 @@ class UyghurDictionary {
               ? !_article.hasMatch(before)
               : being.contains(before) ||
                   beforeDoing.containsKey(before) ||
-                  before == 'for' &&
-                      at > 1 &&
-                      ((_english['gerunds'] as Map)['thanks'] as List)
+                  at > 1 &&
+                      ((_english['gerunds'] as Map)['after'] as Map)
+                          .containsKey(before) &&
+                      ((_english['gerunds'] as Map)['words'] as List)
                           .contains(all[at - 2]) ||
                   before == 's' && at > 1 && persons.containsKey(all[at - 2]) ||
                   clauses.containsKey(before) &&
@@ -6582,9 +6641,15 @@ class UyghurDictionary {
               all.take(_askedWithin(all)).any(
                   (word) => asking.containsKey(word) && !being.contains(word)));
       // "It will work" is about working, not about work.
-      final isToCome = const ['will', 'would', 'll'].contains(before) &&
-          (at > 1 && persons.containsKey(all[at - 2]) ||
-              nounEnd == at - 1 ||
+      final saidAdverbs = (_english['told'] as Map)['adverbs'] as List;
+      var will = at - 1;
+      while (will > 0 && saidAdverbs.contains(all[will])) {
+        will--;
+      }
+      final isToCome = will >= 0 &&
+          const ['will', 'would', 'll'].contains(all[will]) &&
+          (will > 0 && persons.containsKey(all[will - 1]) ||
+              nounEnd == will ||
               nounEnd == at);
       final isWished = before == 'to' &&
           at > 1 &&
@@ -6600,7 +6665,6 @@ class UyghurDictionary {
       final isGone = all[at] == timed['gone'] &&
           (nounEnd == at || (timed['goneAfter'] as List).contains(before));
       final isActed = _isActedOn(all, at);
-      final saidAdverbs = (_english['told'] as Map)['adverbs'] as List;
       final asksVerb = isActed != null ||
           isDoing ||
           isWished ||
@@ -7520,9 +7584,10 @@ class UyghurDictionary {
     bool isSmall(String word) => (told['adverbs'] as List).contains(word);
     // "He must have come" is كەلگەن بولسا كېرەك, and "you had better go" كەتسىڭىز
     // ياخشى بولاتتى.
-    final guess = RegExp(r'^(must|may)( not)? have$|^had better').hasMatch(mode)
-        ? (_english['guesses'] as Map)[mode.split(' ')[0]] as Map
-        : null;
+    final guess =
+        RegExp(r'^(will|must|may)( not)? have$|^had better').hasMatch(mode)
+            ? (_english['guesses'] as Map)[mode.split(' ')[0]] as Map
+            : null;
     if (entry.pos != 'verb' || guess == null && !said.containsKey(mode)) {
       return null;
     }
