@@ -3971,7 +3971,7 @@ class UyghurDictionary {
       if (how.isEmpty &&
           !(_english['plurals'] as List).contains(word) &&
           (word.endsWith('ed') ||
-              word.endsWith('ing') ||
+              word.endsWith('ing') && !word.endsWith('thing') ||
               (told['sameInPast'] as List).contains(word) ||
               (_english['irregular'] as Map).containsKey(word))) {
         return null;
@@ -4791,7 +4791,11 @@ class UyghurDictionary {
                 clauseOf(start - 1) == null)) {
       return null;
     }
-    final person = isNoun || subject == 'who'
+    final person = isNoun ||
+            subject == 'who' ||
+            subject == 'what' &&
+                start == 0 &&
+                (_isPastForm(verb) || verb.endsWith('s'))
         ? '3'
         : !hadVerb && _isUs(words, start, nounEnd)
             ? '1pl'
@@ -4893,12 +4897,16 @@ class UyghurDictionary {
         ? ((rules['passive'] as Map)[helper] as List?)?.cast<String>()
         : null;
     if (asks < 0) {
+      // "Which bus goes there" is a question of its own.
+      final isOwn = isNoun && const ['which', 'whose'].contains(words[0]);
       final from = isNoun
           ? words.sublist(0, start).lastIndexWhere(notAfter.contains)
           : notAfter.contains(before)
               ? start - 1
               : -1;
-      if (kind == null && from >= (isNoun ? clauseEnd : 0)) {
+      if (kind == null &&
+          from >= (isNoun ? clauseEnd : 0) &&
+          !(isOwn && from == 0)) {
         final clause = clauseOf(from);
         final had = done ??
             (helper.isNotEmpty
@@ -5225,11 +5233,19 @@ class UyghurDictionary {
         ].any((end) => end > to);
     // Whether a "do" is a verb, as in "he did it" and "what do you do".
     final didIt = (_english['told'] as Map)['didIt'] as Map;
+    // Whether a "does it" asks of a verb: "does it hurt".
+    bool asksOfIt(int at) =>
+        at + 2 < all.length &&
+        all[at + 1] == 'it' &&
+        const ['do', 'does', 'did'].contains(all[at]) &&
+        !(_english['skip'] as List).contains(all[at + 2]) &&
+        _searchPhrase('to ${all[at + 2]}', all[at + 2]).firstOrNull?.pos ==
+            'verb';
     bool isDone(int at) {
       if (!(didIt['words'] as List).contains(all[at])) return false;
       final next = at + 1 < all.length ? all[at + 1] : null;
       if (at == 0) {
-        return next == 'it' ||
+        return next == 'it' && !asksOfIt(at) ||
             all.length == 2 && (next == 'this' || next == 'that');
       }
       if (all[at - 1] == 'who' &&
@@ -5719,6 +5735,8 @@ class UyghurDictionary {
                 'verb') {
           continue;
         }
+        // "Does it hurt" is about hurting, though "he did it" is about doing.
+        if (size == 2 && asksOfIt(at)) continue;
         // "Who is that man" asks of the man.
         if (at + size < all.length &&
             (timed['whole'] as List).contains(phrase) &&

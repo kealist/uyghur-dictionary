@@ -2241,7 +2241,7 @@ public sealed partial class UyghurDictionary
         var word = words[next];
         if (who != "there")
         {
-            if (how == "" && !_manyWords.Contains(word) && (word.EndsWith("ed", StringComparison.Ordinal) || word.EndsWith("ing", StringComparison.Ordinal)
+            if (how == "" && !_manyWords.Contains(word) && (word.EndsWith("ed", StringComparison.Ordinal) || (word.EndsWith("ing", StringComparison.Ordinal) && !word.EndsWith("thing", StringComparison.Ordinal))
                 || _sameInPast.Contains(word) || _irregular.ContainsKey(word))) return null;
             // "To have a cold" and "to have lunch" are verbs.
             for (var size = 1; size <= 3 && next + size <= words.Length; size++)
@@ -2564,7 +2564,7 @@ public sealed partial class UyghurDictionary
                 kind = _reportedAsked.Contains(tells.Stem) || kind is "facts" or "words" ? "facts" : null;
         }
         if (hadVerb && kind is null && (isNoun || (subject is "you" or "it" && (start < 1 || words[start - 1] != "and") && !(start > 1 && words[start - 2] == "and" && words[start - 1] == words[0]) && ClauseOf(start - 1) is null))) return null;
-        var person = isNoun || subject == "who" ? "3" : !hadVerb && IsUs(words, start, nounEnd) ? "1pl" : _persons.GetValueOrDefault(subject);
+        var person = isNoun || subject == "who" || (subject == "what" && start == 0 && (IsPastForm(verb) || verb.EndsWith('s'))) ? "3" : !hadVerb && IsUs(words, start, nounEnd) ? "1pl" : _persons.GetValueOrDefault(subject);
         if (person is null || before == "t") return null;
         // "I have a fever" is how I am, not what I do: I caught one.
         var isIll = size == 3 && _ill.Contains(words[at + 2]);
@@ -2590,7 +2590,8 @@ public sealed partial class UyghurDictionary
         var done = WasDone(verb) && (isNoun || subject is "it" or "=" || !_toSomeone.Contains(verb)) ? _passiveTenses.GetValueOrDefault(helper) : null;
         if (asks < 0)
         {
-            var from = isNoun ? Array.FindLastIndex(words[..start], _notAfter.Contains) : _notAfter.Contains(before) ? start - 1 : -1;
+            // "Which bus goes there" is a question of its own.
+            var from = isNoun ? Array.FindLastIndex(words[..start], _notAfter.Contains) is var last && last == 0 && (words[0] is "which" or "whose") ? -1 : last : _notAfter.Contains(before) ? start - 1 : -1;
             if (kind is null && from >= (isNoun ? clauseEnd : 0))
             {
                 var had = done ?? (helper != "" ? (isDoing ? _doingTenses : _plainTenses).GetValueOrDefault(helper) : isDoing ? null : []);
@@ -2722,11 +2723,13 @@ public sealed partial class UyghurDictionary
         // Whether a helper that begins in this part goes on after it, as "need to" does after "I need".
         bool CutsHelper(int from, int to) => Enumerable.Range(from, to - from).Any(i => i + (HelperAt(i)?.Split(' ').Length ?? 0) > to);
         // Whether a "do" is a verb, as in "he did it" and "what do you do".
+        // Whether a "does it" asks of a verb: "does it hurt".
+        bool AsksOfIt(int at) => at + 2 < all.Length && all[at + 1] == "it" && (all[at] is "do" or "does" or "did") && !_smallWords.Contains(all[at + 2]) && SearchPhrase("to " + all[at + 2], all[at + 2]).FirstOrDefault()?.Pos == "verb";
         bool IsDone(int at)
         {
             if (!_didWords.Contains(all[at])) return false;
             var next = at + 1 < all.Length ? all[at + 1] : null;
-            if (at == 0) return next == "it" || (all.Length == 2 && next is ("this" or "that"));
+            if (at == 0) return (next == "it" && !AsksOfIt(at)) || (all.Length == 2 && next is ("this" or "that"));
             if (all[at - 1] == "who" && at + 2 == all.Length && next is ("it" or "this" or "that")) return true;
             if (!_persons.ContainsKey(all[at - 1]) && nounEnd != at && mode is null && !_didAfter.Contains(all[at - 1])) return false;
             // "What did you do yesterday" and "who did this".
@@ -2910,6 +2913,8 @@ public sealed partial class UyghurDictionary
                 if (at > 0 && (_persons.ContainsKey(before) || nounEnd == at || before is "to" or "t" or "not" || _oppositeHelpers.Contains(before)) && !(before == "you" && at > 1 && _requests.Contains(all[at - 2]))
                     && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "interjection" && SearchPhrase("to " + all[at], all[at]).FirstOrDefault()?.Pos == "verb") continue;
                 // "Who is that man" asks of the man.
+                // "Does it hurt" is about hurting, though "he did it" is about doing.
+                if (size == 2 && AsksOfIt(at)) continue;
                 if (at + size < all.Length && _whole.Contains(phrase) && !_smallWords.Contains(all[at + size]) && !_times.Contains(all[at + size])) continue;
                 // "Come in two days" is no "come in".
                 if (part[^1] == "in" && at + size + 1 < all.Length && CountOf(all[at + size]) > 0 && _spans.Contains(all[at + size + 1])) continue;
