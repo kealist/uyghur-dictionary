@@ -2935,6 +2935,13 @@ class UyghurDictionary {
         break;
       }
     }
+    // "He died of hunger" is ئاچلىقتىن.
+    for (var i = 0; i + 2 < all.length; i++) {
+      if (const ['die', 'dies', 'died', 'dying'].contains(all[i]) &&
+          all[i + 1] == 'of') {
+        all[i + 1] = 'from';
+      }
+    }
     // "Would you like tea" is "do you want tea".
     for (var i = 0; i + 2 < all.length; i++) {
       if (all[i] == 'would' &&
@@ -3253,7 +3260,14 @@ class UyghurDictionary {
       return null;
     }
     final moves = all.take(at).any((_english['motion'] as List).contains);
-    if (ending == 'locative' && moves) ending = 'dative';
+    // "Leaves fall in autumn" says when.
+    if (ending == 'locative' &&
+        moves &&
+        !(small == 'in' &&
+            next < all.length &&
+            (_saysWhat['seasons'] as List).contains(all[next]))) {
+      ending = 'dative';
+    }
     const theirs = 'his-her-its-their';
     String following(String owner) {
       if (relation?['word'] == null && relation?['place'] == null) return '';
@@ -4353,10 +4367,15 @@ class UyghurDictionary {
       final by =
           i + 1 < all.length && whom.containsKey(all[i + 1]) ? i + 2 : i + 1;
       final isOne = by < all.length && const ['a', 'an'].contains(all[by]);
+      final isIt = all.take(i).contains('it');
       final isLong = takes.containsKey(all[i]) &&
-          all.take(i).contains('it') &&
+          (isIt ||
+              !(((_english['told'] as Map)['persons'] as Map)
+                      .containsKey(all[i - 1]) ||
+                  (_english['skip'] as List).contains(all[i - 1]) ||
+                  all.contains('off'))) &&
           (all[0] == 'how' && all[1] == 'long' ||
-              by < all.length && all[by] == 'time' ||
+              isIt && by < all.length && all[by] == 'time' ||
               [2, 3].any((size) =>
                   by + size <= all.length &&
                   spans.contains(all[by + size - 1]) &&
@@ -5248,6 +5267,30 @@ class UyghurDictionary {
     }
     if (next >= words.length || skip.contains(words[next])) return null;
     final word = words[next];
+    // "When I was six" is ئالتە يېشىمدا.
+    if (isWhen && how == null && much == null && not == null) {
+      for (final size in const [2, 1]) {
+        if (next + size > words.length) continue;
+        final number = _count(words.sublist(next, next + size).join(' '));
+        if (number <= 0) continue;
+        final isOld = next + size + 1 < words.length &&
+            words[next + size] == 'years' &&
+            words[next + size + 1].startsWith('old');
+        final end = next + size + (isOld ? 2 : 0);
+        if (end == words.length ||
+            skip.contains(words[end]) ||
+            (told['persons'] as Map).containsKey(words[end])) {
+          final owners = (told['reported'] as Map)['owners'] as Map;
+          final age = decline('ياش', [owners[person] as String, 'locative']);
+          return (
+            end - at,
+            _inWords('${_spell(number)} ${age.first}',
+                _asSaid(words.sublist(at - 1, end)), 'noun', 'ياش')
+          );
+        }
+        break;
+      }
+    }
     // "She is covering it" is about doing so.
     if (word.endsWith('ing') &&
         _isObjectAt(words, next + 1) &&
@@ -6280,7 +6323,11 @@ class UyghurDictionary {
       final points = const ['a', 'an', 'it'].contains(next) ||
           ((_english['objects'] as Map)['pointers'] as List).contains(next) ||
           (_english['owners'] as Map).containsKey(next);
-      tags = person == '3' && subject != 'they' || subject != 'you' && points
+      tags = person == '3' && subject != 'they' ||
+              subject != 'you' &&
+                  points &&
+                  !words.any(
+                      const ['every', 'always', 'usually', 'often'].contains)
           ? ['past']
           : (rules['nowToo'] as List).contains(verb)
               ? ['present-future']
@@ -7651,14 +7698,19 @@ class UyghurDictionary {
         found = _searchPhrase(asked + all[at],
                 all[at].endsWith('=') ? all[at] : _bare(all[at]))
             .firstOrNull;
-        // In "the train leaves", the first verb after a noun is no noun.
+        // In "the train leaves" and "the men help me", the first verb after a noun is
+        // no noun.
+        final isMany = nounEnd == at &&
+            _isObjectAt(all, at + 1) &&
+            (before.endsWith('s') ||
+                (_english['plurals'] as List).contains(before));
         final isAfterNoun = found?.pos == 'noun' &&
             (answers.lastOrNull?.pos == 'noun' ||
                 nounEnd == at && answers.lastOrNull?.pos == 'pronoun') &&
             !answers.any((answer) => answer?.pos == 'verb') &&
             !skip.contains(before) &&
-            !first.containsKey(all[at]) &&
-            _formsOf(all[at]).length > 1 &&
+            (isMany ||
+                !first.containsKey(all[at]) && _formsOf(all[at]).length > 1) &&
             !(at + 1 < all.length && being.contains(all[at + 1]));
         // "Feed the cat" and "to book a room" begin with a verb; "the lift" and
         // "my walk" are things.
@@ -7709,7 +7761,8 @@ class UyghurDictionary {
                           _spelt(
                               (_english['irregular'] as Map)[all[at]] as String)
                         ]
-                      : _formsOf(all[at]).skip(asksVerb || isAction ? 0 : 1))
+                      : _formsOf(all[at])
+                          .skip(asksVerb || isAction || isMany ? 0 : 1))
                   .map((form) => _searchPhrase('to $form', form).firstOrNull)
                   .where((entry) => entry?.pos == 'verb')
                   .firstOrNull ??

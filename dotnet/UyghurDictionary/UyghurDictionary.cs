@@ -1842,6 +1842,8 @@ public sealed partial class UyghurDictionary
         // "I stay home" is "I stay at home".
         var home = Enumerable.Range(1, Math.Max(all.Count - 1, 0)).FirstOrDefault(i => all[i] == "home" && _staying.Contains(all[i - 1]));
         if (home > 0) all.Insert(home, "at");
+        // "He died of hunger" is ئاچلىقتىن.
+        for (var i = 0; i + 2 < all.Count; i++) if (all[i] is "die" or "dies" or "died" or "dying" && all[i + 1] == "of") all[i + 1] = "from";
         // "Would you like tea" is "do you want tea".
         for (var i = 0; i + 2 < all.Count; i++)
         {
@@ -1998,7 +2000,8 @@ public sealed partial class UyghurDictionary
             || (_persons.ContainsKey(all[next]) && next + 1 < all.Length && (_helping.Contains(all[next + 1]) || IsVerb(next + 1))))) return null;
         if (next == all.Length || (!isMarked && !_ownerTags.ContainsKey(small) && !all.Contains("s") && !all.Contains("of"))) return null;
         var moves = all[..at].Any(_motion.Contains);
-        if (ending == "locative" && moves) ending = "dative";
+        // "Leaves fall in autumn" says when.
+        if (ending == "locative" && moves && !(small == "in" && next < all.Length && _seasons.Contains(all[next]))) ending = "dative";
         string Following(string tag) => relation is null or { Word: null, Place: null } ? "" : " " + (relation.Word ?? Decline(relation.Place!, tag, moves ? "dative" : relation.PlaceEnding!)[0]);
         var isPlain = small is "without" or "than";
         Entry? First(string word) => SearchPhrase(word, word).FirstOrDefault();
@@ -2454,8 +2457,9 @@ public sealed partial class UyghurDictionary
         {
             var by = i + 1 < all.Count && _objectPronouns.ContainsKey(all[i + 1]) ? i + 2 : i + 1;
             var isOne = by < all.Count && all[by] is "a" or "an";
-            var isLong = _takes.ContainsKey(all[i]) && all.IndexOf("it") is var it && it >= 0 && it < i
-                && ((all[0] == "how" && all[1] == "long") || (by < all.Count && all[by] == "time") || new[] { 2, 3 }.Any(size => by + size <= all.Count
+            var isIt = all.IndexOf("it") is var it && it >= 0 && it < i;
+            var isLong = _takes.ContainsKey(all[i]) && (isIt || !(_persons.ContainsKey(all[i - 1]) || _smallWords.Contains(all[i - 1]) || all.Contains("off")))
+                && ((all[0] == "how" && all[1] == "long") || (isIt && by < all.Count && all[by] == "time") || new[] { 2, 3 }.Any(size => by + size <= all.Count
                     && _spans.Contains(all[by + size - 1]) && (isOne || CountOf(string.Join(' ', all.GetRange(by, size - 1))) > 0)));
             if (!isLong && !(_moves.ContainsKey(all[i]) && i + 1 < all.Count && _movesTo.Contains(all[i + 1]))) continue;
             if (isLong && isOne) all[by] = "one";
@@ -2830,6 +2834,14 @@ public sealed partial class UyghurDictionary
             string[] feeling = [.. not != "" ? ["negative"] : Array.Empty<string>(), not == "never" ? "present-future" : "past", person, .. isAsked ? ["also-or-question"] : Array.Empty<string>()];
             if (Conjugate(feels, feeling).FirstOrDefault() is { } felt)
                 return (next + 1 - at, InWords(not == "never" ? $"{_beingWords["never"]} {felt}" : felt, AsSaid(words[at..(next + 1)])) with { Pos = "verb", Stem = feels });
+        }
+        // "When I was six" is ئالتە يېشىمدا.
+        if (isWhen && how == "" && much == "" && not == "")
+        {
+            var many = new[] { 2, 1 }.FirstOrDefault(n => next + n <= words.Length && CountOf(string.Join(' ', words[next..(next + n)])) > 0);
+            var last = next + many + (next + many + 1 < words.Length && words[next + many] == "years" && words[next + many + 1].StartsWith("old", StringComparison.Ordinal) ? 2 : 0);
+            if (many > 0 && (last == words.Length || _smallWords.Contains(words[last]) || _persons.ContainsKey(words[last])))
+                return (last - at, InWords($"{Spell(CountOf(string.Join(' ', words[next..(next + many)])))} {Decline("ياش", _reportedOwners[person], "locative")[0]}", AsSaid(words[(at - 1)..last])) with { Pos = "noun", Stem = "ياش" });
         }
         // "She is covering it" is about doing so.
         if (next < words.Length && words[next].EndsWith("ing", StringComparison.Ordinal) && IsObjectAt(words, next + 1) && DoneVerb(words[next]) is not null) return null;
@@ -3208,7 +3220,7 @@ public sealed partial class UyghurDictionary
         else if (_sameInPast.Contains(Regex.Replace(verb, "^(re|mis)(?=[a-z]{3})", "")))
         {
             var next = at + 1 < words.Length ? words[at + 1] : "";
-            tags = (person == "3" && subject != "they") || (subject != "you" && (next is "a" or "an" or "it" || _objectPointers.Contains(next) || _ownerTags.ContainsKey(next))) ? ["past"] : _nowToo.Contains(verb) ? ["present-future"] : null;
+            tags = (person == "3" && subject != "they") || (subject != "you" && (next is "a" or "an" or "it" || _objectPointers.Contains(next) || _ownerTags.ContainsKey(next)) && !words.Any(said => said is "every" or "always" or "usually" or "often")) ? ["past"] : _nowToo.Contains(verb) ? ["present-future"] : null;
         }
         // "Traitor, rebel" are two nouns: after one thing, a verb has its -s.
         else if (isNoun && !isPast && !words[Math.Max(0, nounFrom - 2)..nounFrom].Contains("and") && !verb.EndsWith('s') && !subject.EndsWith('s') && !_manyWords.Contains(subject)) return null;
@@ -3716,9 +3728,10 @@ public sealed partial class UyghurDictionary
                 if (all[at] == "and" && answers.LastOrDefault() is { } joinedTo && !(at + 1 < all.Length && _persons.ContainsKey(all[at + 1]))) ands.Add(joinedTo);
                 if (_smallWords.Contains(all[at]) || (all[at] == "being" && _being.Contains(before) && at + 1 < all.Length)) continue;
                 found = SearchPhrase(asked + all[at], all[at].EndsWith('=') ? all[at] : Bare(all[at])).FirstOrDefault();
-                // In "the train leaves", the first verb after a noun is no noun.
+                // In "the train leaves" and "the men help me", the first verb after a noun is no noun.
+                var isMany = nounEnd == at && IsObjectAt(all, at + 1) && (before.EndsWith('s') || _manyWords.Contains(before));
                 var isAfterNoun = found?.Pos == "noun" && answers.Count > 0 && (answers[^1]?.Pos == "noun" || (nounEnd == at && answers[^1]?.Pos == "pronoun")) && !answers.Exists(answer => answer?.Pos == "verb")
-                    && !_smallWords.Contains(before) && !_bestAnswers.ContainsKey(all[at]) && FormsOf(all[at]).Count > 1
+                    && !_smallWords.Contains(before) && (isMany || (!_bestAnswers.ContainsKey(all[at]) && FormsOf(all[at]).Count > 1))
                     && !(at + 1 < all.Length && _being.Contains(all[at + 1]));
                 // "Feed the cat" and "to book a room" begin with a verb; "the lift" and "my walk" are things.
                 var isAction = (((at == 0 && !followsThe) || before is "to" or "please") && at + 1 < all.Length && _afterAction.Contains(all[at + 1]))
@@ -3732,7 +3745,7 @@ public sealed partial class UyghurDictionary
                 // "The shop closed" is no closed shop.
                 var hasClosed = found?.Pos == "adjective" && nounEnd == at && all[at].EndsWith("ed", StringComparison.Ordinal) && !answers.Exists(answer => answer?.Pos == "verb") && !_states.Contains(all[at]);
                 if (((asked.Length > 0 || isAfterNoun || isAction) && found?.Pos == "noun") || (asked.Length > 0 && (mode is not null || isGone || _persons.ContainsKey(before)) && found?.Pos == "adjective" && (hasCooked || _irregular.ContainsKey(all[at]))) || hasClosed)
-                    found = (found!.Pos == "adjective" && !hasCooked && !hasClosed ? [Spelt(_irregular[all[at]])] : FormsOf(all[at]).Skip(asked.Length > 0 || isAction ? 0 : 1)).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
+                    found = (found!.Pos == "adjective" && !hasCooked && !hasClosed ? [Spelt(_irregular[all[at]])] : FormsOf(all[at]).Skip(asked.Length > 0 || isAction || isMany ? 0 : 1)).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }
             // "I have written it" is about writing, and "she is covering it" about covering.

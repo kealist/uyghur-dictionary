@@ -30,6 +30,9 @@ final _clause =
 /// Words that ask stand right before the verb: دۇكان قاچان ئېچىلىدۇ.
 final _asks = RegExp(r'^(how|what|where|when|why|who|whom|at what time)$');
 
+/// Parts that say where, when or for whom.
+final _placed = RegExp(r'^(for|in|at|on|under|from|to|with|by|about) ');
+
 /// What ties the parts together in a way that this simple order would break.
 final _joins =
     RegExp(r'^(who|that|which|if|while|when)\b.* |^(both|instead)\b');
@@ -253,7 +256,23 @@ String? _sentence(String text, List<Entry> answers) {
   if (rest.isNotEmpty && _asks.hasMatch(_meaning(rest.first))) {
     rest.add(rest.removeAt(0));
   }
-  return _lemmas([...rest, ...tied.toList().reversed, ...last]);
+  // "He bought a ring for his wife" is ئايالى ئۈچۈن ئۈزۈك سېتىۋالدى, but "the book",
+  // كىتابنى, stays in front.
+  final thing = rest.length - 2;
+  if (main.isNotEmpty &&
+      thing >= 0 &&
+      answers.indexOf(rest[thing]) == answers.indexOf(main.first) + 1 &&
+      rest[thing].pos == 'noun' &&
+      !rest[thing].lemma.endsWith('نى') &&
+      !_placed.hasMatch(_meaning(rest[thing])) &&
+      RegExp(r'^(for|in|at|on|under|from) ')
+          .hasMatch(_meaning(rest[thing + 1]))) {
+    rest.add(rest.removeAt(thing));
+  }
+  final said = _lemmas([...rest, ...tied.toList().reversed, ...last]);
+  // "A lot of money" and "earns money" say it once: كۆپ پۇل تاپىدۇ.
+  return said.replaceAllMapped(
+      RegExp(r'(?<=^| )(\S+) \1(?= )'), (match) => match[1]!);
 }
 
 /// What is said of the subject where "is" has no word of its own: "taller" in "he is

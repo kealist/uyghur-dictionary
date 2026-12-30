@@ -271,6 +271,9 @@ void main() {
         'ئاتام ۋە ئانام قەشقەردە ياشايدۇ'
       ),
       ('he came and sat down', 'كېلىپ ئولتۇردى'),
+      ('he bought a ring for his wife', 'ئايالى ئۈچۈن ئۈزۈك سېتىۋالدى'),
+      ('he put the book on the table', 'كىتابنى ئۈستەلگە قويدى'),
+      ('she earns a lot of money', 'كۆپ پۇل تاپىدۇ'),
       ('I got up and washed my face', 'ئورنۇمدىن تۇرۇپ يۈزۈمنى يۇدۇم'),
       ('come and sit down', 'كېلىپ ئولتۇرۇڭ'),
       ('we ate bread and cheese', 'نان ۋە پىشلاق يېدۇق'),
