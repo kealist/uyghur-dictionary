@@ -1289,6 +1289,56 @@ class UyghurDictionary {
     return names.join(' ');
   }
 
+  /// "As tall as my father", ئاتامدەك ئېگىز: how many words, and the answers.
+  (int, List<Entry>)? _likened(List<String> all, int at) {
+    if (at + 3 >= all.length || all[at] != 'as' || all[at + 2] != 'as') {
+      return null;
+    }
+    final rules = _english['likened'] as Map, whom = rules['whom'] as Map;
+    final skip = _english['skip'] as List, times = _english['times'] as List;
+    final word = all[at + 1], owners = _english['owners'] as Map;
+    if (skip.contains(word) || (rules['not'] as List).contains(word)) {
+      return null;
+    }
+    bool stops(int next) =>
+        next >= all.length ||
+        skip.contains(all[next]) ||
+        times.contains(all[next]);
+    final quality = _searchPhrase(word, word).firstOrNull;
+    if (quality == null ||
+        quality.pos != 'adjective' && quality.pos != 'adverb') {
+      return null;
+    }
+    var next = at + 3, pos = 'pronoun';
+    String? lemma, stem;
+    if (whom.containsKey(all[next]) && stops(next + 1)) {
+      lemma = whom[all[next++]] as String;
+    } else {
+      final owner = owners[all[next]] as String?;
+      final from = owner != null || const ['a', 'an', 'the'].contains(all[next])
+          ? next + 1
+          : next;
+      final thing = from < all.length && !skip.contains(all[from])
+          ? _nounAt(all, from, false)
+          : null;
+      if (thing == null) return null;
+      next = from + thing.$2;
+      if (!stops(next)) return null;
+      lemma = decline(thing.$1.stem, [
+        if (thing.$3) 'plural',
+        if (owner != null) owner,
+        'like',
+      ]).firstOrNull;
+      pos = thing.$1.pos;
+      stem = thing.$1.stem;
+    }
+    if (lemma == null) return null;
+    return (
+      next - at,
+      [_inWords(lemma, _asSaid(all.sublist(at + 2, next)), pos, stem), quality]
+    );
+  }
+
   /// When something is, "at nine", "from nine to five", "in 1990" and "in May", and
   /// "how many books are there": how many words, and the answers.
   (int, List<Entry>)? _timed(List<String> all, int at) {
@@ -2406,6 +2456,44 @@ class UyghurDictionary {
           all.replaceRange(i, i + 4, ['will', all[i + 1]]);
         }
         break;
+      }
+    }
+    // "Would you like tea" is "do you want tea".
+    for (var i = 0; i + 2 < all.length; i++) {
+      if (all[i] == 'would' &&
+          persons.containsKey(all[i + 1]) &&
+          all[i + 2] == 'like') {
+        final who = all[i + 1];
+        final asks = const ['he', 'she', 'it'].contains(who) ? 'does' : 'do';
+        all.replaceRange(i, i + 3, [asks, who, 'want']);
+        break;
+      }
+    }
+    // "Let my son go" is "my son, let him go".
+    final lets = all.indexOf('let');
+    final isNot = lets > 1 && (all[lets - 1] == 't' || all[lets - 1] == 'not');
+    final from = isNot ? lets - 2 : lets;
+    if (lets >= 0 &&
+        lets + 1 < all.length &&
+        all.take(from).every((word) => word == 'please')) {
+      final isMarked = (split['whose'] as List).contains(all[lets + 1]);
+      final start = lets + (isMarked ? 2 : 1);
+      final thing = start < all.length && !skip.contains(all[start])
+          ? _nounAt(all, start, false)
+          : null;
+      final next = start + (thing?.$2 ?? 0);
+      if (thing != null &&
+          (isMarked || thing.$3 || thing.$1.pos == 'name') &&
+          next < all.length &&
+          !skip.contains(all[next]) &&
+          !anywhere.contains(all[next]) &&
+          _searchPhrase('to ${all[next]}', all[next]).firstOrNull?.pos ==
+              'verb') {
+        all.replaceRange(from, next, [
+          ...all.sublist(lets + 1, next),
+          ...all.sublist(from, lets + 1),
+          thing.$3 ? 'them' : 'him',
+        ]);
       }
     }
     for (var i = 0; i + 2 < all.length; i++) {
@@ -3651,9 +3739,8 @@ class UyghurDictionary {
         (const ['a', 'an', 'the', 'some'].contains(all[at]) ||
             objectPointers.contains(all[at]) ||
             (_english['owners'] as Map).containsKey(all[at]));
-    Entry asObject(Entry entry, int end) {
-      final lemma = _withEnding(entry, isGiven(end) ? 'dative' : takes!);
-      if (lemma == null) return entry;
+    // The same entry, written with an ending.
+    Entry spelled(Entry entry, String lemma) {
       final written =
           _inWords(lemma, entry.meanings.first, entry.pos, entry.stem);
       return Entry(
@@ -3666,9 +3753,29 @@ class UyghurDictionary {
           uncertain: false);
     }
 
+    Entry asObject(Entry entry, int end) {
+      final lemma = _withEnding(entry, isGiven(end) ? 'dative' : takes!);
+      return lemma == null ? entry : spelled(entry, lemma);
+    }
+
     // The verb before, where it ended, and who is between, with the place among the
     // answers: "want" in "want to go", with "him" in "want him to go".
-    (String, int, String?, int?)? ruler;
+    (String, int, String?, int?, Entry?)? ruler;
+    // "I want my son to come" is about his coming: ئوغلۇمنىڭ كېلىشىنى.
+    Entry? ownerOf(Entry? entry, int from, int end) {
+      if (ruler == null ||
+          entry == null ||
+          ruler.$2 != from &&
+              !(ruler.$2 == from - 1 && all[from - 1] == 'the') ||
+          end >= all.length ||
+          all[end] != 'to' ||
+          !((_english['ruled'] as Map)['wishes'] as List).contains(ruler.$1)) {
+        return null;
+      }
+      final lemma = _withEnding(entry, 'genitive');
+      return lemma == null ? null : spelled(entry, lemma);
+    }
+
     // Whether a "whose" came before, and the ending of the object before an "and":
     // "sell the house and the car" sells both.
     var isOwned = false;
@@ -3733,7 +3840,8 @@ class UyghurDictionary {
           continue;
         }
       }
-      if (_timed(all, at) case (final size, final entries)) {
+      if (_timed(all, at) ?? _likened(all, at)
+          case (final size, final entries)) {
         answers.addAll(entries);
         at += size;
         nounEnd = clausePlace = -1;
@@ -3786,7 +3894,8 @@ class UyghurDictionary {
               .any((word) => asking.containsKey(word) && !being.contains(word));
       final isWished = before == 'to' &&
           at > 1 &&
-          (_english['wishes'] as List).contains(all[at - 2]);
+          ((_english['wishes'] as List).contains(all[at - 2]) ||
+              ruler?.$2 == at - 1 && ruler?.$5 != null);
       // "The woman left" and "she had already left" are no "left hand".
       final timed = _english['timed'] as Map;
       final isGone = all[at] == timed['gone'] &&
@@ -3806,6 +3915,11 @@ class UyghurDictionary {
             helpers.containsKey(phrase) ||
             cutsHelper(at + 1, at + size) ||
             _hidesCompared(all, at + size - 1, phrase)) continue;
+        // "You speak very well" is no "very well, I will".
+        if (answers.lastOrNull?.pos == 'verb' &&
+            (_english['apart'] as List).contains(phrase)) {
+          continue;
+        }
         // "I know nobody" is no "I know".
         if (persons.containsKey(all[at]) &&
             _isDenied(all, at) &&
@@ -3895,7 +4009,7 @@ class UyghurDictionary {
             analyze(lemma).firstOrNull?.entry.stem ?? lemma));
         joined = isAnd(at + 1) ? takes : null;
         ruler = ruler?.$2 == at
-            ? (ruler!.$1, at + 1, all[at], answers.length - 1)
+            ? (ruler!.$1, at + 1, all[at], answers.length - 1, null)
             : null;
         takes = isGiven(at + 1) ? 'accusative' : null;
         gives = false;
@@ -3918,6 +4032,12 @@ class UyghurDictionary {
                   (size <= over ||
                       !_isKnown(all.sublist(at, at + size).join(' ')))) {
         final given = isGiven(at + words);
+        final whoever =
+            isPlain ? ownerOf(entries.lastOrNull, at, at + words) : null;
+        if (whoever != null) {
+          final place = answers.length + entries.length - 1;
+          ruler = (ruler!.$1, at + words, 'him', place, whoever);
+        }
         joined = isPlain && isAnd(at + words) ? takes : null;
         final last = entries.lastOrNull;
         if ((takes != null || gives && given) &&
@@ -3988,7 +4108,7 @@ class UyghurDictionary {
                 .containsKey(all[at]) &&
             at + 1 < all.length &&
             all[at + 1] == 'to') {
-          ruler = (ruler!.$1, at + 1, all[at], null);
+          ruler = (ruler!.$1, at + 1, all[at], null, null);
         }
         if (skip.contains(all[at]) || isBeing) {
           at += size;
@@ -4119,14 +4239,11 @@ class UyghurDictionary {
         mode = null;
         final place = ruler?.$4;
         if (next.$2 case final String owner when place != null) {
-          answers[place] = _inWords(
-              owner, ruler!.$3!, answers[place]!.pos, answers[place]!.stem);
+          answers[place] = ruler!.$5 ??
+              _inWords(
+                  owner, ruler.$3!, answers[place]!.pos, answers[place]!.stem);
         }
       }
-      ruler = (found?.pos == 'verb' || found?.pos == 'interjection') &&
-              !_infinitive.hasMatch(found!.lemma)
-          ? (found.stem, at + size, null, null)
-          : null;
       // "The children" are بالىلار, but "apples", any apples, just ئالما.
       if (definite.contains(all[at])) isDefinite = true;
       if (isDefinite && found?.pos == 'noun') {
@@ -4151,6 +4268,16 @@ class UyghurDictionary {
         isOwned = false;
       }
       if (objectPointers.contains(all[at])) isPointed = true;
+      final whoever = found?.pos == 'name' ||
+              found?.pos == 'noun' && at > 0 && all[at - 1] == 'the'
+          ? ownerOf(found, at, at + size)
+          : null;
+      ruler = whoever != null
+          ? (ruler!.$1, at + size, 'him', answers.length, whoever)
+          : (found?.pos == 'verb' || found?.pos == 'interjection') &&
+                  !_infinitive.hasMatch(found!.lemma)
+              ? (found.stem, at + size, null, null, null)
+              : null;
       final had = takes;
       var isObject = false;
       final given = isGiven(at + size);

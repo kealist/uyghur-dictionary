@@ -268,8 +268,14 @@
       "short": ["d","s","t","m","re","ve","ll"]
     },
     "beforeThing": ["a","an","the","my","your","his","our","their"],
-    "afterAction": ["a","an","the","my","your","his","her","our","their","me","him","us","them","some"],
+    "afterAction": ["a","an","the","my","your","his","her","our","their","me","him","us","them","some","people","others"],
     "degrees": ["very","so","really","too","quite"],
+    "likened": {
+      "about": "'As tall as my father' is ئاتامدەك ئېگىز. These may follow the second 'as' without a noun; the words of 'not' have another use before it.",
+      "whom": {"me":"مەندەك","i":"مەندەك","you":"سىزدەك","him":"ئۇنىڭدەك","he":"ئۇنىڭدەك","her":"ئۇنىڭدەك","she":"ئۇنىڭدەك","it":"ئۇنىڭدەك","us":"بىزدەك","we":"بىزدەك","them":"ئۇلاردەك","they":"ئۇلاردەك","this":"بۇنىڭدەك","that":"ئۇنىڭدەك"},
+      "not": ["soon","well","long","far","much","many"]
+    },
+    "apart": ["very well"],
     "timed": {
       "about": "'At nine' is سائەت توققۇزدا and 'from nine to five' توققۇزدىن بەشكىچە. 'May' alone may be a verb. 'How many books are there' is قانچە كىتاب بار.",
       "ends": {"at":"locative","in":"locative","from":"ablative","since":"ablative","before":"ablative","after":"ablative","until":"up-to","till":"up-to","by":"up-to"},
