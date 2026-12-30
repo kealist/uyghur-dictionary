@@ -1761,6 +1761,7 @@ public sealed partial class UyghurDictionary
                 .Select(part => part with { Meanings = [.. part.Meanings.Select(one => one.StartsWith("if ", StringComparison.Ordinal) ? one[3..] : one)] })];
         AlmostDid(parts, wanted.Split(' '));
         NeverDid(parts, wanted.Split(' '));
+        KeepTyped(parts, wanted.Split(' '));
         SaidToBe(parts, wanted.Split(' '));
         ThoughtOfMe(parts, wanted.Split(' '));
         // An unknown word or two is left out, but most of the sentence must be known.
@@ -1971,6 +1972,29 @@ public sealed partial class UyghurDictionary
             all[i] = "went";
             all.Insert(i + 1, "away");
         }
+        // "What does he look like" asks how he seems.
+        if (all.Count > 3 && (all[0] is "what" or "how") && (all[1] is "do" or "does" or "did"))
+        {
+            var looks = all[0] == "what" ? all.Count - 2 : all.Count - 1;
+            if (looks > 2 && all[looks] == "look" && (all[0] == "how" || all[^1] == "like"))
+            {
+                all.RemoveRange(looks, all.Count - looks);
+                all.Add("seem");
+                all[0] = "how";
+            }
+        }
+        for (var i = 1; i + 1 < all.Count; i++)
+        {
+            // "He is standing at the door" is تۇرۇۋاتىدۇ.
+            if (all[i] == "standing" && !(i > 1 && (all[i - 2] is "who" or "that")) && (all[i - 1] is "am" or "m" or "is" or "s" or "are" or "re" or "was" or "were") && (all[i + 1] is "at" or "in" or "on" or "by" or "near" or "under" or "behind" or "next" or "there" or "here" or "outside")) all[i] = "staying";
+            // "It will cost a lot" is as "it will be expensive".
+            if (all[i] == "cost" && (all[i - 1] is "will" or "ll" or "would") && i + 2 < all.Count && all[i + 1] == "a" && all[i + 2] == "lot")
+            {
+                all.RemoveRange(i, 3);
+                all.InsertRange(i, ["be", "expensive"]);
+            }
+        }
+        if (all.Count > 1 && all[0] == "congratulations" && all[1] == "on") all[1] = "to";
         // "He went in" is كىردى.
         for (var i = 0; i + 1 < all.Count; i++)
         {
@@ -2358,6 +2382,18 @@ public sealed partial class UyghurDictionary
         if (isMine) return;
         var whom = words[who] == "i" ? "me" : "us";
         parts.Insert(told + 1, InWords(_objectPronouns[whom], whom) with { Pos = "pronoun" });
+    }
+
+    /// <summary>What was read as another word is said as it was typed: "he is standing", not "he is staying".</summary>
+    private static void KeepTyped(List<Entry?> parts, string[] words)
+    {
+        foreach (var (typed, read) in new[] { ("standing", "staying"), ("left", "went away") })
+        {
+            if (!words.Contains(typed) || words.Contains(read.Split(' ')[0])) continue;
+            for (var i = 0; i < parts.Count; i++)
+                if (parts[i] is { Pos: "verb" } part && part.Meanings.Any(meaning => meaning.Contains(read)))
+                    parts[i] = part with { Meanings = [.. part.Meanings.Select(meaning => meaning.Replace(read, typed))] };
+        }
     }
 
     /// <summary>"I have never seen the sea" is كۆرۈپ باقمىغانمەن, and "have you ever eaten it" يەپ باققانمۇسىز.</summary>

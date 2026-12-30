@@ -52,8 +52,7 @@ final _unsure = RegExp(r'^i know the |\bremember [a-z]+ing\b|'
     r'^the [a-z]+ (i|you|he|she|it|we|they) .*\b(with|to|for|from|about)$|'
     r'^every time (i|you|he|she|it|we|they) [^,]*$|'
     r'^(some|every|no|any)thing (i|you|he|she|it|we|they) |'
-    r'\bstanding (here|there)\b|^the old (man|woman) standing\b|'
-    r'^[a-z]+ (am|is|are|was|were) standing\b');
+    r'^(the|a) .* standing (here|there)\b|^the old (man|woman) standing\b');
 
 /// Parts that say where, when or for whom.
 final _placed = RegExp(r'^(for|in|at|on|under|from|to|with|by|about) ');
@@ -329,6 +328,70 @@ String? _paired(String text, List<Entry> answers) {
       answers[4].pos == 'noun' &&
       _starts.hasMatch(_meaning(answers[0]))) {
     return [...words.sublist(1), words[0]].join(' ');
+  }
+  // "I like tea and my brother likes coffee" is two sentences.
+  final second =
+      RegExp(r'^(.+) and ((?:my|your|his|her|our|their) [a-z]+) [a-z]+(s|ed) ')
+          .firstMatch(text);
+  if (second != null) {
+    final from = answers.indexWhere((one) => _meaning(one) == second[2]);
+    if (from > 1 &&
+        from + 3 == words.length &&
+        answers[from + 1].pos == 'verb') {
+      final one = _sentence(second[1]!, answers.sublist(0, from));
+      final [who, does, what] = answers.sublist(from);
+      return one == null || what.pos != 'noun'
+          ? null
+          : '$one، ${who.lemma} ${what.lemma} ${does.lemma}';
+    }
+  }
+  // "I hope to see you again" is سىزنى يەنە كۆرۈشنى ئۈمىد قىلىمەن.
+  if (words.length > 2 &&
+      _meaning(answers[0]) == 'I hope' &&
+      answers[1].pos == 'verb' &&
+      words[1].endsWith('شنى') &&
+      answers.skip(2).every((one) => one.pos != 'verb')) {
+    return [...words.sublist(2), words[1], words[0]].join(' ');
+  }
+  // "He has never eaten meat" is گۆش يەپ باقمىغان.
+  if (words.length == 2 &&
+      _meaning(answers[0]).contains(' never ') &&
+      words[0].endsWith(' باقمىغان') &&
+      const ['noun', 'name'].contains(answers[1].pos)) {
+    return '${words[1]} ${words[0]}';
+  }
+  // "Congratulations on your new job"
+  if (words.length > 1 &&
+      words[0] == 'مۇبارەك بولسۇن' &&
+      RegExp(r'[غقگك][اە]$').hasMatch(words.last)) {
+    return [...words.sublist(1), words[0]].join(' ');
+  }
+  // "This house is ours"
+  if (words.length == 3 &&
+      RegExp(r'^(this|that) [a-z]+ is (mine|yours|his|hers|ours|theirs)[.!]?$')
+          .hasMatch(text)) {
+    return words.join(' ');
+  }
+  // "I think I am hungry" is قورسىقىم ئاچتى دەپ ئويلايمەن.
+  if (words.length == 2 &&
+      _meaning(answers[0]) == 'I think' &&
+      answers[1].pos == 'interjection' &&
+      _meaning(answers[1]).startsWith('I ')) {
+    return '${words[1]} دەپ ${words[0]}';
+  }
+  // "How was the film", "how much is a kilo of apples"
+  if (words.length == 2 &&
+      words[0] == 'قانداق' &&
+      answers[1].pos == 'noun' &&
+      RegExp(r'^how (is|are|was|were) ').hasMatch(text)) {
+    return '${words[1]} قانداق${RegExp('^how w').hasMatch(text) ? ' ئىدى' : ''}';
+  }
+  if (words.length > 1 &&
+      words.length < 4 &&
+      words[0] == 'قانچىلىك' &&
+      answers[1].pos == 'numeral' &&
+      RegExp('^how much (is|are) ').hasMatch(text)) {
+    return [...words.sublist(1), 'قانچە پۇل'].join(' ');
   }
   // "Between the house and the road" is ئۆي بىلەن يولنىڭ ئارىسىدا.
   final at = words.indexOf('ئارىسىدا');

@@ -1172,6 +1172,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     almostDid(parts, wanted.split(" "));
     neverDid(parts, wanted.split(" "));
+    keepTyped(parts, wanted.split(" "));
     saidToBe(parts, wanted.split(" "));
     thoughtOfMe(parts, wanted.split(" "));
     const answers = parts.filter(Boolean);
@@ -1307,6 +1308,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     // "After the guests left" is about leaving, not about a left hand.
     for (let i = 3; i < all.length; i++) if (all[i] === "left" && ["before", "after", "until"].includes(all[i - 3]) && grammar.english.beforeThing.includes(all[i - 2]) && (i + 1 === all.length || Object.hasOwn(persons, all[i + 1]) || grammar.english.beforeThing.includes(all[i + 1]))) all.splice(i, 1, "went", "away");
+    // "What does he look like" asks how he seems.
+    if (["what", "how"].includes(all[0]) && ["do", "does", "did"].includes(all[1])) {
+      const end = all[0] === "what" ? all.length - 2 : all.length - 1;
+      if (end > 2 && all[end] === "look" && (all[0] === "how" || all.at(-1) === "like")) all.splice(0, all.length, "how", ...all.slice(1, end), "seem");
+    }
+    for (let i = 1; i + 1 < all.length; i++) {
+      // "He is standing at the door" is تۇرۇۋاتىدۇ.
+      if (all[i] === "standing" && ["am", "m", "is", "s", "are", "re", "was", "were"].includes(all[i - 1]) && !["who", "that"].includes(all[i - 2]) && ["at", "in", "on", "by", "near", "under", "behind", "next", "there", "here", "outside"].includes(all[i + 1])) all[i] = "staying";
+      // "It will cost a lot" is as "it will be expensive".
+      if (all[i] === "cost" && ["will", "ll", "would"].includes(all[i - 1]) && all[i + 1] === "a" && all[i + 2] === "lot") all.splice(i, 3, "be", "expensive");
+    }
+    if (all[0] === "congratulations" && all[1] === "on") all[1] = "to";
     // "He went in" is كىردى.
     for (let i = 0; i + 1 < all.length; i++) {
       const entered = { go: "enter", goes: "enters", went: "entered", going: "entering" };
@@ -2178,6 +2191,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const doing = conjugate(next.stem, ["converb", "in-order-to"])[0], failed = conjugate("تاس قال", ["past", persons[who] ?? "3"])[0];
       if (doing && failed) parts.splice(place, 2, { ...inWords(`${doing} ${failed}`, next.meanings[0]), pos: "verb", stem: next.stem });
     } else parts[place] = almost("ئاساسەن");
+  }
+  /** What was read as another word is said as it was typed: "he is standing", not "he is staying". */
+  function keepTyped(parts, words) {
+    for (const [typed, read] of [["standing", "staying"], ["left", "went away"]]) {
+      if (!words.includes(typed) || words.includes(read.split(" ")[0])) continue;
+      parts.forEach((part, i) => {
+        if (part?.pos === "verb" && part.meanings.some((meaning) => meaning.includes(read))) parts[i] = { ...part, meanings: part.meanings.map((meaning) => meaning.replace(read, typed)) };
+      });
+    }
   }
   /** "I have never seen the sea" is كۆرۈپ باقمىغانمەن, and "have you ever eaten it" يەپ باققانمۇسىز. */
   function neverDid(parts, words) {

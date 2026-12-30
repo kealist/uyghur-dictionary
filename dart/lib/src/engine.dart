@@ -2772,6 +2772,7 @@ class UyghurDictionary {
     }
     _almostDid(parts, wanted.split(' '));
     _neverDid(parts, wanted.split(' '));
+    _keepTyped(parts, wanted.split(' '));
     _saidToBe(parts, wanted.split(' '));
     _thoughtOfMe(parts, wanted.split(' '));
     // An unknown word or two is left out, but most of the sentence must be known.
@@ -2835,6 +2836,36 @@ class UyghurDictionary {
       }
       parts[i] = almost('ئاساسەن');
       return;
+    }
+  }
+
+  /// What was read as another word is said as it was typed: "he is standing", not "he is
+  /// staying".
+  void _keepTyped(List<Entry?> parts, List<String> words) {
+    for (final (typed, read) in const [
+      ('standing', 'staying'),
+      ('left', 'went away')
+    ]) {
+      if (!words.contains(typed) || words.contains(read.split(' ')[0])) {
+        continue;
+      }
+      for (final (i, part) in parts.indexed) {
+        if (part?.pos != 'verb' ||
+            !part!.meanings.any((meaning) => meaning.contains(read))) {
+          continue;
+        }
+        parts[i] = Entry(
+            pos: part.pos,
+            lemma: part.lemma,
+            latin: part.latin,
+            ipa: part.ipa,
+            stem: part.stem,
+            meanings: [
+              for (final meaning in part.meanings)
+                meaning.replaceFirst(read, typed)
+            ],
+            uncertain: part.uncertain);
+      }
     }
   }
 
@@ -3317,6 +3348,51 @@ class UyghurDictionary {
               beforeThing.contains(all[i + 1]))) {
         all.replaceRange(i, i + 1, const ['went', 'away']);
       }
+    }
+    // "What does he look like" asks how he seems.
+    if (all.length > 3 &&
+        const ['what', 'how'].contains(all[0]) &&
+        const ['do', 'does', 'did'].contains(all[1])) {
+      final end = all[0] == 'what' ? all.length - 2 : all.length - 1;
+      if (end > 2 &&
+          all[end] == 'look' &&
+          (all[0] == 'how' || all.last == 'like')) {
+        all.replaceRange(end, all.length, ['seem']);
+        all[0] = 'how';
+      }
+    }
+    for (var i = 1; i + 1 < all.length; i++) {
+      // "He is standing at the door" is تۇرۇۋاتىدۇ.
+      if (all[i] == 'standing' &&
+          !(i > 1 && const ['who', 'that'].contains(all[i - 2])) &&
+          const ['am', 'm', 'is', 's', 'are', 're', 'was', 'were']
+              .contains(all[i - 1]) &&
+          const [
+            'at',
+            'in',
+            'on',
+            'by',
+            'near',
+            'under',
+            'behind',
+            'next',
+            'there',
+            'here',
+            'outside'
+          ].contains(all[i + 1])) {
+        all[i] = 'staying';
+      }
+      // "It will cost a lot" is as "it will be expensive".
+      if (all[i] == 'cost' &&
+          const ['will', 'll', 'would'].contains(all[i - 1]) &&
+          i + 2 < all.length &&
+          all[i + 1] == 'a' &&
+          all[i + 2] == 'lot') {
+        all.replaceRange(i, i + 3, const ['be', 'expensive']);
+      }
+    }
+    if (all.length > 1 && all[0] == 'congratulations' && all[1] == 'on') {
+      all[1] = 'to';
     }
     // "He went in" is كىردى.
     for (var i = 0; i + 1 < all.length; i++) {

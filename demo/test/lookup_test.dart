@@ -436,6 +436,16 @@ void main() {
       ),
       ('tomorrow we will be at home', 'ئەتە ئۆيدە بولىمىز'),
       ('either you or I will go', 'يا سىز ياكى مەن كېتىمەن'),
+      ('I think I am hungry', 'قورسىقىم ئاچتى دەپ ئويلايمەن'),
+      ('this house is ours', 'بۇ ئۆي بىزنىڭكى'),
+      ('he is standing at the door', 'ئىشىكتە تۇرۇۋاتىدۇ'),
+      ('he has never eaten meat', 'گۆش يەپ باقمىغان'),
+      ('how was the film', 'فىلىم قانداق ئىدى'),
+      ('how much is a kilo of apples', 'بىر كىلو ئالما قانچە پۇل'),
+      (
+        'I like tea and my brother likes coffee',
+        'چاي ياقتۇرىمەن، ئاكام قەھۋە ياقتۇرىدۇ'
+      ),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
