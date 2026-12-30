@@ -1414,6 +1414,54 @@ class UyghurDictionary {
         skip.contains(all[next]) ||
         times.contains(all[next]);
     final howMany = (rules['howMany'] as Map)[word(at + 1)] as String?;
+    // "How big is your house" asks for a size: قانچە چوڭ.
+    if (small == 'how' &&
+        howMany == null &&
+        (const ['is', 'are', 'was', 'were'].contains(word(at + 2)) ||
+            all.length == 2)) {
+      final asked = word(at + 1);
+      if (asked.isEmpty || skip.contains(asked) || _isKnown('how $asked')) {
+        return null;
+      }
+      final size = _searchPhrase(asked, asked).firstOrNull;
+      if (size?.pos != 'adjective') return null;
+      return (
+        2,
+        [
+          made('${rules['howSo']} ${size!.lemma}', at + 2, 'adjective',
+              size.stem)
+        ]
+      );
+    }
+    // "Three times a week" is ھەپتىدە ئۈچ قېتىم.
+    final often = rules['often'] as Map;
+    final isOnce = small == 'once', isTwice = small == 'twice';
+    final counted = isOnce || isTwice
+        ? at + 1
+        : [at + 2, at + 3]
+                .where((end) => word(end - 1) == 'times')
+                .firstOrNull ??
+            0;
+    final span = (often['spans'] as Map)[word(counted + 1)] as String?;
+    if (counted > 0 &&
+        span != null &&
+        (often['per'] as List).contains(word(counted))) {
+      final number = isOnce
+          ? 1
+          : isTwice
+              ? 2
+              : _count(all.sublist(at, counted - 1).join(' '));
+      if (number > 0) {
+        final when = decline(span, ['locative']).first;
+        return (
+          counted + 2 - at,
+          [
+            made('$when ${_spell(number)} ${often['time']}', counted + 2,
+                'adverb', span)
+          ]
+        );
+      }
+    }
     if (small == 'how' && howMany != null) {
       final having = _english['having'] as Map;
       final thing = at + 2 < all.length && !skip.contains(all[at + 2])

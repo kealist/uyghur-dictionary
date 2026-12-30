@@ -206,5 +206,25 @@ void main() {
     await tester.tap(find.byTooltip('Remove from saved words'));
     await tester.pumpAndSettle();
     expect(find.text('Saved'), findsNothing);
+    // An answer to English is kept as its dictionary word too.
+    await tester.enterText(find.byType(TextField).first, 'to the city');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save this word').first);
+    await tester.pumpAndSettle();
+    expect(saved.value, ['شەھەر']);
+  });
+
+  testWidgets('the examples make room for three words of the reader',
+      (tester) async {
+    addTearDown(() => recent.value = const []);
+    recent.value = const ['house', 'city'];
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    expect(find.text('Try'), findsOneWidget);
+    rememberLookup('book');
+    await tester.pumpAndSettle();
+    expect(find.text('Try'), findsNothing);
+    expect(find.text('Recent'), findsOneWidget);
   });
 }

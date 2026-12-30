@@ -668,6 +668,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const lemma = who ? decline(thing.entry.stem, [having.owners[who]])[0] : thing.entry.lemma;
       return lemma && { size: end - at, entries: [made([rules.howMany[all[at + 1]], lemma, having.yes, ["did", "were", "was"].includes(all[next]) && having.past].filter(Boolean).join(" "), end, "noun", thing.entry.stem)] };
     }
+    // "How big is your house" asks for a size: قانچە چوڭ.
+    if (small === "how" && (["is", "are", "was", "were"].includes(all[at + 2]) || all.length === 2) && !skip.includes(all[at + 1] ?? "is") && !isKnown(`how ${all[at + 1]}`)) {
+      const size = searchPhrase(all[at + 1], all[at + 1])[0];
+      return size?.pos === "adjective" ? { size: 2, entries: [made(`${rules.howSo} ${size.lemma}`, at + 2, "adjective", size.stem)] } : undefined;
+    }
+    // "Three times a week" is ھەپتىدە ئۈچ قېتىم.
+    const often = ["once", "twice"].includes(small) ? at + 1 : [2, 3].map((size) => at + size).find((end) => all[end - 1] === "times");
+    if (often && rules.often.per.includes(all[often]) && Object.hasOwn(rules.often.spans, all[often + 1] ?? "")) {
+      const number = small === "once" ? 1 : small === "twice" ? 2 : count(all.slice(at, often - 1).join(" ")), span = rules.often.spans[all[often + 1]];
+      if (number > 0) return { size: often + 2 - at, entries: [made(`${decline(span, ["locative"])[0]} ${spell(number)} ${rules.often.time}`, often + 2, "adverb", span)] };
+    }
     if (!Object.hasOwn(rules.ends, small)) return undefined;
     const stops = (next) => next >= all.length || skip.includes(all[next]) || times.includes(all[next]);
     const after = (tag, lemma) => tag && [lemma, rules.after[small]].filter(Boolean).join(" ");

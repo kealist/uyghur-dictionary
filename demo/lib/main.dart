@@ -1259,7 +1259,13 @@ class _WordField extends StatelessWidget {
                     )),
         ),
         const SizedBox(height: 12),
-        _ChipLine(label: 'Try', texts: examples, onChosen: _enter),
+        // With words of one's own to tap, the examples are only in the way.
+        ValueListenableBuilder(
+          valueListenable: recent,
+          builder: (context, texts, _) => recents && texts.length >= 3
+              ? const SizedBox()
+              : _ChipLine(label: 'Try', texts: examples, onChosen: _enter),
+        ),
         if (recents) ...[
           _kept('Recent', recent, onClear: () => recent.value = const []),
           // These go one by one, with their star.
@@ -1555,12 +1561,19 @@ class _LookupPageState extends State<LookupPage> {
                 },
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
-                  child: Column(
+                  child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _Headword([entry], widget.script),
-                        if (wordBehind(entry) case final word?)
-                          _From(word, widget.script),
+                        Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _Headword([entry], widget.script),
+                                if (wordBehind(entry) case final word?)
+                                  _From(word, widget.script),
+                              ]),
+                        ),
+                        _SaveButton((wordBehind(entry) ?? entry).lemma),
                       ]),
                 ),
               ),

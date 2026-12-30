@@ -71,6 +71,9 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Mode> _modes;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
     private readonly Dictionary<string, string> _tongues, _takes, _moves;
+    private readonly HashSet<string> _oftenPer;
+    private readonly Dictionary<string, string> _oftenSpans;
+    private readonly string _oftenTime;
     private readonly HashSet<string> _goingsIs, _goingsNot, _goingsTo;
     private readonly HashSet<string> _tongueVerbs, _movesTo, _seasons, _ages;
     private readonly HashSet<string> _alsoThings, _wishOpens, _wishPast, _lasting;
@@ -279,6 +282,8 @@ public sealed partial class UyghurDictionary
         _neverDerived = derived.GetProperty("never").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         var timed = english.GetProperty("timed");
         (_timed, _timeEnds, _timeAfter, _howMany) = (Pairs(timed), Pairs(timed.GetProperty("ends")), Pairs(timed.GetProperty("after")), Pairs(timed.GetProperty("howMany")));
+        var often = timed.GetProperty("often");
+        (_oftenPer, _oftenSpans, _oftenTime) = ([.. often.GetProperty("per").EnumerateArray().Select(w => w.GetString()!)], Pairs(often.GetProperty("spans")), often.GetProperty("time").GetString()!);
         HashSet<string> TimeWords(string name) => timed.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         (_whole, _months) = (TimeWords("whole"), Pairs(timed.GetProperty("months")));
         (_timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces) = (TimeWords("to"), TimeWords("alone"), TimeWords("goneAfter"), TimeWords("leaving"), TimeWords("places"));
@@ -885,6 +890,20 @@ public sealed partial class UyghurDictionary
         string Word(int at) => at < all.Length ? all[at] : "";
         Entry Made(string lemma, int end, string pos, string? stem = null) => InWords(lemma, AsSaid(all[at..end])) with { Pos = pos, Stem = stem ?? lemma };
         bool Stops(int next) => next >= all.Length || _smallWords.Contains(all[next]) || _times.Contains(all[next]);
+        // "How big is your house" asks for a size: قانچە چوڭ.
+        if (small == "how" && !_howMany.ContainsKey(Word(at + 1)) && (Word(at + 2) is "is" or "are" or "was" or "were" || all.Length == 2))
+        {
+            var asked = Word(at + 1);
+            if (asked == "" || _smallWords.Contains(asked) || IsKnown("how " + asked)) return null;
+            return SearchPhrase(asked, asked).FirstOrDefault() is { Pos: "adjective" } much ? (2, [Made($"{_timed["howSo"]} {much.Lemma}", at + 2, "adjective", much.Stem)]) : null;
+        }
+        // "Three times a week" is ھەپتىدە ئۈچ قېتىم.
+        var often = small is "once" or "twice" ? at + 1 : new[] { at + 2, at + 3 }.FirstOrDefault(end => Word(end - 1) == "times");
+        if (often > 0 && _oftenPer.Contains(Word(often)) && _oftenSpans.TryGetValue(Word(often + 1), out var each))
+        {
+            var number = small == "once" ? 1 : small == "twice" ? 2 : CountOf(string.Join(' ', all.Skip(at).Take(often - 1 - at)));
+            if (number > 0) return (often + 2 - at, [Made($"{Decline(each, "locative")[0]} {Spell(number)} {_oftenTime}", often + 2, "adverb", each)]);
+        }
         if (small == "how" && _howMany.TryGetValue(Word(at + 1), out var howMany))
         {
             if (at + 2 >= all.Length || _smallWords.Contains(all[at + 2]) || NounAt(all, at + 2, false) is not { } thing) return null;

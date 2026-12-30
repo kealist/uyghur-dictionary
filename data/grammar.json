@@ -376,7 +376,8 @@
       "after": {"before":"بۇرۇن","after":"كېيىن","since":"تارتىپ"},
       "months": {"january":"يانۋار","february":"فېۋرال","march":"مارت","april":"ئاپرېل","may":"ماي","june":"ئىيۇن","july":"ئىيۇل","august":"ئاۋغۇست","september":"سېنتەبىر","october":"ئۆكتەبىر","november":"نويابىر","december":"دېكابىر"}, "day": "كۈنى", "whole": ["who is he","who is she","who is that","who is this","who are they","what is this","what is that","what are these","what are those","what are they","whose is this","whose is that","whose is it","whose are these"],
       "to": ["to","until","till"], "alone": ["at","before","after","until","till"],
-      "may": "ماي", "year": "يىل", "howMany": {"many":"قانچە","much":"قانچىلىك"},
+      "may": "ماي", "year": "يىل", "howMany": {"many":"قانچە","much":"قانچىلىك"}, "howSo": "قانچە",
+      "often": {"about":"'Twice a week' is ھەپتىدە ئىككى قېتىم.","per":["a","an","per","every","each"],"time":"قېتىم","spans":{"hour":"سائەت","day":"كۈن","week":"ھەپتە","month":"ئاي","year":"يىل"}},
       "gone": "left", "goneAfter": ["had","has","have","ve","already","just"],
       "leaving": ["leave","leaves","left","leaving"],
       "places": ["room","house","home","city","country","village","town","school","office","building","hospital","hotel","shop","store","university","market","library","party","meeting","table","airport","station","garden","class","classroom","prison","world","restaurant","kitchen","army","hall","street","road"]

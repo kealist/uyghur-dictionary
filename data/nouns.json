@@ -19606,6 +19606,7 @@
 {"stem":"نېمىسچە","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["German language"]},
 {"stem":"نېمىش","pos":"noun","harmony":"back","harmonyGuessed":true,"meanings":["what thing, what (short for نېمە ئىش)"]},
 {"stem":"نېمىشغا","pos":"adverb","harmony":"back","fixedGuessed":true,"meanings":["why"],"lemma":"نېمىشقا","tags":["old-spelling"]},
+{"stem":"نېمىشقا بولمىسۇن","pos":"interjection","harmony":"front","meanings":["why not?"],"common":4},
 {"stem":"نېمىلا بولسۇن","pos":"adverb","harmony":"back","meanings":["whatever happens, at any rate"],"common":4},
 {"stem":"نېمىلا بولمىسۇن","pos":"adverb","harmony":"back","meanings":["in any case, whatever happens"],"common":4},
 {"stem":"نېمىلا دېگەنبىلەن","pos":"adverb","harmony":"front","meanings":["after all, say what you like"],"common":4},

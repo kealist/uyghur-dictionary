@@ -378,7 +378,8 @@ const grammarJson = r'''
       "after": {"before":"بۇرۇن","after":"كېيىن","since":"تارتىپ"},
       "months": {"january":"يانۋار","february":"فېۋرال","march":"مارت","april":"ئاپرېل","may":"ماي","june":"ئىيۇن","july":"ئىيۇل","august":"ئاۋغۇست","september":"سېنتەبىر","october":"ئۆكتەبىر","november":"نويابىر","december":"دېكابىر"}, "day": "كۈنى", "whole": ["who is he","who is she","who is that","who is this","who are they","what is this","what is that","what are these","what are those","what are they","whose is this","whose is that","whose is it","whose are these"],
       "to": ["to","until","till"], "alone": ["at","before","after","until","till"],
-      "may": "ماي", "year": "يىل", "howMany": {"many":"قانچە","much":"قانچىلىك"},
+      "may": "ماي", "year": "يىل", "howMany": {"many":"قانچە","much":"قانچىلىك"}, "howSo": "قانچە",
+      "often": {"about":"'Twice a week' is ھەپتىدە ئىككى قېتىم.","per":["a","an","per","every","each"],"time":"قېتىم","spans":{"hour":"سائەت","day":"كۈن","week":"ھەپتە","month":"ئاي","year":"يىل"}},
       "gone": "left", "goneAfter": ["had","has","have","ve","already","just"],
       "leaving": ["leave","leaves","left","leaving"],
       "places": ["room","house","home","city","country","village","town","school","office","building","hospital","hotel","shop","store","university","market","library","party","meeting","table","airport","station","garden","class","classroom","prison","world","restaurant","kitchen","army","hall","street","road"]
@@ -28048,6 +28049,7 @@ const nounsJson = r'''
 {"stem":"نېمىسچە","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["German language"]},
 {"stem":"نېمىش","pos":"noun","harmony":"back","harmonyGuessed":true,"meanings":["what thing, what (short for نېمە ئىش)"]},
 {"stem":"نېمىشغا","pos":"adverb","harmony":"back","fixedGuessed":true,"meanings":["why"],"lemma":"نېمىشقا","tags":["old-spelling"]},
+{"stem":"نېمىشقا بولمىسۇن","pos":"interjection","harmony":"front","meanings":["why not?"],"common":4},
 {"stem":"نېمىلا بولسۇن","pos":"adverb","harmony":"back","meanings":["whatever happens, at any rate"],"common":4},
 {"stem":"نېمىلا بولمىسۇن","pos":"adverb","harmony":"back","meanings":["in any case, whatever happens"],"common":4},
 {"stem":"نېمىلا دېگەنبىلەن","pos":"adverb","harmony":"front","meanings":["after all, say what you like"],"common":4},
