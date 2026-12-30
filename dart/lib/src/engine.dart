@@ -4378,6 +4378,70 @@ class UyghurDictionary {
     // last of those ended.
     (int, int, int, bool)? relative;
     var clauseEnd = 0;
+    // "He opened the door" is ئاچتى, but "the door opened" ئېچىلدى: the verb of the two
+    // that fits.
+    Entry turned(Entry entry, int at) {
+      final turns = _english['turns'] as Map, told = _english['told'] as Map;
+      final pair = (turns['pairs'] as Map)
+          .entries
+          .where((pair) => pair.key == entry.stem || pair.value == entry.stem)
+          .firstOrNull;
+      final next = at + 1 < all.length ? all[at + 1] : null;
+      if (pair == null || next == 'to') return entry;
+      final objects = _english['objects'] as Map;
+      final isObject = next != null &&
+          !(turns['noObject'] as List).contains(next) &&
+          !(_english['times'] as List).contains(next) &&
+          !next.endsWith('ing') &&
+          ((_english['beforeThing'] as List).contains(next) ||
+              (objects['pronouns'] as Map).containsKey(next) ||
+              (objects['pointers'] as List).contains(next) ||
+              !skip.contains(next) && _nounAt(all, at + 1, true) != null);
+      var start = at - 1;
+      while (start >= 0 &&
+          ((told['between'] as List).contains(all[start]) ||
+              (told['adverbs'] as List).contains(all[start]))) {
+        start--;
+      }
+      final still = turns['being'] as List;
+      final isPast = _isPastForm(all[at]) ||
+          (told['sameInPast'] as List).contains(all[at]);
+      // "The door is open" and "is the door open" are about ئوچۇق.
+      final isStill = !isPast &&
+          !all[at].endsWith('ing') &&
+          (all.sublist(start + 1, at).any(still.contains) ||
+              at > 0 &&
+                  still.contains(all[0]) &&
+                  (nounEnd == at || at == 2 && persons.containsKey(all[1])));
+      if (isStill) {
+        return _searchPhrase(all[at], all[at])
+                .where((other) => other.pos == 'adjective')
+                .firstOrNull ??
+            entry;
+      }
+      // "The door was opened", and "the door that he opened".
+      final isPassive = at > 0 && being.contains(all[at - 1]) && isPast;
+      final link = relative?.$1, isOfIt = link != null && at > link + 1;
+      final isItself = !isObject &&
+          !isPassive &&
+          !isOfIt &&
+          start >= 0 &&
+          (nounEnd == start + 1 ||
+              all[start] == 'it' ||
+              all[start] == '=' ||
+              link != null);
+      final stem = isObject || isPassive || isOfIt
+          ? pair.key as String
+          : isItself
+              ? pair.value as String
+              : entry.stem;
+      if (stem == entry.stem) return entry;
+      return [
+        ..._searchPhrase('to ${all[at]}', all[at]),
+        ...lookup(conjugate(stem, ['infinitive']).first),
+      ].firstWhere((other) => other.stem == stem, orElse: () => entry);
+    }
+
     final links = _english['relative'] as Map;
     for (var at = 0; at < all.length;) {
       Entry? found;
@@ -4913,13 +4977,20 @@ class UyghurDictionary {
           final thing = _searchPhrase('the ${all[at]}', all[at]).firstOrNull;
           if (thing?.pos == 'noun') found = thing;
         }
+        // "The shop closed" is no closed shop.
+        final hasClosed = found?.pos == 'adjective' &&
+            nounEnd == at &&
+            all[at].endsWith('ed') &&
+            !answers.any((answer) => answer?.pos == 'verb') &&
+            !((_english['told'] as Map)['states'] as List).contains(all[at]);
         if ((asksVerb || isAfterNoun || isAction) && found?.pos == 'noun' ||
             asksVerb &&
                 (mode != null || isGone || persons.containsKey(before)) &&
                 found?.pos == 'adjective' &&
                 (hasCooked ||
-                    (_english['irregular'] as Map).containsKey(all[at]))) {
-          found = (found?.pos == 'adjective' && !hasCooked
+                    (_english['irregular'] as Map).containsKey(all[at])) ||
+            hasClosed) {
+          found = (found?.pos == 'adjective' && !hasCooked && !hasClosed
                       ? [
                           _spelt(
                               (_english['irregular'] as Map)[all[at]] as String)
@@ -4943,6 +5014,7 @@ class UyghurDictionary {
                 .firstOrNull ??
             found;
       }
+      if (size == 1 && found?.pos == 'verb') found = turned(found!, at);
       final need = mode != null && found != null
           ? _needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd,
               answers.any((answer) => answer?.pos == 'verb'))

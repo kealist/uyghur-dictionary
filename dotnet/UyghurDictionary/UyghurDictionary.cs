@@ -76,8 +76,8 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _states, _sourceVerbs, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
-    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot;
-    private readonly Dictionary<string, string> _whichDay, _mineWords, _mineOwners, _mineEndings;
+    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still;
+    private readonly Dictionary<string, string> _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
     private readonly string _mineEnding, _mineAsks;
     private readonly string _askedPlace;
     private readonly string _reportedAs, _time, _toDoIt;
@@ -281,6 +281,7 @@ public sealed partial class UyghurDictionary
         (_reportedAsks, _reportedAsked, _tellsSomeone) = (ListIn(reported, "asks"), ListIn(reported, "asked"), ListIn(reported, "toSomeone"));
         var didIt = told.GetProperty("didIt");
         (_didWords, _didBefore, _didAfter, _toDoIt) = (ListIn(didIt, "words"), ListIn(didIt, "before"), ListIn(didIt, "after"), didIt.GetProperty("verb").GetString()!);
+        (_turns, _noObject, _still) = (Pairs(english.GetProperty("turns").GetProperty("pairs")), ListIn(english.GetProperty("turns"), "noObject"), ListIn(english.GetProperty("turns"), "being"));
         (_ill, _joinedNot, _whichDay) = (ListIn(told, "ill"), ListIn(told, "joinedNot"), Pairs(english.GetProperty("days").GetProperty("which")));
         var ownWords = english.GetProperty("mine");
         (_mineWords, _mineOwners, _mineEndings) = (Pairs(ownWords.GetProperty("words")), Pairs(ownWords.GetProperty("owners")), Pairs(ownWords.GetProperty("endings")));
@@ -2249,6 +2250,27 @@ public sealed partial class UyghurDictionary
         // The clause that began last, as in "the man who": where, the place of its noun among the answers and in the
         // words, and whether it has no "who". Then where the last of those ended.
         (int At, int Place, int From, bool IsBare)? relative = null;
+        // "He opened the door" is ئاچتى, but "the door opened" ئېچىلدى: the verb of the two that fits.
+        Entry Turned(Entry entry, int at)
+        {
+            var pair = _turns.FirstOrDefault(pair => pair.Key == entry.Stem || pair.Value == entry.Stem);
+            var next = at + 1 < all.Length ? all[at + 1] : null;
+            if (pair.Key is null || next == "to") return entry;
+            var isObject = next is not null && !_noObject.Contains(next) && !_times.Contains(next) && !next.EndsWith("ing", StringComparison.Ordinal)
+                && (_beforeThing.Contains(next) || _objectPronouns.ContainsKey(next) || _objectPointers.Contains(next) || (!_smallWords.Contains(next) && NounAt(all, at + 1, true) is not null));
+            var start = at - 1;
+            while (start >= 0 && (_helping.Contains(all[start]) || _saidAdverbs.Contains(all[start]))) start--;
+            var isPast = IsPastForm(all[at]) || _sameInPast.Contains(all[at]);
+            // "The door is open" and "is the door open" are about ئوچۇق.
+            if (!isPast && !all[at].EndsWith("ing", StringComparison.Ordinal) && (all[(start + 1)..at].Any(_still.Contains) || (at > 0 && _still.Contains(all[0]) && (nounEnd == at || (at == 2 && _persons.ContainsKey(all[1]))))))
+                return SearchPhrase(all[at], all[at]).FirstOrDefault(other => other.Pos == "adjective") ?? entry;
+            // "The door was opened", and "the door that he opened".
+            var isPassive = at > 0 && _being.Contains(all[at - 1]) && isPast;
+            var isOfIt = relative is { } link && at > link.At + 1;
+            var isItself = !isObject && !isPassive && !isOfIt && start >= 0 && (nounEnd == start + 1 || all[start] is "it" or "=" || relative is not null);
+            var stem = isObject || isPassive || isOfIt ? pair.Key : isItself ? pair.Value : entry.Stem;
+            return stem == entry.Stem ? entry : SearchPhrase("to " + all[at], all[at]).Concat(Lookup(Conjugate(stem, "infinitive")[0])).FirstOrDefault(other => other.Stem == stem) ?? entry;
+        }
         var clauseEnd = 0;
         for (int at = 0, size; at < all.Length; at += size)
         {
@@ -2480,13 +2502,16 @@ public sealed partial class UyghurDictionary
                     || (wasOrder && before == "and" && answers.LastOrDefault()?.Pos == "verb");
                 if (found?.Pos == "verb" && asked == "" && (at == 0 ? followsThe : _beforeThing.Contains(before))
                     && SearchPhrase("the " + all[at], all[at]).FirstOrDefault() is { Pos: "noun" } thing) found = thing;
-                if (((asked.Length > 0 || isAfterNoun || isAction) && found?.Pos == "noun") || (asked.Length > 0 && (mode is not null || isGone || _persons.ContainsKey(before)) && found?.Pos == "adjective" && (hasCooked || _irregular.ContainsKey(all[at]))))
-                    found = (found.Pos == "adjective" && !hasCooked ? [Spelt(_irregular[all[at]])] : FormsOf(all[at]).Skip(asked.Length > 0 || isAction ? 0 : 1)).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
+                // "The shop closed" is no closed shop.
+                var hasClosed = found?.Pos == "adjective" && nounEnd == at && all[at].EndsWith("ed", StringComparison.Ordinal) && !answers.Exists(answer => answer?.Pos == "verb") && !_states.Contains(all[at]);
+                if (((asked.Length > 0 || isAfterNoun || isAction) && found?.Pos == "noun") || (asked.Length > 0 && (mode is not null || isGone || _persons.ContainsKey(before)) && found?.Pos == "adjective" && (hasCooked || _irregular.ContainsKey(all[at]))) || hasClosed)
+                    found = (found!.Pos == "adjective" && !hasCooked && !hasClosed ? [Spelt(_irregular[all[at]])] : FormsOf(all[at]).Skip(asked.Length > 0 || isAction ? 0 : 1)).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }
             // "Dry your hands" is what to do with them.
             if ((at == 0 ? article == "" : wasOrder && before == "and") && size == 1 && at + 1 < all.Length && found?.Pos == "adjective" && _afterAction.Contains(all[at + 1]))
                 found = SearchPhrase("to " + all[at], all[at]).FirstOrDefault(entry => entry.Pos == "verb" && _objectVerbs.Contains(entry.Stem)) ?? found;
+            if (size == 1 && found?.Pos == "verb") found = Turned(found, at);
             var need = mode is not null && found is not null ? Needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd, answers.Exists(answer => answer?.Pos == "verb")) : null;
             var clause = need is null && relative is { } link && found?.Pos == "verb" ? Related(found, words, at, size, nounEnd, link.At, link.IsBare) : null;
             if (relative is { } its && (clause is not null || (found?.Pos == "adjective" && at > its.At + 1 && all[(its.At + 1)..at].All(_being.Contains))))

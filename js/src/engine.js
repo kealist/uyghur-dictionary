@@ -1635,6 +1635,25 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "Close the window" and "please sit" are orders, but "wash clothes" may only name what is done.
     let wasOrder = false;
     const pointsAt = (at) => at < all.length && (objects.pointers.includes(all[at]) || Object.hasOwn(grammar.english.owners, all[at]) || Object.hasOwn(objects.pronouns, all[at]));
+    /** "He opened the door" is ئاچتى, but "the door opened" ئېچىلدى: the verb of the two that fits. */
+    const turned = (entry, at) => {
+      const { turns: { pairs, noObject, being: still }, objects, times, beforeThing, told: { between, adverbs, sameInPast } } = grammar.english, next = all[at + 1];
+      const [done, itself] = Object.entries(pairs).find((pair) => pair.includes(entry.stem)) ?? [];
+      if (!done || next === "to") return entry;
+      const isObject = next && !noObject.includes(next) && !times.includes(next) && !next.endsWith("ing")
+        && (beforeThing.includes(next) || Object.hasOwn(objects.pronouns, next) || objects.pointers.includes(next) || (!skip.includes(next) && Boolean(nounAt(all, at + 1, true))));
+      let start = at - 1;
+      while (start >= 0 && (between.includes(all[start]) || adverbs.includes(all[start]))) start--;
+      const isPast = isPastForm(all[at]) || sameInPast.includes(all[at]);
+      // "The door is open" and "is the door open" are about ئوچۇق.
+      const isStill = !isPast && !all[at].endsWith("ing") && (all.slice(start + 1, at).some((word) => still.includes(word)) || (at > 0 && still.includes(all[0]) && (nounEnd === at || (at === 2 && isPerson(1)))));
+      if (isStill) return searchPhrase(all[at], all[at]).find((other) => other.pos === "adjective") ?? entry;
+      // "The door was opened", and "the door that he opened".
+      const isPassive = being.includes(all[at - 1]) && isPast, isOfIt = relative && at > relative.at + 1;
+      const isItself = !isObject && !isPassive && !isOfIt && start >= 0 && (nounEnd === start + 1 || ["it", "="].includes(all[start]) || relative);
+      const stem = isObject || isPassive || isOfIt ? done : isItself ? itself : entry.stem;
+      return stem === entry.stem ? entry : searchPhrase(`to ${all[at]}`, all[at]).find((other) => other.stem === stem) ?? { ...lookup(conjugate(stem, ["infinitive"])[0]).find((other) => other.stem === stem) };
+    };
     const isOrdered = (at, size) => {
       const next = at + size, { withEnding, relations, none } = grammar.english;
       if (began === "to" || followsThe || isPastForm(all[at]) || /([aeiouy].*ing|[^s]s|ation)$/.test(all[at])) return false;
@@ -1898,11 +1917,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           const thing = searchPhrase(`the ${all[at]}`, all[at])[0];
           if (thing?.pos === "noun") found = thing;
         }
-        if (((asked || isAfterNoun || isAction) && found?.pos === "noun") || (asked && (mode || isGone || isPerson(at - 1)) && found?.pos === "adjective" && (Object.hasOwn(grammar.english.irregular, all[at]) || hasCooked(at))))
-          found = (found.pos === "adjective" && !hasCooked(at) ? [spelt(grammar.english.irregular[all[at]])] : formsOf(all[at]).slice(asked || isAction ? 0 : 1)).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
+        // "The shop closed" is no closed shop.
+        const hasClosed = found?.pos === "adjective" && nounEnd === at && all[at].endsWith("ed") && !answers.some((answer) => answer?.pos === "verb") && !grammar.english.told.states.includes(all[at]);
+        if (((asked || isAfterNoun || isAction) && found?.pos === "noun") || (asked && (mode || isGone || isPerson(at - 1)) && found?.pos === "adjective" && (Object.hasOwn(grammar.english.irregular, all[at]) || hasCooked(at))) || hasClosed)
+          found = (found.pos === "adjective" && !hasCooked(at) && !hasClosed ? [spelt(grammar.english.irregular[all[at]])] : formsOf(all[at]).slice(asked || isAction ? 0 : 1)).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
       }
       // "Dry your hands" is what to do with them.
       if ((at === 0 ? !followsThe : wasOrder && all[at - 1] === "and") && size === 1 && found?.pos === "adjective" && afterAction.includes(all[at + 1])) found = searchPhrase(`to ${all[at]}`, all[at]).find((entry) => entry.pos === "verb" && objects.verbs.includes(entry.stem)) ?? found;
+      if (size === 1 && found?.pos === "verb") found = turned(found, at);
       const hadVerb = answers.some((answer) => answer?.pos === "verb"), need = mode && found && needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd, hadVerb), clause = !need && relative && found?.pos === "verb" && related(found, words, at, size, nounEnd, relative.at, relative.isBare);
       const saying = !need && !clause && found?.pos === "verb" && told(found, words, at, size, nounEnd, hadVerb, clauseEnd, teller, nounFrom);
       // The clause goes before its noun, with all that is in it.
