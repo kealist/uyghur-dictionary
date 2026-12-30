@@ -83,6 +83,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _pronounsSaid;
     private readonly Dictionary<string, Clause> _clauses;
     private readonly Dictionary<string, Relation> _relations;
+    private readonly Relation _crossing;
+    private readonly HashSet<string> _crossingOf, _crossingAfter, _notCounted;
     private readonly Relation _doneBy;
     private readonly Dictionary<string, Amount> _amountWords;
     private readonly Dictionary<string, string> _singular;
@@ -370,6 +372,11 @@ public sealed partial class UyghurDictionary
         _definite = english.GetProperty("definite").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _relations = english.GetProperty("relations").EnumerateObject().ToDictionary(p => p.Name, p => new Relation(
             Part(p.Value, "ending"), Part(p.Value, "word"), Part(p.Value, "place"), Part(p.Value, "placeEnding")));
+        var crossing = english.GetProperty("crossing");
+        _crossing = new Relation(Part(crossing, "ending"), Part(crossing, "word"), null, null);
+        _crossingOf = [.. ListIn(crossing, "of")];
+        _crossingAfter = [.. ListIn(crossing, "after")];
+        _notCounted = [.. ListIn(english, "notCounted")];
         _dayNames = english.GetProperty("days").GetProperty("names").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _dayAfter = english.GetProperty("days").GetProperty("after").GetString()!;
         _ownerTags = english.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -1864,7 +1871,8 @@ public sealed partial class UyghurDictionary
         }
         // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
         var over = doneBy is not null ? 1 : new[] { 4, 3, 2, 1 }.FirstOrDefault(size => at + size <= all.Length && _relations.ContainsKey(string.Join(' ', all[at..(at + size)])));
-        var relation = doneBy ?? (over > 0 ? _relations[string.Join(' ', all[at..(at + over)])] : null);
+        var isCrossed = over == 1 && at > 0 && _crossingOf.Contains(small) && _crossingAfter.Contains(all[at - 1]);
+        var relation = doneBy ?? (isCrossed ? _crossing : over > 0 ? _relations[string.Join(' ', all[at..(at + over)])] : null);
         var ending = relation is null ? _withEnding.GetValueOrDefault(small) : relation.Ending;
         var next = at + (over > 0 ? over : ending is null ? 0 : 1);
         var isMarked = relation is not null || ending is not null;
@@ -1942,13 +1950,17 @@ public sealed partial class UyghurDictionary
         var from = entries.Count > 0 ? next : at;
         var thing = leading is not null ? null : NounAt(all, next, (next > at && all[next - 1] == "her") || (ending is null && owner is null) || (relation is not null && isNamed));
         var isDay = small == "on" && relation is null && next < all.Length && _dayNames.Contains(all[next]);
+        // "In two houses" is ئىككى ئۆيدە, but "in two days" is about time.
+        var isCounted = (isMarked || owner is not null) && leading is null && thing is null && all[next - 1] is not ("without" or "than" or "about") && next + 1 < all.Length && CountOf(all[next]) is > 1 and < 1000
+            && !_spans.Contains(all[next + 1]) && !_measures.Contains(all[next + 1]) && !_notCounted.Contains(all[next + 1]) && First(all[next])?.Pos == "numeral";
         if (next < all.Length && !_smallWords.Contains(all[next])
             && (thing is null || (isMarked && !isDay && thing.Value.Size == 1 && !(next + 1 < all.Length && _times.Contains(all[next + 1])) && GoesOn(next + 1))))
         {
             var itself = thing?.Entry ?? First(all[next]);
-            var lead = leading ?? (thing is not null || itself?.Pos == "adjective" ? (1, itself!) : null);
+            var lead = leading ?? (thing is not null || isCounted || itself?.Pos == "adjective" ? (1, itself!) : null);
             thing = lead is null ? null : NounAt(all, next + lead.Value.Size, true);
             if (thing is null) return null;
+            if (isCounted) thing = (thing.Value.Entry, thing.Value.Size, false);
             entries.Add(lead!.Value.Entry);
             next += lead.Value.Size;
             from = next;

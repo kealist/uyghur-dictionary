@@ -197,6 +197,7 @@ there is an answer to most of them. The parts have the endings that English says
 | twice a day | كۈندە ئىككى قېتىم |
 | he must have come | كەلگەن بولسا كېرەك |
 | it cost a lot | قىممەت ئىدى |
+| around the house | ئۆينىڭ ئەتراپىدا |
 | the children are tired | بالىلار ھارغىن |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |

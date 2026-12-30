@@ -3116,6 +3116,14 @@ class UyghurDictionary {
       relation = relations[all.sublist(at, at + size).join(' ')] as Map?;
       if (relation != null) over = size;
     }
+    final crossing = _english['crossing'] as Map;
+    if (doneBy == null &&
+        over == 1 &&
+        at > 0 &&
+        (crossing['of'] as List).contains(small) &&
+        (crossing['after'] as List).contains(all[at - 1])) {
+      relation = crossing;
+    }
     var ending =
         (relation == null ? withEnding[small] : relation['ending']) as String?;
     var next = at + (over > 0 ? over : (ending == null ? 0 : 1));
@@ -3289,6 +3297,18 @@ class UyghurDictionary {
         relation == null &&
         next < all.length &&
         (days['names'] as List).contains(all[next]);
+    // "In two houses" is ئىككى ئۆيدە, but "in two days" is about time.
+    final isCounted = (isMarked || owner != null) &&
+        leading == null &&
+        thing == null &&
+        !const ['without', 'than', 'about'].contains(all[next - 1]) &&
+        next + 1 < all.length &&
+        _count(all[next]) > 1 &&
+        _count(all[next]) < 1000 &&
+        !(_english['spans'] as List).contains(all[next + 1]) &&
+        !(_english['measures'] as List).contains(all[next + 1]) &&
+        !(_english['notCounted'] as List).contains(all[next + 1]) &&
+        first(all[next])?.pos == 'numeral';
     if (next < all.length &&
         !skip.contains(all[next]) &&
         (thing == null ||
@@ -3299,9 +3319,12 @@ class UyghurDictionary {
                 goesOn(next + 1))) {
       final itself = thing?.$1 ?? first(all[next]);
       final lead = leading ??
-          (thing != null || itself?.pos == 'adjective' ? (1, itself!) : null);
+          (thing != null || isCounted || itself?.pos == 'adjective'
+              ? (1, itself!)
+              : null);
       thing = lead == null ? null : _nounAt(all, next + lead.$1, true);
       if (thing == null) return null;
+      if (isCounted) thing = (thing.$1, thing.$2, false);
       entries.add(lead!.$2);
       next += lead.$1;
       from = next;

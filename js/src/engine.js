@@ -1318,7 +1318,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const { withEnding, owners, pointers, beforeThing, split, skip, motion, days, times, relations, whose, genitiveFirst, measures, spans, amounts, being, mine } = grammar.english, small = all[at];
     // "Under the table" is ئۈستەلنىڭ ئاستىدا: the small word comes after the noun.
     const over = doneBy ? 1 : [4, 3, 2, 1].find((size) => at + size <= all.length && Object.hasOwn(relations, all.slice(at, at + size).join(" "))) ?? 0;
-    const relation = doneBy ?? (over ? relations[all.slice(at, at + over).join(" ")] : undefined);
+    const { crossing, notCounted } = grammar.english, isCrossed = over === 1 && at > 0 && crossing.of.includes(small) && crossing.after.includes(all[at - 1]);
+    const relation = doneBy ?? (isCrossed ? crossing : over ? relations[all.slice(at, at + over).join(" ")] : undefined);
     let ending = relation ? relation.ending : Object.hasOwn(withEnding, small) ? withEnding[small] : undefined, next = at + (over || (ending ? 1 : 0));
     const isMarked = Boolean(relation || ending);
     // "Before he left", "after eating" and "after the war ended" are about what is done.
@@ -1381,10 +1382,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const leading = next < all.length ? compared(all, next) : undefined;
     let from = entries.length ? next : at, thing = leading ? undefined : nounAt(all, next, all[next - 1] === "her" || !(ending || owner) || Boolean(relation && isNamed));
     const isDay = small === "on" && !relation && days.names.includes(all[next]);
+    // "In two houses" is ئىككى ئۆيدە, but "in two days" is about time.
+    const isCounted = (isMarked || owner) && !leading && !thing && !["without", "than", "about"].includes(all[next - 1]) && next + 1 < all.length && count(all[next]) > 1 && count(all[next]) < 1000
+      && ![...spans, ...measures, ...notCounted].includes(all[next + 1]) && first(all[next])?.pos === "numeral";
     if (next < all.length && !skip.includes(all[next]) && (!thing || (isMarked && !isDay && thing.size === 1 && !times.includes(all[next + 1]) && goesOn(next + 1)))) {
-      const itself = thing?.entry ?? first(all[next]), lead = leading ?? (thing || itself?.pos === "adjective" ? { size: 1, entry: itself } : undefined);
+      const itself = thing?.entry ?? first(all[next]), lead = leading ?? (thing || isCounted || itself?.pos === "adjective" ? { size: 1, entry: itself } : undefined);
       thing = lead && nounAt(all, next + lead.size, true);
       if (!thing) return undefined;
+      if (isCounted) thing = { ...thing, isPlural: false };
       entries.push(lead.entry);
       next += lead.size;
       from = next;
