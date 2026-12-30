@@ -1397,14 +1397,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const { ask, who, not, have, how } = match.groups, isYet = grammar.english.told.yet.includes(before), isIf = before === "if" || isYet, isMany = /lot|m[au]/.test(how ?? ""), helper = `${ask ?? ""} ${not ?? ""} ${have ?? ""}`;
     if (!(ask || have) || (not && isMany) || (!isIf && notAfter.includes(before)) || (before && Object.hasOwn(asking, before)) || before === "t" || (who === "i" && before === "and" && !words.slice(0, at).includes("i"))) return undefined;
     let next = at + match[0].trim().split(" ").length;
-    const word = words[next], { there } = grammar.english.none, none = who === "there" ? [2, 1].find((size) => Object.hasOwn(there, words.slice(next, next + size).join(" "))) : undefined;
+    const word = words[next], { there } = grammar.english.none, none = who === "there" ? [2, 1].find((size) => next + size <= words.length && Object.hasOwn(there, words.slice(next, next + size).join(" "))) : undefined;
     if (none && have && !not && !how) {
       const end = next + none, isPast = ["was", "were"].includes(have);
       return { size: end - at, entry: { ...inWords([there[words.slice(next, end).join(" ")], isIf ? having.ifNot : having.no, isPast && !isIf && having.past].filter(Boolean).join(" "), asSaid(words.slice(at, end))), pos: "pronoun" } };
     }
     if (next >= words.length || skip.includes(word) || word === "twice" || having.notOwned.includes(word)) return undefined;
     if (who !== "there") {
-      if (!how && !plurals.includes(word) && ((/(ed|ing)$/.test(word) && !word.endsWith("thing")) || sameInPast.includes(word) || Object.hasOwn(irregular, word))) return undefined;
+      if (!how && !plurals.includes(word) && ((/(ed|ing)$/.test(word) && (!word.endsWith("thing") || word === "nothing")) || sameInPast.includes(word) || Object.hasOwn(irregular, word))) return undefined;
       // "To have a cold" and "to have lunch" are verbs.
       for (let size = 1; size <= 3 && next + size <= words.length; size++) {
         const phrase = `have ${how === "a" || how === "an" ? `${how} ` : ""}${words.slice(next, next + size).join(" ")}`;

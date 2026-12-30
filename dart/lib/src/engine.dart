@@ -3971,7 +3971,8 @@ class UyghurDictionary {
       if (how.isEmpty &&
           !(_english['plurals'] as List).contains(word) &&
           (word.endsWith('ed') ||
-              word.endsWith('ing') && !word.endsWith('thing') ||
+              word.endsWith('ing') &&
+                  (!word.endsWith('thing') || word == 'nothing') ||
               (told['sameInPast'] as List).contains(word) ||
               (_english['irregular'] as Map).containsKey(word))) {
         return null;

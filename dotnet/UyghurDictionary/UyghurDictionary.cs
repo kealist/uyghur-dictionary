@@ -2241,7 +2241,7 @@ public sealed partial class UyghurDictionary
         var word = words[next];
         if (who != "there")
         {
-            if (how == "" && !_manyWords.Contains(word) && (word.EndsWith("ed", StringComparison.Ordinal) || (word.EndsWith("ing", StringComparison.Ordinal) && !word.EndsWith("thing", StringComparison.Ordinal))
+            if (how == "" && !_manyWords.Contains(word) && (word.EndsWith("ed", StringComparison.Ordinal) || (word.EndsWith("ing", StringComparison.Ordinal) && (!word.EndsWith("thing", StringComparison.Ordinal) || word == "nothing"))
                 || _sameInPast.Contains(word) || _irregular.ContainsKey(word))) return null;
             // "To have a cold" and "to have lunch" are verbs.
             for (var size = 1; size <= 3 && next + size <= words.Length; size++)
