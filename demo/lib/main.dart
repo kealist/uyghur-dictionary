@@ -13,6 +13,7 @@ import 'endings.g.dart';
 import 'english.dart';
 import 'gloss.dart';
 import 'labels.dart';
+import 'practice.dart';
 import 'random.dart';
 import 'selectable.dart';
 
@@ -1267,14 +1268,28 @@ class _WordField extends StatelessWidget {
               : _ChipLine(label: 'Try', texts: examples, onChosen: _enter),
         ),
         if (recents) ...[
-          _kept('Recent', recent, onClear: () => recent.value = const []),
-          // These go one by one, with their star.
-          _kept('Saved', saved),
+          _kept(
+              'Recent',
+              recent,
+              IconButton(
+                tooltip: 'Forget these words',
+                icon: const Icon(Icons.delete_outline, size: 20),
+                onPressed: () => recent.value = const [],
+              )),
+          // These are removed one by one, with their star.
+          _kept(
+              'Saved',
+              saved,
+              IconButton(
+                tooltip: 'Practise these words',
+                icon: const Icon(Icons.school_outlined, size: 20),
+                onPressed: () =>
+                    showPractice(context, saved.value, chosenScript.value),
+              )),
         ],
       ]);
 
-  Widget _kept(String label, ValueNotifier<List<String>> list,
-          {VoidCallback? onClear}) =>
+  Widget _kept(String label, ValueNotifier<List<String>> list, Widget action) =>
       ValueListenableBuilder(
         valueListenable: list,
         builder: (context, texts, _) => texts.isEmpty
@@ -1285,7 +1300,7 @@ class _WordField extends StatelessWidget {
                     label: label,
                     texts: texts,
                     onChosen: _enter,
-                    onClear: onClear),
+                    action: action),
               ),
       );
 }
@@ -1296,12 +1311,14 @@ class _ChipLine extends StatelessWidget {
       {required this.label,
       required this.texts,
       required this.onChosen,
-      this.onClear});
+      this.action});
 
   final String label;
   final List<String> texts;
   final ValueChanged<String> onChosen;
-  final VoidCallback? onClear;
+
+  /// A button for the whole line, at its end.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) => SelectionContainer.disabled(
@@ -1327,12 +1344,7 @@ class _ChipLine extends StatelessWidget {
               ),
             ),
           ),
-          if (onClear != null)
-            IconButton(
-              tooltip: 'Forget these words',
-              icon: const Icon(Icons.delete_outline, size: 20),
-              onPressed: onClear,
-            ),
+          if (action case final button?) button,
         ]),
       );
 }

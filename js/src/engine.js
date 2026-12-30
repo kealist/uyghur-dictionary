@@ -1782,7 +1782,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return words.slice(from + 1, from + (isPerson ? 2 : 4)).some((word) => past.includes(word) || isPastForm(word));
   }
   function plainly(words) {
-    const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo, goings }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
+    const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo, goings, asks }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
     const joinsClause = Object.keys(clauses).filter((name) => name.includes("_"));
     // "Didn't you eat" is "did you not eat".
     const start = reported.asks.includes(all[0]) ? 1 : 0;
@@ -1815,6 +1815,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (goings.to.includes(next)) all.splice(going - 2, 3, "will", "not", "go");
       else if (["be", "have"].includes(next) || (!skip.includes(next) && !isKnown(`go to ${next}`) && searchPhrase(`to ${next}`, next)[0]?.pos === "verb")) all.splice(going - 2, 4, "will", "not");
     } else if (going > 0 && all[going + 1] === "to" && goings.to.includes(all[going + 2]) && all.slice(0, going).some((word) => goings.is.includes(word))) all[going + 2] += "=";
+    // "Let's go to school" is بارايلى, though "let's go" alone is قېنى ماڭايلى.
+    for (let i = 2; i + 1 < all.length; i++) if (all[i] === "go" && ["to", "there"].includes(all[i + 1]) && all[i - 2] === "let" && ["s", "us"].includes(all[i - 1]) && (all[i + 1] === "there" || all.length > i + 2)) all[i] = "go=";
+    // "He asked me to come" is ئۆتۈندى, but "he asked me" and "he asked the way" سورىدى.
+    for (let i = 0; i + 3 < all.length; i++) {
+      const to = Object.hasOwn(objects.pronouns, all[i + 1]) ? i + 2 : i + 3;
+      if (typeof asks[all[i]] !== "string" || all[i] === "about" || all[to] !== "to" || !all[to + 1] || (to === i + 3 && skip.includes(all[i + 2])) || searchPhrase(`to ${all[to + 1]}`, all[to + 1])[0]?.pos !== "verb") continue;
+      all.splice(i, 1, ...(asks[all[i]] ? [asks[all[i]]] : []), "ask=");
+      break;
+    }
     // "It takes two hours" is كېتىدۇ, and "he moved here" كۆچتى.
     for (let i = 1; i < all.length; i++) {
       const isTaking = Object.hasOwn(takes, all[i]) && all.slice(0, i).includes("it"), by = Object.hasOwn(objects.pronouns, all[i + 1]) ? i + 2 : i + 1;
@@ -2201,7 +2210,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         continue;
       }
       const things = ended(all, at, all[at] !== "by" ? undefined : grammar.english.means.includes(all[at + 1]) ? { ending: "locative" } : wasDone ? grammar.english.doneBy : undefined);
-      if (things && (!found || (things.size >= size && (size <= things.over || !isKnown(all.slice(at, at + size).join(" ")))))) {
+      // "I want to drink tea" is about drinking, not about a thing one goes to.
+      const { accusative: wanted, dative: begun } = grammar.english.ruled;
+      const isToDo = all[at] === "to" && ruler?.end === at && (wanted.includes(ruler.stem) || begun.includes(ruler.stem)) && at + 1 < all.length && searchPhrase(`to ${all[at + 1]}`, all[at + 1])[0]?.pos === "verb";
+      if (things && !isToDo && (!found || (things.size >= size && (size <= things.over || !isKnown(all.slice(at, at + size).join(" ")))))) {
         size = things.size;
         const whoever = things.isPlain ? ownerOf(things.entries.at(-1), at, at + size) : undefined;
         if (whoever) ruler = { ...whoever, place: answers.length + things.entries.length - 1 };

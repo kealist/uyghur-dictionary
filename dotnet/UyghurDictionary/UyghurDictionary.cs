@@ -70,7 +70,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
-    private readonly Dictionary<string, string> _tongues, _takes, _moves;
+    private readonly Dictionary<string, string> _tongues, _takes, _moves, _asksThat;
     private readonly HashSet<string> _oftenPer;
     private readonly Dictionary<string, string> _oftenSpans;
     private readonly string _oftenTime;
@@ -315,6 +315,8 @@ public sealed partial class UyghurDictionary
         (_oppositeHelpers, _requests, _cost, _costNot) = (ListIn(opposite, "helpers"), ListIn(opposite, "requests"), ListIn(opposite, "cost"), ListIn(opposite, "costNot"));
         (_seasons, _ages) = (ListIn(what, "seasons"), ListIn(what, "ages"));
         (_goingsIs, _goingsNot, _goingsTo) = (ListIn(opposite.GetProperty("goings"), "is"), ListIn(opposite.GetProperty("goings"), "not"), ListIn(opposite.GetProperty("goings"), "to"));
+        _asksThat = Pairs(opposite.GetProperty("asks"));
+        _asksThat.Remove("about");
         (_tongues, _takes, _moves) = (Pairs(opposite.GetProperty("tongues")), Pairs(opposite.GetProperty("takes")), Pairs(opposite.GetProperty("moves")));
         (_tongueVerbs, _movesTo) = (ListIn(opposite, "tongueVerbs"), ListIn(opposite, "movesTo"));
         (_alsoSo, _feels) = (Pairs(what.GetProperty("alsoSo")), Pairs(what.GetProperty("feels")));
@@ -2012,6 +2014,18 @@ public sealed partial class UyghurDictionary
             else if (next is "be" or "have" || (!_smallWords.Contains(next) && !IsKnown("go to " + next) && SearchPhrase("to " + next, next).FirstOrDefault()?.Pos == "verb")) Put(going - 2, 4, ["will", "not"]);
         }
         else if (going > 0 && going + 2 < all.Count && all[going + 1] == "to" && _goingsTo.Contains(all[going + 2]) && all.Take(going).Any(_goingsIs.Contains)) all[going + 2] += "=";
+        // "Let's go to school" is بارايلى, though "let's go" alone is قېنى ماڭايلى.
+        for (var i = 2; i + 1 < all.Count; i++)
+            if (all[i] == "go" && all[i - 2] == "let" && all[i - 1] is ("s" or "us") && (all[i + 1] == "there" || (all[i + 1] == "to" && all.Count > i + 2))) all[i] = "go=";
+        // "He asked me to come" is ئۆتۈندى, but "he asked me" and "he asked the way" سورىدى.
+        for (var i = 0; i + 3 < all.Count; i++)
+        {
+            var to = _objectPronouns.ContainsKey(all[i + 1]) ? i + 2 : i + 3;
+            if (!_asksThat.TryGetValue(all[i], out var asker) || all[to] != "to" || to + 1 >= all.Count || (to == i + 3 && _smallWords.Contains(all[i + 2]))
+                || SearchPhrase("to " + all[to + 1], all[to + 1]).FirstOrDefault()?.Pos != "verb") continue;
+            Put(i, 1, asker == "" ? ["ask="] : [asker, "ask="]);
+            break;
+        }
         // "It takes two hours" is كېتىدۇ, and "he moved here" كۆچتى.
         for (var i = 1; i < all.Count; i++)
         {
@@ -2932,7 +2946,10 @@ public sealed partial class UyghurDictionary
                 (size, takes, gives, nounEnd) = (1, null, false, -1);
                 continue;
             }
-            if (Ended(all, at, all[at] != "by" ? null : at + 1 < all.Length && _means.Contains(all[at + 1]) ? new Relation("locative", null, null, null) : wasDone ? _doneBy : null) is { } things && (found is null || (things.Size >= size && (size <= things.Over || !IsKnown(string.Join(' ', all[at..(at + size)]))))))
+            // "I want to drink tea" is about drinking, not about a thing one goes to.
+            var isToDo = all[at] == "to" && ruler?.End == at && at + 1 < all.Length && _ruled.Any(rule => rule.Tag is "accusative" or "dative" && rule.Verbs.Contains(ruler.Stem))
+                && SearchPhrase("to " + all[at + 1], all[at + 1]).FirstOrDefault()?.Pos == "verb";
+            if (!isToDo && Ended(all, at, all[at] != "by" ? null : at + 1 < all.Length && _means.Contains(all[at + 1]) ? new Relation("locative", null, null, null) : wasDone ? _doneBy : null) is { } things && (found is null || (things.Size >= size && (size <= things.Over || !IsKnown(string.Join(' ', all[at..(at + size)]))))))
             {
                 size = things.Size;
                 var isNext = IsGiven(at + size);

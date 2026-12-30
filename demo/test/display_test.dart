@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uyghur_dictionary_demo/main.dart';
+import 'package:uyghur_dictionary_demo/practice.dart';
 
 void main() {
   // Each widget test must load the proverbs afresh.
@@ -226,5 +227,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Try'), findsNothing);
     expect(find.text('Recent'), findsOneWidget);
+  });
+
+  testWidgets('saved words are practised until all are known', (tester) async {
+    addTearDown(() => saved.value = const []);
+    saved.value = const ['كىتاب', 'يازماق'];
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Practise these words'));
+    await tester.pumpAndSettle();
+    Future<void> answer(String button) async {
+      expect(find.text(button), findsNothing);
+      await tester.tap(find.text('Show the meaning'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(RegExp('^(noun: book|verb: to write)')),
+          findsOneWidget);
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('0 of 2 known'), findsOneWidget);
+    await answer('Ask me again');
+    expect(find.text('0 of 2 known'), findsOneWidget);
+    await answer('I knew it');
+    expect(find.text('1 of 2 known'), findsOneWidget);
+    await answer('I knew it');
+    expect(find.text('You knew all 2 words.'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Practice), findsNothing);
   });
 }

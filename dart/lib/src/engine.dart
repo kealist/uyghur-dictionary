@@ -3491,6 +3491,33 @@ class UyghurDictionary {
         all.take(going).any((goings['is'] as List).contains)) {
       all[going + 2] += '=';
     }
+    // "Let's go to school" is بارايلى, though "let's go" alone is قېنى ماڭايلى.
+    for (var i = 2; i + 1 < all.length; i++) {
+      if (all[i] == 'go' &&
+          all[i - 2] == 'let' &&
+          const ['s', 'us'].contains(all[i - 1]) &&
+          (all[i + 1] == 'there' || all[i + 1] == 'to' && all.length > i + 2)) {
+        all[i] = 'go=';
+      }
+    }
+    // "He asked me to come" is ئۆتۈندى, but "he asked me" and "he asked the way"
+    // سورىدى.
+    final asks = rules['asks'] as Map;
+    for (var i = 0; i + 3 < all.length; i++) {
+      final to = whom.containsKey(all[i + 1]) ? i + 2 : i + 3;
+      if (all[i] == 'about' ||
+          asks[all[i]] == null ||
+          all[to] != 'to' ||
+          to + 1 >= all.length ||
+          to == i + 3 && skip.contains(all[i + 2]) ||
+          _searchPhrase('to ${all[to + 1]}', all[to + 1]).firstOrNull?.pos !=
+              'verb') {
+        continue;
+      }
+      final helper = asks[all[i]] as String;
+      all.replaceRange(i, i + 1, [if (helper.isNotEmpty) helper, 'ask=']);
+      break;
+    }
     // "It takes two hours" is كېتىدۇ, and "he moved here" كۆچتى.
     final takes = rules['takes'] as Map, moves = rules['moves'] as Map;
     final spans = _english['spans'] as List;
@@ -5791,6 +5818,14 @@ class UyghurDictionary {
         at++;
         continue;
       }
+      // "I want to drink tea" is about drinking, not about a thing one goes to.
+      final isToDo = all[at] == 'to' &&
+          ruler?.$2 == at &&
+          at + 1 < all.length &&
+          const ['accusative', 'dative'].any((name) =>
+              ((_english['ruled'] as Map)[name] as List).contains(ruler!.$1)) &&
+          _searchPhrase('to ${all[at + 1]}', all[at + 1]).firstOrNull?.pos ==
+              'verb';
       if (_ended(all, at,
               doneBy: all[at] != 'by'
                   ? null
@@ -5801,10 +5836,11 @@ class UyghurDictionary {
                           ? _english['doneBy'] as Map
                           : null)
           case (final words, final entries, final over, final isPlain)
-          when found == null ||
-              words >= size &&
-                  (size <= over ||
-                      !_isKnown(all.sublist(at, at + size).join(' ')))) {
+          when !isToDo &&
+              (found == null ||
+                  words >= size &&
+                      (size <= over ||
+                          !_isKnown(all.sublist(at, at + size).join(' '))))) {
         final given = isGiven(at + words);
         final whoever =
             isPlain ? ownerOf(entries.lastOrNull, at, at + words) : null;
