@@ -61,7 +61,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _months;
     private readonly Dictionary<string, string[]> _around;
     private readonly Dictionary<string, string> _beingPersons, _beingPointers, _much, _beingWords, _personal;
-    private readonly HashSet<string> _notOwned, _eaten, _orderedAt, _homeward, _lessons;
+    private readonly HashSet<string> _notOwned, _eaten, _orderedAt, _homeward, _lessons, _metWith, _metOnly;
     private readonly Dictionary<string, string> _havingLater, _havingAsker, _havingGiving, _havingGiven;
     private readonly Dictionary<string, string> _havers, _having;
     private readonly Dictionary<string, string> _owners;
@@ -301,7 +301,7 @@ public sealed partial class UyghurDictionary
         _havingPatterns = [.. having.GetProperty("patterns").EnumerateArray().Select(p => new Regex(p.GetString()!, RegexOptions.CultureInvariant))];
         _notOwned = having.GetProperty("notOwned").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _eaten = ListIn(having, "eaten");
-        (_orderedAt, _homeward, _lessons) = (ListIn(english, "orderedAt"), ListIn(english, "homeward"), ListIn(english, "lessons"));
+        (_metWith, _metOnly, _orderedAt, _homeward, _lessons) = (ListIn(english, "metWith"), ListIn(english, "metOnly"), ListIn(english, "orderedAt"), ListIn(english, "homeward"), ListIn(english, "lessons"));
         _havingGiven = Pairs(having.GetProperty("given"));
         (_havingLater, _havingAsker, _havingGiving) = (Pairs(having.GetProperty("later")), Pairs(having.GetProperty("asker")), Pairs(having.GetProperty("giving")));
         _havers = having.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -2222,9 +2222,18 @@ public sealed partial class UyghurDictionary
         for (var i = 0; i + 1 < all.Count; i++) if (all[i] is ("go" or "goes" or "going" or "went" or "gone") && all[i + 1] == "there") all.Insert(i + 1, "to");
         for (var i = 0; i + 1 < all.Count; i++)
         {
-            string word = all[i], next = all[i + 1], before = i > 0 ? all[i - 1] : "";
+            string word = all[i], next = all[i + 1], before = i > 0 ? all[i - 1] : "", whom = next != "with" ? next : i + 2 < all.Count ? all[i + 2] : "";
             // "Walk home" and "take me home" are about the way there: ئۆيگە.
             if (next == "home" && ((i > 0 && _objectPronouns.ContainsKey(word) && !_being.Contains(before)) || (_homeward.Contains(word) && !word.StartsWith("go", StringComparison.Ordinal) && word != "went"))) all.Insert(i + 1, "to");
+            // "He met my friend" is "he met with my friend", دوستۇم بىلەن.
+            else if (_metWith.Contains(word) && !_being.Contains(before) && (next == "with" || !_metOnly.Contains(word)) && (_objectPronouns.ContainsKey(whom) || _splitWhose.Contains(whom)))
+            {
+                if (next == "with") all[i + 1] = "with=";
+                else all.Insert(i + 1, "with=");
+                if (word == "talk" && (i == 0 || (i == 1 && before == "to"))) all[i] = "talk=";
+            }
+            // "He taught my son" is "he taught to my son", ئوغلۇمغا.
+            else if ((word is "teach" or "teaches" or "taught" or "teaching") && _splitWhose.Contains(next) && i + 2 < all.Count && _agedPeople.Contains(all[i + 2]) && (i + 3 == all.Count || all[i + 3] == "to")) all.Insert(i + 1, "to");
             // "Class starts at eight" is about a lesson.
             else if (word == "class" && _lessons.Contains(next)) all[i] = "lesson";
             // "Eight hours a day" is so many every day.

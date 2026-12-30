@@ -2058,11 +2058,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (all.length > 3 && all[0] === "what" && ["is", "was", "are", "were"].includes(all[1]) && all.at(-1) === "like") all.splice(0, all.length, "how", ...all.slice(1, -1));
     // "Go there" is "go to there", ئۇ يەرگە بار.
     for (let i = 0; i + 1 < all.length; i++) if (["go", "goes", "going", "went", "gone"].includes(all[i]) && all[i + 1] === "there") all.splice(i + 1, 0, "to");
-    const { homeward, lessons } = grammar.english;
+    const { homeward, lessons, metWith, metOnly } = grammar.english;
     for (let i = 0; i + 1 < all.length; i++) {
       // "Walk home" and "take me home" are about the way there: ئۆيگە.
       if (all[i + 1] === "home" && i && Object.hasOwn(objects.pronouns, all[i]) && !being.includes(all[i - 1])) all.splice(i + 1, 0, "to");
       else if (all[i + 1] === "home" && homeward.includes(all[i]) && !all[i].startsWith("go") && all[i] !== "went") all.splice(i + 1, 0, "to");
+      // "He met my friend" is "he met with my friend", دوستۇم بىلەن.
+      else if (metWith.includes(all[i]) && !being.includes(all[i - 1] ?? "") && (Object.hasOwn(objects.pronouns, all[i + 1] === "with" ? all[i + 2] : all[i + 1]) || split.whose.includes(all[i + 1] === "with" ? all[i + 2] : all[i + 1])) && (all[i + 1] === "with" || !metOnly.includes(all[i]))) {
+        all.splice(i + 1, all[i + 1] === "with" ? 1 : 0, "with=");
+        if (all[i] === "talk" && (!i || (i === 1 && all[0] === "to"))) all[i] = "talk=";
+      }
+      // "He taught my son" is "he taught to my son", ئوغلۇمغا.
+      else if (["teach", "teaches", "taught", "teaching"].includes(all[i]) && split.whose.includes(all[i + 1]) && grammar.english.aged.people.includes(all[i + 2]) && [undefined, "to"].includes(all[i + 3])) all.splice(i + 1, 0, "to");
       // "Class starts at eight" is about a lesson.
       else if (all[i] === "class" && lessons.includes(all[i + 1])) all[i] = "lesson";
       // "Eight hours a day" is so many every day.

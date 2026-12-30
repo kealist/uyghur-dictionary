@@ -3783,9 +3783,15 @@ class UyghurDictionary {
     }
     final homeward = _english['homeward'] as List;
     final lessons = _english['lessons'] as List;
+    final metWith = _english['metWith'] as List;
+    final metOnly = _english['metOnly'] as List;
+    final people = (_english['aged'] as Map)['people'] as List;
+    final whoseWords = (_english['split'] as Map)['whose'] as List;
+    final whomWords = (_english['objects'] as Map)['pronouns'] as Map;
     for (var i = 0; i + 1 < all.length; i++) {
       final word = all[i], next = all[i + 1];
       final before = i > 0 ? all[i - 1] : '';
+      final whom = next == 'with' ? all.elementAtOrNull(i + 2) ?? '' : next;
       // "Walk home" and "take me home" are about the way there: ئۆيگە.
       if (next == 'home' &&
           (i > 0 &&
@@ -3795,6 +3801,23 @@ class UyghurDictionary {
               homeward.contains(word) &&
                   !word.startsWith('go') &&
                   word != 'went')) {
+        all.insert(i + 1, 'to');
+      } else if (metWith.contains(word) &&
+          !(_english['being'] as List).contains(before) &&
+          (next == 'with' || !metOnly.contains(word)) &&
+          (whomWords.containsKey(whom) || whoseWords.contains(whom))) {
+        // "He met my friend" is "he met with my friend", دوستۇم بىلەن.
+        all.replaceRange(i + 1, i + (next == 'with' ? 2 : 1), ['with=']);
+        if (word == 'talk' && (i == 0 || i == 1 && before == 'to')) {
+          all[i] = 'talk=';
+        }
+      } else if (const ['teach', 'teaches', 'taught', 'teaching']
+              .contains(word) &&
+          whoseWords.contains(next) &&
+          i + 2 < all.length &&
+          people.contains(all[i + 2]) &&
+          (i + 3 == all.length || all[i + 3] == 'to')) {
+        // "He taught my son" is "he taught to my son", ئوغلۇمغا.
         all.insert(i + 1, 'to');
       } else if (word == 'class' && lessons.contains(next)) {
         // "Class starts at eight" is about a lesson.
