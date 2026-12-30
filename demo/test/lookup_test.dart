@@ -197,6 +197,20 @@ void main() {
     expect(find.text('Uyghur for “post office”'), findsOneWidget);
   });
 
+  test('a helper verb is told by the words before it', () {
+    String? help(String text) {
+      final words = uyghur.analyzeText(text);
+      return helpFrom(words, words.length - 1);
+    }
+
+    expect(help('بۇ سۇنى ئىچكىلى بولمايدۇ'), contains('can be done'));
+    expect(help('ئۇلار توي قىلغىلى ئىككى يىل بولدى'), contains('since'));
+    expect(help('مەن ئۇنى كۆرمىگىلى ئۇزۇن بولدى'), contains('since'));
+    expect(help('مەن تاماق يەپ بولدۇم'), contains('finished'));
+    expect(help('ئۇ دوختۇر بولدى'), isNull);
+    expect(help('بولدى'), isNull);
+  });
+
   testWidgets('a helper verb says what it adds', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));

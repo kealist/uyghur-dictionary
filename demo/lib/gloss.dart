@@ -260,7 +260,8 @@ String? _said(String verb, List<String> left, Set<String> has) {
     }
     final label = switch (left.last) {
       'and-then' => not.isEmpty ? '[ing]~, and then …' : 'without [ing]',
-      'in-order-to' => 'in order ${not}to [base]',
+      // كۆرمىگىلى ئۇزۇن بولدى: it has been long since seeing.
+      'in-order-to' => not.isEmpty ? 'in order to [base]' : 'since not [ing]',
       'because' => 'because of $not[ing]',
       'until' => 'until $not[ing]',
       'while' => 'while $not[ing]',

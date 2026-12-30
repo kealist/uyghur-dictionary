@@ -515,8 +515,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const isSaid = (one) => one.pos === "verb" && persons.includes(one.tags.at(-1));
       // "Somebody's front", not "took".
       if (endsIn(before, "genitive") && isSaid(top)) first(readings.find((one) => one.pos !== "verb" && one.tags.some((tag) => owners.includes(tag))));
-      // What ends a sentence after its object is a verb.
-      if (endsIn(before, "accusative") && top.pos !== "verb" && /^\s*([.!?؟…\n]|$)/.test(text.slice(start + word.length))) first(readings.find(isSaid));
+      // What ends a sentence after its object, or after "washed and", is a verb.
+      if ((endsIn(before, "accusative") || (before?.pos === "verb" && endsIn(before, "and-then"))) && top.pos !== "verb" && /^\s*([.!?؟…\n]|$)/.test(text.slice(start + word.length))) first(readings.find((one) => isSaid(one) && Object.values(withObject).includes(one.stem)) ?? readings.find(isSaid));
       const now = out[i].readings[0], other = now.pos === "verb" && Object.hasOwn(withObject, now.stem) ? withObject[now.stem] : undefined;
       for (let k = i - 1; other && k >= Math.max(0, i - within) && isPlainGap(k); k--) {
         const earlier = out[k].readings[0];

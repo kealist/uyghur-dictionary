@@ -8224,6 +8224,7 @@ const verbsJson = r'''
 {"stem":"ھاۋا ئالماشتۇر","harmony":"back","meanings":["to ventilate, to air"],"start":"verb-guz","common":4},
 {"stem":"ھاۋا ئىللى","harmony":"back","meanings":["to get warmer (of the weather)"],"common":4},
 {"stem":"ھاۋا ئېچىل","harmony":"back","meanings":["for the weather to clear up"],"common":4},
+{"stem":"ھاۋا تۇتۇل","harmony":"back","meanings":["to cloud over, to become overcast"],"common":4},
 {"stem":"ھاۋا گۈلدۈرلە","harmony":"front","meanings":["(of the sky) to thunder"],"common":4},
 {"stem":"ھاۋالان","harmony":"back","meanings":["to take the air"]},
 {"stem":"ھاۋالە قىل","harmony":"back","meanings":["to entrust"],"common":4},

@@ -1025,11 +1025,16 @@ class UyghurDictionary {
         first(
             (one) => one.entry.pos != 'verb' && one.tags.any(owners.contains));
       }
-      // What ends a sentence after its object is a verb.
-      if (endsIn(before, 'accusative') &&
+      // What ends a sentence after its object, or after "washed and", is a verb.
+      if ((endsIn(before, 'accusative') ||
+              before?.entry.pos == 'verb' && endsIn(before, 'and-then')) &&
           top.entry.pos != 'verb' &&
           _sentenceEnd.hasMatch(text.substring(start + word.length))) {
-        first(isSaid);
+        final likely = withObject.values;
+        first(readings
+                .any((one) => isSaid(one) && likely.contains(one.entry.stem))
+            ? (one) => isSaid(one) && likely.contains(one.entry.stem)
+            : isSaid);
       }
       final now = out[i].readings.first.entry;
       final other = now.pos == 'verb' ? withObject[now.stem] : null;

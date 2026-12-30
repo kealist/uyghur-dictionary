@@ -771,15 +771,36 @@ class Readings extends StatelessWidget {
 }
 
 /// The likeliest match for each word of a text.
-/// What a verb adds to the verb in -ip just before it, if it may be its helper.
-String? helpFrom(TextWord before, TextWord word) {
-  final main = before.readings.firstOrNull, helper = word.readings.firstOrNull;
-  return main?.entry.pos == 'verb' &&
-          main?.tags.lastOrNull == 'and-then' &&
-          helper?.entry.pos == 'verb' &&
-          word.start == before.start + before.text.length + 1
-      ? helperVerbs[helper?.entry.stem]
-      : null;
+/// What a verb says together with the verb before it, if it may be its helper.
+String? helpFrom(List<TextWord> words, int at) {
+  Entry? verb(TextWord word) {
+    final entry = word.readings.firstOrNull?.entry;
+    return entry?.pos == 'verb' ? entry : null;
+  }
+
+  bool follows(int i) =>
+      words[i].start == words[i - 1].start + words[i - 1].text.length + 1;
+  String? ending(TextWord word) =>
+      verb(word) == null ? null : word.readings.first.tags.lastOrNull;
+  final helper = verb(words[at])?.stem;
+  if (helper == null || at == 0 || !follows(at)) return null;
+  final before = ending(words[at - 1]);
+  if (before == 'and-then') {
+    final adds = helperVerbs[helper];
+    return adds == null ? null : 'Or a helper for the verb before it: $adds';
+  }
+  if (helper != 'بول') return null;
+  if (before == 'in-order-to') {
+    return 'With the verb before it: whether that can be done';
+  }
+  // توي قىلغىلى ئىككى يىل بولدى: two years since marrying.
+  for (var i = at - 1; i > 0 && i >= at - 3 && follows(i); i--) {
+    if (verb(words[i]) != null) return null;
+    if (ending(words[i - 1]) == 'in-order-to') {
+      return 'With the verb in -ghili before it: how long it has been since';
+    }
+  }
+  return null;
 }
 
 class _WordByWord extends StatelessWidget {
@@ -798,7 +819,7 @@ class _WordByWord extends StatelessWidget {
                   key: ValueKey((i, word.text)),
                   open: false,
                   showWritten: true,
-                  helps: i > 0 ? helpFrom(words[i - 1], word) : null)
+                  helps: helpFrom(words, i))
             else if (uyghur.suggest(word.text, most: 1).firstOrNull
                 case final close?)
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1064,7 +1085,7 @@ class _MatchTile extends StatefulWidget {
   /// Whether to show the word as it is in the text above its dictionary word.
   final bool showWritten;
 
-  /// What it adds to the verb before it, if it may be a helper.
+  /// What it says together with the verb before it, if it may be a helper.
   final String? helps;
 
   /// Whether to lead to the word's table of forms.
@@ -1114,7 +1135,7 @@ class _MatchTileState extends State<_MatchTile> {
           if (widget.helps case final helps?)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('Or a helper for the verb before it: $helps'),
+              child: Text(helps),
             ),
           // "to do" on a dictionary word says nothing.
           if (match.tags.isNotEmpty &&

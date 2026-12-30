@@ -723,8 +723,12 @@ public sealed partial class UyghurDictionary
             }
             // "Somebody's front", not "took".
             if (EndsIn(before, "genitive") && IsSaid(top)) First(one => one.Entry.Pos != "verb" && one.Tags.Any(_besideOwners.Contains));
-            // What ends a sentence after its object is a verb.
-            if (EndsIn(before, "accusative") && top.Entry.Pos != "verb" && SentenceEnd().IsMatch(text[(start + word.Length)..])) First(IsSaid);
+            // What ends a sentence after its object, or after "washed and", is a verb.
+            if ((EndsIn(before, "accusative") || (before?.Entry.Pos == "verb" && EndsIn(before, "and-then"))) && top.Entry.Pos != "verb" && SentenceEnd().IsMatch(text[(start + word.Length)..]))
+            {
+                bool IsLikely(Reading one) => IsSaid(one) && _withObject.ContainsValue(one.Entry.Stem);
+                First(readings.Any(IsLikely) ? IsLikely : IsSaid);
+            }
             var now = found[i].Readings[0].Entry;
             if (now.Pos != "verb" || !_withObject.TryGetValue(now.Stem, out var other)) continue;
             for (var k = i - 1; k >= Math.Max(0, i - _besideWithin) && IsPlainGap(k); k--)
