@@ -12,6 +12,8 @@ const helperVerbs = {
   'ئولتۇر': 'it is going on',
   'بەر': 'it is done for someone',
   'كەل': 'it has gone on up to now',
+  'قوي': 'it was done and left that way',
+  'ئال': 'it is done for oneself',
 };
 
 /// Plain-English names for the grammar tags the dictionary returns.

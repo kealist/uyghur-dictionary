@@ -3809,6 +3809,12 @@ class UyghurDictionary {
         final helper = gets[all[i]] as String;
         all.replaceRange(i, i + 1, [if (helper.isNotEmpty) helper, 'get==']);
       }
+      // Eyes that are closed are يۇمۇق, a door is يېپىق.
+      final eyes = (_english['right'] as Map)['eyes'] as List;
+      if (const ['closed', 'shut'].contains(all[i]) &&
+          all.take(i).any(eyes.contains)) {
+        all[i] += '=';
+      }
       // "They won" is no "won't", and "she grew flowers" is about growing them.
       final acting = _english['acting'] as Map, acts = acting[all[i]];
       final whoseIs = (_english['split'] as Map)['whose'] as List;

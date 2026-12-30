@@ -788,6 +788,46 @@ class Readings extends StatelessWidget {
 }
 
 /// The likeliest match for each word of a text.
+/// What a word says together with a form of a verb before it, where neither says it
+/// alone: چېكىشكە بولمايدۇ "smoking is not allowed", كەلگەندىن كېيىن "after coming".
+String? _builtWith(TextWord before, TextWord word) {
+  final entry = word.readings.firstOrNull?.entry;
+  final first = before.readings.firstOrNull;
+  if (entry == null || first == null) return null;
+  // بېرىش is "going", a noun of its own, and also a form of "to go".
+  final doing = before.readings
+      .where((one) => one.tags.contains('verbal-noun'))
+      .firstOrNull
+      ?.tags;
+  final tags = first.entry.pos == 'verb' ? first.tags : const <String>[];
+  final isDone = tags.contains('participle') && tags.contains('past');
+  switch (entry.stem) {
+    case 'كېرەك' || 'لازىم' when doing != null:
+      return 'must, have to';
+    case 'مۇمكىن' when doing != null:
+      return 'may, might';
+    case 'ئۈچۈن' when doing != null:
+      return 'in order to do that';
+    case 'ئۈچۈن' when isDone && tags.contains('having-or-being'):
+      return 'because of that';
+    case 'بۇرۇن' || 'ئىلگىرى' when doing?.last == 'ablative':
+      return 'before doing that';
+    case 'كېيىن' when isDone && tags.last == 'ablative':
+      return 'after doing that';
+    case 'ئىد' when isDone:
+      return tags.contains('progressive') ? 'was doing' : 'had done';
+    case 'بول' when doing?.last == 'dative':
+      return 'whether that is allowed';
+    case 'بول' when tags.contains('intention'):
+      return 'to decide to do that';
+    case 'بول' when isDone && tags.last == 'past':
+      return word.readings.first.tags.contains('conditional')
+          ? 'if that had been so'
+          : null;
+  }
+  return null;
+}
+
 /// What a verb says together with the verb before it, if it may be its helper.
 String? helpFrom(List<TextWord> words, int at) {
   Entry? verb(TextWord word) {
@@ -799,8 +839,12 @@ String? helpFrom(List<TextWord> words, int at) {
       words[i].start == words[i - 1].start + words[i - 1].text.length + 1;
   String? ending(TextWord word) =>
       verb(word) == null ? null : word.readings.first.tags.lastOrNull;
+  if (at == 0 || !follows(at)) return null;
+  if (_builtWith(words[at - 1], words[at]) case final meaning?) {
+    return 'With the verb before it: $meaning';
+  }
   final helper = verb(words[at])?.stem;
-  if (helper == null || at == 0 || !follows(at)) return null;
+  if (helper == null) return null;
   final before = ending(words[at - 1]);
   if (before == 'and-then') {
     final adds = helperVerbs[helper];

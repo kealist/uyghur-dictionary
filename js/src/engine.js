@@ -1976,6 +1976,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (let i = 0; i < all.length; i++) {
       // "He got me a book" is ئېلىپ بەردى, got it for me.
       if (typeof gets[all[i]] === "string" && all[i] !== "about" && all[i + 1] !== "it" && Object.hasOwn(objects.pronouns, all[i + 1] ?? "") && ["a", "an", "some"].includes(all[i + 2]) && all[i + 3]) all.splice(i, 1, ...(gets[all[i]] ? [gets[all[i]]] : []), "get==");
+      // Eyes that are closed are يۇمۇق, a door is يېپىق.
+      if (["closed", "shut"].includes(all[i]) && all.slice(0, i).some((word) => grammar.english.right.eyes.includes(word))) all[i] += "=";
       // "They won" is no "won't", and "she grew flowers" is about growing them.
       const { acting } = grammar.english, thing = i + (Object.hasOwn(objects.pronouns, all[i + 1] ?? "") ? 2 : 1), named2 = thing + (["the", "some", "a", "these", "those", "this", "that"].includes(all[thing]) || split.whose.includes(all[thing]) ? 1 : 0);
       if (Array.isArray(acting[all[i]]) && all[i] !== "passing" && (all[i] === "won" ? all[i + 1] !== "t" : all[i].startsWith("pass") ? acting.passing.includes(all[named2]) : named2 < all.length && !skip.includes(all[named2]) && nounAt(all, named2, true))) all.splice(i, 1, ...acting[all[i]]);

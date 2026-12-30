@@ -89,7 +89,7 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _saidOpeners, _saidIs, _saidKinds, _roughlyWords, _roughlyAlways, _roughlyAfter;
     private readonly Dictionary<string, string[]> _had, _acting;
     private readonly Dictionary<string, string> _placeWords, _needing;
-    private readonly HashSet<string> _leadsTime;
+    private readonly HashSet<string> _leadsTime, _eyes;
     private readonly string _leadsTimed;
     private readonly HashSet<string> _crossingOf, _crossingAfter, _notCounted;
     private readonly Relation _doneBy;
@@ -398,6 +398,7 @@ public sealed partial class UyghurDictionary
         var needing = english.GetProperty("having").GetProperty("needing");
         _needing = needing.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.String).Concat(needing.GetProperty("whom").EnumerateObject()).ToDictionary(p => p.Name, p => p.Value.GetString()!);
         (_leadsTime, _leadsTimed) = (ListIn(english.GetProperty("leads"), "time"), english.GetProperty("leads").GetProperty("timed").GetString()!);
+        _eyes = ListIn(english.GetProperty("right"), "eyes");
         _placeWords = english.GetProperty("somewhere").GetProperty("places").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _acting = english.GetProperty("acting").EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
             .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
@@ -2196,6 +2197,8 @@ public sealed partial class UyghurDictionary
             // "He got me a book" is ئېلىپ بەردى, got it for me.
             if (_gets.TryGetValue(all[i], out var getter) && WordAt(i + 1) is { } forWhom && forWhom != "it" && _objectPronouns.ContainsKey(forWhom) && (WordAt(i + 2) is "a" or "an" or "some") && i + 3 < all.Count)
                 Put(i, 1, getter == "" ? ["get=="] : [getter, "get=="]);
+            // Eyes that are closed are يۇمۇق, a door is يېپىق.
+            if (all[i] is "closed" or "shut" && all.Take(i).Any(_eyes.Contains)) all[i] += "=";
             // "They won" is no "won't", and "she grew flowers" is about growing them.
             var thing = i + (WordAt(i + 1) is { } givenTo && _objectPronouns.ContainsKey(givenTo) ? 2 : 1);
             var given = thing + (WordAt(thing) is { } leading && (leading is "the" or "some" or "a" or "these" or "those" or "this" or "that" || _splitWhose.Contains(leading)) ? 1 : 0);

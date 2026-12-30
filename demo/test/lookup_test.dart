@@ -245,6 +245,22 @@ void main() {
     expect(help('مەن تاماق يەپ بولدۇم'), contains('finished'));
     expect(help('ئۇ دوختۇر بولدى'), isNull);
     expect(help('بولدى'), isNull);
+    expect(help('بۇ يەردە تاماكا چېكىشكە بولمايدۇ'), contains('allowed'));
+    expect(help('مەن بېرىشىم كېرەك'), contains('must'));
+    expect(help('بارماسلىقىڭىز كېرەك'), contains('must'));
+    expect(help('ئۇ كېلىشى مۇمكىن'), contains('might'));
+    expect(help('ئۇ كەلگەندىن كېيىن'), contains('after'));
+    expect(help('بېرىشتىن بۇرۇن'), contains('before doing'));
+    expect(help('ئۇ كەلگەن بولسا'), contains('if that had'));
+    expect(help('ئۇ كەلگەن ئىدى'), contains('had done'));
+    expect(help('ئۇ ئۇخلاۋاتقان ئىدى'), contains('was doing'));
+    expect(help('مەن بارماقچى بولدۇم'), contains('decide'));
+    expect(help('ئۇ بارغانلىقى ئۈچۈن'), contains('because'));
+    expect(help('يېزىش ئۈچۈن'), contains('in order'));
+    expect(help('ئۇ كىتابنى ئېلىپ قويدى'), contains('left that way'));
+    expect(help('ماڭا پۇل كېرەك'), isNull);
+    expect(help('سىز ئۈچۈن'), isNull);
+    expect(help('ئۇ ياخشى ئىدى'), isNull);
   });
 
   testWidgets('a helper verb says what it adds', (tester) async {
