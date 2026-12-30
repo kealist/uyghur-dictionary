@@ -15,6 +15,7 @@ import 'endings.g.dart';
 import 'english.dart';
 import 'gloss.dart';
 import 'labels.dart';
+import 'order.dart';
 import 'practice.dart';
 import 'random.dart';
 import 'selectable.dart';
@@ -1781,45 +1782,109 @@ class _LookupPageState extends State<LookupPage> {
   }
 
   Widget _english(String text, List<Entry> english,
-          {bool meant = false, bool isPart = false}) =>
-      ResultList(
-        title: isPart || text.contains(' ') && _isWordByWord(text, english)
-            ? 'Not a translation: Uyghur for each part'
-                '${verbComesEarly(english) ? '. The verb goes last in Uyghur.' : ''}'
-            : meant
-                ? 'If you meant “$text” in English'
-                : 'Uyghur for “$text”',
-        children: [
-          for (final entry in english.take(20))
-            Builder(
-              builder: (context) => InkWell(
-                onTap: () {
-                  clearSelection(context);
-                  _word.text = entry.lemma;
-                  _changed();
-                },
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _Headword([entry], widget.script),
-                                if (wordBehind(entry) case final word?)
-                                  _From(word, widget.script),
-                              ]),
-                        ),
-                        CopyButton(entry.lemma, widget.script),
-                        _SaveButton((wordBehind(entry) ?? entry).lemma),
-                      ]),
-                ),
+      {bool meant = false, bool isPart = false}) {
+    final isByWord =
+        isPart || text.contains(' ') && _isWordByWord(text, english);
+    final ordered = isByWord && !isPart && _missing(text).isEmpty
+        ? inUyghurOrder(english)
+        : null;
+    final parts = ResultList(
+      title: isByWord
+          ? ordered != null
+              ? 'Uyghur for each part'
+              : 'Not a translation: Uyghur for each part'
+                  '${verbComesEarly(english) ? '. The verb goes last in Uyghur.' : ''}'
+          : meant
+              ? 'If you meant “$text” in English'
+              : 'Uyghur for “$text”',
+      children: [
+        for (final entry in english.take(20))
+          Builder(
+            builder: (context) => InkWell(
+              onTap: () {
+                clearSelection(context);
+                _word.text = entry.lemma;
+                _changed();
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _Headword([entry], widget.script),
+                              if (wordBehind(entry) case final word?)
+                                _From(word, widget.script),
+                            ]),
+                      ),
+                      CopyButton(entry.lemma, widget.script),
+                      _SaveButton((wordBehind(entry) ?? entry).lemma),
+                    ]),
               ),
             ),
-        ],
-      );
+          ),
+      ],
+    );
+    if (ordered == null) return parts;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _InOrder([for (final entry in ordered) entry.lemma].join(' '),
+          script: widget.script, onOpen: (sentence) {
+        _word.text = sentence;
+        _changed();
+      }),
+      const SizedBox(height: 28),
+      parts,
+    ]);
+  }
+}
+
+/// The parts of an English sentence joined in Uyghur order, with the verb last. A
+/// tap reads the sentence word by word.
+class _InOrder extends StatelessWidget {
+  const _InOrder(this.sentence, {required this.script, required this.onOpen});
+
+  /// In Arabic letters.
+  final String sentence;
+  final String script;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final quiet = theme.textTheme.titleSmall
+        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return ResultList(title: 'A rough Uyghur sentence', children: [
+      InkWell(
+        onTap: () {
+          clearSelection(context);
+          onOpen(sentence);
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Uyghur(sentence, script, size: 22, weight: FontWeight.w600),
+                    if (script == 'arabic')
+                      Text(inScript(sentence, 'latin'), style: quiet),
+                    const SizedBox(height: 4),
+                    Text(
+                        'The parts below, put in Uyghur order with the verb last. '
+                        'It may need changes to sound natural.',
+                        style: theme.textTheme.bodySmall),
+                  ]),
+            ),
+            CopyButton(sentence, script),
+          ]),
+        ),
+      ),
+    ]);
+  }
 }
 
 /// What kind of word [entry] is, or "phrase" for one of several words that is no

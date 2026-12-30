@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 import 'package:uyghur_dictionary_demo/main.dart';
+import 'package:uyghur_dictionary_demo/order.dart';
 
 void main() {
   // Each widget test must load the proverbs afresh.
@@ -247,6 +248,50 @@ void main() {
     expect(verbComesEarly(searchFor('I want a book')), isTrue);
     expect(verbComesEarly(searchFor('I know that he is ill')), isTrue);
     expect(verbComesEarly(searchFor('where is my book')), isFalse);
+  });
+
+  test('the parts of an English sentence are put in Uyghur order', () {
+    String? order(String text) =>
+        inUyghurOrder(searchFor(text))?.map((e) => e.lemma).join(' ');
+    for (final (english, uyghur) in [
+      ('I lost my passport', 'پاسپورتۇمنى يوقاتتىم'),
+      ('my parents live in Kashgar', 'ئاتا-ئانام قەشقەردە ياشايدۇ'),
+      ('the weather is nice today', 'ھاۋا بۈگۈن ئوبدان'),
+      ('where can I buy bread', 'نان قەيەردە سېتىۋالالايمەن'),
+      ('I want to go home', 'ئۆيگە قايتىشنى خالايمەن'),
+      ('the city where I was born is small', 'مەن تۇغۇلغان شەھەر كىچىك'),
+    ]) {
+      expect(order(english), uyghur, reason: english);
+    }
+    // Several clauses, or parts that this order would tear apart.
+    for (final english in [
+      'while I was sleeping the phone rang',
+      'both my brothers are teachers',
+      'I hope you get well soon',
+      'I am used to getting up early',
+      'book',
+    ]) {
+      expect(order(english), isNull, reason: english);
+    }
+  });
+
+  testWidgets('An English sentence is shown whole, and can be read',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'I lost my passport');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('A rough Uyghur sentence'), findsOneWidget);
+    expect(find.text('Uyghur for each part'), findsOneWidget);
+    await tester.tap(find.textContaining('put in Uyghur order'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+        'پاسپورتۇمنى يوقاتتىم');
+    expect(find.text('A rough Uyghur sentence'), findsNothing);
   });
 
   testWidgets('Uyghur in Arabic script is typed from right to left',
