@@ -1462,7 +1462,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * What someone has, or what there is: "I have a book" is كىتابىم بار and "is there water" سۇ بارمۇ. "I have eaten", "I have to go" and "I have
    * a cold" are none of these.
    */
-  function hasThing(words, at, later = undefined) {
+  function hasThing(words, at, later = undefined, { lead: opening, giving } = {}) {
+    const willHave = later ? undefined : havingLater(words, at);
+    if (willHave) return willHave;
     // "There must be a way" is يول بولۇشى كېرەك.
     const willBe = later || !words.includes("there") ? undefined : laterBe(words, at);
     if (willBe?.asked[at] === "there") {
@@ -1475,7 +1477,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const { ask, who, not, have, how } = match.groups, isYet = grammar.english.told.yet.includes(before), isIf = before === "if" || isYet, isMany = /lot|m[au]/.test(how ?? ""), helper = `${ask ?? ""} ${not ?? ""} ${have ?? ""}`;
     // "I need a key" is said much as "I have a key" is: ماڭا ئاچقۇچ كېرەك.
     const isNeed = have?.startsWith("need") ?? false, saying = isNeed ? having.needing : having;
-    if (!(ask || have) || (not && isMany) || (!isIf && notAfter.includes(before)) || (before && Object.hasOwn(asking, before)) || before === "t" || (who === "i" && before === "and" && !words.slice(0, at).includes("i"))) return undefined;
+    const isWhen = before === "when" && Boolean(have) && !ask && !isNeed && who !== "there";
+    if (!(ask || have) || (not && isMany) || (!isIf && !isWhen && notAfter.includes(before)) || (before && Object.hasOwn(asking, before)) || before === "t" || (who === "i" && before === "and" && !words.slice(0, at).includes("i"))) return undefined;
     let next = at + match[0].trim().split(" ").length;
     const isNoOne = who === "there" && how === "no" && words[next] === "one";
     if (isNoOne) next--;
@@ -1487,13 +1490,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     // "I need you" is ماڭا سىز كېرەك.
     const needed = isNeed && !how && Object.hasOwn(saying.who, word ?? "") && (next + 1 === words.length || skip.includes(words[next + 1])) ? saying.who[word] : undefined;
-    if (next >= words.length || (skip.includes(word) && !needed) || word === "twice" || (!later && having.notOwned.includes(word))) return undefined;
+    if (next >= words.length || (skip.includes(word) && !needed) || word === "twice" || ((!later || who !== "there") && having.notOwned.includes(word)) || (later && who !== "there" && giving === undefined && having.eaten.includes(word))) return undefined;
     if (who !== "there" && !isNeed) {
       if (!how && !plurals.includes(word) && ((/(ed|ing)$/.test(word) && !word.endsWith("thing")) || sameInPast.includes(word) || Object.hasOwn(irregular, word))) return undefined;
       // "To have a cold" and "to have lunch" are verbs.
       for (let size = 1; size <= 3 && next + size <= words.length; size++) {
         const phrase = `have ${how === "a" || how === "an" ? `${how} ` : ""}${words.slice(next, next + size).join(" ")}`;
-        if (isKnown(phrase) && searchPhrase(`to ${phrase}`, phrase)[0]?.pos === "verb") return undefined;
+        if (isKnown(phrase) && giving === undefined && searchPhrase(`to ${phrase}`, phrase)[0]?.pos === "verb") return undefined;
       }
     }
     // "I have nothing" is ھېچنېمەم يوق, and "I don't have anything" as well.
@@ -1505,21 +1508,37 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     let thing = needed ? { entry: { lemma: needed, pos: "pronoun", stem: needed }, size: 1, isPlural: false } : had2 ? { entry: { ...lookup(stem)[0], pos: "pronoun" }, size: 1, isPlural: false } : isMore ? toDo : nounAt(words, next, false), lead = isMany ? having.many : undefined;
     if (!thing) {
       const first = searchPhrase(word, word)[0];
-      thing = ["adjective", "numeral"].includes(first?.pos) ? nounAt(words, next + 1, true) : undefined;
+      thing = ["adjective", "numeral"].includes(first?.pos) || word === "another" ? nounAt(words, next + 1, true) : undefined;
       if (!thing) return undefined;
-      lead = lead ? `${lead} ${first.lemma}` : first.lemma;
+      const more = word === "another" ? grammar.english.amounts.words.another.any : first.lemma;
+      lead = lead ? `${lead} ${more}` : more;
       next++;
     }
     const end = next + thing.size, after = words[end];
     // "I have a school bag" is about the bag, and "a cup of tea" about the tea.
     if (["s", "of"].includes(after) || (after && after !== "here" && !skip.includes(after) && ["noun", "name"].includes(searchPhrase(after, after)[0]?.pos) && !grammar.english.times.includes(after))) return undefined;
     const isNo = Boolean(not) || how === "no" || isNone, isAsked = Boolean(ask) && !isIf;
-    const tags = [thing.isPlural && !lead && !isNo && !isAsked && !isIf && "plural", !isNeed && having.owners[who]].filter(Boolean);
+    const tags = [thing.isPlural && !lead && !isNo && !isAsked && !isIf && "plural", giving ?? (!isNeed && having.owners[who])].filter(Boolean);
     const lemma = tags.length ? decline(thing.entry.stem, tags)[0] : thing.entry.lemma;
-    const isPast = /\b(did|had|was|were|needed)/.test(helper), is = later && !isNo && !isIf ? later : isIf ? (isNo ? saying.ifNot : saying.if) : isNo ? saying.no : isAsked ? (isPast ? saying.askedPast : saying.asked) : saying.yes;
+    const isPast = /\b(did|had|was|were|needed)/.test(helper), is = later && !isNo && !isIf ? later : isWhen ? (isNo ? having.whenNot : having.when) : isIf ? (isNo ? saying.ifNot : saying.if) : isNo ? saying.no : isAsked ? (isPast ? saying.askedPast : saying.asked) : saying.yes;
     if (!lemma || (isAsked && isNo) || (later && (isNo || isIf))) return undefined;
-    const uyghur = [isNeed && saying.whom[who], lead, glue + lemma, isYet ? is.replace(/ا$/, "ىمۇ") : is, isPast && !isIf && !isAsked && having.past].filter(Boolean).join(" ");
-    return { size: end - at, entry: { ...inWords(uyghur, asSaid(words.slice(at, end))), pos: thing.entry.pos, stem: thing.entry.stem } };
+    const uyghur = [isNeed && saying.whom[who], opening, lead, glue + lemma, isYet ? is.replace(/ا$/, "ىمۇ") : is, isPast && !isIf && !isWhen && !isAsked && having.past].filter(Boolean).join(" ");
+    return { size: end - at, drops: isWhen, entry: { ...inWords(uyghur, asSaid(words.slice(at, end))), pos: thing.entry.pos, stem: thing.entry.stem } };
+  }
+
+  /** "I will have a car" is ماشىنام بولىدۇ, "who has a car" كىمنىڭ ماشىنىسى بار and "can I have a pen" قەلەم بېرەمسىز. */
+  function havingLater(words, at) {
+    const { having: { later, asker, giving, owners }, told: { notAfter } } = grammar.english, who = words[at], before = words[at - 1];
+    const isAsked = at === 0 && who === "who", isGiven = at === 0 && ["can", "could", "may"].includes(who);
+    if (!isAsked && !isGiven && (who === "=" || !Object.hasOwn(owners, who ?? "") || (before && (notAfter.includes(before) || before === "t")))) return undefined;
+    const from = isGiven ? at : at + 1, table = isAsked ? asker : isGiven ? giving : later;
+    const size = [4, 3, 2, 1].find((size) => from + size < words.length && Object.hasOwn(table, words.slice(from, from + size).join(" ")));
+    if (!size) return undefined;
+    const [lead, become] = table[words.slice(from, from + size).join(" ")].split("|"), rest = words.slice(from + size), isThe = isGiven && rest[0] === "the";
+    const added = [isAsked ? "he" : isGiven ? "i" : who, "have"], found = hasThing([...added, ...rest.slice(isThe ? 1 : 0)], 0, become, { lead, giving: isGiven ? (isThe ? "accusative" : "") : undefined });
+    if (!found) return undefined;
+    const length = found.size - 2 + from - at + size + (isThe ? 1 : 0);
+    return { size: length, entry: { ...found.entry, meanings: [asSaid(words.slice(at, at + length))] } };
   }
 
   /**
@@ -2507,7 +2526,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         // "She cooked rice" is not about cooked rice.
         if (hasCooked(at) && searchPhrase(phrase, phrase)[0]?.pos === "noun") continue;
         // "I like this song" is not about songs like this.
-        if (part[0] === "like" && (isPerson(at - 1) || nounEnd === at) && grammar.english.pointers.includes(part[1]) && (at + 2 === all.length || !skip.includes(all[at + 2]))) continue;
+        if (part[0] === "like" && (isPerson(at - 1) || nounEnd === at || (["not", "t"].includes(all[at - 1]) && Object.hasOwn(asking, all[at - 2].replace(/n$/, "")) && !being.includes(all[at - 2]))) && grammar.english.pointers.includes(part[1]) && (at + 2 === all.length || !skip.includes(all[at + 2]))) continue;
         found = isKnown(phrase) ? searchPhrase(asked + phrase, phrase)[0]
           : searchNumber(phrase)[0] ?? (all[at - 1] === "from" ? undefined : searchAmount(phrase)[0]) ?? searchCounted(phrase);
         // "It will rain" is about raining.

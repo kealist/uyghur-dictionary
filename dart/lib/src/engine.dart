@@ -4438,7 +4438,63 @@ class UyghurDictionary {
   /// What someone has, or what there is: "I have a book" is كىتابىم بار and "is there
   /// water" سۇ بارمۇ. "I have eaten", "I have to go" and "I have a cold" are none of
   /// these.
-  (int, Entry)? _hasThing(List<String> words, int at, {String? later}) {
+  /// "I will have a car" is ماشىنام بولىدۇ, "who has a car" كىمنىڭ ماشىنىسى بار and "can I
+  /// have a pen" قەلەم بېرەمسىز.
+  (int, Entry)? _havingLater(List<String> words, int at) {
+    if (at >= words.length) return null;
+    final having = _english['having'] as Map, who = words[at];
+    final before = at > 0 ? words[at - 1] : '';
+    final isAsked = at == 0 && who == 'who';
+    final isGiven = at == 0 && const ['can', 'could', 'may'].contains(who);
+    if (!isAsked &&
+        !isGiven &&
+        (who == '=' ||
+            !(having['owners'] as Map).containsKey(who) ||
+            ((_english['told'] as Map)['notAfter'] as List).contains(before) ||
+            before == 't')) {
+      return null;
+    }
+    final from = isGiven ? at : at + 1;
+    final table = having[isAsked
+        ? 'asker'
+        : isGiven
+            ? 'giving'
+            : 'later'] as Map;
+    for (var size = 4; size > 0; size--) {
+      if (from + size >= words.length) continue;
+      final said = table[words.sublist(from, from + size).join(' ')];
+      if (said == null) continue;
+      final [opening, become] = (said as String).split('|');
+      final isThe = isGiven && words[from + size] == 'the';
+      final skipped = from + size + (isThe ? 1 : 0);
+      final found = _hasThing([
+        isAsked
+            ? 'he'
+            : isGiven
+                ? 'i'
+                : who,
+        'have',
+        ...words.sublist(skipped)
+      ], 0,
+          later: become,
+          opening: opening,
+          giving: isGiven ? (isThe ? 'accusative' : '') : null);
+      if (found == null) return null;
+      final length = found.$1 - 2 + skipped - at, entry = found.$2;
+      return (
+        length,
+        _inWords(entry.lemma, _asSaid(words.sublist(at, at + length)),
+            entry.pos, entry.stem)
+      );
+    }
+    return null;
+  }
+
+  (int, Entry)? _hasThing(List<String> words, int at,
+      {String? later, String opening = '', String? giving}) {
+    if (later == null) {
+      if (_havingLater(words, at) case final found?) return found;
+    }
     // "There must be a way" is يول بولۇشى كېرەك.
     if (later == null && words.contains('there')) {
       if (_laterBe(words, at) case (final said, final become, final asked)
@@ -4470,9 +4526,14 @@ class UyghurDictionary {
     final isYet = (told['yet'] as List).contains(before);
     final isIf = before == 'if' || isYet;
     final isMany = RegExp('lot|m[au]').hasMatch(how);
+    final isWhen = before == 'when' &&
+        have != null &&
+        ask == null &&
+        !have.startsWith('need') &&
+        who != 'there';
     if (ask == null && have == null ||
         not != null && isMany ||
-        !isIf && (told['notAfter'] as List).contains(before) ||
+        !isIf && !isWhen && (told['notAfter'] as List).contains(before) ||
         (told['asking'] as Map).containsKey(before) ||
         before == 't' ||
         who == 'i' && before == 'and' && !words.take(at).contains('i')) {
@@ -4522,7 +4583,12 @@ class UyghurDictionary {
     if (next >= words.length ||
         skip.contains(words[next]) && needed == null ||
         words[next] == 'twice' ||
-        later == null && (having['notOwned'] as List).contains(words[next])) {
+        (later == null || who != 'there') &&
+            (having['notOwned'] as List).contains(words[next]) ||
+        later != null &&
+            who != 'there' &&
+            giving == null &&
+            (having['eaten'] as List).contains(words[next])) {
       return null;
     }
     final word = words[next];
@@ -4540,7 +4606,8 @@ class UyghurDictionary {
         final article = how == 'a' || how == 'an' ? '$how ' : '';
         final phrase =
             'have $article${words.sublist(next, next + size).join(' ')}';
-        if (_isKnown(phrase) &&
+        if (giving == null &&
+            _isKnown(phrase) &&
             _searchPhrase('to $phrase', phrase).firstOrNull?.pos == 'verb') {
           return null;
         }
@@ -4573,12 +4640,16 @@ class UyghurDictionary {
     var lead = isMany ? having['many'] as String : '';
     if (thing == null) {
       final first = _searchPhrase(word, word).firstOrNull;
-      if (first == null || !['adjective', 'numeral'].contains(first.pos)) {
+      final isMore = word == 'another';
+      if (first == null ||
+          !isMore && !['adjective', 'numeral'].contains(first.pos)) {
         return null;
       }
       thing = _nounAt(words, next + 1, true);
       if (thing == null) return null;
-      lead = '$lead ${first.lemma}'.trim();
+      final amounts = (_english['amounts'] as Map)['words'] as Map;
+      final more = isMore ? (amounts[word] as Map)['any'] : first.lemma;
+      lead = '$lead $more'.trim();
       next++;
     }
     final (entry, size, isPlural) = thing;
@@ -4598,7 +4669,9 @@ class UyghurDictionary {
     }
     final isNo = not != null || how == 'no' || isNone;
     final isAsked = ask != null && !isIf;
-    final owner = (having['owners'] as Map)[who] as String?;
+    final owner = giving == ''
+        ? null
+        : giving ?? (having['owners'] as Map)[who] as String?;
     final tags = [
       if (isPlural && lead.isEmpty && !isNo && !isAsked && !isIf) 'plural',
       if (owner != null && !isNeed) owner,
@@ -4610,19 +4683,22 @@ class UyghurDictionary {
     final isPast = RegExp(r'\b(did|had|was|were|needed)')
         .hasMatch('${ask ?? ''} ${not ?? ''} ${have ?? ''}');
     final being = later ??
-        saying[isIf
-            ? (isNo ? 'ifNot' : 'if')
-            : isNo
-                ? 'no'
-                : isAsked
-                    ? (isPast ? 'askedPast' : 'asked')
-                    : 'yes'] as String;
+        saying[isWhen
+            ? (isNo ? 'whenNot' : 'when')
+            : isIf
+                ? (isNo ? 'ifNot' : 'if')
+                : isNo
+                    ? 'no'
+                    : isAsked
+                        ? (isPast ? 'askedPast' : 'asked')
+                        : 'yes'] as String;
     final uyghur = [
       if (isNeed) (saying['whom'] as Map)[who],
+      if (opening.isNotEmpty) opening,
       if (lead.isNotEmpty) lead,
       '$glue$lemma',
       isYet ? being.replaceFirst(RegExp(r'ا$'), 'ىمۇ') : being,
-      if (isPast && !isIf && !isAsked) having['past'],
+      if (isPast && !isIf && !isWhen && !isAsked) having['past'],
     ].join(' ');
     return (
       end - at,
@@ -6832,7 +6908,13 @@ class UyghurDictionary {
         }
         // "I like this song" is not about songs like this.
         if (part[0] == 'like' &&
-            (persons.containsKey(before) || nounEnd == at) &&
+            (persons.containsKey(before) ||
+                nounEnd == at ||
+                at > 1 &&
+                    (before == 'not' || before == 't') &&
+                    asking.containsKey(
+                        all[at - 2].replaceFirst(RegExp(r'n$'), '')) &&
+                    !being.contains(all[at - 2])) &&
             (_english['pointers'] as List).contains(part[1]) &&
             (at + 2 == all.length || !skip.contains(all[at + 2]))) {
           continue;
