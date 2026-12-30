@@ -1176,7 +1176,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // The meaning asked for, or else the first.
     const meanings = entry.meanings.flatMap((meaning) => [...meaning.matchAll(/(?:^|[,;] )to ([^,;(]*[^,;( ])/g)].map((match) => match[1]));
     const meaning = meanings.find((one) => forms.includes(one)) ?? meanings[0];
-    return lemma && meaning && { ...inWords(after ? `${lemma} ${after}` : lemma, `${english} ${meaning}`.trim()), pos: "verb", stem: entry.stem };
+    return lemma && meaning && { ...inWords(after ? `${lemma} ${after}` : lemma, `${english} ${english === "keep" ? asked.replace(/^to /, "") : meaning}`.trim()), pos: "verb", stem: entry.stem };
   }
 
   /** Whether some entry means just this English word or phrase, in some form. */
@@ -1697,7 +1697,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function needed(entry, words, at, size, mode, from, to, nounEnd, hadVerb) {
     const { needs, told } = grammar.english, isSmall = (word) => told.adverbs.includes(word);
     // "He must have come" is كەلگەن بولسا كېرەك, and "you had better go" كەتسىڭىز ياخشى بولاتتى.
-    const guess = /^(will|would|would_it|must|may)( not)? have$|^had better/.test(mode) ? grammar.english.guesses[mode.split(" ")[0]] : undefined;
+    const guess = /^(will|would|would_it|must|may)( not)? have$|^(had better|rather)/.test(mode) ? grammar.english.guesses[mode.split(" ")[0]] : undefined;
     if (entry.pos !== "verb" || !(guess || Object.hasOwn(needs.said, mode))) return undefined;
     const isTurned = to - from === 1 && to < at && Object.hasOwn(told.persons, words[to]);
     if (!words.slice(isTurned ? to + 1 : to, at).every(isSmall)) return undefined;
@@ -1708,7 +1708,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (!person) return undefined;
     if (guess) {
       const isNot = mode.includes(" not") ? ["negative"] : [];
-      const lemma = conjugateAs(entry, person, (one) => [...isNot, ...(mode.startsWith("had") ? ["conditional", one] : ["past-perfect", "3"])]);
+      const lemma = conjugateAs(entry, person, (one) => [...isNot, ...(/^(had|rather)/.test(mode) ? ["conditional", one] : ["past-perfect", "3"])]);
       return lemma && { ...inWords(`${lemma} ${guess[person]}`, asSaid(words.slice(isNoun ? from : start, at + size))), pos: "verb", stem: entry.stem };
     }
     // "Do I have to go" and "does my father have to work".
@@ -1797,6 +1797,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (last.pos === "noun" && !isTold) return said(["participle", "present-future"]);
     if (last.pos !== "adjective") return undefined;
     if (leads.dative.includes(last.stem)) return said(["verbal-noun", "dative"]);
+    // "Happy to see you" is كۆرۈپ خۇشال, and "happy to help" ياردەم قىلىشتىن خۇشال.
+    if (leads.moved.includes(last.stem)) return said(rules.seen.includes(entry.stem) ? ["converb", "and-then"] : ["verbal-noun", "ablative"]);
     if (!leads.plain.some((word) => last.stem.split(" ").includes(word))) return undefined;
     instead(answers.length - 1);
     return said(["verbal-noun"]);
@@ -2094,12 +2096,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     // "Go there" is "go to there", ئۇ يەرگە بار.
     for (let i = 0; i + 1 < all.length; i++) if (["go", "goes", "going", "went", "gone"].includes(all[i]) && all[i + 1] === "there") all.splice(i + 1, 0, "to");
-    // "He kept talking" is گەپ قىلىۋەردى, one verb.
+    // "Keep talking" is گەپ قىلىۋېرىڭ, and "he kept talking" گەپ قىلىۋەردى, one verb.
+    const orders = all[0] === "please" ? 1 : 0;
+    if (all[orders] === "keep" && all.at(orders + (all[orders + 1] === "on" ? 2 : 1))?.endsWith("ing")) all.splice(orders, all[orders + 1] === "on" ? 2 : 1, "do_keep");
     for (let i = 1; i + 1 < all.length; i++) {
       if (!["keep", "keeps", "kept"].includes(all[i])) continue;
       const doing = all[i + 1] === "on" ? i + 2 : i + 1;
       if (all[doing]?.endsWith("ing") && !grammar.english.told.notDoing.includes(all[doing])) all.splice(i, doing - i, `${all[i]}_doing`);
     }
+    // "Who is it for" is about it being for whom.
+    if (all.length > 3 && ["who", "whom"].includes(all[0]) && ["is", "are", "was", "were"].includes(all[1]) && all.at(-1) === "for") all.splice(0, all.length, ...all.slice(2, -1), all[1], "who_for=");
+    // "I am allergic to nuts" has an allergy.
+    for (let i = 1; i < all.length; i++) if (all[i] === "allergic" && ["am", "is", "are", "m", "s", "re"].includes(all[i - 1])) all.splice(i - 1, 2, ["is", "s"].includes(all[i - 1]) ? "has" : "have", "an", "allergy");
+    // "Two more books" are يەنە ئىككى كىتاب.
+    for (let i = 0; i + 1 < all.length; i++) if (all[i + 1] === "more" && all[i + 2] !== "than" && (Object.hasOwn(grammar.numbers.english, all[i]) || /^[0-9]+$/.test(all[i]))) all.splice(i, 2, "yet_more=", all[i]);
     // "Would you have come" asks كەلگەن بولاتتىڭىزمۇ, and "what would you have done" has a word that asks.
     const would = all.indexOf("would");
     if (would >= 0 && would < 3 && Object.hasOwn(persons, all[would + 1] ?? "") && all[would + 2] === "have" && all[would + 3]) all.splice(would, 2, all[would + 1], would ? "would" : "would_it");
@@ -2571,7 +2581,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const isToCome = ["will", "would", "ll"].includes(all[will]) && (isPerson(will - 1) || nounEnd === will || nounEnd === at);
       const isActed = isActedOn(all, at), onWhom = grammar.english.actedOn.whom.includes(all[at + 1]);
       // "Too hot to drink" and "ready to work" are about doing so.
-      const { leads } = grammar.english, isLed = all[at - 1] === "to" && answers.at(-1)?.pos === "adjective" && ((words.includes("too") && answers.at(-2)?.lemma === leads.very) || words.includes("enough") || [...leads.plain, ...leads.dative].includes(answers.at(-1).stem));
+      const { leads } = grammar.english, isLed = all[at - 1] === "to" && answers.at(-1)?.pos === "adjective" && ((words.includes("too") && answers.at(-2)?.lemma === leads.very) || words.includes("enough") || [...leads.plain, ...leads.dative, ...leads.moved].includes(answers.at(-1).stem));
       const asked = isLed || isActed || isDoing || isWished || isAsked || isGone || isToCome || (all[at - 1] === "not" && isPerson(at - 2) && Object.hasOwn(grammar.english.told.asking, all[at - 3]) && !being.includes(all[at - 3])) || (mode ? !["be", "have"].includes(mode) : (subjects.includes(all[at - 1]) && !(grammar.english.told.adverbs.includes(all[at]) && at + 1 < all.length)) || (subjects.includes(all[at - 2]) && grammar.english.told.adverbs.includes(all[at - 1]))) ? "to " : "";
       for (size = Math.min(6, all.length - at); size > 1; size--) {
         const part = all.slice(at, at + size), phrase = part.join(" ");

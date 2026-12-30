@@ -115,7 +115,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _likened, _timed, _timeEnds, _timeAfter, _howMany;
     private readonly Dictionary<string, string> _sources;
     private readonly (string Tag, HashSet<string> Verbs)[] _ruled;
-    private readonly HashSet<string> _ruledBare, _ruledUnowned, _seenVerbs, _seemingVerbs, _notDoing, _feelings, _seeming, _gerundThanks, _gerundWords, _leadsPlain, _leadsDative;
+    private readonly HashSet<string> _ruledBare, _ruledUnowned, _seenVerbs, _seemingVerbs, _notDoing, _feelings, _seeming, _gerundThanks, _gerundWords, _leadsPlain, _leadsDative, _leadsMoved;
     private readonly string _leadsVery, _leadsEnough;
     private readonly Dictionary<string, string> _leadsInstead;
     private readonly HashSet<string> _purposeVerbs, _wishVerbs;
@@ -271,7 +271,7 @@ public sealed partial class UyghurDictionary
         _gerundThanks = ListIn(english.GetProperty("gerunds"), "thanks").ToHashSet();
         _gerundAfter = Pairs(english.GetProperty("gerunds").GetProperty("after"));
         var leads = english.GetProperty("leads");
-        (_leadsPlain, _leadsDative) = ([.. ListIn(leads, "plain")], [.. ListIn(leads, "dative")]);
+        (_leadsPlain, _leadsDative, _leadsMoved) = ([.. ListIn(leads, "plain")], [.. ListIn(leads, "dative")], [.. ListIn(leads, "moved")]);
         (_leadsVery, _leadsEnough) = (leads.GetProperty("very").GetString()!, leads.GetProperty("enough").GetString()!);
         _leadsInstead = Pairs(leads.GetProperty("instead"));
         _ruledOwners = ruled.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
@@ -2279,13 +2279,25 @@ public sealed partial class UyghurDictionary
         if (all.Count > 4 && all[0] is ("if" or "when" or "whenever") && all[1] == "you" && all.IndexOf("you", 3) is > 0 and var second && second + 1 < all.Count && all[second - 1] is not ("so" or "then" or "and" or "or" or "but" or "that")) all.Insert(second, "so");
         // "Go there" is "go to there", ئۇ يەرگە بار.
         for (var i = 0; i + 1 < all.Count; i++) if (all[i] is ("go" or "goes" or "going" or "went" or "gone") && all[i + 1] == "there") all.Insert(i + 1, "to");
-        // "He kept talking" is گەپ قىلىۋەردى, one verb.
+        // "Keep talking" is گەپ قىلىۋېرىڭ, and "he kept talking" گەپ قىلىۋەردى, one verb.
+        var orders = all[0] == "please" ? 1 : 0;
+        if (orders + 1 < all.Count && all[orders] == "keep")
+        {
+            var size = all[orders + 1] == "on" ? 2 : 1;
+            if (orders + size < all.Count && all[orders + size].EndsWith("ing", StringComparison.Ordinal)) Put(orders, size, ["do_keep"]);
+        }
         for (var i = 1; i + 1 < all.Count; i++)
         {
             if (all[i] is not ("keep" or "keeps" or "kept")) continue;
             var doing = all[i + 1] == "on" ? i + 2 : i + 1;
             if (doing < all.Count && all[doing].EndsWith("ing", StringComparison.Ordinal) && !_notDoing.Contains(all[doing])) Put(i, doing - i, [all[i] + "_doing"]);
         }
+        // "Who is it for" is about it being for whom.
+        if (all.Count > 3 && all[0] is ("who" or "whom") && all[1] is ("is" or "are" or "was" or "were") && all[^1] == "for") Put(0, all.Count, [.. all.GetRange(2, all.Count - 3), all[1], "who_for="]);
+        // "I am allergic to nuts" has an allergy.
+        for (var i = 1; i < all.Count; i++) if (all[i] == "allergic" && all[i - 1] is ("am" or "is" or "are" or "m" or "s" or "re")) Put(i - 1, 2, [all[i - 1] is ("is" or "s") ? "has" : "have", "an", "allergy"]);
+        // "Two more books" are يەنە ئىككى كىتاب.
+        for (var i = 0; i + 1 < all.Count; i++) if (all[i + 1] == "more" && (i + 2 >= all.Count || all[i + 2] != "than") && (_englishValues.ContainsKey(all[i]) || all[i].All(char.IsAsciiDigit))) Put(i, 2, ["yet_more=", all[i]]);
         // "Would you have come" asks كەلگەن بولاتتىڭىزمۇ, and "what would you have done" has a word that asks.
         var would = all.IndexOf("would");
         if (would is >= 0 and < 3 && would + 3 < all.Count && _persons.ContainsKey(all[would + 1]) && all[would + 2] == "have") Put(would, 2, [all[would + 1], would > 0 ? "would" : "would_it"]);
@@ -2987,6 +2999,8 @@ public sealed partial class UyghurDictionary
         if (last.Pos == "noun" && !isTold) return Said("participle", "present-future");
         if (last.Pos != "adjective") return null;
         if (_leadsDative.Contains(last.Stem)) return Said("verbal-noun", "dative");
+        // "Happy to see you" is كۆرۈپ خۇشال, and "happy to help" ياردەم قىلىشتىن خۇشال.
+        if (_leadsMoved.Contains(last.Stem)) return _seenVerbs.Contains(entry.Stem) ? Said("converb", "and-then") : Said("verbal-noun", "ablative");
         if (!last.Stem.Split(' ').Any(_leadsPlain.Contains)) return null;
         Instead(answers.Count - 1);
         return Said("verbal-noun");
@@ -3503,7 +3517,7 @@ public sealed partial class UyghurDictionary
             var isActed = IsActedOn(all, at);
             // "Too hot to drink" and "ready to work" are about doing so.
             var isLed = before == "to" && answers.LastOrDefault() is { Pos: "adjective" } led
-                && ((words.Contains("too") && answers.Count > 1 && answers[^2]?.Lemma == _leadsVery) || words.Contains("enough") || _leadsPlain.Contains(led.Stem) || _leadsDative.Contains(led.Stem));
+                && ((words.Contains("too") && answers.Count > 1 && answers[^2]?.Lemma == _leadsVery) || words.Contains("enough") || _leadsPlain.Contains(led.Stem) || _leadsDative.Contains(led.Stem) || _leadsMoved.Contains(led.Stem));
             var asked = isLed || isActed is not null || isDoing || isWished || isAsked || isGone || isToCome || (at > 2 && before == "not" && _persons.ContainsKey(all[at - 2]) && _asking.ContainsKey(all[at - 3]) && !_being.Contains(all[at - 3])) || (mode is null ? (_subjects.Contains(before) && !(_saidAdverbs.Contains(all[at]) && at + 1 < all.Length)) || (at > 1 && _subjects.Contains(all[at - 2]) && _saidAdverbs.Contains(before)) : mode is not ("be" or "have")) ? "to " : "";
             for (size = Math.Min(6, all.Length - at); size > 1; size--)
             {
@@ -3852,7 +3866,7 @@ public sealed partial class UyghurDictionary
     private Entry? Needed(Entry entry, string[] words, int at, int size, string mode, int from, int to, int nounEnd, bool hadVerb)
     {
         // "He must have come" is كەلگەن بولسا كېرەك, and "you had better go" كەتسىڭىز ياخشى بولاتتى.
-        var guess = mode is "would_it have" or "would have" or "would not have" or "will have" or "will not have" or "must have" or "must not have" or "may have" or "may not have" or "had better" or "had better not" ? _guesses[mode.Split(' ')[0]] : null;
+        var guess = mode is "would_it have" or "would have" or "would not have" or "will have" or "will not have" or "must have" or "must not have" or "may have" or "may not have" or "had better" or "had better not" or "rather" or "rather not" ? _guesses[mode.Split(' ')[0]] : null;
         if (entry.Pos != "verb" || (guess is null && !_needSaid.ContainsKey(mode))) return null;
         var isTurned = to - from == 1 && to < at && _persons.ContainsKey(words[to]);
         if (!words[(isTurned ? to + 1 : to)..at].All(_saidAdverbs.Contains)) return null;
@@ -3864,7 +3878,7 @@ public sealed partial class UyghurDictionary
         if (guess is not null)
         {
             string[] isNot = mode.Contains(" not") ? ["negative"] : [];
-            return ConjugateAs(entry, person, one => mode.StartsWith("had", StringComparison.Ordinal) ? [.. isNot, "conditional", one] : [.. isNot, "past-perfect", "3"]) is { } guessed
+            return ConjugateAs(entry, person, one => mode.StartsWith("had", StringComparison.Ordinal) || mode.StartsWith("rather", StringComparison.Ordinal) ? [.. isNot, "conditional", one] : [.. isNot, "past-perfect", "3"]) is { } guessed
                 ? InWords($"{guessed} {guess[person]}", AsSaid(words[(isNoun ? from : start)..(at + size)])) with { Pos = "verb", Stem = entry.Stem }
                 : null;
         }
@@ -3896,7 +3910,7 @@ public sealed partial class UyghurDictionary
         var meanings = entry.Meanings.SelectMany(meaning => ToDo().Matches(meaning).Select(match => match.Groups[1].Value)).ToList();
         var meaning = meanings.Find(forms.Contains) ?? meanings.FirstOrDefault();
         return lemma is null || meaning is null ? null
-            : InWords(mode.After is null ? lemma : $"{lemma} {mode.After}", $"{mode.English} {meaning}".Trim()) with { Pos = "verb", Stem = entry.Stem };
+            : InWords(mode.After is null ? lemma : $"{lemma} {mode.After}", $"{mode.English} {(mode.English != "keep" ? meaning : asked.StartsWith("to ", StringComparison.Ordinal) ? asked[3..] : asked)}".Trim()) with { Pos = "verb", Stem = entry.Stem };
     }
 
     /// <summary>"Twice as" before "big" and "three times" before "bigger": ئىككى ھەسسە. "Three times more" is ئۈچ ھەسسە كۆپ.</summary>

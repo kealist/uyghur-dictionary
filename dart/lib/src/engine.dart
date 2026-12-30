@@ -3892,7 +3892,14 @@ class UyghurDictionary {
         all.insert(i + 1, 'to');
       }
     }
-    // "He kept talking" is گەپ قىلىۋەردى, one verb.
+    // "Keep talking" is گەپ قىلىۋېرىڭ, and "he kept talking" گەپ قىلىۋەردى, one verb.
+    final orders = all[0] == 'please' ? 1 : 0;
+    if (all.elementAtOrNull(orders) == 'keep') {
+      final size = all.elementAtOrNull(orders + 1) == 'on' ? 2 : 1;
+      if (all.elementAtOrNull(orders + size)?.endsWith('ing') ?? false) {
+        all.replaceRange(orders, orders + size, ['do_keep']);
+      }
+    }
     for (var i = 1; i + 1 < all.length; i++) {
       if (!const ['keep', 'keeps', 'kept'].contains(all[i])) continue;
       final doing = all[i + 1] == 'on' ? i + 2 : i + 1;
@@ -3900,6 +3907,31 @@ class UyghurDictionary {
           all[doing].endsWith('ing') &&
           !(told['notDoing'] as List).contains(all[doing])) {
         all.replaceRange(i, doing, ['${all[i]}_doing']);
+      }
+    }
+    // "Who is it for" is about it being for whom.
+    if (all.length > 3 &&
+        const ['who', 'whom'].contains(all[0]) &&
+        const ['is', 'are', 'was', 'were'].contains(all[1]) &&
+        all.last == 'for') {
+      all.replaceRange(0, all.length,
+          [...all.sublist(2, all.length - 1), all[1], 'who_for=']);
+    }
+    // "I am allergic to nuts" has an allergy.
+    for (var i = 1; i < all.length; i++) {
+      if (all[i] == 'allergic' &&
+          const ['am', 'is', 'are', 'm', 's', 're'].contains(all[i - 1])) {
+        final has = const ['is', 's'].contains(all[i - 1]) ? 'has' : 'have';
+        all.replaceRange(i - 1, i + 1, [has, 'an', 'allergy']);
+      }
+    }
+    // "Two more books" are يەنە ئىككى كىتاب.
+    for (var i = 0; i + 1 < all.length; i++) {
+      if (all[i + 1] == 'more' &&
+          all.elementAtOrNull(i + 2) != 'than' &&
+          ((_numbers['english'] as Map).containsKey(all[i]) ||
+              RegExp(r'^[0-9]+$').hasMatch(all[i]))) {
+        all.replaceRange(i, i + 2, ['yet_more=', all[i]]);
       }
     }
     // "Would you have come" asks كەلگەن بولاتتىڭىزمۇ, and "what would you have done" has a word that asks.
@@ -5694,6 +5726,12 @@ class UyghurDictionary {
     if ((leads['dative'] as List).contains(last.stem)) {
       return said(const ['verbal-noun', 'dative']);
     }
+    // "Happy to see you" is كۆرۈپ خۇشال, and "happy to help" ياردەم قىلىشتىن خۇشال.
+    if ((leads['moved'] as List).contains(last.stem)) {
+      return said((rules['seen'] as List).contains(entry.stem)
+          ? const ['converb', 'and-then']
+          : const ['verbal-noun', 'ablative']);
+    }
     if (!last.stem.split(' ').any((leads['plain'] as List).contains)) {
       return null;
     }
@@ -7049,7 +7087,8 @@ class UyghurDictionary {
                   answers[answers.length - 2]?.lemma == leads['very'] ||
               words.contains('enough') ||
               (leads['plain'] as List).contains(led!.stem) ||
-              (leads['dative'] as List).contains(led.stem));
+              (leads['dative'] as List).contains(led.stem) ||
+              (leads['moved'] as List).contains(led.stem));
       final asksVerb = isLed ||
           isActed != null ||
           isDoing ||
@@ -7972,7 +8011,7 @@ class UyghurDictionary {
     // "He must have come" is كەلگەن بولسا كېرەك, and "you had better go" كەتسىڭىز
     // ياخشى بولاتتى.
     final guess =
-        RegExp(r'^(will|would|would_it|must|may)( not)? have$|^had better')
+        RegExp(r'^(will|would|would_it|must|may)( not)? have$|^had better|^rather')
                 .hasMatch(mode)
             ? (_english['guesses'] as Map)[mode.split(' ')[0]] as Map
             : null;
@@ -8001,7 +8040,7 @@ class UyghurDictionary {
           person,
           (one) => [
                 if (mode.contains(' not')) 'negative',
-                if (mode.startsWith('had')) ...[
+                if (mode.startsWith('had') || mode.startsWith('rather')) ...[
                   'conditional',
                   one
                 ] else ...const [
@@ -8075,8 +8114,11 @@ class UyghurDictionary {
     final meaning =
         meanings.where(forms.contains).firstOrNull ?? meanings.firstOrNull;
     if (lemma == null || meaning == null) return null;
+    final name = mode['english'] == 'keep'
+        ? asked.replaceFirst(RegExp(r'^to '), '')
+        : meaning;
     return _inWords(after == null ? lemma : '$lemma $after',
-        '${mode['english']} $meaning'.trim(), 'verb', entry.stem);
+        '${mode['english']} $name'.trim(), 'verb', entry.stem);
   }
 
   late final _endings = [
