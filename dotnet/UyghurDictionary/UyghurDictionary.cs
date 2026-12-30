@@ -53,6 +53,7 @@ public sealed partial class UyghurDictionary
     private readonly Regex[] _havingPatterns;
     private readonly Regex _saysWhat;
     private readonly HashSet<string> _notSo, _notAfterNoun;
+    private readonly Dictionary<string, string[]> _around;
     private readonly Dictionary<string, string> _beingPersons, _beingPointers, _much, _beingWords, _personal;
     private readonly HashSet<string> _notOwned;
     private readonly Dictionary<string, string> _havers, _having;
@@ -77,7 +78,7 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
     private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany, _notWhole, _rightWords, _rightBetween, _rightModes, _rightAfter, _howAsks, _howObject, _whomAsk, _whomAsks, _whomAfter, _oppositeHelpers, _requests, _cost, _costNot;
-    private readonly Dictionary<string, string> _partWords, _partMass, _partOwners, _partWhose, _opposites, _alsoSo, _oppositeSays, _oppositeAsked, _howWhere, _whomKnow, _agedSays, _rightSays, _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
+    private readonly Dictionary<string, string> _partWords, _partMass, _partOwners, _partWhose, _opposites, _alsoSo, _feels, _oppositeSays, _oppositeAsked, _howWhere, _whomKnow, _agedSays, _rightSays, _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
     private readonly string _fold, _foldMore, _mineEnding, _mineAsks;
     private readonly string _askedPlace;
     private readonly string _reportedAs, _time, _toDoIt;
@@ -196,6 +197,7 @@ public sealed partial class UyghurDictionary
         _values = numbers.GetProperty("values").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
         _englishValues = numbers.GetProperty("english").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
         _ordinals = numbers.GetProperty("ordinals").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _around = numbers.GetProperty("around").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
         _counted = numbers.GetProperty("counted").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _plurals = numbers.GetProperty("plurals").EnumerateArray().Select(p => p.GetString()!).ToHashSet();
         _amounts = numbers.GetProperty("amounts").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -288,7 +290,7 @@ public sealed partial class UyghurDictionary
         var opposite = english.GetProperty("opposite");
         (_opposites, _oppositeSays, _oppositeAsked) = (Pairs(opposite.GetProperty("verbs")), Pairs(opposite.GetProperty("says")), Pairs(opposite.GetProperty("asked")));
         (_oppositeHelpers, _requests, _cost, _costNot) = (ListIn(opposite, "helpers"), ListIn(opposite, "requests"), ListIn(opposite, "cost"), ListIn(opposite, "costNot"));
-        _alsoSo = Pairs(what.GetProperty("alsoSo"));
+        (_alsoSo, _feels) = (Pairs(what.GetProperty("alsoSo")), Pairs(what.GetProperty("feels")));
         var howTo = english.GetProperty("howTo");
         (_howAsks, _howObject, _howWhere) = (ListIn(howTo, "asks"), ListIn(howTo, "accusative"), Pairs(howTo.GetProperty("where")));
         var whomRules = english.GetProperty("whom");
@@ -871,6 +873,13 @@ public sealed partial class UyghurDictionary
     private Entry? SearchCounted(string phrase)
     {
         var all = phrase.Split(' ');
+        // "In two days" and "after two days" are ئىككى كۈندىن كېيىن, "every two days" ھەر ئىككى كۈندە.
+        if (_around.TryGetValue(all[0], out var around))
+        {
+            if (all.Length < 3 || !_spans.Contains(all[^1]) || _around.ContainsKey(all[1]) || SearchCounted(string.Join(' ', all[1..])) is not { } span) return null;
+            string[] parts = [around[1], around[0] == "" ? span.Lemma : EndedLast(span.Lemma, around[0]), around[2]];
+            return InWords(string.Join(' ', parts.Where(part => part != "")), all[0] + " " + span.Meanings[0]);
+        }
         var size = all.Length - 1;
         while (size > 0 && (all[size - 1] == "and" || CountOf(string.Join(' ', all[..size])) == 0)) size--;
         if (size == 0) return null;
@@ -1890,7 +1899,8 @@ public sealed partial class UyghurDictionary
             break;
         }
         var costs = all.FindIndex(1, _cost.Contains);
-        if (costs > 0 && costs + 1 < all.Count && !_costNot.Contains(all[costs + 1]))
+        // "It cost me ten dollars" is about its price too.
+        if (costs > 0 && costs + 1 < all.Count && (!_costNot.Contains(all[costs + 1]) || (all[costs + 1] != "of" && costs + 2 < all.Count && CountOf(all[costs + 2]) > 0)))
         {
             var owner = all[costs - 1];
             if (owner == "it") Put(costs - 1, 2, "its", "price");
@@ -2096,6 +2106,14 @@ public sealed partial class UyghurDictionary
             string?[] spoken = [_beingPointers.GetValueOrDefault(who), .. where.Entries[..^1].Select(entry => entry!.Lemma),
                 isShort ? $"{lemma}{(isAsked ? "مۇ" : "")}{_personal.GetValueOrDefault(person)}" : lemma, not != "" && isPast ? _beingWords["not"] : null, being];
             return (last - at, InWords(string.Join(' ', spoken.OfType<string>()), AsSaid(words[at..last])) with { Pos = spot.Pos, Stem = spot.Stem });
+        }
+        // "I am not late" is كېچىكمىدىم, and "are you cold" توڭلىدىڭىزمۇ.
+        if (next < words.Length && _feels.TryGetValue(words[next], out var feels) && (not != "" || ask != "") && !isIf && !isWhen && later is null && how == "" && much == ""
+            && (afterNoun ? words[next] == "late" : who is not ("it" or "this" or "that")) && !(next + 1 < words.Length && words[next + 1] is "for" or "of"))
+        {
+            string[] feeling = [.. not != "" ? ["negative"] : Array.Empty<string>(), not == "never" ? "present-future" : "past", person, .. isAsked ? ["also-or-question"] : Array.Empty<string>()];
+            if (Conjugate(feels, feeling).FirstOrDefault() is { } felt)
+                return (next + 1 - at, InWords(not == "never" ? $"{_beingWords["never"]} {felt}" : felt, AsSaid(words[at..(next + 1)])) with { Pos = "verb", Stem = feels });
         }
         if (next >= words.Length || _smallWords.Contains(words[next]) || (afterNoun ? _notAfterNoun.Contains(words[next]) : who is not ("it" or "this" or "that") && _notSo.Contains(words[next]))) return null;
         var word = words[next];
@@ -2644,6 +2662,8 @@ public sealed partial class UyghurDictionary
                 // "He came here" and "I look at you" are no orders: "come here!"
                 if (at > 0 && (_persons.ContainsKey(before) || nounEnd == at || before is "to" or "t" or "not" || _oppositeHelpers.Contains(before)) && !(before == "you" && at > 1 && _requests.Contains(all[at - 2]))
                     && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "interjection" && SearchPhrase("to " + all[at], all[at]).FirstOrDefault()?.Pos == "verb") continue;
+                // "Come in two days" is no "come in".
+                if (part[^1] == "in" && at + size + 1 < all.Length && CountOf(all[at + size]) > 0 && _spans.Contains(all[at + size + 1])) continue;
                 // "Where to buy bread" is about a place, not about where it goes.
                 if (phrase == "where to" && at + size < all.Length) continue;
                 // "I know nobody" is no "I know".

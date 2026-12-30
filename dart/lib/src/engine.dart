@@ -1522,7 +1522,22 @@ class UyghurDictionary {
   /// years old.
   Entry? _searchCounted(String phrase) {
     final amounts = _numbers['amounts'] as Map;
+    final around = _numbers['around'] as Map;
     final all = phrase.split(' ');
+    // "In two days" and "after two days" are ئىككى كۈندىن كېيىن, "every two days"
+    // ھەر ئىككى كۈندە.
+    if (around[all[0]] case [String tag, String before, String after]) {
+      final span = all.length > 2 &&
+              (_english['spans'] as List).contains(all.last) &&
+              !around.containsKey(all[1])
+          ? _searchCounted(all.skip(1).join(' '))
+          : null;
+      if (span == null) return null;
+      final said = tag == '' ? span.lemma : _endedLast(span.lemma, tag);
+      return _inWords(
+          [before, said, after].where((part) => part != '').join(' '),
+          '${all[0]} ${span.meanings.first}');
+    }
     var size = all.length - 1;
     while (size > 0 &&
         (all[size - 1] == 'and' ||
@@ -3279,9 +3294,13 @@ class UyghurDictionary {
       break;
     }
     final costs = all.indexWhere(cost.contains, 1);
+    // "It cost me ten dollars" is about its price too.
     if (costs > 0 &&
         costs + 1 < all.length &&
-        !(rules['costNot'] as List).contains(all[costs + 1])) {
+        (!(rules['costNot'] as List).contains(all[costs + 1]) ||
+            all[costs + 1] != 'of' &&
+                costs + 2 < all.length &&
+                _count(all[costs + 2]) > 0)) {
       final owner = all[costs - 1];
       if (owner == 'it') {
         all.replaceRange(costs - 1, costs + 1, ['its', 'price']);
@@ -3732,6 +3751,36 @@ class UyghurDictionary {
             spot.pos,
             spot.stem)
       );
+    }
+    // "I am not late" is كېچىكمىدىم, and "are you cold" توڭلىدىڭىزمۇ.
+    final feels = _saysWhat['feels'] as Map;
+    if (next < words.length &&
+        feels.containsKey(words[next]) &&
+        (not != null || ask != null) &&
+        !isIf &&
+        !isWhen &&
+        later == null &&
+        how == null &&
+        much == null &&
+        (afterNoun
+            ? words[next] == 'late'
+            : !const ['it', 'this', 'that'].contains(who)) &&
+        !(next + 1 < words.length &&
+            const ['for', 'of'].contains(words[next + 1]))) {
+      final stem = feels[words[next]] as String;
+      final said = conjugate(stem, [
+        if (not != null) 'negative',
+        not == 'never' ? 'present-future' : 'past',
+        person,
+        if (isAsked) 'also-or-question',
+      ]).firstOrNull;
+      if (said != null) {
+        return (
+          next + 1 - at,
+          _inWords(not == 'never' ? '${_saysWhat['never']} $said' : said,
+              _asSaid(words.sublist(at, next + 1)), 'verb', stem)
+        );
+      }
     }
     if (next >= words.length || skip.contains(words[next])) return null;
     final word = words[next];
@@ -5155,6 +5204,13 @@ class UyghurDictionary {
             _searchPhrase(phrase, phrase).firstOrNull?.pos == 'interjection' &&
             _searchPhrase('to ${all[at]}', all[at]).firstOrNull?.pos ==
                 'verb') {
+          continue;
+        }
+        // "Come in two days" is no "come in".
+        if (part.last == 'in' &&
+            at + size + 1 < all.length &&
+            _count(all[at + size]) > 0 &&
+            (_english['spans'] as List).contains(all[at + size + 1])) {
           continue;
         }
         // "Where to buy bread" is about a place, not about where it goes.

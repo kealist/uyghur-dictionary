@@ -185,6 +185,7 @@ there is an answer to most of them. The parts have the endings that English says
 | I know what to do, who did you see | مەن بىلىمەن، نېمە، قىلىشنى; كىمنى، كۆردىڭىز |
 | I disagree, didn't you eat | قوشۇلمايمەن; يېمىدىڭىزمۇ |
 | isn't he sick, he no longer works | كېسەل ئەمەسمۇ; ئىشلىمەيدۇ + ئەمدى |
+| I am not late, every two days | كېچىكمىدىم; ھەر ئىككى كۈندە |
 | the children are tired | بالىلار ھارغىن |
 | if you come, when he came, after eating | ئەگەر كەلسىڭىز، ئۇ كەلگەندە، يېگەندىن كېيىن |
 | I am a good student, are you ready, he is not tired | ياخشى ئوقۇغۇچىمەن، تەييارمۇسىز، ھارغىن ئەمەس |

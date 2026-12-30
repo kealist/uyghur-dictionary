@@ -595,7 +595,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** So many of something: ten minutes, two hours ago, three days later, twenty years old. */
   function searchCounted(phrase) {
-    const { amounts, counted, plurals } = grammar.numbers, all = phrase.split(" ");
+    const { amounts, counted, plurals, around } = grammar.numbers, all = phrase.split(" ");
+    // "In two days" and "after two days" are ئىككى كۈندىن كېيىن, "every two days" ھەر ئىككى كۈندە.
+    if (Object.hasOwn(around, all[0])) {
+      const [tag, before, after] = around[all[0]], span = all.length > 2 && grammar.english.spans.includes(all.at(-1)) && !Object.hasOwn(around, all[1]) ? searchCounted(all.slice(1).join(" ")) : undefined;
+      return span && inWords([before, tag ? endedLast(span.lemma, tag) : span.lemma, after].filter(Boolean).join(" "), `${all[0]} ${span.meanings[0]}`);
+    }
     let size = all.length - 1;
     while (size && (all[size - 1] === "and" || !count(all.slice(0, size).join(" ")))) size--;
     if (!size) return undefined;
@@ -1427,6 +1432,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const uyghur = [saysWhat.pointers[who], ...place.entries.slice(0, -1).map((entry) => entry.lemma), isShort ? stem + asks + (saysWhat.personal[person] ?? "") : stem, not && isPast && saysWhat.not, copula].filter(Boolean).join(" ");
       return { size: next + place.size - at, entry: { ...inWords(uyghur, asSaid(words.slice(at, next + place.size))), pos: spot.pos, stem: spot.stem } };
     }
+    // "I am not late" is كېچىكمىدىم, and "are you cold" توڭلىدىڭىزمۇ.
+    if (Object.hasOwn(saysWhat.feels, word ?? "") && (not || ask) && !isIf && !isWhen && !later && !how && !much && (afterNoun ? word === "late" : !["it", "this", "that"].includes(who)) && !["for", "of"].includes(words[next + 1])) {
+      const stem = saysWhat.feels[word], said = conjugate(stem, [...(not ? ["negative"] : []), not === "never" ? "present-future" : "past", person, ...(isAsked ? ["also-or-question"] : [])])[0];
+      if (said) return { size: next + 1 - at, entry: { ...inWords(not === "never" ? `${saysWhat.never} ${said}` : said, asSaid(words.slice(at, next + 1))), pos: "verb", stem } };
+    }
     if (next >= words.length || skip.includes(word) || (afterNoun ? saysWhat.notAfterNoun : ["it", "this", "that"].includes(who) ? [] : saysWhat.notSo).includes(word)) return undefined;
     // "It will be built" is what is done, and "he will be tired" has a verb of its own.
     if (later && (wasDone(word) || !how && (saysWhat.persons[who] ?? (afterNoun || ["it", "this", "that"].includes(who) ? undefined : who)) && ((verb) => verb?.pos === "verb" && !verb.stem.endsWith(` ${saysWhat.become}`))(searchPhrase(`to be ${word}`, word)[0]))) return undefined;
@@ -1733,7 +1743,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       all.push("anymore");
     }
     const costs = all.findIndex((word, i) => i && cost.includes(word));
-    if (costs > 0 && costs + 1 < all.length && !costNot.includes(all[costs + 1]) && (all[costs - 1] === "it" || (!skip.includes(all[costs - 1]) && ["noun", "name"].includes(searchPhrase(`a ${all[costs - 1]}`, all[costs - 1])[0]?.pos)))) {
+    // "It cost me ten dollars" is about its price too.
+    if (costs > 0 && costs + 1 < all.length && (!costNot.includes(all[costs + 1]) || (all[costs + 1] !== "of" && count(all[costs + 2] ?? ""))) && (all[costs - 1] === "it" || (!skip.includes(all[costs - 1]) && ["noun", "name"].includes(searchPhrase(`a ${all[costs - 1]}`, all[costs - 1])[0]?.pos)))) {
       if (all[costs - 1] === "it") all.splice(costs - 1, 2, "its", "price");
       else all.splice(costs, 1, "s", "price");
     }
@@ -2004,6 +2015,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         // "He came here" and "I look at you" are no orders: "come here!"
         const { opposite: { helpers: auxiliaries, requests } } = grammar.english;
         if (at && (isPerson(at - 1) || nounEnd === at || ["to", "t", "not"].includes(all[at - 1]) || auxiliaries.includes(all[at - 1])) && !(all[at - 1] === "you" && requests.includes(all[at - 2])) && searchPhrase(phrase, phrase)[0]?.pos === "interjection" && searchPhrase(`to ${all[at]}`, all[at])[0]?.pos === "verb") continue;
+        // "Come in two days" is no "come in".
+        if (part.at(-1) === "in" && at + size + 1 < all.length && count(all[at + size]) && spans.includes(all[at + size + 1])) continue;
         // "Where to buy bread" is about a place, not about where it goes.
         if (phrase === "where to" && at + size < all.length) continue;
         // "I know nobody" is no "I know".
