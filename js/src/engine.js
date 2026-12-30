@@ -1037,6 +1037,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const lemma = mine.words[wanted] + mine.ending;
       return [{ ...inWords(lemma, wanted), pos: "pronoun" }, ...found.filter((entry) => entry.lemma !== lemma)];
     }
+    // "One of them" is ئۇلارنىڭ بىرى before the pronouns that also mean it.
+    if (partAt(parted, 0)?.size === parted.length - 1) {
+      const part = ended(parted, 0);
+      if (part?.size === parted.length) return [...part.entries, ...found.filter((entry) => entry.lemma !== part.entries[0].lemma)];
+    }
     // "At home" is ئۆيدە before the entries that only mention it.
     if (parted.length === 1 || isExact(wanted)) return found;
     const has = hasThing(parted, 0) ?? isThing(parted, 0);
@@ -1195,6 +1200,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (!at || !words.includes(word) || (word === "there" && (all.slice(0, at).includes("how") || being.includes(all[at + 1]) || all[at + 1] === "s" || (at === 1 && being.includes(all[0]))))) return undefined;
     return moves(0, at) ? "dative" : "locative";
   }
+  /** How many of something: "one of", "most of" and "three of". */
+  function partAt(all, at) {
+    const { words, many } = grammar.english.parts;
+    for (let size = 3; size; size--) {
+      if (all[at + size] !== "of") continue;
+      const said = all.slice(at, at + size).join(" "), number = count(said);
+      if (Object.hasOwn(words, said)) return { size: size + 1, said, stem: words[said], isMany: many.includes(said) };
+      if (number > 1) return { size: size + 1, said, stem: spell(number), isMany: false };
+    }
+    return undefined;
+  }
+
   function ended(all, at, doneBy) {
     const placed = doneBy ? undefined : somewhere(all, at);
     if (placed) {
@@ -1221,6 +1238,37 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const lemma = tags.length ? decline(entry.stem, tags)[0] : entry.lemma;
       return lemma && { ...inWords(lemma + after, all.slice(from, to).join(" ").replaceAll(" s ", "'s ").replace(/ s$/, "'s")), pos: small === "without" ? "adjective" : entry.pos, stem: entry.stem };
     };
+    const part = partAt(all, next);
+    if (part) {
+      const { parts } = grammar.english, start = next + part.size, entries = [];
+      const whom = Object.hasOwn(parts.owners, all[start] ?? "") && !(pointers.includes(all[start]) && start + 1 < all.length && !skip.includes(all[start + 1])) ? parts.owners[all[start]] : undefined;
+      let end = start + 1, isMass = ["it", "this", "that"].includes(all[start]);
+      if (!whom) {
+        const master = owners[all[start]];
+        if (end >= all.length || skip.includes(all[end])) return undefined;
+        if (!master && all[start] !== "the" && !pointers.includes(all[start])) return undefined;
+        if (pointers.includes(all[start])) entries.push(first(amounts.singular[all[start]] ?? all[start]));
+        let thing = nounAt(all, end, all[start] === "her"), from = next + part.size - 1;
+        if (!thing) {
+          const lead = compared(all, end) ?? (first(all[end])?.pos === "adjective" ? { size: 1, entry: first(all[end]) } : undefined);
+          thing = lead && nounAt(all, end + lead.size, true);
+          if (!thing) return undefined;
+          entries.push(lead.entry);
+          from = end += lead.size;
+        }
+        isMass = !thing.isPlural;
+        end += thing.size;
+        // "Most of the time" is a word of its own.
+        if (["s", "of"].includes(all[end]) || isKnown(all.slice(next, end).join(" "))) return undefined;
+        entries.push(made(thing.entry, [thing.isPlural && "plural", master, "genitive"].filter(Boolean), from, end));
+      }
+      // "Some of the water" is a part of it, "some of the books" are a few.
+      const mass = isMass ? parts.mass[part.said] : undefined, stem = mass ?? part.stem;
+      const names = stem.split(" "), last = decline(names.pop(), [part.isMany && !mass && "plural", whom ?? "his-her-its-their", ending].filter(Boolean))[0];
+      const said = [whom && parts.whose[all[start]], ...names, last].filter(Boolean).join(" ") + following("his-her-its-their");
+      entries.push({ ...inWords(said, asSaid(all.slice(at, whom ? end : start - 1))), pos: "pronoun", stem });
+      return last && { size: end - at, entries, over: end - at, isPlain: !isMarked };
+    }
     const goesOn = (at) => at < all.length && !skip.includes(all[at]) && nounAt(all, at, true);
     if (isMarked && (isPlain || split.it.includes(all[next])) && !((Object.hasOwn(owners, all[next]) || pointers.includes(all[next])) && goesOn(next + 1))) {
       const itself = first(all[next]), tag = ending ?? (!doneBy && genitiveFirst.includes(all[next]) ? "genitive" : undefined);
@@ -1420,7 +1468,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** Whether "nobody", "nothing" or "never" makes the verb here negative, in the same part of the sentence. With isNot, a "not" does too. */
   function isDenied(words, at, isNot = false) {
     const { words: none, not, stops } = grammar.english.none;
-    const denies = (i) => none.includes(words[i]) || (words[i] === "no" && i + 1 < words.length && !grammar.english.skip.includes(words[i + 1])) || (isNot && not.includes(words[i]));
+    const denies = (i) => none.includes(words[i]) || (["none", "neither"].includes(words[i]) && words[i + 1] === "of") || (words[i] === "no" && i + 1 < words.length && !grammar.english.skip.includes(words[i + 1])) || (isNot && not.includes(words[i]));
     for (let i = at; i >= 0 && (i === at || !stops.includes(words[i])); i--) if (denies(i)) return true;
     for (let i = at + 1; i < words.length && !stops.includes(words[i]); i++) if (denies(i)) return true;
     return false;
@@ -1615,8 +1663,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const isOwnNoun = (entry) => entry.stem.split(" ").slice(0, -1).some((word) => analyze(word)[0]?.tags.includes("his-her-its-their"));
 
   /** The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words. */
-  /** An answer with one more ending: ئاتام, my father, and ئاتامنىڭ. */
+  /** An answer with one more ending: ئاتام, my father, and ئاتامنىڭ. In ئۇلارنىڭ بىرى the last word has it. */
   function withEnding(entry, tag) {
+    if (entry.pos === "pronoun" && entry.lemma.includes(" ") && entry.lemma !== entry.stem) {
+      const names = entry.lemma.split(" "), last = withEnding({ lemma: names.pop(), stem: entry.stem.split(" ").at(-1) }, tag);
+      return last && [...names, last].join(" ");
+    }
     const had = entry.lemma === entry.stem ? [] : analyze(entry.lemma).find((reading) => reading.stem === entry.stem)?.tags;
     return had && decline(entry.stem, [...had, tag])[0];
   }

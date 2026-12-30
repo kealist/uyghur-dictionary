@@ -298,6 +298,12 @@
       "not": ["soon","well","long","far","much","many"]
     },
     "apart": ["very well"],
+    "parts": {"about":"'One of my friends' is دوستلىرىمنىڭ بىرى and 'all of us' ھەممىمىز: the word for how many, which is plural in 'some', and whose it is. Other numbers go the same way.",
+      "words":{"one":"بىر","both":"ئىككى","all":"ھەممە","most":"كۆپچىلىك","some":"بەزى","many":"نۇرغۇن","none":"ھېچقايسى","neither":"ھېچقايسى","each":"ھەر بىر","every one":"ھەر بىر","half":"يېرىم"},
+      "many":["some","many"],
+      "mass":{"some":"بىر قىسىم","most":"كۆپ قىسىم"},
+      "owners":{"us":"our","you":"your-plural","them":"his-her-its-their","it":"his-her-its-their","these":"his-her-its-their","those":"his-her-its-their","this":"his-her-its-their","that":"his-her-its-their"},
+      "whose":{"them":"ئۇلارنىڭ","these":"بۇلارنىڭ","those":"ئۇلارنىڭ","this":"بۇنىڭ","that":"ئۇنىڭ"}},
     "aged": {"about":"An old man is قېرى, but an old book كونا, and in 'as old as me' and 'the oldest son' a person is چوڭ. The word gets a mark, '=' or '==', which is left out of what is shown. These are the people, and the words between one and 'old'.",
       "people":["man","woman","men","women","people","person","father","mother","dad","mom","mum","parents","grandfather","grandmother","grandpa","grandma","grandparents","uncle","aunt","husband","wife","son","daughter","brother","sister","brothers","sisters","sons","daughters","child","children","boy","girl","cousin","king","queen","lady","gentleman","farmer","beggar","teacher","doctor","neighbour","neighbor","friend"],
       "says":{"old=":"قېرى","old==":"چوڭ"},

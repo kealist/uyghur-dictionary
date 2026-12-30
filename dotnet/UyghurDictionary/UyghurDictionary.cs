@@ -76,8 +76,8 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _states, _sourceVerbs, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
-    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween;
-    private readonly Dictionary<string, string> _agedSays, _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
+    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany;
+    private readonly Dictionary<string, string> _partWords, _partMass, _partOwners, _partWhose, _agedSays, _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
     private readonly string _fold, _foldMore, _mineEnding, _mineAsks;
     private readonly string _askedPlace;
     private readonly string _reportedAs, _time, _toDoIt;
@@ -282,6 +282,8 @@ public sealed partial class UyghurDictionary
         var didIt = told.GetProperty("didIt");
         (_didWords, _didBefore, _didAfter, _toDoIt) = (ListIn(didIt, "words"), ListIn(didIt, "before"), ListIn(didIt, "after"), didIt.GetProperty("verb").GetString()!);
         (_turns, _noObject, _still) = (Pairs(english.GetProperty("turns").GetProperty("pairs")), ListIn(english.GetProperty("turns"), "noObject"), ListIn(english.GetProperty("turns"), "being"));
+        var parts = english.GetProperty("parts");
+        (_partWords, _partMass, _partOwners, _partWhose, _partMany) = (Pairs(parts.GetProperty("words")), Pairs(parts.GetProperty("mass")), Pairs(parts.GetProperty("owners")), Pairs(parts.GetProperty("whose")), ListIn(parts, "many"));
         var agedRules = english.GetProperty("aged");
         (_agedSays, _agedPeople, _former, _agedBetween) = (Pairs(agedRules.GetProperty("says")), ListIn(agedRules, "people"), ListIn(agedRules, "former"), ListIn(agedRules, "between"));
         var fold = english.GetProperty("fold");
@@ -1436,6 +1438,9 @@ public sealed partial class UyghurDictionary
         // "Mine" is مېنىڭكى before كان, but "the mine" is a thing.
         if (parted.Length == 1 && wanted != "his" && _mineWords.TryGetValue(wanted, out var mine) && !Regex.IsMatch(english, "^ *(an?|the|to) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             return [InWords(mine + _mineEnding, wanted) with { Pos = "pronoun" }, .. found.Where(entry => entry.Lemma != mine + _mineEnding)];
+        // "One of them" is ئۇلارنىڭ بىرى before the pronouns that also mean it.
+        if (PartAt(parted, 0)?.Size == parted.Length - 1 && Ended(parted, 0) is { } part && part.Size == parted.Length)
+            return [.. part.Entries.OfType<Entry>(), .. found.Where(entry => entry.Lemma != part.Entries[0]!.Lemma)];
         // "At home" is ئۆيدە before the entries that only mention it.
         if (parted.Length == 1 || IsExact(wanted)) return found;
         if ((HasThing(parted, 0) ?? IsThing(parted, 0)) is { } has && has.Size == parted.Length) return [has.Entry, .. found];
@@ -1643,6 +1648,19 @@ public sealed partial class UyghurDictionary
     /// A thing with the endings that English says in small words: "without sugar" (شېكەرسىز), "my book" (كىتابىم),
     /// "to the city" (شەھەرگە), "in my father's house" (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
     /// </summary>
+    /// <summary>How many of something: "one of", "most of" and "three of".</summary>
+    private (int Size, string Said, string Stem, bool IsMany)? PartAt(string[] all, int at)
+    {
+        for (var size = 3; size > 0; size--)
+        {
+            if (at + size >= all.Length || all[at + size] != "of") continue;
+            var said = string.Join(' ', all[at..(at + size)]);
+            if (_partWords.TryGetValue(said, out var word)) return (size + 1, said, word, _partMany.Contains(said));
+            if (CountOf(said) is > 1 and var number) return (size + 1, said, Spell(number), false);
+        }
+        return null;
+    }
+
     private (int Size, List<Entry?> Entries, int Over, bool IsPlain)? Ended(string[] all, int at, Relation? doneBy = null)
     {
         const string theirs = "his-her-its-their";
@@ -1679,6 +1697,44 @@ public sealed partial class UyghurDictionary
             var meaning = string.Join(' ', all[from..to]).Replace(" s ", "'s ", StringComparison.Ordinal);
             if (meaning.EndsWith(" s", StringComparison.Ordinal)) meaning = meaning[..^2] + "'s";
             return InWords(lemma + after, meaning) with { Pos = small == "without" ? "adjective" : entry.Pos, Stem = entry.Stem };
+        }
+        if (PartAt(all, next) is { } part)
+        {
+            var start = next + part.Size;
+            var said = start < all.Length ? all[start] : "";
+            var isPointer = _pointers.Contains(said);
+            var whose = isPointer && start + 1 < all.Length && !_smallWords.Contains(all[start + 1]) ? null : _partOwners.GetValueOrDefault(said);
+            var built = new List<Entry?>();
+            var stop = start + 1;
+            var isMass = said is "it" or "this" or "that";
+            if (whose is null)
+            {
+                var master = _ownerTags.GetValueOrDefault(said);
+                if (stop >= all.Length || _smallWords.Contains(all[stop]) || (master is null && said != "the" && !isPointer)) return null;
+                if (isPointer) built.Add(First(_singular.GetValueOrDefault(said) ?? said));
+                var one = NounAt(all, stop, said == "her");
+                var since = start - 1;
+                if (one is null)
+                {
+                    var before = Compared(all, stop) ?? (First(all[stop]) is { Pos: "adjective" } quality ? (1, quality) : null);
+                    if (before is null || (one = NounAt(all, stop + before.Value.Size, true)) is null) return null;
+                    built.Add(before.Value.Entry);
+                    since = stop += before.Value.Size;
+                }
+                isMass = !one.Value.IsPlural;
+                stop += one.Value.Size;
+                // "Most of the time" is a word of its own.
+                if ((stop < all.Length && all[stop] is "s" or "of") || IsKnown(string.Join(' ', all[next..stop]))) return null;
+                built.Add(Made(one.Value.Entry, [one.Value.IsPlural ? "plural" : null, master, "genitive"], since, stop));
+            }
+            // "Some of the water" is a part of it, "some of the books" are a few.
+            var mass = isMass ? _partMass.GetValueOrDefault(part.Said) : null;
+            var stem = mass ?? part.Stem;
+            var names = stem.Split(' ');
+            if (Decline(names[^1], [.. new[] { part.IsMany && mass is null ? "plural" : null, whose ?? theirs, ending }.OfType<string>()]).FirstOrDefault() is not { } last) return null;
+            var by = whose is null ? null : _partWhose.GetValueOrDefault(said);
+            built.Add(InWords(string.Join(' ', new[] { by }.OfType<string>().Concat(names[..^1]).Append(last)) + Following(theirs), AsSaid(all[at..(whose is null ? start - 1 : stop)])) with { Pos = "pronoun", Stem = stem });
+            return (stop - at, built, stop - at, !isMarked);
         }
         bool GoesOn(int place) => place < all.Length && !_smallWords.Contains(all[place]) && NounAt(all, place, true) is not null;
         if (isMarked && (isPlain || _splitIt.Contains(all[next])) && !((_ownerTags.ContainsKey(all[next]) || _pointers.Contains(all[next])) && GoesOn(next + 1))
@@ -1969,7 +2025,7 @@ public sealed partial class UyghurDictionary
     /// </summary>
     private bool IsDenied(string[] words, int at, bool isNot = false)
     {
-        bool Denies(int i) => _none.Contains(words[i]) || (words[i] == "no" && i + 1 < words.Length && !_smallWords.Contains(words[i + 1])) || (isNot && _nots.Contains(words[i]));
+        bool Denies(int i) => _none.Contains(words[i]) || (words[i] is "none" or "neither" && i + 1 < words.Length && words[i + 1] == "of") || (words[i] == "no" && i + 1 < words.Length && !_smallWords.Contains(words[i + 1])) || (isNot && _nots.Contains(words[i]));
         for (var i = at; i >= 0 && (i == at || !_stops.Contains(words[i])); i--) if (Denies(i)) return true;
         for (var i = at + 1; i < words.Length && !_stops.Contains(words[i]); i++) if (Denies(i)) return true;
         return false;
@@ -2186,6 +2242,13 @@ public sealed partial class UyghurDictionary
     /// <summary>An answer with one more ending: ئاتام, my father, and ئاتامنىڭ.</summary>
     private string? WithEnding(Entry entry, string tag)
     {
+        // In ئۇلارنىڭ بىرى the last word has it.
+        if (entry.Pos == "pronoun" && entry.Lemma.Contains(' ') && entry.Lemma != entry.Stem)
+        {
+            var space = entry.Lemma.LastIndexOf(' ') + 1;
+            var last = WithEnding(entry with { Lemma = entry.Lemma[space..], Stem = entry.Stem.Split(' ')[^1] }, tag);
+            return last is null ? null : entry.Lemma[..space] + last;
+        }
         var had = entry.Lemma == entry.Stem ? [] : Analyze(entry.Lemma).FirstOrDefault(reading => reading.Entry.Stem == entry.Stem)?.Tags;
         return had is null ? null : Decline(entry.Stem, [.. had, tag]).FirstOrDefault();
     }

@@ -2396,6 +2396,16 @@ class UyghurDictionary {
         ...found.where((entry) => entry.lemma != lemma),
       ];
     }
+    // "One of them" is ئۇلارنىڭ بىرى before the pronouns that also mean it.
+    if (_partAt(parted, 0)?.$1 == parted.length - 1) {
+      if (_ended(parted, 0) case (final size, final entries, _, _)
+          when size == parted.length) {
+        return [
+          ...entries.nonNulls,
+          ...found.where((entry) => entry.lemma != entries[0]!.lemma),
+        ];
+      }
+    }
     // "At home" is ئۆيدە before the entries that only mention it.
     if (parted.length == 1 || _isExact(wanted)) return found;
     if (_hasThing(parted, 0) ?? _isThing(parted, 0)
@@ -2784,6 +2794,21 @@ class UyghurDictionary {
   /// A thing with the endings that English says in small words: "without sugar"
   /// (شېكەرسىز), "my book" (كىتابىم), "to the city" (شەھەرگە), "in my father's house"
   /// (دادامنىڭ ئۆيىدە). How many English words it takes, and its entries.
+  /// How many of something: "one of", "most of" and "three of". How many words, the
+  /// first of them, the Uyghur for it, and whether that is plural.
+  (int, String, String, bool)? _partAt(List<String> all, int at) {
+    final parts = _english['parts'] as Map;
+    for (var size = 3; size > 0; size--) {
+      if (at + size >= all.length || all[at + size] != 'of') continue;
+      final said = all.sublist(at, at + size).join(' '), number = _count(said);
+      if ((parts['words'] as Map)[said] case final String word) {
+        return (size + 1, said, word, (parts['many'] as List).contains(said));
+      }
+      if (number > 1) return (size + 1, said, _spell(number), false);
+    }
+    return null;
+  }
+
   (int, List<Entry?>, int, bool)? _ended(List<String> all, int at,
       {Map? doneBy}) {
     final small = all[at], withEnding = _english['withEnding'] as Map;
@@ -2872,6 +2897,72 @@ class UyghurDictionary {
           small == 'without' ? 'adjective' : entry.pos, entry.stem);
     }
 
+    if (_partAt(all, next)
+        case (final size, final asked, final many, final isMany)) {
+      final parts = _english['parts'] as Map, entries = <Entry?>[];
+      final start = next + size;
+      final said = start < all.length ? all[start] : '';
+      final isPointer = pointers.contains(said);
+      final whom =
+          isPointer && start + 1 < all.length && !skip.contains(all[start + 1])
+              ? null
+              : (parts['owners'] as Map)[said] as String?;
+      var end = start + 1, isMass = const ['it', 'this', 'that'].contains(said);
+      if (whom == null) {
+        final master = owners[said] as String?;
+        if (end >= all.length || skip.contains(all[end])) return null;
+        if (master == null && said != 'the' && !isPointer) return null;
+        if (isPointer) {
+          entries.add(first(((_english['amounts'] as Map)['singular']
+                  as Map)[said] as String? ??
+              said));
+        }
+        var thing = _nounAt(all, end, said == 'her'), from = start - 1;
+        if (thing == null) {
+          final plain = first(all[end]);
+          final lead = _compared(all, end) ??
+              (plain?.pos == 'adjective' ? (1, plain!) : null);
+          if (lead == null) return null;
+          thing = _nounAt(all, end + lead.$1, true);
+          if (thing == null) return null;
+          entries.add(lead.$2);
+          from = end += lead.$1;
+        }
+        isMass = !thing.$3;
+        end += thing.$2;
+        // "Most of the time" is a word of its own.
+        if (end < all.length && const ['s', 'of'].contains(all[end]) ||
+            _isKnown(all.sublist(next, end).join(' '))) {
+          return null;
+        }
+        entries.add(made(
+            thing.$1,
+            [
+              if (thing.$3) 'plural',
+              if (master != null) master,
+              'genitive',
+            ],
+            from,
+            end));
+      }
+      // "Some of the water" is a part of it, "some of the books" are a few.
+      final mass = isMass ? (parts['mass'] as Map)[asked] as String? : null;
+      final stem = mass ?? many, names = stem.split(' ');
+      final last = decline(names.removeLast(), [
+        if (isMany && mass == null) 'plural',
+        whom ?? theirs,
+        if (ending != null) ending,
+      ]).firstOrNull;
+      if (last == null) return null;
+      final whose = whom == null ? null : (parts['whose'] as Map)[said];
+      entries.add(_inWords(
+          [if (whose != null) whose, ...names, last].join(' ') +
+              following(theirs),
+          _asSaid(all.sublist(at, whom != null ? end : start - 1)),
+          'pronoun',
+          stem));
+      return (end - at, entries, end - at, !isMarked);
+    }
     bool goesOn(int at) =>
         at < all.length &&
         !skip.contains(all[at]) &&
@@ -3570,6 +3661,9 @@ class UyghurDictionary {
     final none = _english['none'] as Map, stops = none['stops'] as List;
     bool denies(int i) =>
         (none['words'] as List).contains(words[i]) ||
+        const ['none', 'neither'].contains(words[i]) &&
+            i + 1 < words.length &&
+            words[i + 1] == 'of' ||
         words[i] == 'no' &&
             i + 1 < words.length &&
             !(_english['skip'] as List).contains(words[i + 1]) ||
@@ -4176,6 +4270,15 @@ class UyghurDictionary {
 
   /// An answer with one more ending: ئاتام, my father, and ئاتامنىڭ.
   String? _withEnding(Entry entry, String tag) {
+    // In ئۇلارنىڭ بىرى the last word has it.
+    if (entry.pos == 'pronoun' &&
+        entry.lemma.contains(' ') &&
+        entry.lemma != entry.stem) {
+      final names = entry.lemma.split(' '), last = names.removeLast();
+      final made = _withEnding(
+          _inWords(last, '', 'pronoun', entry.stem.split(' ').last), tag);
+      return made == null ? null : [...names, made].join(' ');
+    }
     final had = entry.lemma == entry.stem
         ? const <String>[]
         : analyze(entry.lemma)
