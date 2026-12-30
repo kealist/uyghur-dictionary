@@ -61,8 +61,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _months;
     private readonly Dictionary<string, string[]> _around;
     private readonly Dictionary<string, string> _beingPersons, _beingPointers, _much, _beingWords, _personal;
-    private readonly HashSet<string> _notOwned, _eaten;
-    private readonly Dictionary<string, string> _havingLater, _havingAsker, _havingGiving;
+    private readonly HashSet<string> _notOwned, _eaten, _orderedAt;
+    private readonly Dictionary<string, string> _havingLater, _havingAsker, _havingGiving, _havingGiven;
     private readonly Dictionary<string, string> _havers, _having;
     private readonly Dictionary<string, string> _owners;
     private readonly (string Particle, string Tag)[] _particles;
@@ -301,6 +301,8 @@ public sealed partial class UyghurDictionary
         _havingPatterns = [.. having.GetProperty("patterns").EnumerateArray().Select(p => new Regex(p.GetString()!, RegexOptions.CultureInvariant))];
         _notOwned = having.GetProperty("notOwned").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _eaten = ListIn(having, "eaten");
+        _orderedAt = ListIn(english, "orderedAt");
+        _havingGiven = Pairs(having.GetProperty("given"));
         (_havingLater, _havingAsker, _havingGiving) = (Pairs(having.GetProperty("later")), Pairs(having.GetProperty("asker")), Pairs(having.GetProperty("giving")));
         _havers = having.GetProperty("owners").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _having = having.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.String).ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -2214,6 +2216,10 @@ public sealed partial class UyghurDictionary
         bool IsSubject(string word) => word == "the" || _persons.ContainsKey(word) || _beforeThing.Contains(word) || _splitWhose.Contains(word);
         // "I wish I could go" and "if only I could go" are كاشكى كېتەلىسەم, if I could go.
         if (IsWish(all)) Put(0, all[2] == "that" ? 3 : 2, "if");
+        // "What is the weather like" is "how is the weather".
+        if (all.Count > 3 && all[0] == "what" && all[1] is ("is" or "was" or "are" or "were") && all[^1] == "like") Put(0, all.Count, ["how", .. all[1..^1]]);
+        // "Go there" is "go to there", ئۇ يەرگە بار.
+        for (var i = 0; i + 1 < all.Count; i++) if (all[i] is ("go" or "goes" or "going" or "went" or "gone") && all[i + 1] == "there") all.Insert(i + 1, "to");
         // "I waited for an hour" is about one of them.
         for (var i = 0; i + 2 < all.Count; i++) if (all[i] == "for" && all[i + 1] is "a" or "an" && _lasting.Contains(all[i + 2])) all[i + 1] = "one";
         // "About ten people" is roughly so many.
@@ -2607,6 +2613,10 @@ public sealed partial class UyghurDictionary
         {
             if (from + size >= words.Length || !table.TryGetValue(string.Join(' ', words[from..(from + size)]), out var said)) continue;
             var parts = said.Split('|');
+            // "Can I have this" is بۇنى بېرەمسىز.
+            for (var more = 2; isGiven && more > 0; more--)
+                if (from + size + more is var end && end <= words.Length && _havingGiven.TryGetValue(string.Join(' ', words[(from + size)..end]), out var given) && (end == words.Length || _smallWords.Contains(words[end])))
+                    return (end - at, InWords($"{given} {parts[1]}", AsSaid(words[at..end])) with { Pos = "pronoun" });
             var isThe = isGiven && words[from + size] == "the";
             var skipped = from + size + (isThe ? 1 : 0);
             if (HasThing([isAsked ? "he" : isGiven ? "i" : who, "have", .. words[skipped..]], 0, parts[1], parts[0], isGiven ? (isThe ? "accusative" : "") : null) is not { } found) return null;
@@ -3226,7 +3236,8 @@ public sealed partial class UyghurDictionary
             if (!all[..at].All(word => word == "please")) return false;
             // "Sit down and eat", though "to sit and eat" is no command.
             if (next + 1 < all.Length && all[next] == "and" && !_smallWords.Contains(all[next + 1]) && SearchPhrase("to " + all[next + 1], all[next + 1]).FirstOrDefault()?.Pos == "verb") return true;
-            return at > 0 || all[^1] == "please" || PointsAt(next) || (size > 1 && PointsAt(next - 1))
+            // "Stop here" and "come tomorrow".
+            return at > 0 || all[^1] == "please" || (next < all.Length && all[at] != "out" && _orderedAt.Contains(all[next])) || PointsAt(next) || (size > 1 && PointsAt(next - 1))
                 || (next < all.Length && (_none.Contains(all[next]) || ((_withEnding.ContainsKey(all[next]) || _relations.ContainsKey(all[next])) && PointsAt(next + 1))));
         }
         // The clause that began last, as in "the man who": where, the place of its noun among the answers and in the

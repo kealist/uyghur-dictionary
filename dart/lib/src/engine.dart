@@ -3766,6 +3766,21 @@ class UyghurDictionary {
         whose.contains(word);
     // "I wish I could go" and "if only I could go" are كاشكى كېتەلىسەم, if I could go.
     if (_isWish(all)) all.replaceRange(0, all[2] == 'that' ? 3 : 2, ['if']);
+    // "What is the weather like" is "how is the weather".
+    if (all.length > 3 &&
+        all[0] == 'what' &&
+        const ['is', 'was', 'are', 'were'].contains(all[1]) &&
+        all.last == 'like') {
+      all.replaceRange(
+          0, all.length, ['how', ...all.sublist(1, all.length - 1)]);
+    }
+    // "Go there" is "go to there", ئۇ يەرگە بار.
+    for (var i = 0; i + 1 < all.length; i++) {
+      if (const ['go', 'goes', 'going', 'went', 'gone'].contains(all[i]) &&
+          all[i + 1] == 'there') {
+        all.insert(i + 1, 'to');
+      }
+    }
     // "I waited for an hour" is about one of them.
     for (var i = 0; i + 2 < all.length; i++) {
       if (all[i] == 'for' &&
@@ -4465,6 +4480,22 @@ class UyghurDictionary {
       final said = table[words.sublist(from, from + size).join(' ')];
       if (said == null) continue;
       final [opening, become] = (said as String).split('|');
+      // "Can I have this" is بۇنى بېرەمسىز.
+      final skip = _english['skip'] as List;
+      for (var more = 2; isGiven && more > 0; more--) {
+        final end = from + size + more;
+        if (end > words.length) continue;
+        final given =
+            (having['given'] as Map)[words.sublist(from + size, end).join(' ')];
+        if (given != null &&
+            (end == words.length || skip.contains(words[end]))) {
+          return (
+            end - at,
+            _inWords(
+                '$given $become', _asSaid(words.sublist(at, end)), 'pronoun')
+          );
+        }
+      }
       final isThe = isGiven && words[from + size] == 'the';
       final skipped = from + size + (isThe ? 1 : 0);
       final found = _hasThing([
@@ -6399,6 +6430,10 @@ class UyghurDictionary {
       }
       return at > 0 ||
           all.last == 'please' ||
+          // "Stop here" and "come tomorrow".
+          next < all.length &&
+              all[at] != 'out' &&
+              (_english['orderedAt'] as List).contains(all[next]) ||
           pointsAt(next) ||
           size > 1 && pointsAt(next - 1) ||
           next < all.length &&

@@ -1528,13 +1528,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** "I will have a car" is ماشىنام بولىدۇ, "who has a car" كىمنىڭ ماشىنىسى بار and "can I have a pen" قەلەم بېرەمسىز. */
   function havingLater(words, at) {
-    const { having: { later, asker, giving, owners }, told: { notAfter } } = grammar.english, who = words[at], before = words[at - 1];
+    const { having, skip, told: { notAfter } } = grammar.english, { later, asker, giving, owners } = having, who = words[at], before = words[at - 1];
     const isAsked = at === 0 && who === "who", isGiven = at === 0 && ["can", "could", "may"].includes(who);
     if (!isAsked && !isGiven && (who === "=" || !Object.hasOwn(owners, who ?? "") || (before && (notAfter.includes(before) || before === "t")))) return undefined;
     const from = isGiven ? at : at + 1, table = isAsked ? asker : isGiven ? giving : later;
     const size = [4, 3, 2, 1].find((size) => from + size < words.length && Object.hasOwn(table, words.slice(from, from + size).join(" ")));
     if (!size) return undefined;
-    const [lead, become] = table[words.slice(from, from + size).join(" ")].split("|"), rest = words.slice(from + size), isThe = isGiven && rest[0] === "the";
+    const [lead, become] = table[words.slice(from, from + size).join(" ")].split("|"), rest = words.slice(from + size);
+    // "Can I have this" is بۇنى بېرەمسىز.
+    const given = isGiven ? [2, 1].find((size) => Object.hasOwn(having.given, rest.slice(0, size).join(" ")) && (size >= rest.length || skip.includes(rest[size]))) : undefined;
+    if (given) return { size: from - at + size + given, entry: { ...inWords(`${having.given[rest.slice(0, given).join(" ")]} ${become}`, asSaid(words.slice(at, from + size + given))), pos: "pronoun" } };
+    const isThe = isGiven && rest[0] === "the";
     const added = [isAsked ? "he" : isGiven ? "i" : who, "have"], found = hasThing([...added, ...rest.slice(isThe ? 1 : 0)], 0, become, { lead, giving: isGiven ? (isThe ? "accusative" : "") : undefined });
     if (!found) return undefined;
     const length = found.size - 2 + from - at + size + (isThe ? 1 : 0);
@@ -2050,6 +2054,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     // "I wish I could go" and "if only I could go" are كاشكى كېتەلىسەم, if I could go.
     if (isWish(all)) all.splice(0, all[2] === "that" ? 3 : 2, "if");
+    // "What is the weather like" is "how is the weather".
+    if (all.length > 3 && all[0] === "what" && ["is", "was", "are", "were"].includes(all[1]) && all.at(-1) === "like") all.splice(0, all.length, "how", ...all.slice(1, -1));
+    // "Go there" is "go to there", ئۇ يەرگە بار.
+    for (let i = 0; i + 1 < all.length; i++) if (["go", "goes", "going", "went", "gone"].includes(all[i]) && all[i + 1] === "there") all.splice(i + 1, 0, "to");
     // "I waited for an hour" is about one of them.
     for (let i = 0; i + 2 < all.length; i++) if (all[i] === "for" && ["a", "an"].includes(all[i + 1]) && wish.lasting.includes(all[i + 2])) all[i + 1] = "one";
     const isSubject = (word) => word === "the" || Object.hasOwn(persons, word ?? "") || beforeThing.includes(word) || split.whose.includes(word);
@@ -2319,7 +2327,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (!all.slice(0, at).every((word) => word === "please")) return false;
       // "Sit down and eat", though "to sit and eat" is no command.
       if (all[next] === "and" && all[next + 1] && !skip.includes(all[next + 1]) && searchPhrase(`to ${all[next + 1]}`, all[next + 1])[0]?.pos === "verb") return true;
-      return at > 0 || all.at(-1) === "please" || pointsAt(next) || none.words.includes(all[next]) || (size > 1 && pointsAt(next - 1)) || ((Object.hasOwn(withEnding, all[next] ?? "") || Object.hasOwn(relations, all[next] ?? "")) && pointsAt(next + 1));
+      // "Stop here" and "come tomorrow".
+      return at > 0 || all.at(-1) === "please" || (all[at] !== "out" && grammar.english.orderedAt.includes(all[next])) || pointsAt(next) || none.words.includes(all[next]) || (size > 1 && pointsAt(next - 1)) || ((Object.hasOwn(withEnding, all[next] ?? "") || Object.hasOwn(relations, all[next] ?? "")) && pointsAt(next + 1));
     };
     let ruler; // the verb before, and where it ended: "want" in "want to go", with "him" in "want him to go"
     /** "I want my son to come" is about his coming: ئوغلۇمنىڭ كېلىشىنى. */

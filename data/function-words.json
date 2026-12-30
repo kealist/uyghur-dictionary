@@ -600,6 +600,7 @@
 {"stem":"قايسى","pos":"pronoun","harmony":"back","meanings":["which"],"common":6},
 {"stem":"قايسىبىر","pos":"determiner","harmony":"back","meanings":["a certain","some"],"common":1},
 {"stem":"قايسىدۇ","pos":"pronoun","harmony":"back","lemma":"قايسى","tags":["certainly-or-some","spoken"],"fixed":true,"meanings":["which"]},
+{"stem":"قايسىسى","pos":"pronoun","harmony":"back","meanings":["which one"]},
 {"stem":"قايسىكىن","pos":"pronoun","harmony":"back","lemma":"قايسى","tags":["wondering"],"start":"wondering","meanings":["which, I wonder"]},
 {"stem":"قايەر","pos":"pronoun","harmony":"front","lemma":"قەيەر","tags":["spoken"],"start":"case","meanings":["where, what place"]},
 {"stem":"قاچان","pos":"adverb","harmony":"back","meanings":["when"],"common":5},
