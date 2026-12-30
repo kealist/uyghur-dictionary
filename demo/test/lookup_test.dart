@@ -45,6 +45,28 @@ void main() {
     expect(find.textContaining(RegExp(r'^men  \[')), findsOneWidget);
   });
 
+  testWidgets('shows a sentence at a glance, and a tap explains a word',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byType(TextField).first, 'مەن بازاردا نان سېتىۋالدىم');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('At a glance'), findsOneWidget);
+    expect(find.text('in/at the bazaar'), findsOneWidget);
+    await tester.tap(find.text('I bought'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WordDetails), findsOneWidget);
+    // Two words need no summary.
+    Navigator.of(tester.element(find.byType(WordDetails))).pop();
+    await tester.enterText(find.byType(TextField).first, 'مەن كەلدىم');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('At a glance'), findsNothing);
+  });
+
   testWidgets('offers close words for a misspelt one', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));

@@ -678,11 +678,24 @@ class WordMatch {
 
   bool get _explained => senses.any((e) => e.meanings.isNotEmpty);
 
+  /// The meaning in a word or two, for a line under the word.
+  String? get short {
+    final said = gloss ?? senses.expand((e) => e.meanings).firstOrNull ?? '';
+    final brief = said.replaceAll(_aside, '').trim();
+    return said.isEmpty
+        ? null
+        : brief.isEmpty
+            ? said
+            : brief;
+  }
+
   /// What the whole form means, "he/she/it wrote", when that can be said shortly.
   String? get gloss => [
         for (final e in senses) glossOf(e.pos, e.meanings, tags)
       ].nonNulls.firstOrNull;
 }
+
+final _aside = RegExp(r' *\([^)]*\)|[;,].*');
 
 final _read = <String, List<Reading>>{};
 
@@ -876,44 +889,109 @@ class _WordByWord extends StatelessWidget {
   final String script;
 
   @override
-  Widget build(BuildContext context) => ResultList(
-        title: 'Word by word, with the likeliest meaning of each',
-        children: [
-          for (final (i, word) in words.indexed)
-            if (word.readings.isNotEmpty)
-              _MatchTile(matchesFor(word.text, word.readings).first, script,
-                  key: ValueKey((i, word.text)),
-                  open: false,
-                  showWritten: true,
-                  helps: helpFrom(words, i))
-            else if (uyghur.suggest(word.text, most: 1).firstOrNull
-                case final close?)
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: Text('“${word.text}” is not in the dictionary. '
-                      'Did you mean this?'),
-                ),
-                _MatchTile(matchesFor(close).first, script,
-                    key: ValueKey((i, close)), open: false, showWritten: true),
-              ])
-            else if (uyghur.guess(word.text) case final guess?)
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: Text('“${word.text}” is not in the dictionary. '
-                      'It may be a name with endings:'),
-                ),
-                _MatchTile(matchesFor(word.text, [guess]).first, script,
-                    key: ValueKey((i, word.text)), open: false),
-              ])
-            else
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text('“${word.text}” is not in the dictionary.'),
-              ),
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (words.length > 2) ...[
+          _AtAGlance(words, script),
+          const SizedBox(height: 20),
         ],
-      );
+        ResultList(
+          title: 'Word by word, with the likeliest meaning of each',
+          children: [
+            for (final (i, word) in words.indexed)
+              if (word.readings.isNotEmpty)
+                _MatchTile(matchesFor(word.text, word.readings).first, script,
+                    key: ValueKey((i, word.text)),
+                    open: false,
+                    showWritten: true,
+                    helps: helpFrom(words, i))
+              else if (uyghur.suggest(word.text, most: 1).firstOrNull
+                  case final close?)
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Text('“${word.text}” is not in the dictionary. '
+                        'Did you mean this?'),
+                  ),
+                  _MatchTile(matchesFor(close).first, script,
+                      key: ValueKey((i, close)),
+                      open: false,
+                      showWritten: true),
+                ])
+              else if (uyghur.guess(word.text) case final guess?)
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Text('“${word.text}” is not in the dictionary. '
+                        'It may be a name with endings:'),
+                  ),
+                  _MatchTile(matchesFor(word.text, [guess]).first, script,
+                      key: ValueKey((i, word.text)), open: false),
+                ])
+              else
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text('“${word.text}” is not in the dictionary.'),
+                ),
+          ],
+        ),
+      ]);
+}
+
+/// A whole sentence with a short meaning under each word, as in a reader for
+/// learners. A tap on a word tells the rest.
+class _AtAGlance extends StatelessWidget {
+  const _AtAGlance(this.words, this.script);
+
+  final List<TextWord> words;
+  final String script;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        child: Text('At a glance', style: theme.textTheme.titleSmall),
+      ),
+      Wrap(
+        textDirection:
+            script == 'arabic' ? TextDirection.rtl : TextDirection.ltr,
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (final word in words)
+            _cell(
+                context,
+                word.text,
+                word.readings.isEmpty
+                    ? null
+                    : matchesFor(word.text, word.readings).first),
+        ],
+      ),
+    ]);
+  }
+
+  Widget _cell(BuildContext context, String word, WordMatch? match) {
+    final theme = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => showWord(context, word, script, meant: match?.lemma),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 48, maxWidth: 150),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Uyghur(match?.written ?? word, script),
+            Text(match?.short ?? '?',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 class _NotFound extends StatelessWidget {
