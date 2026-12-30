@@ -295,6 +295,7 @@ void main() {
         'I saw the car that my father bought',
         'ئاتام سېتىۋالغان ماشىنىنى كۆردۈم'
       ),
+      ('the man with the white beard is my uncle', 'ئاق ساقاللىق ئادەم تاغام'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
       ('she earns a lot of money', 'كۆپ پۇل تاپىدۇ'),
       ('I got up and washed my face', 'ئورنۇمدىن تۇرۇپ يۈزۈمنى يۇدۇم'),
@@ -312,6 +313,7 @@ void main() {
       'he is a doctor and works here',
       'the man standing at the door is my father',
       'a cup of hot tea',
+      'the man with my father is a doctor',
       'both my brothers are teachers',
       'I hope you get well soon',
       'I am used to getting up early',

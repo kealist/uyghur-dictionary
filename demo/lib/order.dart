@@ -42,6 +42,11 @@ String _within(String part, String words) {
 }
 
 final _unsure = RegExp(r'^i know the |'
+    // "The man with a beard" is ساقاللىق, but "with my father" and "work with" are not.
+    r'^(the|my|your|his|her|our|their) [a-z]+ with (my|your|his|her|our|their) |'
+    r'^(the|my|your|his|her|our|their) '
+    r'(?!(man|woman|men|women|girl|boy|person|people|child|house|room|building|shirt|dress) )'
+    r'[a-z]+ with .* (is|are|was|were) |'
     r'^the (day|year|time|reason|way) (i|you|he|she|it|we|they) |'
     r'^(some|every|no|any)thing (i|you|he|she|it|we|they) |'
     r'^the [a-z]+ to (the )?[a-z]+ (is|are|was|were) |\bstanding (at|in|on|near|by|here|there)\b');
@@ -138,13 +143,14 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   return _sentence(low, answers);
 }
 
-Entry _as(Entry entry, String lemma) => Entry(
-    pos: 'adjective',
+/// The [entry] written as [lemma], or said of something with a [meaning] of its own.
+Entry _as(Entry entry, String lemma, [String? meaning]) => Entry(
+    pos: meaning == null ? 'adjective' : entry.pos,
     lemma: lemma,
     latin: entry.latin,
     ipa: entry.ipa,
     stem: entry.stem,
-    meanings: entry.meanings,
+    meanings: meaning == null ? entry.meanings : [meaning],
     uncertain: entry.uncertain);
 
 /// The [answers] with what describes a thing before it: "the flowers in the garden are"
@@ -167,6 +173,11 @@ List<Entry> _described(String text, List<Entry> answers) {
         final words = [...all.sublist(1, end).map((e) => e.lemma), having];
         all.replaceRange(
             0, end + 1, [_as(all[end], words.join(' ')), all.first]);
+        // "Is my uncle" is all that is left to say.
+        if (all.length == 3 && !_says.hasMatch(_meaning(all.last))) {
+          final last = all.last;
+          all.last = _as(last, last.lemma, '${thing[3]} ${_meaning(last)}');
+        }
       }
     } else if (all[1].pos == 'noun' &&
         RegExp(r'[دت][اە]$').hasMatch(all[1].lemma)) {
