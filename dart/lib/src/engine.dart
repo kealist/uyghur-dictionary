@@ -5233,6 +5233,12 @@ class UyghurDictionary {
         next < words.length &&
         words[next] == 'one';
     if (isNoOne) next--;
+    // "I have one hour" is no "one watch".
+    if (how == 'one' &&
+        next < words.length &&
+        (_english['spans'] as List).contains(words[next])) {
+      return null;
+    }
     if (who == 'there' &&
         have != null &&
         not == null &&
@@ -5326,7 +5332,11 @@ class UyghurDictionary {
         : own == null
             ? (isMore ? toDo : _nounAt(words, next, false))
             : (lookup(own[from + 1] as String).first, 1, false);
-    var lead = isMany ? having['many'] as String : '';
+    var lead = isMany
+        ? having['many'] as String
+        : how == 'one'
+            ? 'بىر'
+            : '';
     if (thing == null) {
       final first = _searchPhrase(word, word).firstOrNull;
       final isMore = word == 'another';
@@ -7571,6 +7581,10 @@ class UyghurDictionary {
         final opposite = _english['opposite'] as Map;
         if (at > 0 &&
             (persons.containsKey(before) ||
+                at > 1 &&
+                    persons.containsKey(all[at - 2]) &&
+                    ((_english['told'] as Map)['adverbs'] as List)
+                        .contains(before) ||
                 nounEnd == at ||
                 const ['to', 't', 'not'].contains(before) ||
                 (opposite['helpers'] as List).contains(before)) &&

@@ -1566,6 +1566,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     let next = at + match[0].trim().split(" ").length;
     const isNoOne = who === "there" && how === "no" && words[next] === "one";
     if (isNoOne) next--;
+    // "I have one hour" is no "one watch".
+    if (how === "one" && grammar.english.spans.includes(words[next])) return undefined;
     const word = words[next], { there } = grammar.english.none, none = who === "there" ? [2, 1].find((size) => next + size <= words.length && Object.hasOwn(there, words.slice(next, next + size).join(" "))) : undefined;
     if (none && later) return undefined;
     if (none && have && !not && (!how || isNoOne)) {
@@ -1589,7 +1591,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const toDo = who !== "there" && whole.endsWith("thing") ? nounAt([...words.slice(0, next), "anything", ...words.slice(next + 1)], next, false) : undefined, isMore = toDo?.size > 1;
     const had2 = who !== "there" && !isMore && whole !== "about" && Object.hasOwn(had, whole) ? had[whole] : undefined;
     const isNone = had2?.length === 2 || (isMore && whole === "nothing"), [glue, stem] = had2 ? (isNone || not ? had2 : had2.slice(2)) : [""];
-    let thing = needed ? { entry: { lemma: needed, pos: "pronoun", stem: needed }, size: 1, isPlural: false } : had2 ? { entry: { ...lookup(stem)[0], pos: "pronoun" }, size: 1, isPlural: false } : isMore ? toDo : nounAt(words, next, false), lead = isMany ? having.many : undefined;
+    let thing = needed ? { entry: { lemma: needed, pos: "pronoun", stem: needed }, size: 1, isPlural: false } : had2 ? { entry: { ...lookup(stem)[0], pos: "pronoun" }, size: 1, isPlural: false } : isMore ? toDo : nounAt(words, next, false), lead = isMany ? having.many : how === "one" ? "بىر" : undefined;
     if (!thing) {
       const first = searchPhrase(word, word)[0];
       thing = ["adjective", "numeral"].includes(first?.pos) || word === "another" ? nounAt(words, next + 1, true) : undefined;
@@ -2716,7 +2718,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (onWhom && ((size === 2 && !isExact(phrase) && !skip.includes(all[at]) && searchPhrase(`to ${all[at]}`, all[at])[0]?.pos === "verb") || (isActed && at))) continue;
         // "He came here" and "I look at you" are no orders: "come here!"
         const { opposite: { helpers: auxiliaries, requests } } = grammar.english;
-        if (at && (isPerson(at - 1) || nounEnd === at || ["to", "t", "not"].includes(all[at - 1]) || auxiliaries.includes(all[at - 1])) && !(all[at - 1] === "you" && requests.includes(all[at - 2])) && searchPhrase(phrase, phrase)[0]?.pos === "interjection" && (searchPhrase(`to ${all[at]}`, all[at])[0]?.pos === "verb" || isPastForm(all[at]))) continue;
+        // "He often comes here" is no greeting.
+        const isOften = at > 1 && isPerson(at - 2) && grammar.english.told.adverbs.includes(all[at - 1]);
+        if (at && (isPerson(at - 1) || isOften || nounEnd === at || ["to", "t", "not"].includes(all[at - 1]) || auxiliaries.includes(all[at - 1])) && !(all[at - 1] === "you" && requests.includes(all[at - 2])) && searchPhrase(phrase, phrase)[0]?.pos === "interjection" && (searchPhrase(`to ${all[at]}`, all[at])[0]?.pos === "verb" || isPastForm(all[at]))) continue;
         // "Does it hurt" is about hurting, though "he did it" is about doing.
         if (size === 2 && asksOfIt(at)) continue;
         // "After drinking water" is about doing so.

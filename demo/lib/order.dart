@@ -109,6 +109,13 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       answers[1].lemma.endsWith(' بېرى')) {
     return _lemmas([answers[1], answers[0]]);
   }
+  // "I have a cat and a dog" is مۈشۈكۈم ۋە ئىتىم بار.
+  if (answers.length == 2 &&
+      RegExp(r'^[a-z]+ (have|has) [a-z ]+ and [a-z ]+[.!]?$').hasMatch(low) &&
+      answers.every((e) => e.lemma.endsWith(' بار'))) {
+    final one = answers.first.lemma;
+    return '${one.substring(0, one.length - 4)} ۋە ${answers.last.lemma}';
+  }
   // "The red one is mine"
   if (answers.length == 2 &&
       RegExp(r' (is|are) (mine|yours|hers|ours|theirs)[.!]?$').hasMatch(low) &&

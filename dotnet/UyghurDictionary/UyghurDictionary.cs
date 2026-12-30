@@ -2844,6 +2844,8 @@ public sealed partial class UyghurDictionary
         // "There is no one" is not "no" with "one".
         var isNoOne = who == "there" && how == "no" && next < words.Length && words[next] == "one";
         if (isNoOne) next--;
+        // "I have one hour" is no "one watch".
+        if (how == "one" && next < words.Length && _spans.Contains(words[next])) return null;
         for (var size = 2; size > 0 && who == "there" && have != "" && not == "" && (how == "" || isNoOne); size--)
         {
             if (next + size > words.Length || !_nobodyThere.TryGetValue(string.Join(' ', words[next..(next + size)]), out var none)) continue;
@@ -2877,7 +2879,7 @@ public sealed partial class UyghurDictionary
         var from = isNone || not != "" ? 0 : 2;
         var glue = own is null ? "" : own[from];
         var found = needed is not null ? (InWords(needed, word) with { Pos = "pronoun", Stem = needed }, 1, false) : own is null ? isMore ? toDo : NounAt(words, next, false) : (Lookup(own[from + 1])[0] with { Pos = "pronoun" }, 1, false);
-        var lead = isMany ? _having["many"] : "";
+        var lead = isMany ? _having["many"] : how == "one" ? "بىر" : "";
         if (found is null)
         {
             if (SearchPhrase(word, word).FirstOrDefault() is not { } first || (word != "another" && first.Pos is not ("adjective" or "numeral"))) return null;
@@ -3724,7 +3726,9 @@ public sealed partial class UyghurDictionary
                 // "I know him" is about knowing him, though "I know" is a phrase.
                 if (_notWhole.Any(opening => (phrase + " ").StartsWith(opening + " ", StringComparison.Ordinal) && IsObjectOnly(all, at + opening.Split(' ').Length))) continue;
                 // "He came here" and "I look at you" are no orders: "come here!"
-                if (at > 0 && (_persons.ContainsKey(before) || nounEnd == at || before is "to" or "t" or "not" || _oppositeHelpers.Contains(before)) && !(before == "you" && at > 1 && _requests.Contains(all[at - 2]))
+                // "He often comes here" is no greeting.
+                var isOften = at > 1 && _persons.ContainsKey(all[at - 2]) && _saidAdverbs.Contains(before);
+                if (at > 0 && (_persons.ContainsKey(before) || isOften || nounEnd == at || before is "to" or "t" or "not" || _oppositeHelpers.Contains(before)) && !(before == "you" && at > 1 && _requests.Contains(all[at - 2]))
                     && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "interjection" && (SearchPhrase("to " + all[at], all[at]).FirstOrDefault()?.Pos == "verb" || IsPastForm(all[at]))) continue;
                 // "Write it" is no "write it down for me", and "I have stopped it" no "stop it!"
                 if (_actedOn["whom"].Contains(all[at + 1]) && ((size == 2 && !IsExact(phrase) && !_smallWords.Contains(all[at]) && SearchPhrase("to " + all[at], all[at]).FirstOrDefault()?.Pos == "verb") || (isActed is not null && at > 0))) continue;

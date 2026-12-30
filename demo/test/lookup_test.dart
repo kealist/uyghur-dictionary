@@ -320,6 +320,11 @@ void main() {
         'ھەر كۈنى ئەتىگەندە سائەت يەتتىدە ئويغىنىمەن'
       ),
       ('my birthday is in May', 'تۇغۇلغان كۈنۈم مايدا'),
+      (
+        'I have two sisters and one brother',
+        'ئىككى ئاچا-سىڭلىم ۋە بىر ئاكام بار'
+      ),
+      ('he often comes here', 'پات-پات بۇ يەرگە كېلىدۇ'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
