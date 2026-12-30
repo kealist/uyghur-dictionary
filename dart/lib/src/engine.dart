@@ -2608,7 +2608,8 @@ class UyghurDictionary {
         (found.firstOrNull?.pos == 'name' ||
             (_english['beforeThing'] as List).contains(parted[0]) ||
             (_english['pointers'] as List).contains(parted[0]) ||
-            ((_english['split'] as Map)['it'] as List).contains(parted[0]))) {
+            ((_english['split'] as Map)['it'] as List).contains(parted[0]) ||
+            parted.length > 1 && _count(parted[0]) > 1)) {
       parted.insert(0, 'to');
     }
     // "Mine" is مېنىڭكى before كان, but "the mine" is a thing.
@@ -2703,6 +2704,7 @@ class UyghurDictionary {
               uncertain: part.uncertain),
       ];
     }
+    _saidToBe(parts, wanted.split(' '));
     // An unknown word or two is left out, but most of the sentence must be known.
     if (parts.nonNulls.length * 2 <= parts.length) return [];
     for (final answer in parts.nonNulls) {
@@ -3335,6 +3337,7 @@ class UyghurDictionary {
     // "To school" is a place, "to work" is a verb.
     if (small == 'to' &&
         isNamed &&
+        !isCounted &&
         _searchPhrase('to ${all[next]}', all[next]).firstOrNull?.pos ==
             'verb') {
       return null;
@@ -3499,6 +3502,115 @@ class UyghurDictionary {
   }
 
   /// "I disagree" as "I don't agree", and "is unable to" as "is not able to".
+  /// "I know that he is ill": what he is said to be gets its ending.
+  void _saidToBe(List<Entry?> parts, List<String> words) {
+    final rules = _english['saidToBe'] as Map, told = _english['told'] as Map;
+    final reported = told['reported'] as Map, whose = reported['whose'] as Map;
+    final facts = reported['facts'] as List;
+    final opener = words.indexWhere((rules['openers'] as List).contains);
+    if (opener < 1 || opener + 1 >= words.length) return;
+    // "He told me that she is ill" names who heard it first.
+    final whom = opener + 2 < words.length &&
+            words[opener + 2] == 'that' &&
+            ((_english['objects'] as Map)['pronouns'] as Map)
+                .containsKey(words[opener + 1])
+        ? 1
+        : 0;
+    final start = opener + whom + (words[opener + whom + 1] == 'that' ? 2 : 1);
+    if (start >= words.length) return;
+    final subject = words[start];
+    if (!((told['persons'] as Map).containsKey(subject) ||
+        (_english['beforeThing'] as List).contains(subject) ||
+        ((_english['split'] as Map)['whose'] as List).contains(subject))) {
+      return;
+    }
+    final being = words.indexWhere((rules['is'] as List).contains, start + 1);
+    final at = parts.indexWhere((part) =>
+        part != null &&
+        (facts.contains(part.stem) ||
+            (reported['thoughts'] as List).contains(part.stem)));
+    if (being < 0 ||
+        being > start + 3 ||
+        being + 1 == words.length ||
+        at < 0 ||
+        at + whom + 1 >= parts.length ||
+        parts.skip(at + 1).contains(null)) {
+      return;
+    }
+    final was = rules['was'] as String, not = rules['not'] as String;
+    // "That he is not ill" has a word of its own for "not".
+    final denied =
+        parts.indexWhere((part) => part!.lemma == not.trim(), at + whom + 1);
+    final isDenied = denied >= 0 && denied + 1 < parts.length;
+    if (isDenied) parts.removeAt(denied);
+    final last = parts.last!, isFact = facts.contains(parts[at]!.stem);
+    final wasSo = last.lemma.endsWith(was),
+        isNot = isDenied || last.lemma.endsWith(not);
+    if (!(rules['kinds'] as List).contains(last.pos) && !wasSo && !isNot) {
+      return;
+    }
+    // Without its ending بۇ يەردىسىز is بۇ يەردە again.
+    String bare(String lemma, String? ending) => ending != null &&
+            lemma.endsWith(ending)
+        ? lemma
+            .substring(0, lemma.length - ending.length)
+            .replaceFirstMapped(RegExp(r'([دت])ى$'), (match) => '${match[1]}ە')
+        : lemma;
+    final ending = (rules['endings'] as Map)[subject] as String?;
+    final plain = isFact
+        ? bare(bare(bare(last.lemma, was), ending), not)
+        : '${last.lemma}${isDenied ? not : ''}';
+    String fact() {
+      final endings = rules['facts'] as Map;
+      final ending = endings[(told['persons'] as Map)[subject]] ?? endings['3'];
+      return '${isNot ? not.trim() : rules['fact']}$ending';
+    }
+
+    void set(int at, String lemma, String meaning) =>
+        parts[at] = _inWords(lemma, meaning, parts[at]!.pos, parts[at]!.stem);
+    set(parts.length - 1, '$plain ${isFact ? fact() : reported['as']}',
+        last.meanings[0]);
+    if (isFact && whose[subject] != null) {
+      final next = parts[at + whom + 1]!;
+      set(at + whom + 1, '${whose[subject]} ${next.lemma}', next.meanings[0]);
+    }
+  }
+
+  /// "More than ten" is ئوندىن ئارتۇق, "more than ten years" ئون يىلدىن ئارتۇق.
+  (int, Entry)? _beyondAt(List<String> all, int at) {
+    final roughly = _english['roughly'] as Map;
+    final size = all[at] == 'over' ? 1 : 2;
+    if (at + size >= all.length) return null;
+    final word =
+        (roughly['beyond'] as Map)[all.sublist(at, at + size).join(' ')];
+    final number = all[at + size];
+    if (word == null ||
+        _count(number) < 2 ||
+        size == 1 &&
+            at > 0 &&
+            !(roughly['after'] as List).contains(all[at - 1])) {
+      return null;
+    }
+    final numeral = _searchPhrase(number, number).firstOrNull;
+    if (numeral?.pos != 'numeral') return null;
+    final next = at + size + 1;
+    final span =
+        next < all.length && (_english['spans'] as List).contains(all[next])
+            ? _nounAt(all, next, true)
+            : null;
+    final end = next + (span?.$2 ?? 0);
+    final lemma = span != null
+        ? '${numeral!.lemma} ${decline((_numbers['counted'] as Map)[all[next]] as String? ?? span.$1.stem, [
+                'ablative'
+              ])[0]}'
+        : decline(numeral!.stem, ['ablative'])[0];
+    return (
+      end - at,
+      _inWords('$lemma $word', all.sublist(at, end).join(' '), 'numeral',
+          numeral.stem)
+    );
+  }
+
   List<String> _plainly(List<String> words) {
     final rules = _english['opposite'] as Map, verbs = rules['verbs'] as Map;
     final helpers = rules['helpers'] as List, asked = rules['asked'] as Map;
@@ -3551,6 +3663,21 @@ class UyghurDictionary {
           const ['a', 'an'].contains(all[i + 1]) &&
           ((_english['wish'] as Map)['lasting'] as List).contains(all[i + 2])) {
         all[i + 1] = 'one';
+      }
+    }
+    // "About ten people" is roughly so many.
+    final roughly = _english['roughly'] as Map;
+    for (var i = 0; i + 1 < all.length; i++) {
+      if ((roughly['words'] as List).contains(all[i]) &&
+          _count(all[i + 1]) > 1 &&
+          (i == 0 ||
+              (roughly['always'] as List).contains(all[i]) ||
+              (roughly['after'] as List).contains(all[i - 1]))) {
+        if (i > 0 && all[i - 1] == 'at') {
+          all.replaceRange(i - 1, i + 1, [roughly['said'] as String, 'at']);
+        } else {
+          all[i] = roughly['said'] as String;
+        }
       }
     }
     // "Even though" and "though" are "although".
@@ -5743,6 +5870,22 @@ class UyghurDictionary {
     final links = _english['relative'] as Map;
     for (var at = 0; at < all.length;) {
       Entry? found;
+      if (_beyondAt(all, at) case (final words, final entry)) {
+        answers.add(entry);
+        at += words;
+        continue;
+      }
+      // "Neither he nor I" names both.
+      if (at > 0 &&
+          (persons.containsKey(all[at]) ||
+              (objects['pronouns'] as Map).containsKey(all[at])) &&
+          (const ['neither', 'nor', 'either'].contains(all[at - 1]) ||
+              all[at - 1] == 'or' && all.contains('either')) &&
+          (at + 1 == all.length || const ['or', 'nor'].contains(all[at + 1]))) {
+        answers.add(_searchPhrase(all[at], all[at]).firstOrNull);
+        at++;
+        continue;
+      }
       // "I told my father that he came" tells what "I told him that he came" does.
       if (teller case (final stem, final end)
           when (all[at] == 'that' ||

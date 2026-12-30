@@ -1113,7 +1113,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (more && more.size === parted.length) return [more.entry, ...found];
     // "To the city" and "to me" have lost their "to", as "to go" does.
     const { beforeThing, split } = grammar.english;
-    if (/^ *to /i.test(english) && (found[0]?.pos === "name" || beforeThing.includes(parted[0]) || grammar.english.pointers.includes(parted[0]) || split.it.includes(parted[0]))) parted.unshift("to");
+    if (/^ *to /i.test(english) && (found[0]?.pos === "name" || beforeThing.includes(parted[0]) || grammar.english.pointers.includes(parted[0]) || split.it.includes(parted[0]) || (parted.length > 1 && count(parted[0]) > 1))) parted.unshift("to");
     // "Mine" is مېنىڭكى before مەن, but "the mine" is a thing.
     const { mine } = grammar.english;
     if (parted.length === 1 && wanted !== "his" && Object.hasOwn(mine.words, wanted) && !/^ *(an?|the|to) /i.test(english)) {
@@ -1148,12 +1148,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const saying = loosely[0]?.pos === "verb" && Object.hasOwn(persons, parted[0]) && verb > 0 && told(loosely[0], parted, verb, parted.length - verb, -1, false);
       return saying ? [saying.said, ...loosely] : loosely;
     }
-    const parts = partsKnown(rejoined(parted), english.match(/^ *(an?|the|to) /i)?.[1].toLowerCase()), answers = parts.filter(Boolean);
+    const parts = partsKnown(rejoined(parted), english.match(/^ *(an?|the|to) /i)?.[1].toLowerCase());
     if (parts.length > 1 && isWish(wanted.split(" "))) {
       const { word, meaning } = grammar.english.wish;
       const wished = parts.slice(parts[0]?.lemma === grammar.english.wish.if ? 1 : 0).filter(Boolean);
       return [{ ...inWords(word, meaning), pos: "adverb" }, ...wished.map((part) => ({ ...part, meanings: part.meanings.map((one) => one.replace(/^if /, "")) }))];
     }
+    saidToBe(parts, wanted.split(" "));
+    const answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (answers.length * 2 <= parts.length) return [];
     return answers.filter((a, i) => answers.findIndex((b) => b.pos === a.pos && b.lemma === a.lemma) === i);
@@ -1396,7 +1398,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     if (!thing) return small === "without" ? { size: next + 1 - at, entries: [undefined], over, isPlain: false } : undefined;
     // "To school" is a place, "to work" is a verb.
-    if (small === "to" && isNamed && searchPhrase(`to ${all[next]}`, all[next])[0]?.pos === "verb") return undefined;
+    if (small === "to" && isNamed && !isCounted && searchPhrase(`to ${all[next]}`, all[next])[0]?.pos === "verb") return undefined;
     if (isDay) return { size: next + 1 - at, entries: [made(thing.entry, [], at, next + 1, ` ${days.after}`)], over, isPlain: !isMarked };
     const tags = [thing.isPlural && small !== "without" && "plural", owner].filter(Boolean), end = next + thing.size;
     if (isClause && end < all.length && (between.includes(all[end]) ? all[end] !== "to" : /(ed|s)$/.test(all[end]) || Object.hasOwn(grammar.english.irregular, all[end])) && (between.includes(all[end]) || isVerb(end))) return undefined;
@@ -1835,6 +1837,40 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (!from || !(isPerson || beforeThing.includes(words[from]) || split.whose.includes(words[from]))) return false;
     return words.slice(from + 1, from + (isPerson ? 2 : 4)).some((word) => past.includes(word) || isPastForm(word));
   }
+  /** "I know that he is ill": what he is said to be gets its ending. */
+  function saidToBe(parts, words) {
+    const { saidToBe: rules, told: { persons, reported }, beforeThing, split } = grammar.english;
+    // "He told me that she is ill" names who heard it first.
+    const opener = words.findIndex((word) => rules.openers.includes(word)), whom = words[opener + 2] === "that" && Object.hasOwn(grammar.english.objects.pronouns, words[opener + 1]) ? 1 : 0;
+    const start = opener + whom + (words[opener + whom + 1] === "that" ? 2 : 1), subject = words[start];
+    if (opener < 1 || !(Object.hasOwn(persons, subject ?? "") || beforeThing.includes(subject) || split.whose.includes(subject))) return;
+    const is = words.findIndex((word, i) => i > start && rules.is.includes(word)), told = parts.findIndex((part) => part && (reported.facts.includes(part.stem) || reported.thoughts.includes(part.stem)));
+    if (is < 0 || is > start + 3 || is + 1 === words.length || told < 0 || told + whom + 1 >= parts.length || parts.slice(told + 1).includes(undefined)) return;
+    // "That he is not ill" has a word of its own for "not".
+    const denied = parts.findIndex((part, i) => i > told + whom && i + 1 < parts.length && part.lemma === rules.not.trim());
+    if (denied >= 0) parts.splice(denied, 1);
+    const last = parts.at(-1), isFact = reported.facts.includes(parts[told].stem), wasSo = last.lemma.endsWith(rules.was), isNot = denied >= 0 || last.lemma.endsWith(rules.not);
+    if (!rules.kinds.includes(last.pos) && !wasSo && !isNot) return;
+    // Without its ending بۇ يەردىسىز is بۇ يەردە again.
+    const bare = (lemma, ending) => (ending && lemma.endsWith(ending) ? lemma.slice(0, -ending.length).replace(/([دت])ى$/, "$1ە") : lemma);
+    const plain = isFact ? bare(bare(bare(last.lemma, rules.was), rules.endings[subject]), rules.not) : last.lemma + (denied >= 0 ? rules.not : "");
+    const fact = () => (isNot ? rules.not.trim() : rules.fact) + (rules.facts[persons[subject]] ?? rules.facts["3"]);
+    const set = (at, lemma, meaning) => { parts[at] = { ...inWords(lemma, meaning), pos: parts[at].pos, stem: parts[at].stem }; };
+    set(parts.length - 1, `${plain} ${isFact ? fact() : reported.as}`, last.meanings[0]);
+    if (isFact && reported.whose[subject]) set(told + whom + 1, `${reported.whose[subject]} ${parts[told + whom + 1].lemma}`, parts[told + whom + 1].meanings[0]);
+  }
+
+  /** "More than ten" is ئوندىن ئارتۇق, "more than ten years" ئون يىلدىن ئارتۇق. */
+  function beyondAt(all, at) {
+    const { roughly, spans } = grammar.english, size = all[at] === "over" ? 1 : 2, word = roughly.beyond[all.slice(at, at + size).join(" ")], number = all[at + size];
+    if (!word || number === undefined || count(number) < 2 || (size === 1 && at > 0 && !roughly.after.includes(all[at - 1]))) return undefined;
+    const numeral = searchPhrase(number, number)[0];
+    if (numeral?.pos !== "numeral") return undefined;
+    const span = spans.includes(all[at + size + 1]) ? nounAt(all, at + size + 1, true) : undefined, end = at + size + 1 + (span?.size ?? 0);
+    const lemma = span ? `${numeral.lemma} ${decline(grammar.numbers.counted[all[at + size + 1]] ?? span.entry.stem, ["ablative"])[0]}` : decline(numeral.stem, ["ablative"])[0];
+    return { size: end - at, entry: { ...inWords(`${lemma} ${word}`, all.slice(at, end).join(" ")), pos: "numeral", stem: numeral.stem } };
+  }
+
   function plainly(words) {
     const { opposite: { verbs, helpers, asked, cost, costNot, makes, notGot, tongues, tongueVerbs, takes, moves, movesTo, goings, asks, gets, breaks, machines, named, notFull, notSkilled, oldThings }, objects, being, skip, split, beforeThing, spans, wish, told: { persons, reported, clauses } } = grammar.english, all = [...words];
     const joinsClause = Object.keys(clauses).filter((name) => name.includes("_"));
@@ -1850,6 +1886,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "I waited for an hour" is about one of them.
     for (let i = 0; i + 2 < all.length; i++) if (all[i] === "for" && ["a", "an"].includes(all[i + 1]) && wish.lasting.includes(all[i + 2])) all[i + 1] = "one";
     const isSubject = (word) => word === "the" || Object.hasOwn(persons, word ?? "") || beforeThing.includes(word) || split.whose.includes(word);
+    // "About ten people" is roughly so many.
+    const { roughly } = grammar.english;
+    for (let i = 0; i + 1 < all.length; i++) if (roughly.words.includes(all[i]) && count(all[i + 1]) > 1 && (i === 0 || roughly.always.includes(all[i]) || roughly.after.includes(all[i - 1]))) {
+      if (all[i - 1] === "at") all.splice(i - 1, 2, roughly.said, "at");
+      else all[i] = roughly.said;
+    }
     // "Even though" and "though" are "although".
     for (let i = 0; i + 2 < all.length; i++) {
       if (all[i] === "even" && all[i + 1] === "though") all.splice(i, 2, "although");
@@ -2157,6 +2199,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     };
     for (let at = 0, size; at < all.length; at += size) {
       let found;
+      const beyond = beyondAt(all, at);
+      if (beyond) {
+        ({ size } = beyond);
+        answers.push(beyond.entry);
+        continue;
+      }
+      // "Neither he nor I" names both.
+      if (at && (isPerson(at) || Object.hasOwn(objects.pronouns, all[at])) && (["neither", "nor", "either"].includes(all[at - 1]) || (all[at - 1] === "or" && all.includes("either"))) && (at + 1 === all.length || ["or", "nor"].includes(all[at + 1]))) {
+        size = 1;
+        answers.push(searchPhrase(all[at], all[at])[0]);
+        continue;
+      }
       // "I told my father that he came" tells what "I told him that he came" does.
       if (teller && (all[at] === "that" || grammar.english.told.reported.asks.includes(all[at])) && nounEnd === at && nounFrom >= teller.end && grammar.english.told.reported.toSomeone.includes(teller.stem) && all.slice(teller.end, nounFrom).every((word) => beforeThing.includes(word))) teller = { ...teller, end: at };
       const { words: links, notAfter: tellers } = grammar.english.relative;

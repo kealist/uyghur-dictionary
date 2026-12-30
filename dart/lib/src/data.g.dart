@@ -248,6 +248,9 @@ const grammarJson = r'''
       "instead of": {"ending":"genitive","place":"ئورۇن","placeEnding":"dative"}
     },
     "crossing": {"about":"'He ran across the street' is كوچىدىن ئۆتۈپ, passing it; 'he lives across the street' is on its other side.","of":["across","through"],"after":["go","goes","going","went","gone","run","runs","running","ran","walk","walks","walking","walked","come","comes","coming","came","drive","drives","driving","drove","ride","rode","fly","flew","swim","swam","pass","passed"],"ending":"ablative","word":"ئۆتۈپ"},
+    "roughly": {"about":"'About ten' is تەخمىنەن ئون, unless something is told about them; 'more than ten' is ئوندىن ئارتۇق.","words":["about","around","almost","nearly"],"always":["almost","nearly"],"said":"approximately","after":["at","for","in","is","are","was","were","be","been","have","has","had","only","took","takes","take","cost","costs","of","with","after"],
+      "beyond":{"more than":"ئارتۇق","over":"ئارتۇق","less than":"ئاز","fewer than":"ئاز"}},
+    "saidToBe": {"about":"'I know that he is ill' is ئۇنىڭ بىمار ئىكەنلىكىنى بىلىمەن, 'that you are ill' سىزنىڭ بىمار ئىكەنلىكىڭىزنى, 'I think he is ill' بىمار دەپ ئويلايمەن.","openers":["told","tell","know","knew","heard","hear","think","thought","believe","believed","hope","understand","understood","forgot","see","saw"],"is":["is","are","am","was","were","s","re","m"],"was":" ئىدى","not":" ئەمەس","fact":"ئىكەن","facts":{"1sg":"لىكىمنى","2sg-polite":"لىكىڭىزنى","1pl":"لىكىمىزنى","3":"لىكىنى"},"endings":{"i":"مەن","you":"سىز","we":"مىز"},"kinds":["adjective","noun","name","determiner"]},
     "notCounted": ["times","time","o","clock","o'clock","oclock","yesterday","today","tomorrow","tonight"],
     "whose": {"me":"my","you":"your-polite","us":"our"},
     "genitiveFirst": ["him","her","it","this","that"],
@@ -10863,6 +10866,7 @@ const nounsJson = r'''
 {"stem":"ئىشەنچلىك","pos":"adjective","harmony":"front","meanings":["trustworthy, reliable, confident"],"common":3},
 {"stem":"ئىشەنچى","pos":"noun","harmony":"front","meanings":["faith, belief, confidence, trust"],"lemma":"ئىشەنچ","tags":["old-spelling"]},
 {"stem":"ئىشەنچىلىك","pos":"adjective","harmony":"front","meanings":["reliable"],"lemma":"ئىشەنچلىك","tags":["old-spelling"]},
+{"stem":"ئىشەنچىڭىز بارمۇ","pos":"interjection","harmony":"front","meanings":["are you sure"],"common":4},
 {"stem":"ئىغىر","pos":"adjective","harmony":"back","meanings":["heavy (having great weight)","weighty, major, serious, grave","difficult to understand","arduous, tough","cool, calm, composed","hard to digest","confused, dazed"],"lemma":"ئېغىر","tags":["old-spelling"]},
 {"stem":"ئىغۋا","pos":"noun","harmony":"back","fixed":true,"fixedGuessed":true,"meanings":["slander, incitement"],"common":1},
 {"stem":"ئىغۋاگەر","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["instigator, agitator"]},

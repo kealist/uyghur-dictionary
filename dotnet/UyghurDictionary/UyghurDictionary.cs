@@ -84,6 +84,9 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Clause> _clauses;
     private readonly Dictionary<string, Relation> _relations;
     private readonly Relation _crossing;
+    private readonly Dictionary<string, string> _saidSo, _saidEndings, _saidFacts, _beyond;
+    private readonly string _roughlySaid;
+    private readonly HashSet<string> _saidOpeners, _saidIs, _saidKinds, _roughlyWords, _roughlyAlways, _roughlyAfter;
     private readonly HashSet<string> _crossingOf, _crossingAfter, _notCounted;
     private readonly Relation _doneBy;
     private readonly Dictionary<string, Amount> _amountWords;
@@ -372,6 +375,14 @@ public sealed partial class UyghurDictionary
         _definite = english.GetProperty("definite").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _relations = english.GetProperty("relations").EnumerateObject().ToDictionary(p => p.Name, p => new Relation(
             Part(p.Value, "ending"), Part(p.Value, "word"), Part(p.Value, "place"), Part(p.Value, "placeEnding")));
+        var said = english.GetProperty("saidToBe");
+        _saidSo = new[] { "was", "not", "fact" }.ToDictionary(name => name, name => said.GetProperty(name).GetString()!);
+        (_saidEndings, _saidFacts) = (Pairs(said.GetProperty("endings")), Pairs(said.GetProperty("facts")));
+        (_saidOpeners, _saidIs, _saidKinds) = ([.. ListIn(said, "openers")], [.. ListIn(said, "is")], [.. ListIn(said, "kinds")]);
+        var roughly = english.GetProperty("roughly");
+        (_roughlyWords, _roughlyAlways, _roughlyAfter) = ([.. ListIn(roughly, "words")], [.. ListIn(roughly, "always")], [.. ListIn(roughly, "after")]);
+        _roughlySaid = roughly.GetProperty("said").GetString()!;
+        _beyond = Pairs(roughly.GetProperty("beyond"));
         var crossing = english.GetProperty("crossing");
         _crossing = new Relation(Part(crossing, "ending"), Part(crossing, "word"), null, null);
         _crossingOf = [.. ListIn(crossing, "of")];
@@ -1622,7 +1633,7 @@ public sealed partial class UyghurDictionary
         if (wanted.Length > 0 && !Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
             && Compared(parted, 0) is { } more && more.Size == parted.Length) return [more.Entry, .. found];
         // "To the city" and "to me" have lost their "to", as "to go" does.
-        if (Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && (found.FirstOrDefault()?.Pos == "name" || _beforeThing.Contains(parted[0]) || _pointers.Contains(parted[0]) || _splitIt.Contains(parted[0]))) parted = ["to", .. parted];
+        if (Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && (found.FirstOrDefault()?.Pos == "name" || _beforeThing.Contains(parted[0]) || _pointers.Contains(parted[0]) || _splitIt.Contains(parted[0]) || (parted.Length > 1 && CountOf(parted[0]) > 1))) parted = ["to", .. parted];
         // "Mine" is مېنىڭكى before كان, but "the mine" is a thing.
         if (parted.Length == 1 && wanted != "his" && _mineWords.TryGetValue(wanted, out var mine) && !Regex.IsMatch(english, "^ *(an?|the|to) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             return [InWords(mine + _mineEnding, wanted) with { Pos = "pronoun" }, .. found.Where(entry => entry.Lemma != mine + _mineEnding)];
@@ -1653,6 +1664,7 @@ public sealed partial class UyghurDictionary
         if (parts.Count > 1 && IsWish(wanted.Split(' ')))
             return [InWords(_wishWords["word"], _wishWords["meaning"]) with { Pos = "adverb" }, .. parts.Skip(parts[0]?.Lemma == _wishWords["if"] ? 1 : 0).OfType<Entry>()
                 .Select(part => part with { Meanings = [.. part.Meanings.Select(one => one.StartsWith("if ", StringComparison.Ordinal) ? one[3..] : one)] })];
+        SaidToBe(parts, wanted.Split(' '));
         // An unknown word or two is left out, but most of the sentence must be known.
         if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
         foreach (var answer in parts.OfType<Entry>())
@@ -1967,7 +1979,7 @@ public sealed partial class UyghurDictionary
         }
         if (thing is null) return small == "without" ? (next + 1 - at, [null], over, false) : null;
         // "To school" is a place, "to work" is a verb.
-        if (small == "to" && isNamed && SearchPhrase("to " + all[next], all[next]).FirstOrDefault()?.Pos == "verb") return null;
+        if (small == "to" && isNamed && !isCounted && SearchPhrase("to " + all[next], all[next]).FirstOrDefault()?.Pos == "verb") return null;
         var (entry, size, isPlural) = thing.Value;
         if (isDay) return (next + 1 - at, [Made(entry, [], at, next + 1, " " + _dayAfter)], over, false);
         string?[] tags = [isPlural && small != "without" ? "plural" : null, owner];
@@ -2033,6 +2045,52 @@ public sealed partial class UyghurDictionary
     }
 
     /// <summary>"I disagree" as "I don't agree", and "is unable to" as "is not able to".</summary>
+    /// <summary>"I know that he is ill": what he is said to be gets its ending.</summary>
+    private void SaidToBe(List<Entry?> parts, string[] words)
+    {
+        var opener = Array.FindIndex(words, _saidOpeners.Contains);
+        if (opener < 1 || opener + 1 >= words.Length) return;
+        // "He told me that she is ill" names who heard it first.
+        var whom = opener + 2 < words.Length && words[opener + 2] == "that" && _objectPronouns.ContainsKey(words[opener + 1]) ? 1 : 0;
+        var start = opener + whom + (words[opener + whom + 1] == "that" ? 2 : 1);
+        if (start >= words.Length) return;
+        var subject = words[start];
+        if (!(_persons.ContainsKey(subject) || _beforeThing.Contains(subject) || _splitWhose.Contains(subject))) return;
+        var being = Array.FindIndex(words, start + 1, _saidIs.Contains);
+        var at = parts.FindIndex(part => part is not null && _reported.GetValueOrDefault(part.Stem) is "facts" or "thoughts");
+        if (being < 0 || being > start + 3 || being + 1 == words.Length || at < 0 || at + whom + 1 >= parts.Count || parts.Skip(at + 1).Contains(null)) return;
+        string was = _saidSo["was"], not = _saidSo["not"];
+        // "That he is not ill" has a word of its own for "not".
+        var denied = parts.FindIndex(at + whom + 1, part => part!.Lemma == not.Trim());
+        var isDenied = denied >= 0 && denied + 1 < parts.Count;
+        if (isDenied) parts.RemoveAt(denied);
+        var last = parts[^1]!;
+        bool isFact = _reported[parts[at]!.Stem] == "facts", wasSo = last.Lemma.EndsWith(was, StringComparison.Ordinal), isNot = isDenied || last.Lemma.EndsWith(not, StringComparison.Ordinal);
+        if (!_saidKinds.Contains(last.Pos) && !wasSo && !isNot) return;
+        // Without its ending بۇ يەردىسىز is بۇ يەردە again.
+        static string Bare(string lemma, string? ending) => ending is not null && lemma.EndsWith(ending, StringComparison.Ordinal) ? Regex.Replace(lemma[..^ending.Length], "([دت])ى$", "$1ە") : lemma;
+        var plain = isFact ? Bare(Bare(Bare(last.Lemma, was), _saidEndings.GetValueOrDefault(subject)), not) : last.Lemma + (isDenied ? not : "");
+        string Fact() => (isNot ? not.Trim() : _saidSo["fact"]) + (_saidFacts.GetValueOrDefault(_persons.GetValueOrDefault(subject) ?? "3") ?? _saidFacts["3"]);
+        void Set(int i, string lemma, string meaning) => parts[i] = InWords(lemma, meaning) with { Pos = parts[i]!.Pos, Stem = parts[i]!.Stem };
+        Set(parts.Count - 1, $"{plain} {(isFact ? Fact() : _reportedAs)}", last.Meanings[0]);
+        if (isFact && _reportedWhose.TryGetValue(subject, out var whose)) Set(at + whom + 1, $"{whose} {parts[at + whom + 1]!.Lemma}", parts[at + whom + 1]!.Meanings[0]);
+    }
+
+    /// <summary>"More than ten" is ئوندىن ئارتۇق, "more than ten years" ئون يىلدىن ئارتۇق.</summary>
+    private (int Size, Entry Entry)? BeyondAt(string[] all, int at)
+    {
+        var size = all[at] == "over" ? 1 : 2;
+        if (at + size >= all.Length || !_beyond.TryGetValue(string.Join(' ', all[at..(at + size)]), out var word)) return null;
+        var number = all[at + size];
+        if (CountOf(number) < 2 || (size == 1 && at > 0 && !_roughlyAfter.Contains(all[at - 1]))) return null;
+        if (SearchPhrase(number, number).FirstOrDefault() is not { Pos: "numeral" } numeral) return null;
+        var next = at + size + 1;
+        var span = next < all.Length && _spans.Contains(all[next]) ? NounAt(all, next, true) : null;
+        var end = next + (span?.Size ?? 0);
+        var lemma = span is { } noun ? $"{numeral.Lemma} {Decline(_counted.GetValueOrDefault(all[next]) ?? noun.Entry.Stem, "ablative")[0]}" : Decline(numeral.Stem, "ablative")[0];
+        return (end - at, InWords($"{lemma} {word}", string.Join(' ', all[at..end])) with { Pos = "numeral", Stem = numeral.Stem });
+    }
+
     private string[] Plainly(string[] words)
     {
         List<string> all = [.. words];
@@ -2062,6 +2120,13 @@ public sealed partial class UyghurDictionary
         if (IsWish(all)) Put(0, all[2] == "that" ? 3 : 2, "if");
         // "I waited for an hour" is about one of them.
         for (var i = 0; i + 2 < all.Count; i++) if (all[i] == "for" && all[i + 1] is "a" or "an" && _lasting.Contains(all[i + 2])) all[i + 1] = "one";
+        // "About ten people" is roughly so many.
+        for (var i = 0; i + 1 < all.Count; i++)
+        {
+            if (!_roughlyWords.Contains(all[i]) || CountOf(all[i + 1]) < 2 || !(i == 0 || _roughlyAlways.Contains(all[i]) || _roughlyAfter.Contains(all[i - 1]))) continue;
+            if (i > 0 && all[i - 1] == "at") (all[i - 1], all[i]) = (_roughlySaid, "at");
+            else all[i] = _roughlySaid;
+        }
         // "Even though" and "though" are "although".
         for (var i = 0; i + 2 < all.Count; i++)
         {
@@ -2924,6 +2989,19 @@ public sealed partial class UyghurDictionary
         for (int at = 0, size; at < all.Length; at += size)
         {
             Entry? found = null;
+            if (BeyondAt(all, at) is { } beyond)
+            {
+                size = beyond.Size;
+                answers.Add(beyond.Entry);
+                continue;
+            }
+            // "Neither he nor I" names both.
+            if (at > 0 && (_persons.ContainsKey(all[at]) || _objectPronouns.ContainsKey(all[at])) && (all[at - 1] is "neither" or "nor" or "either" || (all[at - 1] == "or" && all.Contains("either"))) && (at + 1 == all.Length || all[at + 1] is "or" or "nor"))
+            {
+                size = 1;
+                answers.Add(SearchPhrase(all[at], all[at]).FirstOrDefault());
+                continue;
+            }
             // "I told my father that he came" tells what "I told him that he came" does.
             if (lastVerb is { } telling && (all[at] == "that" || _reportedAsks.Contains(all[at])) && nounEnd == at && nounFrom >= telling.End && _tellsSomeone.Contains(telling.Stem) && all[telling.End..nounFrom].All(_beforeThing.Contains)) lastVerb = (telling.Stem, at);
             if (answers.Count > 0 && answers[^1]?.Pos is "noun" or "name" or "pronoun" && !all[..at].Any(_tellers.Contains))
