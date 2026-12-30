@@ -76,8 +76,8 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _states, _sourceVerbs, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
-    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany, _notWhole, _rightWords, _rightBetween, _rightModes, _rightAfter;
-    private readonly Dictionary<string, string> _partWords, _partMass, _partOwners, _partWhose, _agedSays, _rightSays, _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
+    private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany, _notWhole, _rightWords, _rightBetween, _rightModes, _rightAfter, _howAsks, _howObject, _whomAsk, _whomAsks, _whomAfter;
+    private readonly Dictionary<string, string> _partWords, _partMass, _partOwners, _partWhose, _howWhere, _whomKnow, _agedSays, _rightSays, _turns, _whichDay, _mineWords, _mineOwners, _mineEndings;
     private readonly string _fold, _foldMore, _mineEnding, _mineAsks;
     private readonly string _askedPlace;
     private readonly string _reportedAs, _time, _toDoIt;
@@ -91,6 +91,7 @@ public sealed partial class UyghurDictionary
     private readonly (string Tag, HashSet<string> Verbs)[] _ruled;
     private readonly HashSet<string> _purposeVerbs, _wishVerbs;
     private readonly Dictionary<string, string[]> _ruledOwners;
+    private readonly Dictionary<string, Dictionary<string, string>> _whomCases;
     private readonly HashSet<string> _links, _tellers;
     private readonly HashSet<string> _means, _needPast, _needForced;
     private readonly Dictionary<string, string> _needOwners;
@@ -284,6 +285,11 @@ public sealed partial class UyghurDictionary
         (_turns, _noObject, _still) = (Pairs(english.GetProperty("turns").GetProperty("pairs")), ListIn(english.GetProperty("turns"), "noObject"), ListIn(english.GetProperty("turns"), "being"));
         var parts = english.GetProperty("parts");
         (_partWords, _partMass, _partOwners, _partWhose, _partMany) = (Pairs(parts.GetProperty("words")), Pairs(parts.GetProperty("mass")), Pairs(parts.GetProperty("owners")), Pairs(parts.GetProperty("whose")), ListIn(parts, "many"));
+        var howTo = english.GetProperty("howTo");
+        (_howAsks, _howObject, _howWhere) = (ListIn(howTo, "asks"), ListIn(howTo, "accusative"), Pairs(howTo.GetProperty("where")));
+        var whomRules = english.GetProperty("whom");
+        (_whomKnow, _whomAsk, _whomAsks, _whomAfter) = (Pairs(whomRules.GetProperty("know")), ListIn(whomRules, "ask"), ListIn(whomRules, "asks"), ListIn(whomRules, "after"));
+        _whomCases = new[] { "who", "this", "that", "these", "those" }.ToDictionary(name => name, name => Pairs(whomRules.GetProperty(name)));
         var right = english.GetProperty("right");
         (_rightSays, _rightWords, _rightBetween, _rightModes, _rightAfter) = (Pairs(right.GetProperty("says")), ListIn(right, "words"), ListIn(right, "between"), ListIn(right, "modes"), ListIn(right, "after"));
         _notWhole = ListIn(english, "notWhole");
@@ -1817,7 +1823,7 @@ public sealed partial class UyghurDictionary
         var left = all.Length - at;
         if (left < 1) return false;
         if (_objectPronouns.ContainsKey(all[at]) && (left == 1 || all[at] is not ("you" or "it" or "her"))) return true;
-        if (left == 1 && (_any.ContainsKey(all[at]) || _someone.Contains(all[at]))) return true;
+        if (left == 1 && (_any.ContainsKey(all[at]) || _someone.Contains(all[at]) || (all[at] != "the" && _objectPointers.Contains(all[at])))) return true;
         if (PartAt(all, at) is not null) return Ended(all, at)?.Size == left;
         var start = at + (all[at] is "a" or "an" or "the" || _pointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]) ? 1 : 0);
         return new[] { start, start + 1 }.Any(from => from < all.Length && from + (NounAt(all, from, true)?.Size ?? 0) == all.Length
@@ -2111,6 +2117,19 @@ public sealed partial class UyghurDictionary
         return (InWords(lemma, AsSaid(words[(isTo ? Math.Min(from, at - 1) : at)..(at + size)])) with { Pos = "verb", Stem = entry.Stem }, _wishVerbs.Contains(ruler.Stem) ? owner?[1] : null);
     }
 
+    /// <summary>What is asked about in "how to swim", "which book to read" and "I know what to do".</summary>
+    private Entry? AskedHow(Entry entry, string[] words, int at, int size, (string Stem, int End)? teller)
+    {
+        if (at < 2 || words[at - 1] != "to") return null;
+        var ask = at - 2;
+        while (ask > 0 && ask > at - 4 && !_howAsks.Contains(words[ask]) && !_smallWords.Contains(words[ask])) ask--;
+        if (!_howAsks.Contains(words[ask])) return null;
+        var isObject = teller is { } last && last.End <= ask && _howObject.Contains(last.Stem);
+        var stem = (words[ask] == "where" ? _howWhere.GetValueOrDefault(entry.Stem) : null) ?? entry.Stem;
+        string[] tags = isObject ? ["verbal-noun", "accusative"] : ["verbal-noun"];
+        return Conjugate(stem, tags).FirstOrDefault() is { } lemma ? InWords(lemma, AsSaid(words[(at - 1)..(at + size)])) with { Pos = "verb", Stem = stem } : null;
+    }
+
     /// <summary>The verb before, where it ended, and who is between, with the place among the answers: "want him" in "want him to go".</summary>
     private sealed record Ruler(string Stem, int End, string? Who = null, int? Place = null, Entry? Owner = null);
 
@@ -2360,7 +2379,7 @@ public sealed partial class UyghurDictionary
             || all[at].EndsWith("ed", StringComparison.Ordinal) || all[at].EndsWith('s'));
         // "Show me the book" and "I gave my brother a book" name first who gets it.
         bool IsGiven(int at) => at < all.Length && (all[at] is "a" or "an" or "the" or "some" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
-        Entry AsObject(Entry entry, int end) => WithEnding(entry, IsGiven(end) ? "dative" : takes!) is { } lemma
+        Entry AsObject(Entry entry, int end) => WithEnding(entry, IsGiven(end) && takes != "ablative" ? "dative" : takes!) is { } lemma
             ? InWords(lemma, entry.Meanings[0]) with { Meanings = entry.Meanings, Pos = entry.Pos, Stem = entry.Stem } : entry;
         Ruler? ruler = null;
         // "I want my son to come" is about his coming: ئوغلۇمنىڭ كېلىشىنى.
@@ -2387,6 +2406,18 @@ public sealed partial class UyghurDictionary
         // The clause that began last, as in "the man who": where, the place of its noun among the answers and in the
         // words, and whether it has no "who". Then where the last of those ended.
         (int At, int Place, int From, bool IsBare)? relative = null;
+        // Whether a person comes next, and no clause about one: "him", "my father" and "the man who came", but not "the man came".
+        bool IsSomeoneAt(int at)
+        {
+            bool IsLast(int at) => at >= all.Length || _whomAfter.Contains(all[at]);
+            if (at >= all.Length) return false;
+            if (_objectPronouns.ContainsKey(all[at])) return all[at] != "it" && IsLast(at + 1);
+            var from = at + (all[at] is "a" or "an" or "the" || _pointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]) ? 1 : 0);
+            return from < all.Length && IsLast(from + 1) && (_agedPeople.Contains(all[from]) || (!_smallWords.Contains(all[from]) && SearchPhrase(all[from], all[from]).FirstOrDefault()?.Pos == "name"));
+        }
+        // Whether the verb here has a "who" before it as its object: "who did you see" and "I know who to ask".
+        bool HasWho(int at) => (at + 1 == all.Length || (at + 1 < all.Length && _times.Contains(all[at + 1])))
+            && ((all[0] is "who" or "whom" && all.Length > 1 && _whomAsks.Contains(all[1])) || (at > 1 && all[at - 2] is "who" or "whom" && all[at - 1] == "to"));
         // "He opened the door" is ئاچتى, but "the door opened" ئېچىلدى: the verb of the two that fits.
         Entry Turned(Entry entry, int at)
         {
@@ -2413,7 +2444,7 @@ public sealed partial class UyghurDictionary
         {
             Entry? found = null;
             // "I told my father that he came" tells what "I told him that he came" does.
-            if (lastVerb is { } telling && all[at] == "that" && nounEnd == at && nounFrom >= telling.End && _tellsSomeone.Contains(telling.Stem) && all[telling.End..nounFrom].All(_beforeThing.Contains)) lastVerb = (telling.Stem, at);
+            if (lastVerb is { } telling && (all[at] == "that" || _reportedAsks.Contains(all[at])) && nounEnd == at && nounFrom >= telling.End && _tellsSomeone.Contains(telling.Stem) && all[telling.End..nounFrom].All(_beforeThing.Contains)) lastVerb = (telling.Stem, at);
             if (answers.Count > 0 && answers[^1]?.Pos is "noun" or "name" or "pronoun" && !all[..at].Any(_tellers.Contains))
             {
                 var isLink = _links.Contains(all[at]) && at + 1 < all.Length && !_smallWords.Contains(all[at - 1]);
@@ -2507,6 +2538,8 @@ public sealed partial class UyghurDictionary
                 if (answers.Count > 0 && answers[^1]?.Pos == "verb" && _apart.Contains(phrase)) continue;
                 // "I know him" is about knowing him, though "I know" is a phrase.
                 if (_notWhole.Any(opening => (phrase + " ").StartsWith(opening + " ", StringComparison.Ordinal) && IsObjectOnly(all, at + opening.Split(' ').Length))) continue;
+                // "Where to buy bread" is about a place, not about where it goes.
+                if (phrase == "where to" && at + size < all.Length) continue;
                 // "I know nobody" is no "I know".
                 if (_persons.ContainsKey(all[at]) && IsDenied(all, at) && !IsExact(string.Join(' ', all)) && !part.Any(_none.Contains)) continue;
                 // Nor is "is being built" about being.
@@ -2522,7 +2555,7 @@ public sealed partial class UyghurDictionary
                 // "She cooked rice" is not about cooked rice.
                 if (hasCooked && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "noun") continue;
                 // "I like this song" is not about songs like this.
-                if (part[0] == "like" && (_persons.ContainsKey(before) || nounEnd == at) && _pointers.Contains(part[1]) && at + 2 < all.Length && !_smallWords.Contains(all[at + 2])) continue;
+                if (part[0] == "like" && (_persons.ContainsKey(before) || nounEnd == at) && _pointers.Contains(part[1]) && (at + 2 == all.Length || !_smallWords.Contains(all[at + 2]))) continue;
                 found = IsKnown(phrase) ? SearchPhrase(asked + phrase, phrase).FirstOrDefault()
                     : SearchNumber(phrase).FirstOrDefault() ?? (at > 0 && all[at - 1] == "from" ? null : SearchAmount(phrase).FirstOrDefault()) ?? SearchCounted(phrase);
                 // "It will rain" is about raining.
@@ -2549,7 +2582,7 @@ public sealed partial class UyghurDictionary
                 }
             }
             if ((takes is not null || gives) && !(found is not null && size > 1) && _objectPronouns.ContainsKey(all[at]) && (all[at] != "her" || next is null || NounAt(all, at + 1, true) is null)
-                && (all[at] is not ("you" or "it" or "her") || next is null or "and" || IsGiven(at + 1) || _withEnding.ContainsKey(next) || _relations.ContainsKey(next) || _clauses.ContainsKey(next) || _times.Contains(next)))
+                && (all[at] is not ("you" or "it" or "her") || next is null or "and" || IsGiven(at + 1) || _withEnding.ContainsKey(next) || _relations.ContainsKey(next) || _clauses.ContainsKey(next) || _times.Contains(next) || (lastVerb is not null && _reportedAsks.Contains(next))))
             {
                 // "Show me what you bought" shows it to me.
                 var isShown = lastVerb is { } shows && _tellsSomeone.Contains(shows.Stem) && at + 1 < all.Length && _reportedAsks.Contains(all[at + 1]);
@@ -2559,6 +2592,14 @@ public sealed partial class UyghurDictionary
                 joined = IsAnd(at + 1) ? takes : null;
                 ruler = ruler?.End == at ? new Ruler(ruler.Stem, at + 1, all[at], answers.Count - 1) : null;
                 (size, takes, gives, nounEnd) = (1, IsGiven(at + 1) ? "accusative" : null, false, -1);
+                continue;
+            }
+            // "I saw this" is بۇنى كۆردۈم.
+            if (((lastVerb?.End == at && answers.Count > 0 && answers[^1]?.Pos == "verb" && !(at > 1 && _being.Contains(all[at - 2]))) || (takes is not null && at > 0 && _objectPronouns.ContainsKey(all[at - 1])))
+                && _objectPointers.Contains(all[at]) && all[at] != "the" && next is null or "and" or "or" or "but" or "because")
+            {
+                answers.Add(InWords(_whomCases[all[at]][takes ?? "accusative"], all[at]) with { Pos = "pronoun" });
+                (size, takes, gives, nounEnd) = (1, null, false, -1);
                 continue;
             }
             if (Ended(all, at, all[at] != "by" ? null : at + 1 < all.Length && _means.Contains(all[at + 1]) ? new Relation("locative", null, null, null) : wasDone ? _doneBy : null) is { } things && (found is null || (things.Size >= size && (size <= things.Over || !IsKnown(string.Join(' ', all[at..(at + size)]))))))
@@ -2663,6 +2704,9 @@ public sealed partial class UyghurDictionary
             if ((at == 0 ? article == "" : wasOrder && before == "and") && size == 1 && at + 1 < all.Length && found?.Pos == "adjective" && _afterAction.Contains(all[at + 1]))
                 found = SearchPhrase("to " + all[at], all[at]).FirstOrDefault(entry => entry.Pos == "verb" && _objectVerbs.Contains(entry.Stem)) ?? found;
             if (size == 1 && found?.Pos == "verb") found = Turned(found, at);
+            // "I know him" is about being acquainted.
+            if (size == 1 && found?.Pos == "verb" && _whomKnow.TryGetValue(found.Stem, out var acquainted) && (IsSomeoneAt(at + 1) || HasWho(at)))
+                found = Lookup(Conjugate(acquainted, "infinitive")[0]).First(other => other.Pos == "verb");
             var need = mode is not null && found is not null ? Needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd, answers.Exists(answer => answer?.Pos == "verb")) : null;
             var clause = need is null && relative is { } link && found?.Pos == "verb" ? Related(found, words, at, size, nounEnd, link.At, link.IsBare) : null;
             if (relative is { } its && (clause is not null || (found?.Pos == "adjective" && at > its.At + 1 && all[(its.At + 1)..at].All(_being.Contains))))
@@ -2702,6 +2746,8 @@ public sealed partial class UyghurDictionary
                 (found, mode) = (ruled.Said, null);
                 if (ruled.Owner is not null && ruler.Place is { } whose && answers[whose] is { } who) answers[whose] = ruler.Owner ?? InWords(ruled.Owner, ruler.Who!) with { Pos = who.Pos, Stem = who.Stem };
             }
+            // "What to do" is نېمە قىلىش, and "I know what to do" نېمە قىلىشنى بىلىمەن.
+            else if (need is null && saying is null && !isOrder && found?.Pos == "verb") found = AskedHow(found, all, at, size, lastVerb) ?? found;
             // "The children" are بالىلار, but "apples", any apples, just ئالما.
             if (_definite.Contains(all[at])) isDefinite = true;
             var start = _definite.Contains(all[at]) ? at + 1 : at;
@@ -2732,6 +2778,9 @@ public sealed partial class UyghurDictionary
                 var acts = found.Pos == "verb" && saying?.IsDone != true;
                 takes = !acts ? ((takes is not null || gives) && given ? "accusative" : null) : _objectVerbs.Contains(WithoutBefore(found.Stem)) ? "accusative" : _goalVerbs.Contains(found.Stem) ? "dative" : _sourceVerbs.Contains(found.Stem) ? "ablative" : null;
                 gives = acts && _givers.Contains(found.Stem);
+                if (acts && _whomAsk.Contains(found.Stem)) takes = IsSomeoneAt(at + size) || HasWho(at) ? "ablative" : "accusative";
+                if (acts && HasWho(at) && (takes is not null || gives) && answers.FindLastIndex(answer => answer?.Lemma == _whomCases["who"]["nominative"]) is >= 0 and var asked1)
+                    answers[asked1] = InWords(_whomCases["who"][takes ?? "dative"], all[0] is "who" or "whom" ? all[0] : all[at - 2]) with { Pos = "pronoun", Stem = answers[asked1]!.Stem };
                 // "He left the room" and "he came out of the room" are ئۆيدىن.
                 var target = all.Skip(at + size).FirstOrDefault(word => !_beforeThing.Contains(word));
                 if (acts && ((_leaving.Contains(all[at + size - 1]) && target is not null && _leftPlaces.Contains(target))

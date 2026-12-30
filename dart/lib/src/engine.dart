@@ -3166,7 +3166,10 @@ class UyghurDictionary {
     }
     if (left == 1 &&
         ((none['any'] as Map).containsKey(all[at]) ||
-            (none['subjects'] as List).contains(all[at]))) {
+            (none['subjects'] as List).contains(all[at]) ||
+            all[at] != 'the' &&
+                ((_english['objects'] as Map)['pointers'] as List)
+                    .contains(all[at]))) {
       return true;
     }
     if (_partAt(all, at) != null) return _ended(all, at)?.$1 == left;
@@ -3822,6 +3825,34 @@ class UyghurDictionary {
   /// A verb after another, as the first one asks: "began to cry" is يىغلاشقا باشلىدى,
   /// "came to see" كۆرگىلى كەلدى. In "want him to come" [who] is "him"; then also gives
   /// him as the owner, ئۇنىڭ.
+  /// What is asked about in "how to swim", "which book to read" and "I know what to do".
+  Entry? _askedHow(Entry entry, List<String> words, int at, int size,
+      (String, int)? teller) {
+    final rules = _english['howTo'] as Map, asks = rules['asks'] as List;
+    if (at < 2 || words[at - 1] != 'to') return null;
+    var ask = at - 2;
+    while (ask > 0 &&
+        ask > at - 4 &&
+        !asks.contains(words[ask]) &&
+        !(_english['skip'] as List).contains(words[ask])) {
+      ask--;
+    }
+    if (!asks.contains(words[ask])) return null;
+    final isObject = teller != null &&
+        teller.$2 <= ask &&
+        (rules['accusative'] as List).contains(teller.$1);
+    final stem = (words[ask] == 'where'
+            ? (rules['where'] as Map)[entry.stem] as String?
+            : null) ??
+        entry.stem;
+    final lemma = conjugate(stem, ['verbal-noun', if (isObject) 'accusative'])
+        .firstOrNull;
+    return lemma == null
+        ? null
+        : _inWords(
+            lemma, _asSaid(words.sublist(at - 1, at + size)), 'verb', stem);
+  }
+
   (Entry, String?)? _ruled(Entry entry, List<String> words, int at, int size,
       String stem, int end, String? who) {
     final rules = _english['ruled'] as Map;
@@ -4541,7 +4572,8 @@ class UyghurDictionary {
     }
 
     Entry asObject(Entry entry, int end) {
-      final lemma = _withEnding(entry, isGiven(end) ? 'dative' : takes!);
+      final lemma = _withEnding(
+          entry, isGiven(end) && takes != 'ablative' ? 'dative' : takes!);
       return lemma == null ? entry : spelled(entry, lemma);
     }
 
@@ -4612,6 +4644,44 @@ class UyghurDictionary {
     // last of those ended.
     (int, int, int, bool)? relative;
     var clauseEnd = 0;
+    final whom = _english['whom'] as Map;
+    // Whether a person comes next, and no clause about one: "him", "my father" and "the
+    // man who came", but not "the man came".
+    bool isSomeoneAt(int at) {
+      bool isLast(int at) =>
+          at >= all.length || (whom['after'] as List).contains(all[at]);
+      if (at >= all.length) return false;
+      if (((_english['objects'] as Map)['pronouns'] as Map)
+          .containsKey(all[at])) {
+        return all[at] != 'it' && isLast(at + 1);
+      }
+      final from = at +
+          (const ['a', 'an', 'the'].contains(all[at]) ||
+                  (_english['pointers'] as List).contains(all[at]) ||
+                  (_english['owners'] as Map).containsKey(all[at])
+              ? 1
+              : 0);
+      return from < all.length &&
+          isLast(from + 1) &&
+          (((_english['aged'] as Map)['people'] as List).contains(all[from]) ||
+              !skip.contains(all[from]) &&
+                  _searchPhrase(all[from], all[from]).firstOrNull?.pos ==
+                      'name');
+    }
+
+    // Whether the verb here has a "who" before it as its object: "who did you see" and
+    // "I know who to ask".
+    bool hasWho(int at) {
+      const who = ['who', 'whom'];
+      return (at + 1 == all.length ||
+              at + 1 < all.length &&
+                  (_english['times'] as List).contains(all[at + 1])) &&
+          (who.contains(all[0]) &&
+                  all.length > 1 &&
+                  (whom['asks'] as List).contains(all[1]) ||
+              at > 1 && who.contains(all[at - 2]) && all[at - 1] == 'to');
+    }
+
     // "He opened the door" is ئاچتى, but "the door opened" ئېچىلدى: the verb of the two
     // that fits.
     Entry turned(Entry entry, int at) {
@@ -4681,7 +4751,10 @@ class UyghurDictionary {
       Entry? found;
       // "I told my father that he came" tells what "I told him that he came" does.
       if (teller case (final stem, final end)
-          when all[at] == 'that' &&
+          when (all[at] == 'that' ||
+                  (((_english['told'] as Map)['reported'] as Map)['asks']
+                          as List)
+                      .contains(all[at])) &&
               nounEnd == at &&
               nounFrom >= end &&
               (((_english['told'] as Map)['reported'] as Map)['toSomeone']
@@ -4882,6 +4955,8 @@ class UyghurDictionary {
             _isObjectOnly(all, at + opening.split(' ').length))) {
           continue;
         }
+        // "Where to buy bread" is about a place, not about where it goes.
+        if (phrase == 'where to' && at + size < all.length) continue;
         // "I know nobody" is no "I know".
         if (persons.containsKey(all[at]) &&
             _isDenied(all, at) &&
@@ -4928,8 +5003,7 @@ class UyghurDictionary {
         if (part[0] == 'like' &&
             (persons.containsKey(before) || nounEnd == at) &&
             (_english['pointers'] as List).contains(part[1]) &&
-            at + 2 < all.length &&
-            !skip.contains(all[at + 2])) {
+            (at + 2 == all.length || !skip.contains(all[at + 2]))) {
           continue;
         }
         found = _isKnown(phrase)
@@ -4993,7 +5067,11 @@ class UyghurDictionary {
               (_english['withEnding'] as Map).containsKey(after) ||
               (_english['relations'] as Map).containsKey(after) ||
               clauses.containsKey(after) ||
-              (_english['times'] as List).contains(after))) {
+              (_english['times'] as List).contains(after) ||
+              teller != null &&
+                  (((_english['told'] as Map)['reported'] as Map)['asks']
+                          as List)
+                      .contains(after))) {
         // "Show me what you bought" shows it to me.
         final reported = (_english['told'] as Map)['reported'] as Map;
         final isShown = teller != null &&
@@ -5014,6 +5092,27 @@ class UyghurDictionary {
             ? (ruler!.$1, at + 1, all[at], answers.length - 1, null)
             : null;
         takes = isGiven(at + 1) ? 'accusative' : null;
+        gives = false;
+        nounEnd = -1;
+        at++;
+        continue;
+      }
+      // "I saw this" is بۇنى كۆردۈم.
+      if ((teller?.$2 == at &&
+                  answers.lastOrNull?.pos == 'verb' &&
+                  !(at > 1 && being.contains(all[at - 2])) ||
+              takes != null &&
+                  at > 0 &&
+                  (objects['pronouns'] as Map).containsKey(all[at - 1])) &&
+          objectPointers.contains(all[at]) &&
+          all[at] != 'the' &&
+          (after == null ||
+              const ['and', 'or', 'but', 'because'].contains(after))) {
+        answers.add(_inWords(
+            (whom[all[at]] as Map)[takes ?? 'accusative'] as String,
+            all[at],
+            'pronoun'));
+        takes = null;
         gives = false;
         nounEnd = -1;
         at++;
@@ -5280,6 +5379,14 @@ class UyghurDictionary {
             found;
       }
       if (size == 1 && found?.pos == 'verb') found = turned(found!, at);
+      // "I know him" is about being acquainted.
+      if ((whom['know'] as Map)[found?.stem] case final String known
+          when size == 1 &&
+              found?.pos == 'verb' &&
+              (isSomeoneAt(at + 1) || hasWho(at))) {
+        found = lookup(conjugate(known, ['infinitive']).first)
+            .firstWhere((other) => other.pos == 'verb');
+      }
       final need = mode != null && found != null
           ? _needed(found, all, at, size, mode, helpFrom, helpTo, nounEnd,
               answers.any((answer) => answer?.pos == 'verb'))
@@ -5391,6 +5498,14 @@ class UyghurDictionary {
                   owner, ruler.$3!, answers[place]!.pos, answers[place]!.stem);
         }
       }
+      // "What to do" is نېمە قىلىش, and "I know what to do" نېمە قىلىشنى بىلىمەن.
+      if (next == null &&
+          need == null &&
+          saying == null &&
+          !isOrder &&
+          found?.pos == 'verb') {
+        found = _askedHow(found!, all, at, size, teller) ?? found;
+      }
       // "The children" are بالىلار, but "apples", any apples, just ئالما.
       if (definite.contains(all[at])) isDefinite = true;
       if (isDefinite && found?.pos == 'noun') {
@@ -5461,6 +5576,22 @@ class UyghurDictionary {
                         ? 'ablative'
                         : null;
         gives = acts && (objects['givers'] as List).contains(found.stem);
+        if (acts && (whom['ask'] as List).contains(found.stem)) {
+          takes =
+              isSomeoneAt(at + size) || hasWho(at) ? 'ablative' : 'accusative';
+        }
+        if (acts && hasWho(at) && (takes != null || gives)) {
+          final cases = whom['who'] as Map;
+          final who = answers
+              .lastIndexWhere((answer) => answer?.lemma == cases['nominative']);
+          if (who >= 0) {
+            answers[who] = _inWords(
+                cases[takes ?? 'dative'] as String,
+                const ['who', 'whom'].contains(all[0]) ? all[0] : all[at - 2],
+                'pronoun',
+                answers[who]!.stem);
+          }
+        }
         // "He left the room" and "he came out of the room" are ئۆيدىن.
         final word = all[at + size - 1], rest = all.skip(at + size);
         final target = rest
