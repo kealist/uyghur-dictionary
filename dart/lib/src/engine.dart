@@ -2769,6 +2769,7 @@ class UyghurDictionary {
     _almostDid(parts, wanted.split(' '));
     _neverDid(parts, wanted.split(' '));
     _saidToBe(parts, wanted.split(' '));
+    _thoughtOfMe(parts, wanted.split(' '));
     // An unknown word or two is left out, but most of the sentence must be known.
     if (parts.nonNulls.length * 2 <= parts.length) return [];
     for (final answer in parts.nonNulls) {
@@ -2866,6 +2867,42 @@ class UyghurDictionary {
         verb.stem);
     final adverb = parts.indexWhere((part) => part?.stem == 'ھەرگىز');
     if (adverb >= 0) parts.removeAt(adverb);
+  }
+
+  static final _thinks =
+      RegExp(r'^(think|thinks|thought|believes?|believed|hopes?|hoped)$');
+
+  /// "He thinks I will come" is مېنى كېلىدۇ دەپ: with كېلىمەن it would be himself.
+  void _thoughtOfMe(List<Entry?> parts, List<String> words) {
+    final thinks = words.indexWhere(_thinks.hasMatch);
+    final who = words.indexWhere(const ['i', 'we'].contains);
+    final thoughts =
+        ((_english['told'] as Map)['reported'] as Map)['thoughts'] as List;
+    final told = parts.indexWhere((part) => thoughts.contains(part?.stem));
+    if (thinks < 1 || who < thinks || told < 0) return;
+    final at = parts.indexWhere(
+        (part) => part?.pos == 'verb' && part!.lemma.endsWith(' دەپ'),
+        told + 1);
+    if (at < 0) return;
+    final verb = parts[at]!;
+    final lemma = verb.lemma
+        .replaceFirstMapped(
+            RegExp(r'([دت])(ىم|[ۇۈ]ق) دەپ$'), (match) => '${match[1]}ى دەپ')
+        .replaceFirstMapped(
+            RegExp(r'(ى|ي)(مەن|مىز) دەپ$'), (match) => '${match[1]}دۇ دەپ')
+        .replaceFirst(RegExp(r'ان(مەن|مىز) دەپ$'), 'ان دەپ');
+    final isMine = lemma.startsWith('قورسىقىم ');
+    if (lemma == verb.lemma && !isMine) return;
+    parts[at] = _inWords(
+        isMine ? lemma.replaceFirst('قورسىقىم ', 'مېنىڭ قورسىقىمنى ') : lemma,
+        verb.meanings[0],
+        'verb',
+        verb.stem);
+    if (isMine) return;
+    final whom = words[who] == 'i' ? 'me' : 'us';
+    final pronoun =
+        ((_english['objects'] as Map)['pronouns'] as Map)[whom] as String;
+    parts.insert(told + 1, _inWords(pronoun, whom, 'pronoun', pronoun));
   }
 
   /// "Make laugh" in one word.
@@ -3157,6 +3194,24 @@ class UyghurDictionary {
               .containsKey(all[i - 1])) {
         all.replaceRange(i, i + 1, [helper, 'not', 'pass']);
       }
+    }
+    // "I am in a hurry" is ئالدىراۋاتىمەن, and "he is almost ready" "almost he is ready".
+    const isNow = ['am', 'is', 'are', 'was', 'were'];
+    for (var i = 0; i + 3 < all.length; i++) {
+      if (!isNow.contains(all[i])) continue;
+      for (var j = i + 1; j < i + 3 && j + 2 < all.length; j++) {
+        if (all[j] == 'in' && all[j + 1] == 'a' && all[j + 2] == 'hurry') {
+          all.replaceRange(j, j + 3, ['hurrying']);
+        }
+      }
+    }
+    if (all.length == 4 &&
+        all[0] != 'it' &&
+        ((_english['told'] as Map)['persons'] as Map).containsKey(all[0]) &&
+        const ['am', 'is', 'are'].contains(all[1]) &&
+        const ['almost', 'nearly'].contains(all[2]) &&
+        _searchPhrase(all[3], all[3]).firstOrNull?.pos == 'adjective') {
+      all.insert(0, all.removeAt(2));
     }
     // "He went in" is كىردى.
     for (var i = 0; i + 1 < all.length; i++) {
@@ -7750,6 +7805,17 @@ class UyghurDictionary {
             ((_english['told'] as Map)['clauses'] as Map).containsKey(before) &&
             !const ['verb', null]
                 .contains(_searchPhrase(phrase, phrase).firstOrNull?.pos)) {
+          continue;
+        }
+        // "He thinks I am ill" is not what I say: ئاغرىپ قالدىم.
+        if (at > 0 &&
+            all[at] == 'i' &&
+            size > 1 &&
+            all[at + 1] == 'am' &&
+            const ['think', 'thinks', 'thought', 'believe', 'believes']
+                .contains(before == 'that' && at > 1 ? all[at - 2] : before) &&
+            !all.take(at).contains('i') &&
+            _searchPhrase(phrase, phrase).firstOrNull?.pos == 'interjection') {
           continue;
         }
         // "She cooked rice" is not about cooked rice.

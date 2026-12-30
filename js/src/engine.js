@@ -1173,6 +1173,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     almostDid(parts, wanted.split(" "));
     neverDid(parts, wanted.split(" "));
     saidToBe(parts, wanted.split(" "));
+    thoughtOfMe(parts, wanted.split(" "));
     const answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (answers.length * 2 <= parts.length) return [];
@@ -1269,12 +1270,19 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     if (all.join(" ") === "where does it hurt") all.splice(0, 4, "where_does_it_hurt=");
     if (all[0] === "where" && ["can", "could", "do", "did", "does"].includes(all[1]) && Object.hasOwn(persons, all[2] ?? "") && all[3] === "buy" && !all.includes("from")) all.push("from");
-    // "Uyghur is difficult" is about the language, "at seven every morning" is "every morning at seven", "he failed the exam" and "he failed the exam" ئىمتىھاندىن ئۆتمىدى.
+    // "Uyghur is difficult" is about the language, "at seven every morning" is "every morning at seven", and "he failed the exam" ئىمتىھاندىن ئۆتمىدى.
     if (all[0] === "uyghur" && ["is", "was"].includes(all[1]) && all.length > 2) all[0] = "uyghur_language=";
     for (let i = 0; i + 2 < all.length; i++) {
       if (i + 3 < all.length && all[i] === "at" && count(all[i + 1]) > 0 && all[i + 2] === "every" && grammar.english.spans.concat("morning", "evening").includes(all[i + 3])) all.splice(i, 4, "every", all[i + 3], "at", all[i + 1]);
       else if (["fail", "fails", "failed"].includes(all[i]) && ["exam", "test"].includes(all[i + 1] === "the" || split.whose.includes(all[i + 1]) ? all[i + 2] : all[i + 1]) && (Object.hasOwn(persons, all[i - 1] ?? ""))) all.splice(i, 1, { fail: "do", fails: "does", failed: "did" }[all[i]], "not", "pass");
     }
+    // "I am in a hurry" is ئالدىراۋاتىمەن, and "he is almost ready" "almost he is ready".
+    for (let i = 0; i + 3 < all.length; i++) {
+      if (!["am", "is", "are", "was", "were"].includes(all[i])) continue;
+      const hurry = all.findIndex((word, j) => j > i && j < i + 3 && word === "in" && all[j + 1] === "a" && all[j + 2] === "hurry");
+      if (hurry > 0) all.splice(hurry, 3, "hurrying");
+    }
+    if (all.length === 4 && all[0] !== "it" && Object.hasOwn(persons, all[0]) && ["am", "is", "are"].includes(all[1]) && ["almost", "nearly"].includes(all[2]) && searchPhrase(all[3], all[3])[0]?.pos === "adjective") all.unshift(...all.splice(2, 1));
     // "He went in" is كىردى.
     for (let i = 0; i + 1 < all.length; i++) {
       const entered = { go: "enter", goes: "enters", went: "entered", going: "entering" };
@@ -2138,6 +2146,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const adverb = parts.findIndex((part) => part?.stem === "ھەرگىز");
     if (adverb >= 0) parts.splice(adverb, 1);
   }
+  /** "He thinks I will come" is مېنى كېلىدۇ دەپ: with كېلىمەن it would be himself. */
+  function thoughtOfMe(parts, words) {
+    const thinks = words.findIndex((word) => /^(think|thinks|thought|believes?|believed|hopes?|hoped)$/.test(word)), who = words.findIndex((word) => word === "i" || word === "we");
+    const told = parts.findIndex((part) => grammar.english.told.reported.thoughts.includes(part?.stem)), at = parts.findIndex((part, i) => i > told && part?.pos === "verb" && part.lemma.endsWith(" دەپ"));
+    if (thinks < 1 || who < thinks || told < 0 || at < 0) return;
+    const lemma = parts[at].lemma.replace(/([دت])(ىم|[ۇۈ]ق) دەپ$/, "$1ى دەپ").replace(/(ى|ي)(مەن|مىز) دەپ$/, "$1دۇ دەپ").replace(/ان(مەن|مىز) دەپ$/, "ان دەپ");
+    const mine = lemma.startsWith("قورسىقىم ");
+    if (lemma === parts[at].lemma && !mine) return;
+    const whom = words[who] === "i" ? "me" : "us";
+    parts[at] = { ...inWords(mine ? lemma.replace("قورسىقىم ", "مېنىڭ قورسىقىمنى ") : lemma, parts[at].meanings[0]), pos: "verb", stem: parts[at].stem };
+    if (!mine) parts.splice(told + 1, 0, { ...inWords(grammar.english.objects.pronouns[whom], whom), pos: "pronoun" });
+  }
   /** "I know that he is ill": what he is said to be gets its ending. */
   function saidToBe(parts, words) {
     const { saidToBe: rules, told: { persons, reported }, beforeThing, split } = grammar.english;
@@ -2767,6 +2787,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (part.at(-1) === "to" && part.at(-2) === "about" && at + size < all.length && !skip.includes(all[at + size])) continue;
         // "If you see it" is no "you see".
         if (size === 2 && isPerson(at) && Object.hasOwn(clauses, all[at - 1] ?? "") && !["verb", undefined].includes(searchPhrase(phrase, phrase)[0]?.pos)) continue;
+        // "He thinks I am ill" is not what I say: ئاغرىپ قالدىم.
+        if (at > 0 && all[at] === "i" && all[at + 1] === "am" && ["think", "thinks", "thought", "believe", "believes"].includes(all[all[at - 1] === "that" ? at - 2 : at - 1]) && !all.slice(0, at).includes("i") && searchPhrase(phrase, phrase)[0]?.pos === "interjection") continue;
         // "She cooked rice" is not about cooked rice.
         if (hasCooked(at) && searchPhrase(phrase, phrase)[0]?.pos === "noun") continue;
         // "I like this song" is not about songs like this.

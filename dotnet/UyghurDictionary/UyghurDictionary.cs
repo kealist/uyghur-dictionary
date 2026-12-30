@@ -1762,6 +1762,7 @@ public sealed partial class UyghurDictionary
         AlmostDid(parts, wanted.Split(' '));
         NeverDid(parts, wanted.Split(' '));
         SaidToBe(parts, wanted.Split(' '));
+        ThoughtOfMe(parts, wanted.Split(' '));
         // An unknown word or two is left out, but most of the sentence must be known.
         if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
         foreach (var answer in parts.OfType<Entry>())
@@ -1909,6 +1910,22 @@ public sealed partial class UyghurDictionary
             if (i == 0 || !(all[i] is "fail" or "fails" or "failed") || !_persons.ContainsKey(all[i - 1]) || !(all[all[i + 1] == "the" || _splitWhose.Contains(all[i + 1]) ? i + 2 : i + 1] is "exam" or "test")) continue;
             all[i] = all[i] switch { "fail" => "do", "fails" => "does", _ => "did" };
             all.InsertRange(i + 1, ["not", "pass"]);
+        }
+        // "I am in a hurry" is ئالدىراۋاتىمەن, and "he is almost ready" "almost he is ready".
+        for (var i = 0; i + 3 < all.Count; i++)
+        {
+            if (!(all[i] is "am" or "is" or "are" or "was" or "were")) continue;
+            for (var j = i + 1; j < i + 3 && j + 2 < all.Count; j++)
+            {
+                if (all[j] != "in" || all[j + 1] != "a" || all[j + 2] != "hurry") continue;
+                all.RemoveRange(j, 2);
+                all[j] = "hurrying";
+            }
+        }
+        if (all.Count == 4 && all[0] != "it" && _persons.ContainsKey(all[0]) && (all[1] is "am" or "is" or "are") && (all[2] is "almost" or "nearly") && SearchPhrase(all[3], all[3]).FirstOrDefault()?.Pos == "adjective")
+        {
+            all.Insert(0, all[2]);
+            all.RemoveAt(3);
         }
         // "He went in" is كىردى.
         for (var i = 0; i + 1 < all.Count; i++)
@@ -2278,6 +2295,25 @@ public sealed partial class UyghurDictionary
         var isPerson = _persons.ContainsKey(words[from]);
         return (isPerson || _beforeThing.Contains(words[from]) || _splitWhose.Contains(words[from]))
             && words.Skip(from + 1).Take(isPerson ? 1 : 3).Any(word => _wishPast.Contains(word) || IsPastForm(word));
+    }
+
+    /// <summary>"He thinks I will come" is مېنى كېلىدۇ دەپ: with كېلىمەن it would be himself.</summary>
+    private void ThoughtOfMe(List<Entry?> parts, string[] words)
+    {
+        var thinks = Array.FindIndex(words, word => Regex.IsMatch(word, "^(think|thinks|thought|believes?|believed|hopes?|hoped)$"));
+        var who = Array.FindIndex(words, word => word is "i" or "we");
+        var told = parts.FindIndex(part => part is not null && _reported.GetValueOrDefault(part.Stem) == "thoughts");
+        if (thinks < 1 || who < thinks || told < 0) return;
+        var at = parts.FindIndex(told + 1, part => part?.Pos == "verb" && part.Lemma.EndsWith(" دەپ", StringComparison.Ordinal));
+        if (at < 0) return;
+        var verb = parts[at]!;
+        var lemma = Regex.Replace(Regex.Replace(Regex.Replace(verb.Lemma, "([دت])(ىم|[ۇۈ]ق) دەپ$", "$1ى دەپ"), "(ى|ي)(مەن|مىز) دەپ$", "$1دۇ دەپ"), "ان(مەن|مىز) دەپ$", "ان دەپ");
+        var isMine = lemma.StartsWith("قورسىقىم ", StringComparison.Ordinal);
+        if (lemma == verb.Lemma && !isMine) return;
+        parts[at] = InWords(isMine ? lemma.Replace("قورسىقىم ", "مېنىڭ قورسىقىمنى ") : lemma, verb.Meanings[0]) with { Pos = "verb", Stem = verb.Stem };
+        if (isMine) return;
+        var whom = words[who] == "i" ? "me" : "us";
+        parts.Insert(told + 1, InWords(_objectPronouns[whom], whom) with { Pos = "pronoun" });
     }
 
     /// <summary>"I have never seen the sea" is كۆرۈپ باقمىغانمەن, and "have you ever eaten it" يەپ باققانمۇسىز.</summary>
@@ -3785,6 +3821,9 @@ public sealed partial class UyghurDictionary
                 if (part[^1] == "to" && part[^2] == "about" && at + size < all.Length && !_smallWords.Contains(all[at + size])) continue;
                 // "If you see it" is no "you see".
                 if (size == 2 && _persons.ContainsKey(all[at]) && _clauses.ContainsKey(before) && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos is not (null or "verb")) continue;
+                // "He thinks I am ill" is not what I say: ئاغرىپ قالدىم.
+                if (at > 0 && size > 1 && all[at] == "i" && all[at + 1] == "am" && (before == "that" && at > 1 ? all[at - 2] : before) is ("think" or "thinks" or "thought" or "believe" or "believes")
+                    && !all.Take(at).Contains("i") && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "interjection") continue;
                 // "She cooked rice" is not about cooked rice.
                 if (hasCooked && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "noun") continue;
                 // "I like this song" is not about songs like this.

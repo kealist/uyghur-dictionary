@@ -336,6 +336,8 @@ void main() {
       ('I think this is a good book', 'بۇ ياخشى كىتاب دەپ ئويلايمەن'),
       ('this is a good book', 'بۇ ياخشى كىتاب'),
       ('it is a good idea', 'ياخشى پىكىر'),
+      ('he thinks I will come', 'مېنى كېلىدۇ دەپ ئويلايدۇ'),
+      ('he thinks I am ill', 'مېنى بىمار دەپ ئويلايدۇ'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
