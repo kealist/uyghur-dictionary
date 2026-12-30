@@ -55,6 +55,19 @@ void main() {
     expect(find.textContaining('بولۇش'), findsWidgets);
   });
 
+  testWidgets('keeps a long sentence in sight', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField).first;
+    final before = tester.getSize(field).height;
+    await tester.enterText(
+        field, 'he left without eating because the food was not good ' * 2);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(field).height, greaterThan(before));
+  });
+
   testWidgets('guesses the endings of an unknown name', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));

@@ -1655,6 +1655,9 @@ public sealed partial class UyghurDictionary
     private Entry? DoneVerb(string word, int from = 0) =>
         (_irregular.TryGetValue(word, out var irregular) ? [Spelt(irregular)] : FormsOf(word).Skip(from)).Select(form => SearchPhrase("to " + form, form).FirstOrDefault()).FirstOrDefault(entry => entry?.Pos == "verb");
 
+    /// <summary>"Too small" and "so kind", though there are verbs that mean to be so.</summary>
+    private bool IsTooSo(string[] words, int at) => at + 1 < words.Length && _degrees.Contains(words[at]) && SearchPhrase(words[at + 1], words[at + 1]).FirstOrDefault()?.Pos == "adjective";
+
     /// <summary>Whether a thing is said to be so: "clean house" and "open doors".</summary>
     private bool IsSoAt(string[] words, int at) => at + 1 < words.Length && SearchPhrase(words[at], words[at]).Any(entry => entry.Pos == "adjective") && NounAt(words, at + 1, true) is not null;
 
@@ -1691,7 +1694,7 @@ public sealed partial class UyghurDictionary
         var isOwned = said.Length > 1 && said[^2] == "s" && Regex.IsMatch(english, "^ *the ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         // "The clean house" is a house, though "to clean house" is to do so.
         var hasArticle = Regex.IsMatch(english, "^ *(an?|the) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        var isSaidSo = hasArticle && IsSoAt(said, 0);
+        var isSaidSo = (hasArticle && IsSoAt(said, 0)) || (said.Length == 2 && IsTooSo(said, 0));
         List<Entry> found = wanted.Length == 0 || isOrder ? [] : [.. SearchPhrase(english, wanted).Where(entry => (!isUndone || entry.Meanings.Contains(wanted)) && !(isOwned && entry.Pos == "name") && !(isSaidSo && entry.Pos == "verb"))];
         var each = wanted.Split(' ').Distinct().Where(word => !_smallWords.Contains(word)).ToList();
         var parted = AgedOf(RightOf(Plainly(wanted.Split(' '), hasArticle)));
@@ -1856,7 +1859,9 @@ public sealed partial class UyghurDictionary
     {
         var word = all[at];
         // "Lower than" compares, though "to lower" does not.
-        var isForced = at + 1 < all.Length && all[at + 1] == "than" && !_notForced.Contains(word);
+        var after = at + 1 < all.Length ? all[at + 1] : null;
+        var isSaid = at > 0 && _being.Contains(all[at - 1]) && (after is null || _howItIs["then"].Contains(after));
+        var isForced = !_notForced.Contains(word) && (after == "than" || (isSaid && word.EndsWith("er", StringComparison.Ordinal) && SearchPhrase(word, word).FirstOrDefault()?.Pos != "adjective"));
         var isLong = word is "more" or "most" && at + 1 < all.Length && !_smallWords.Contains(all[at + 1]);
         var changed = _comparedIrregular.GetValueOrDefault(word);
         var size = isLong ? 2 : 1;
@@ -3334,6 +3339,7 @@ public sealed partial class UyghurDictionary
                 // "It will rain" is about raining.
                 if (found is null && !part.Where((word, i) => word is "will" or "would" && at + i > 0 && _persons.ContainsKey(all[at + i - 1])).Any() && !_between.Contains(part[0]) && !_between.Contains(part[^1])) found = SearchLoosely(phrase).FirstOrDefault();
                 // "I want a clean house" is not about cleaning it.
+                if (size == 2 && found?.Pos == "verb" && IsTooSo(all, at)) found = null;
                 if (size == 2 && found?.Pos == "verb" && (at == 0 ? followsThe : _beforeThing.Contains(before) || CountOf(before) > 1) && IsSoAt(all, at)) found = null;
                 // "Whose name is this" is no "my name is".
                 if (size == 2 && found?.Pos == "interjection" && _being.Contains(part[1]) && !IsExact(phrase) && NounAt(all, at, true)?.Size == 1) found = null;

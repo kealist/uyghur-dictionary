@@ -2606,7 +2606,8 @@ class UyghurDictionary {
     // "The clean house" is a house, though "to clean house" is to do so.
     final hasArticle =
         RegExp('^ *(an?|the) ', caseSensitive: false).hasMatch(english);
-    final isSaidSo = hasArticle && _isSoAt(words, 0);
+    final isSaidSo = hasArticle && _isSoAt(words, 0) ||
+        words.length == 2 && _isTooSo(words, 0);
     final found = wanted.isEmpty || isOrder
         ? <Entry>[]
         : _searchPhrase(english, wanted)
@@ -2976,9 +2977,16 @@ class UyghurDictionary {
     final word = all[at], rules = _english['compared'] as Map;
     final irregular = rules['irregular'] as Map;
     // "Lower than" compares, though "to lower" does not.
-    final isForced = at + 1 < all.length &&
-        all[at + 1] == 'than' &&
-        !(rules['notForced'] as List).contains(word);
+    final next = at + 1 < all.length ? all[at + 1] : null;
+    final isSaid = at > 0 &&
+        (_english['being'] as List).contains(all[at - 1]) &&
+        (next == null ||
+            ((_english['howItIs'] as Map)['then'] as List).contains(next));
+    final isForced = !(rules['notForced'] as List).contains(word) &&
+        (next == 'than' ||
+            isSaid &&
+                word.endsWith('er') &&
+                _searchPhrase(word, word).firstOrNull?.pos != 'adjective');
     final isLong = (word == 'more' || word == 'most') &&
         at + 1 < all.length &&
         !(_english['skip'] as List).contains(all[at + 1]);
@@ -5108,6 +5116,13 @@ class UyghurDictionary {
       at < words.length &&
       ((_english['objects'] as Map)['pronouns'] as Map).containsKey(words[at]);
 
+  /// "Too small" and "so kind", though there are verbs that mean to be so.
+  bool _isTooSo(List<String> words, int at) =>
+      at + 1 < words.length &&
+      (_english['degrees'] as List).contains(words[at]) &&
+      _searchPhrase(words[at + 1], words[at + 1]).firstOrNull?.pos ==
+          'adjective';
+
   /// Whether a thing is said to be so: "clean house" and "open doors".
   bool _isSoAt(List<String> words, int at) =>
       at + 1 < words.length &&
@@ -6673,6 +6688,8 @@ class UyghurDictionary {
           found = _searchLoosely(phrase).firstOrNull;
         }
         // "I want a clean house" is not about cleaning it.
+        if (size == 2 && found?.pos == 'verb' && _isTooSo(all, at))
+          found = null;
         if (size == 2 &&
             found?.pos == 'verb' &&
             (at == 0

@@ -1427,6 +1427,11 @@ class _WordFieldState extends State<_WordField> {
           onChanged();
         },
         autocorrect: false,
+        // A sentence stays in sight, and Enter still does not begin a new line.
+        minLines: 1,
+        maxLines: 3,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.search,
         style: const TextStyle(fontSize: 20),
         decoration: InputDecoration(
             labelText: label,
