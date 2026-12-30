@@ -1,0 +1,113 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uyghur_dictionary_demo/main.dart';
+
+void main() {
+  // Each widget test must load the proverbs afresh.
+  setUp(rootBundle.clear);
+
+  testWidgets('shows the look-up and forms pages', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    expect(find.text('+ can + not'), findsOneWidget);
+    expect(find.text('+ present or future + I'), findsOneWidget);
+    await tester.tap(find.text('Forms'));
+    await tester.pumpAndSettle();
+    expect(find.text('كەلدىم'), findsOneWidget);
+  });
+
+  testWidgets('text can be made larger and smaller', (tester) async {
+    addTearDown(() => textSize.value = 1);
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    double height() =>
+        tester.getSize(find.text('How the word is put together')).height;
+    final usual = height();
+    await tester.tap(find.byTooltip('Text size'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip('Larger text'));
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('130%'), findsOneWidget);
+    expect(height(), greaterThan(usual * 1.2));
+  });
+
+  testWidgets('the script and text size are kept for next time',
+      (tester) async {
+    addTearDown(() {
+      textSize.value = 1;
+      chosenScript.value = 'arabic';
+    });
+    SharedPreferences.setMockInitialValues(
+        {'script': 'cyrillic', 'textSize': 1.3});
+    await rememberChoices();
+    expect((chosenScript.value, textSize.value), ('cyrillic', 1.3));
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.byTooltip('Choose a script'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Latin (ULY)').last);
+    await tester.pumpAndSettle();
+    textSize.value = 1.5;
+    final kept = await SharedPreferences.getInstance();
+    expect(
+        (kept.getString('script'), kept.getDouble('textSize')), ('latin', 1.5));
+  });
+
+  testWidgets('nothing overflows on a phone at the largest size',
+      (tester) async {
+    addTearDown(() => textSize.value = 1);
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    textSize.value = 2;
+    await tester.pumpWidget(const DemoApp());
+    for (final page in ['Look up', 'Forms', 'Browse']) {
+      await tester.tap(find.text(page));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: page);
+    }
+    await tester.tap(find.byTooltip('Random word'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 10; i++) {
+      await tester.tap(find.text('Another word'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'random word');
+    }
+  });
+
+  testWidgets('text can be selected and copied, line by line', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('house'));
+    await tester.pumpAndSettle();
+    final from = tester.getTopRight(find.text('ئۆي').last);
+    final to = tester.getBottomRight(
+        find.textContaining('noun  house', findRichText: true).first);
+    final mouse = await tester.startGesture(from - const Offset(1, -4),
+        kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 100));
+    await mouse.moveTo(to - const Offset(1, 4));
+    await tester.pump();
+    await mouse.up();
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    expect(copied, startsWith('ئۆي  öy  [ʔøj]\nnoun  house'));
+  });
+}

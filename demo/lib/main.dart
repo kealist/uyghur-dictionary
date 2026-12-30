@@ -407,7 +407,8 @@ class WordDetails extends StatelessWidget {
                         children: [
               _TappedWord(word, script),
               const SizedBox(height: 12),
-              Readings(word: word, script: script, meant: meant),
+              Readings(
+                  word: word, script: script, meant: meant, linked: !forms),
               if (forms) ...[
                 const SizedBox(height: 28),
                 ...formTables(context, word, script, entry: true),
@@ -521,9 +522,16 @@ List<WordMatch> matchesFor(String word, [List<Reading>? readings]) {
 /// opens how the form is built and how it is written in each script.
 class Readings extends StatelessWidget {
   const Readings(
-      {super.key, required this.word, required this.script, this.meant});
+      {super.key,
+      required this.word,
+      required this.script,
+      this.meant,
+      this.linked = true});
 
   final String word, script;
+
+  /// Whether each word leads to its table of forms.
+  final bool linked;
 
   /// The dictionary word known to be meant, which then comes first.
   final String? meant;
@@ -551,7 +559,9 @@ class Readings extends StatelessWidget {
       children: [
         for (final match in matches)
           _MatchTile(match, script,
-              key: ValueKey((word, match.lemma)), open: matches.length == 1),
+              key: ValueKey((word, match.lemma)),
+              open: matches.length == 1,
+              linked: linked),
       ],
     );
   }
@@ -785,7 +795,10 @@ class _Headword extends StatelessWidget {
 
 class _MatchTile extends StatefulWidget {
   const _MatchTile(this.match, this.script,
-      {super.key, required this.open, this.showWritten = false});
+      {super.key,
+      required this.open,
+      this.showWritten = false,
+      this.linked = true});
 
   final WordMatch match;
   final String script;
@@ -793,6 +806,9 @@ class _MatchTile extends StatefulWidget {
 
   /// Whether to show the word as it is in the text above its dictionary word.
   final bool showWritten;
+
+  /// Whether to lead to the word's table of forms.
+  final bool linked;
 
   @override
   State<_MatchTile> createState() => _MatchTileState();
@@ -859,6 +875,19 @@ class _MatchTileState extends State<_MatchTile> {
                   ),
                 ),
               ]),
+            if (widget.linked && _hasForms(match.senses))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.table_rows, size: 18),
+                    label: const Text('All its forms'),
+                    onPressed: () =>
+                        showWord(context, match.lemma, script, forms: true),
+                  ),
+                ),
+              ),
           ],
         ]),
       ),
@@ -1285,6 +1314,36 @@ const _declined = [
   'determiner'
 ];
 
+/// Whether [formTables] has a table for any of these.
+bool _hasForms(List<Entry> senses) =>
+    senses.any((e) => e.pos == 'verb' || _declined.contains(e.pos));
+
+/// The dictionary words that take endings and are meant by [text], which may be
+/// one itself, a form such as كەلدىم, or English. Each comes with its senses.
+List<List<Entry>> wordsWithForms(String text) {
+  if (text.isEmpty) return const [];
+  final found = <String, List<Entry>>{};
+  void add(Iterable<Entry> entries) {
+    for (final entry in entries) {
+      if (_hasForms([entry])) (found[entry.lemma] ??= []).add(entry);
+    }
+  }
+
+  final own = uyghur.lookup(text);
+  final explained = own.where((e) => e.meanings.isNotEmpty);
+  // ياز is "summer" before it is the stem of "to write".
+  add(explained.where((e) => e.lemma == text));
+  add(explained.where((e) => e.lemma != text));
+  if (found.isEmpty) add(own);
+  // بىلەن "with" has no forms, though it could be read as one of another word.
+  if (own.isEmpty) add(matchesFor(text).expand((match) => match.senses));
+  if (own.isEmpty && found.isEmpty) {
+    // "to the city" is answered with شەھەرگە, which is made from شەھەر.
+    add(searchFor(text).map((entry) => wordBehind(entry) ?? entry));
+  }
+  return found.values.take(5).toList();
+}
+
 /// The forms of a dictionary word, one table for each way it changes.
 /// The noun سەيلە "outing" is also the stem of a verb. With [entry], the word is
 /// the entry itself, so only its own forms are shown; without it, also those of a
@@ -1381,44 +1440,58 @@ class _FormsPageState extends State<FormsPage> {
     super.dispose();
   }
 
+  /// The word chosen where the text means more than one.
+  String? _chosen;
+
+  void _changed() => setState(() => _chosen = null);
+
   @override
   Widget build(BuildContext context) {
-    final word = _word.text.trim();
-    final theme = Theme.of(context);
-    final entries = word.isEmpty ? const <Entry>[] : uyghur.lookup(word);
-    final children = <Widget>[
+    final text = _word.text.trim();
+    final words = wordsWithForms(text);
+    final shown =
+        words.where((senses) => senses.first.lemma == _chosen).firstOrNull ??
+            words.firstOrNull;
+    final entries = text.isEmpty ? const <Entry>[] : uyghur.lookup(text);
+    return SelectablePage(children: [
       _WordField(
         controller: _word,
-        label: 'A dictionary word',
+        label: 'A word in Uyghur or English',
         examples: const [
           'كەلمەك',
-          'يازماق',
+          'يازدىم',
           'oqumaq',
           'بالا',
-          'شەھەر',
-          'китаб'
+          'китаб',
+          'to go',
+          'city'
         ],
-        onChanged: () => setState(() {}),
+        onChanged: _changed,
       ),
       const SizedBox(height: 24),
-    ];
-    final forms = formTables(context, word, widget.script);
-    children.addAll(forms);
-    if (word.isNotEmpty && forms.isEmpty) {
-      children.add(Text(entries.isNotEmpty
-          ? '“$word” (${entries.first.meanings.take(3).join('; ')}) '
-              'has no table of forms.'
-          : '“$word” is not a dictionary word here. '
-              'Try the form without endings, or a verb ending in ‑maq or ‑mek.'));
-    } else if (entries.isNotEmpty && entries.first.meanings.isNotEmpty) {
-      children.insert(
-          2,
-          Padding(
-            padding: const EdgeInsets.only(bottom: 20),
-            child: Text(entries.first.meanings.take(3).join('; '),
-                style: theme.textTheme.bodyLarge),
-          ));
-    }
-    return SelectablePage(children: children);
+      if (words.length > 1) ...[
+        SelectionContainer.disabled(
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final senses in words)
+              ChoiceChip(
+                label: Uyghur(senses.first.lemma, widget.script, size: 16),
+                selected: senses == shown,
+                onSelected: (_) => setState(() => _chosen = senses.first.lemma),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 20),
+      ],
+      if (shown != null) ...[
+        _Headword(shown, widget.script),
+        const SizedBox(height: 20),
+        ...formTables(context, shown.first.lemma, widget.script, entry: true),
+      ] else if (text.isNotEmpty)
+        Text(entries.isNotEmpty
+            ? '“$text” (${entries.first.meanings.take(3).join('; ')}) '
+                'has no table of forms.'
+            : '“$text” is not in the dictionary. Check the spelling, '
+                'or try the word without its endings.'),
+    ]);
   }
 }

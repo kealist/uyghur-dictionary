@@ -1,0 +1,219 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:uyghur_dictionary/uyghur_dictionary.dart';
+import 'package:uyghur_dictionary_demo/main.dart';
+
+void main() {
+  // Each widget test must load the proverbs afresh.
+  setUp(rootBundle.clear);
+
+  test('one match per dictionary word, with its senses together', () {
+    final child = matchesFor('بالىلىرىمىز').first;
+    expect(child.lemma, 'بالا');
+    expect(child.senses.map((e) => e.pos), ['noun', 'adjective']);
+    expect(matchesFor('كونىسى').first.senses.first.meanings.first,
+        startsWith('old'));
+    expect(matchesFor('kordum').map((m) => m.lemma), ['كۆرمەك', 'كورد']);
+    expect(matchesFor('kordum').first.tags, ['past', '1sg']);
+  });
+
+  testWidgets('lists every word that fits, and opens details', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('kordum'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'^kord  \[')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^körmek  \[')), findsOneWidget);
+    expect(find.text('kördüm'), findsNothing);
+    await tester.tap(find.textContaining(RegExp(r'^körmek  \[')));
+    await tester.pumpAndSettle();
+    expect(find.text('kördüm'), findsWidgets);
+  });
+
+  testWidgets('reads a sentence word by word', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ئۇ ماڭا ياردەم بەردى'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'^yardem bermek  \[')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^men  \[')), findsOneWidget);
+  });
+
+  testWidgets('offers close words for a misspelt one', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'بولىشى');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Did you mean'), findsOneWidget);
+    expect(find.textContaining('بولۇش'), findsWidgets);
+  });
+
+  testWidgets('guesses the endings of an unknown name', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'كېپلېرنىڭ');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.text('It may be a name with endings'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^këplër  \[')), findsOneWidget);
+  });
+
+  testWidgets('offers the English word meant by a misspelt one',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'freind');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('If you meant “friend”'), findsOneWidget);
+  });
+
+  testWidgets('finds a word split by a stray space', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'قالغا ن');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not in the dictionary'), findsNothing);
+    expect(find.textContaining(RegExp(r'^qalmaq  \[')), findsOneWidget);
+  });
+
+  testWidgets('finds a word split at the end of a line', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'قال- غان');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not in the dictionary'), findsNothing);
+    expect(find.textContaining(RegExp(r'^qalmaq  \[')), findsOneWidget);
+  });
+
+  testWidgets('explains an ending typed on its own', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'maq');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('“maq” is an ending'), findsOneWidget);
+    expect(find.text('to do'), findsOneWidget);
+    // It may do several things.
+    await tester.enterText(find.byType(TextField).first, 'lar');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('“lar” is an ending'), findsOneWidget);
+  });
+
+  testWidgets('waits for a pause before looking for close words',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'بولىشى');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Did you mean one of these?'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Did you mean one of these?'), findsOneWidget);
+  });
+
+  testWidgets('offers a close word inside a sentence', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'ئۇ چىقېرىپ بەردى');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Did you mean this?'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^chiqarmaq  \[')), findsOneWidget);
+  });
+
+  testWidgets('reads each word in the alphabet of the whole text',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'mən heli qong');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining(RegExp(r'^chong  \[')), findsOneWidget);
+  });
+
+  testWidgets('finds a word by its English meaning', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('house'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'^öy  \[')), findsOneWidget);
+  });
+
+  testWidgets('An English sentence says which words are missing',
+      (tester) async {
+    Future<void> type(String text) async {
+      await tester.enterText(find.byType(TextField).first, text);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await type('My freind bought red apples');
+    expect(find.text('Nothing for “freind”'), findsOneWidget);
+    await tester.ensureVisible(find.text('Try “friend”'));
+    await tester.tap(find.text('Try “friend”'));
+    await tester.pumpAndSettle();
+    expect(find.text('My friend bought red apples'), findsOneWidget);
+    expect(find.textContaining('Nothing for'), findsNothing);
+    await type('my freind');
+    expect(find.textContaining('If you meant “my friend”'), findsOneWidget);
+    await type('men bazardin alma aldim');
+    expect(find.textContaining('If you meant'), findsNothing);
+    expect(find.textContaining('Nothing for'), findsNothing);
+  });
+
+  testWidgets('An English sentence is answered word by word', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byType(TextField).first, 'where is the hospital');
+    await tester.pumpAndSettle();
+    expect(
+        find.text('Not a translation: Uyghur for each part'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'post office');
+    await tester.pumpAndSettle();
+    expect(find.text('Uyghur for “post office”'), findsOneWidget);
+  });
+
+  testWidgets('An answer with endings names its dictionary word',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'to the city');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('شەھەرگە'), findsOneWidget);
+    expect(find.text('from'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'city');
+    await tester.pumpAndSettle();
+    expect(find.text('from'), findsNothing);
+  });
+
+  test('finds the dictionary word behind an English answer', () {
+    String? behind(String english) =>
+        wordBehind(uyghur.search(english).first)?.lemma;
+    expect(behind('I went to school'), 'مەكتەپكە بارماق');
+    expect(behind('my book'), 'كىتاب');
+    expect(behind('twenty one'), null);
+    expect(behind('house'), null);
+  });
+}
