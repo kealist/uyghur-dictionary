@@ -955,6 +955,12 @@ String? helpFrom(List<TextWord> words, int at) {
   return null;
 }
 
+/// Whether the likeliest reading of a [word] is as the helper of the verb before it.
+bool _isHelper(TextWord word) =>
+    word.readings.firstOrNull?.entry.meanings.firstOrNull
+        ?.contains('(after another verb)') ??
+    false;
+
 class _WordByWord extends StatelessWidget {
   const _WordByWord(this.words, this.script);
 
@@ -983,11 +989,10 @@ class _WordByWord extends StatelessWidget {
                     open: false,
                     showWritten: true,
                     // The meaning shown may say it already.
-                    helps: word.readings.first.entry.meanings.firstOrNull
-                                ?.contains('(after another verb)') ??
-                            false
-                        ? null
-                        : helpFrom(words, i))
+                    helped: i + 1 < words.length &&
+                        _isHelper(words[i + 1]) &&
+                        word.readings.first.tags.lastOrNull == 'and-then',
+                    helps: _isHelper(word) ? null : helpFrom(words, i))
               else if (uyghur.suggest(word.text, most: 1).firstOrNull
                   case final close?)
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1335,6 +1340,7 @@ class _MatchTile extends StatefulWidget {
       required this.open,
       this.showWritten = false,
       this.helps,
+      this.helped = false,
       this.linked = true});
 
   final WordMatch match;
@@ -1346,6 +1352,9 @@ class _MatchTile extends StatefulWidget {
 
   /// What it says together with the verb before it, if it may be a helper.
   final String? helps;
+
+  /// Whether the next word is its helper: one deed, not one "and then" another.
+  final bool helped;
 
   /// Whether to lead to the word's table of forms.
   final bool linked;
@@ -1389,7 +1398,11 @@ class _MatchTileState extends State<_MatchTile> {
           if (match.gloss case final gloss?)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text('“$gloss”', style: theme.textTheme.titleMedium),
+              child: Text(
+                  widget.helped
+                      ? '“${gloss.split(', and then').first}”, together with the next word'
+                      : '“$gloss”',
+                  style: theme.textTheme.titleMedium),
             ),
           if (widget.helps case final helps?)
             Padding(
@@ -1407,7 +1420,9 @@ class _MatchTileState extends State<_MatchTile> {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    for (final tag in match.tags) _TagLabel(labelFor(tag)),
+                    for (final tag in match.tags)
+                      if (!widget.helped || tag != 'and-then')
+                        _TagLabel(labelFor(tag)),
                   ]),
             ),
           if (_open) ...[
@@ -2004,7 +2019,7 @@ class _LookupPageState extends State<LookupPage> {
               ? 'If you meant “$text” in English'
               : 'Uyghur for “$text”',
       children: [
-        for (final entry in shown.take(20))
+        for (final (i, entry) in shown.take(20).indexed)
           Builder(
             builder: (context) => InkWell(
               onTap: () {
@@ -2026,6 +2041,14 @@ class _LookupPageState extends State<LookupPage> {
                                   widget.script),
                               if (wordBehind(entry) case final word?)
                                 _From(word, widget.script),
+                              if (i < 3)
+                                if (wordsOf(entry) case final words
+                                    when words.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child:
+                                        Interlinear(null, words, widget.script),
+                                  ),
                             ]),
                       ),
                       CopyButton(entry.lemma, widget.script),
@@ -2102,6 +2125,23 @@ String classOf(Entry entry) {
           uyghur.lookup(entry.lemma).every((e) => e.lemma != entry.lemma)
       ? 'phrase'
       : entry.pos;
+}
+
+/// The words of an [entry] that is a phrase such as "how old are you", to tell what
+/// each says, or none if one of them is unknown.
+List<TextWord> wordsOf(Entry entry) {
+  if (classOf(entry) != 'phrase' || wordBehind(entry) != null) return const [];
+  var words = uyghur.analyzeText(entry.lemma);
+  if (words.length == 1) {
+    // The dictionary has the phrase itself.
+    words = [
+      for (final word in entry.lemma.split(' ')) ...uyghur.analyzeText(word)
+    ];
+  }
+  return words.every((word) =>
+          word.readings.firstOrNull?.entry.meanings.isNotEmpty ?? false)
+      ? words
+      : const [];
 }
 
 /// Whether a verb stands before other answers, as in English: "I want a book".

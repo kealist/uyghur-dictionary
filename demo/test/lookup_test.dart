@@ -868,6 +868,38 @@ void main() {
     expect(help('ئۇ ياخشى ئىدى'), isNull);
   });
 
+  testWidgets('a phrase tells what each of its words says', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'what is your name');
+    await tester.pumpAndSettle();
+    expect(find.text('your name'), findsOneWidget);
+    expect(find.text('what'), findsOneWidget);
+    await tester.tap(find.text('your name'));
+    await tester.pumpAndSettle();
+    expect(find.text('All its forms'), findsWidgets);
+  });
+
+  test('only a phrase of known words is taken apart', () {
+    List<String> words(String english) =>
+        [for (final word in wordsOf(uyghur.search(english).first)) word.text];
+    expect(words('how tall are you'), ['بويىڭىز', 'قانچە']);
+    expect(words('book'), isEmpty);
+    expect(words('to the city'), isEmpty);
+  });
+
+  testWidgets('a verb before its helper is not "and then"', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byType(TextField).first, 'كىتابنى ئوقۇپ چىقتىم');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('together with the next word'), findsOneWidget);
+    expect(find.textContaining('and then'), findsNothing);
+  });
+
   testWidgets('a helper verb says what it adds', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
