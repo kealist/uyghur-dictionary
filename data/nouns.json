@@ -19903,6 +19903,7 @@
 {"stem":"نەچچە ياش","pos":"interjection","harmony":"front","meanings":["how old?","how old"],"common":4},
 {"stem":"نەچچە ياشقا كىردىڭىز","pos":"interjection","harmony":"front","meanings":["how old are you?"],"common":4},
 {"stem":"نەچچە يىل بولدى","pos":"interjection","harmony":"back","meanings":["how many years has it been?","how many years has it been"],"common":4},
+{"stem":"نەچچە پۇل","pos":"interjection","harmony":"back","meanings":["how much is it?","how much does it cost?","how much money?"],"common":4},
 {"stem":"نەچچەيلەن","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["several people"],"common":1},
 {"stem":"نەچە","pos":"noun","harmony":"front","fixed":true,"fixedGuessed":true},
 {"stem":"نەگە بارىسىز","pos":"interjection","harmony":"back","meanings":["where are you going?"],"common":4},
