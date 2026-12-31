@@ -1169,6 +1169,14 @@ class UyghurDictionary {
                 isPlainGap(k);
             k--) {
           final one = out[k].readings.firstOrNull;
+          // كىتابنى كۇتۇپخانىغا بېرىڭ gives the book to the library.
+          if (rule['moved'] != null &&
+              k > 0 &&
+              isPlainGap(k - 1) &&
+              out[k - 1].readings.firstOrNull?.tags.lastOrNull ==
+                  rule['moved']) {
+            continue;
+          }
           fits = one != null &&
               (one.entry.pos != 'verb' || ending == 'and-then') &&
               !((rule['unless'] as List?)?.contains(one.entry.stem) ?? false) &&
