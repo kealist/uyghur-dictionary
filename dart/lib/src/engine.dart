@@ -3688,6 +3688,181 @@ class UyghurDictionary {
         : null;
   }
 
+  /// "When it rains, close the window" is one half after the other, and so is "it
+  /// rained so we stayed" with its شۇڭا. "I know that he has a car" is بارلىقىنى, and
+  /// "he said" so بار دەپ.
+  List<Entry>? _inHalves(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ') || said.split(' ').length < 4) return null;
+    bool isWhole(List<Entry> parts) =>
+        parts.isNotEmpty &&
+        !parts.any(
+            (part) => part.pos == 'verb' && part.meanings[0].startsWith('to '));
+    List<Entry> usual() => _answersTo(said.replaceFirst(' ', '  '));
+    // "When the bus was late" is as "when the bus left" is.
+    final late = RegExp(
+            r'\b(when|if|after|while|since|although|even if|even though) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) ((?:is|are|am|was|were) late)\b')
+        .firstMatch(said);
+    if (late != null) {
+      final parts =
+          _answersTo(said.replaceFirst(late[0]!, '${late[1]} ${late[2]} left'))
+              .toList();
+      final at = parts.indexWhere((part) =>
+          part.stem == 'كەت' && RegExp('^(?:.* )?ك[ەې]ت').hasMatch(part.lemma));
+      if (at >= 0) {
+        parts[at] = _inWords(
+            parts[at].lemma.replaceFirst(RegExp('ك[ەې]ت'), 'كېچىك'),
+            parts[at].meanings[0].replaceFirst('left', late[3]!),
+            'verb',
+            'كېچىك');
+        return parts;
+      }
+    }
+    final other = said
+        .replaceFirstMapped(
+            RegExp(
+                r'\b(when|if|after|before|while|until|since|although|even if|even though) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) (?:was|were) late\b'),
+            (m) => '${m[1]} ${m[2]} came late')
+        .replaceFirstMapped(
+            RegExp(
+                r'\b(after|before|until|since) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) (?:is|are|am|was|were) sick\b'),
+            (m) => '${m[1]} ${m[2]} got sick')
+        .replaceFirstMapped(
+            RegExp(
+                r'\bwhile ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) (was|were|is|are|am) (sick|hungry|tired|young|small|angry|happy|alone)\b'),
+            (m) => 'when ${m[1]} ${m[2]} ${m[3]}');
+    if (other != said) return _answersTo(other);
+    final has = RegExp(
+            r"^((?:(?:do|did) (?=you know\b|you think\b|you believe\b))?(?:i|you|he|she|we|they|my [a-z]+) (?:do not |don't |did not |didn't )?(?:know|knows|knew|think|thinks|thought|say|says|said|hope|hopes|hoped|believe|believes|believed))(?: that)? ((?:i|you|he|she|we|they|(?:my|your|his|her|our|their|the) [a-z]+) (?:has|have|had|does not have|doesn't have|do not have|don't have|did not have|didn't have) .+)$")
+        .firstMatch(said);
+    if (has != null) {
+      final said = _answersTo('${has[1]} that he came'),
+          tells = said.take(said.isEmpty ? 0 : said.length - 1),
+          what = _answersTo(has[2]!);
+      if (tells.isNotEmpty &&
+          what.isNotEmpty &&
+          RegExp(r' (?:بار|يوق)(?: ئىدى)?$').hasMatch(what.last.lemma)) {
+        final last = what.last;
+        return [
+          ...tells,
+          ...what.take(what.length - 1),
+          _inWords(
+              RegExp(r'\bkn[eo]w').hasMatch(has[1]!)
+                  ? last.lemma
+                      .replaceFirst(RegExp(r' ئىدى$'), '')
+                      .replaceFirst(RegExp(r'بار$'), 'بارلىقىنى')
+                      .replaceFirst(RegExp(r'يوق$'), 'يوقلۇقىنى')
+                  : '${last.lemma} دەپ',
+              last.meanings[0],
+              last.pos,
+              last.stem)
+        ];
+      }
+    }
+    List<Entry> single(List<Entry> parts) => [
+          for (final (i, part) in parts.indexed)
+            if (i == 0 || part.pos != 'interjection') part
+        ];
+    List<Entry>? both(String left, String right,
+        [List<Entry> how = const [], bool mayTell = true]) {
+      final one = single(_answersTo(left));
+      var two = isWhole(one) ? single(_answersTo(right)) : const <Entry>[];
+      // "Eat" and "buy bread" tell one to.
+      final first = two.firstOrNull;
+      if (mayTell &&
+          first != null &&
+          first.pos == 'verb' &&
+          first.meanings[0].startsWith('to ') &&
+          RegExp(r"^(?:give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b")
+              .hasMatch(right)) {
+        final order =
+            conjugate(first.stem, ['imperative', '2sg-polite']).firstOrNull;
+        if (order != null) {
+          two = [
+            _inWords(order, first.meanings[0].substring(3), 'verb', first.stem),
+            if (two.length > 1 && two[1].pos != 'verb') ...two.skip(1)
+          ];
+        }
+      }
+      return isWhole(two) ? [...one, ...how, ...two] : null;
+    }
+
+    final comma = RegExp(
+            r'^((?:if|when|because|after|before|while|until|since|although|even if|even though) [^,]+), (?:then )?([^,]+)$')
+        .firstMatch(said);
+    if (comma != null) return both(comma[1]!, comma[2]!);
+    if (RegExp(
+            r'^(?:if|when|because|after|before|while|until|since|although|even if|even though) ')
+        .hasMatch(said)) {
+      final words = said.replaceAll(',', '').split(' '),
+          start = RegExp(
+              r"^(?:(?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)|give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b");
+      final starts = [
+        for (var i = 3; i < words.length; i++)
+          if (start.hasMatch(words.skip(i).join(' ')) &&
+              !const ['to', 'not', 'can', 'will', 'do', 'did']
+                  .contains(words[i - 1]))
+            i
+      ];
+      if (starts.isEmpty ||
+          (!RegExp(r' (?:him|her|me|us|them|it) (?:give|tell|call|take|bring) ')
+                  .hasMatch(said) &&
+              isWhole(usual()))) {
+        return null;
+      }
+      for (final i in starts) {
+        // "Until the children" says nothing yet.
+        if (!_answersTo(words.take(i).join(' ')).any((part) =>
+            part.pos == 'verb' ||
+            part.pos == 'adjective' ||
+            RegExp(' (?:بار|يوق)').hasMatch(part.lemma))) {
+          continue;
+        }
+        final found = both(
+            words.take(i).join(' ').replaceFirst(RegExp(r' then$'), ''),
+            words.skip(i).join(' '));
+        if (found != null) return found;
+      }
+      return null;
+    }
+    final middle = RegExp(
+            r"^(?!(?:if|when|because|after|before|while|until|since|although|even if|even though) )(.+?)(?<! that),? (?:and )?(so|then|because|but|or|and) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+|(?:give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b.*)$")
+        .firstMatch(said);
+    if (middle != null &&
+        (const ['so', 'then', 'because', 'but'].contains(middle[2]) ||
+            !isWhole(usual()))) {
+      const joins = {
+        'so': 'شۇڭا',
+        'then': 'ئاندىن',
+        'because': 'چۈنكى',
+        'but': 'ئەمما',
+        'or': 'ياكى'
+      };
+      final lemma = joins[middle[2]];
+      final found = !middle[1]!.contains(' ')
+          ? null
+          : both(
+              middle[1]!,
+              middle[3]!,
+              [
+                if (lemma != null)
+                  _inWords(lemma, middle[2]!,
+                      middle[2] == 'then' ? 'adverb' : 'conjunction')
+              ],
+              !const ['and', 'or'].contains(middle[2]) ||
+                  RegExp(r'^(?!let\b)(?:please )?(?:give|tell|call|come|go|open|close|take|bring|wait|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|stay)\b')
+                      .hasMatch(middle[1]!));
+      if (found != null) return found;
+    }
+    final under = RegExp(
+            r'^(?!(?:if|when|because|after|before|while|until|since|although|even if|even though) )(.+?)(?<! that),? ((?:if|when|because|after|before|while|until|since|although|even if|even though) (?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+)$')
+        .firstMatch(said);
+    return under != null && under[1]!.contains(' ') && !isWhole(usual())
+        ? both(under[1]!, under[2]!)
+        : null;
+  }
+
   /// "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە
   /// قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.
   List<Entry>? _visiting(String english) {
@@ -4156,7 +4331,8 @@ class UyghurDictionary {
   }
 
   List<Entry> _answersTo(String english) {
-    if ((_shortTime(english) ??
+    if ((_inHalves(english) ??
+            _shortTime(english) ??
             _unwell(english) ??
             _holding(english) ??
             _handed(english) ??

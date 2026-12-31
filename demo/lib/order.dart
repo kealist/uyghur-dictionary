@@ -74,6 +74,9 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 /// The [answers] for the parts of the English [text] as a Uyghur sentence, whose verb
 /// comes last: "I", "read", "a book" is كىتاب ئوقۇيمەن. Nothing for a mere phrase,
 /// or where the parts would not stand in a sure order.
+String? _half(String text, List<Entry> parts) =>
+    parts.length == 1 ? parts[0].lemma : inUyghurOrder(text, parts);
+
 String? inUyghurOrder(String text, List<Entry> parts) {
   // The parts for these are as for the plainer words.
   text = text
@@ -100,6 +103,49 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       parts[sees],
       parts[sees - 2]
     ]);
+  }
+  // "It rained so we stayed", and "if you see him, give him the book".
+  final joined = parts.indexWhere((part) =>
+      part.lemma == 'شۇڭا' && part.meanings.first == 'so' ||
+      part.lemma == 'ئاندىن' && part.meanings.first == 'then');
+  if (joined > 0 && joined < parts.length - 1) {
+    final word = parts[joined].meanings.first;
+    final at = RegExp(',? (and )?$word ').firstMatch(text.toLowerCase());
+    final first = at == null
+        ? null
+        : _half(text.substring(0, at.start), parts.sublist(0, joined));
+    final then = at == null
+        ? null
+        : _half(text.substring(at.end), parts.sublist(joined + 1));
+    if (first != null && then != null)
+      return '$first، ${parts[joined].lemma} $then';
+  }
+  if (RegExp(
+          r'^(if|when|after|before|while|until|since|although|even if) (?!(?:do|does|did|is|are|was|were|will|can|should|would) )')
+      .hasMatch(text.toLowerCase())) {
+    for (final order in RegExp(
+            r"(?:, (?=(?:i|you|he|she|it|we|they) )|,? (?!(?:i|you|he|she|it|we|they) ))(i|you|he|she|it|we|they|give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b")
+        .allMatches(text.toLowerCase())) {
+      final at = parts.indexWhere((part) =>
+          (part.pos == 'verb' || part.pos == 'interjection') &&
+          part.meanings.any((meaning) =>
+              meaning.toLowerCase() == order[1] ||
+              meaning.toLowerCase().startsWith('${order[1]} ')));
+      if (at < 1) continue;
+      final before = parts.sublist(0, at),
+          doing = before.where((part) => part.pos == 'verb').toList();
+      final then = _half(
+          text.substring(order.start).replaceFirst(RegExp('^,? '), ''),
+          parts.sublist(at));
+      if (then == null || doing.length > 1) continue;
+      final if_ = before.where((part) => part.pos == 'conjunction');
+      return '${_lemmas([
+            ...if_,
+            ...before.where(
+                (part) => part.pos != 'verb' && part.pos != 'conjunction'),
+            ...doing
+          ])}، $then';
+    }
   }
   // "I am so tired that I can not walk" is said one half after the other.
   final that = RegExp(r' so [a-z]+ that ').firstMatch(text.toLowerCase());

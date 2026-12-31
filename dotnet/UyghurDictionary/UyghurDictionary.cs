@@ -2132,6 +2132,65 @@ public sealed partial class UyghurDictionary
         return at > 0 && what.Count > 0 ? [.. parts.Take(at), .. what, .. parts.Skip(at + 1)] : null;
     }
 
+    /// <summary>"When it rains, close the window" is one half after the other, and so is "it rained so we stayed" with its شۇڭا. "I know that he has a car" is بارلىقىنى, and "he said" so بار دەپ.</summary>
+    private IReadOnlyList<Entry>? Halved(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ") || said.Split(' ').Length < 4) return null;
+        static bool IsWhole(IReadOnlyList<Entry> parts) => parts.Count > 0 && !parts.Any(part => part.Pos == "verb" && part.Meanings[0].StartsWith("to ", StringComparison.Ordinal));
+        static string Once(string text, string from, string to) => new Regex(from).Replace(text, to, 1);
+        IReadOnlyList<Entry> Usual() => AnswersTo(Once(said, " ", "  "));
+        // "When the bus was late" is as "when the bus left" is.
+        if (Regex.Match(said, @"\b(when|if|after|while|since|although|even if|even though) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) ((?:is|are|am|was|were) late)\b") is { Success: true } late)
+        {
+            var leaves = AnswersTo(said.Replace(late.Value, $"{late.Groups[1].Value} {late.Groups[2].Value} left")).ToList();
+            var at = leaves.FindIndex(part => part.Stem == "كەت" && Regex.IsMatch(part.Lemma, "^(?:.* )?ك[ەې]ت"));
+            if (at >= 0)
+            {
+                leaves[at] = InWords(Once(leaves[at].Lemma, "ك[ەې]ت", "كېچىك"), Once(leaves[at].Meanings[0], "left", late.Groups[3].Value)) with { Pos = "verb", Stem = "كېچىك" };
+                return leaves;
+            }
+        }
+        var other = Once(Once(Once(said, @"\b(when|if|after|before|while|until|since|although|even if|even though) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) (?:was|were) late\b", "$1 $2 came late"), @"\b(after|before|until|since) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) (?:is|are|am|was|were) sick\b", "$1 $2 got sick"), @"\bwhile ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) (was|were|is|are|am) (sick|hungry|tired|young|small|angry|happy|alone)\b", "when $1 $2 $3");
+        if (other != said) return AnswersTo(other);
+        if (Regex.Match(said, @"^((?:(?:do|did) (?=you know\b|you think\b|you believe\b))?(?:i|you|he|she|we|they|my [a-z]+) (?:do not |don't |did not |didn't )?(?:know|knows|knew|think|thinks|thought|say|says|said|hope|hopes|hoped|believe|believes|believed))(?: that)? ((?:i|you|he|she|we|they|(?:my|your|his|her|our|their|the) [a-z]+) (?:has|have|had|does not have|doesn't have|do not have|don't have|did not have|didn't have) .+)$") is { Success: true } has)
+        {
+            var (tells, what) = (AnswersTo(has.Groups[1].Value + " that he came").SkipLast(1).ToList(), AnswersTo(has.Groups[2].Value));
+            if (tells.Count > 0 && what.Count > 0 && Regex.IsMatch(what[^1].Lemma, " (?:بار|يوق)(?: ئىدى)?$"))
+            {
+                var owns = what[^1];
+                var lemma = Regex.IsMatch(has.Groups[1].Value, @"\bkn[eo]w") ? Once(Once(Once(owns.Lemma, " ئىدى$", ""), "بار$", "بارلىقىنى"), "يوق$", "يوقلۇقىنى") : owns.Lemma + " دەپ";
+                return [.. tells, .. what.SkipLast(1), InWords(lemma, owns.Meanings[0]) with { Pos = owns.Pos, Stem = owns.Stem }];
+            }
+        }
+        static IReadOnlyList<Entry> Single(IReadOnlyList<Entry> parts) => [.. parts.Where((part, i) => i == 0 || part.Pos != "interjection")];
+        IReadOnlyList<Entry>? Both(string left, string right, Entry[]? how = null, bool mayTell = true)
+        {
+            var one = Single(AnswersTo(left));
+            var two = IsWhole(one) ? Single(AnswersTo(right)) : [];
+            // "Eat" and "buy bread" tell one to.
+            if (mayTell && two.FirstOrDefault() is { Pos: "verb" } first && first.Meanings[0].StartsWith("to ", StringComparison.Ordinal) && Regex.IsMatch(right, @"^(?:give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b") && Conjugate(first.Stem, "imperative", "2sg-polite").FirstOrDefault() is { } order)
+                two = [InWords(order, first.Meanings[0][3..]) with { Pos = "verb", Stem = first.Stem }, .. two.Skip(1).FirstOrDefault()?.Pos == "verb" ? [] : two.Skip(1)];
+            return IsWhole(two) ? [.. one, .. how ?? [], .. two] : null;
+        }
+        if (Regex.Match(said, @"^((?:if|when|because|after|before|while|until|since|although|even if|even though) [^,]+), (?:then )?([^,]+)$") is { Success: true } comma) return Both(comma.Groups[1].Value, comma.Groups[2].Value);
+        if (Regex.IsMatch(said, @"^(?:if|when|because|after|before|while|until|since|although|even if|even though) "))
+        {
+            var words = said.Replace(",", "").Split(' ');
+            var starts = Enumerable.Range(0, words.Length).Where(i => i > 2 && Regex.IsMatch(string.Join(' ', words.Skip(i)), @"^(?:(?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)|give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b") && words[i - 1] is not ("to" or "not" or "can" or "will" or "do" or "did")).ToList();
+            if (starts.Count == 0 || (!Regex.IsMatch(said, " (?:him|her|me|us|them|it) (?:give|tell|call|take|bring) ") && IsWhole(Usual()))) return null;
+            return starts.Where(i => AnswersTo(string.Join(' ', words.Take(i))).Any(part => part.Pos is "verb" or "adjective" || Regex.IsMatch(part.Lemma, " (?:بار|يوق)"))).Select(i => Both(Once(string.Join(' ', words.Take(i)), " then$", ""), string.Join(' ', words.Skip(i)))).FirstOrDefault(found => found is not null);
+        }
+        if (Regex.Match(said, @"^(?!(?:if|when|because|after|before|while|until|since|although|even if|even though) )(.+?)(?<! that),? (?:and )?(so|then|because|but|or|and) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+|(?:give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b.*)$") is { Success: true } middle && (middle.Groups[2].Value is "so" or "then" or "because" or "but" || !IsWhole(Usual())))
+        {
+            var join = middle.Groups[2].Value;
+            var lemma = join switch { "so" => "شۇڭا", "then" => "ئاندىن", "because" => "چۈنكى", "but" => "ئەمما", "or" => "ياكى", _ => null };
+            Entry[] how = lemma is null ? [] : [InWords(lemma, join) with { Pos = join == "then" ? "adverb" : "conjunction" }];
+            if (middle.Groups[1].Value.Contains(' ') && Both(middle.Groups[1].Value, middle.Groups[3].Value, how, join is not ("and" or "or") || Regex.IsMatch(middle.Groups[1].Value, @"^(?!let\b)(?:please )?(?:give|tell|call|come|go|open|close|take|bring|wait|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|stay)\b")) is { } found) return found;
+        }
+        return Regex.Match(said, @"^(?!(?:if|when|because|after|before|while|until|since|although|even if|even though) )(.+?)(?<! that),? ((?:if|when|because|after|before|while|until|since|although|even if|even though) (?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+)$") is { Success: true } under && under.Groups[1].Value.Contains(' ') && !IsWhole(Usual()) ? Both(under.Groups[1].Value, under.Groups[2].Value) : null;
+    }
+
     /// <summary>"My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.</summary>
     private IReadOnlyList<Entry>? Visiting(string english)
     {
@@ -2327,7 +2386,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
+        if ((Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".

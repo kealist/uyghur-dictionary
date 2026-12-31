@@ -657,6 +657,19 @@ void main() {
       ('take me to see him', 'مېنى ئۇنى كۆرگىلى ئاپىرىڭ'),
       ('after the party was over', 'ئولتۇرۇش تۈگىگەندىن كېيىن'),
       ('I told you not to go', 'سىزگە كەتمەسلىكىڭىزنى ئېيتتىم'),
+      ('when it rains, close the window', 'يامغۇر ياغقاندا، دېرىزىنى يېپىڭ'),
+      (
+        'if you see him, give him the book',
+        'ئەگەر ئۇنى كۆرسىڭىز، ئۇنىڭغا كىتابنى بېرىڭ'
+      ),
+      ('I know that he has a car', 'ماشىنىسى بارلىقىنى مەن بىلىمەن'),
+      ('he said that he has a car', 'ماشىنىسى بار دەپ دېدى'),
+      ('it rained so we stayed at home', 'يامغۇر ياغدى، شۇڭا ئۆيدە تۇردۇق'),
+      ('when the bus was late, we walked', 'ئاپتوبۇس كېچىككەندە، يۈردۇق'),
+      (
+        'if you go to the market, buy bread',
+        'ئەگەر بازارغا بارسىڭىز، نان سېتىۋېلىڭ'
+      ),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

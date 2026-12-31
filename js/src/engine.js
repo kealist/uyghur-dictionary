@@ -1415,6 +1415,55 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return at > 0 && what.length ? [...parts.slice(0, at), ...what, ...parts.slice(at + 1)] : undefined;
   }
 
+  /** "When it rains, close the window" is one half after the other, and so is "it rained so we stayed" with its شۇڭا. "I know that he has a car" is بارلىقىنى, and "he said" so بار دەپ. */
+  function halved(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ") || said.split(" ").length < 4) return undefined;
+    const isWhole = (parts) => parts.length > 0 && !parts.some((part) => part.pos === "verb" && part.meanings[0].startsWith("to ")), usual = () => answersTo(said.replace(" ", "  "));
+    // "When the bus was late" is as "when the bus left" is.
+    const late = /\b(when|if|after|while|since|although|even if|even though) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) ((?:is|are|am|was|were) late)\b/.exec(said);
+    if (late) {
+      const parts = answersTo(said.replace(late[0], `${late[1]} ${late[2]} left`)), at = parts.findIndex((part) => part.stem === "كەت" && /^(?:.* )?ك[ەې]ت/.test(part.lemma));
+      if (at >= 0) return parts.map((part, i) => (i === at ? { ...inWords(part.lemma.replace(/ك[ەې]ت/, "كېچىك"), part.meanings[0].replace("left", late[3])), pos: "verb", stem: "كېچىك" } : part));
+    }
+    const other = said.replace(/\b(when|if|after|before|while|until|since|although|even if|even though) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) (?:was|were) late\b/, "$1 $2 came late").replace(/\b(after|before|until|since) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) (?:is|are|am|was|were) sick\b/, "$1 $2 got sick").replace(/\bwhile ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)(?: [a-z]+)??) (was|were|is|are|am) (sick|hungry|tired|young|small|angry|happy|alone)\b/, "when $1 $2 $3");
+    if (other !== said) return answersTo(other);
+    const has = /^((?:(?:do|did) (?=you know\b|you think\b|you believe\b))?(?:i|you|he|she|we|they|my [a-z]+) (?:do not |don't |did not |didn't )?(?:know|knows|knew|think|thinks|thought|say|says|said|hope|hopes|hoped|believe|believes|believed))(?: that)? ((?:i|you|he|she|we|they|(?:my|your|his|her|our|their|the) [a-z]+) (?:has|have|had|does not have|doesn't have|do not have|don't have|did not have|didn't have) .+)$/.exec(said);
+    if (has) {
+      const tells = answersTo(`${has[1]} that he came`).slice(0, -1), what = answersTo(has[2]), last = what.at(-1), knows = /\bkn[eo]w/.test(has[1]);
+      if (tells.length && last && / (?:بار|يوق)(?: ئىدى)?$/.test(last.lemma)) return [...tells, ...what.slice(0, -1), { ...inWords(knows ? last.lemma.replace(/ ئىدى$/, "").replace(/بار$/, "بارلىقىنى").replace(/يوق$/, "يوقلۇقىنى") : `${last.lemma} دەپ`, last.meanings[0]), pos: last.pos, stem: last.stem }];
+    }
+    const both = (left, right, how = [], mayTell = true) => {
+      const single = (parts) => parts.filter((part, i) => i === 0 || part.pos !== "interjection"), one = single(answersTo(left));
+      let two = isWhole(one) ? single(answersTo(right)) : [];
+      // "Eat" and "buy bread" tell one to.
+      const order = mayTell && two[0]?.pos === "verb" && two[0].meanings[0].startsWith("to ") && /^(?:give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b/.test(right) && conjugate(two[0].stem, ["imperative", "2sg-polite"])[0];
+      if (order) two = [{ ...inWords(order, two[0].meanings[0].slice(3)), pos: "verb", stem: two[0].stem }, ...(two[1]?.pos === "verb" ? [] : two.slice(1))];
+      return isWhole(two) ? [...one, ...how, ...two] : undefined;
+    };
+    const comma = /^((?:if|when|because|after|before|while|until|since|although|even if|even though) [^,]+), (?:then )?([^,]+)$/.exec(said);
+    if (comma) return both(comma[1], comma[2]);
+    if (/^(?:if|when|because|after|before|while|until|since|although|even if|even though) /.test(said)) {
+      const words = said.replace(/,/g, "").split(" "), starts = words.map((word, i) => i).filter((i) => i > 2 && /^(?:(?:i|you|he|she|it|we|they|my|your|his|her|our|their|the)|give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b/.test(words.slice(i).join(" ")) && !["to", "not", "can", "will", "do", "did"].includes(words[i - 1]));
+      if (!starts.length || (isWhole(usual()) && !/ (?:him|her|me|us|them|it) (?:give|tell|call|take|bring) /.test(said))) return undefined;
+      for (const i of starts) {
+        // "Until the children" says nothing yet.
+        if (!answersTo(words.slice(0, i).join(" ")).some((part) => ["verb", "adjective"].includes(part.pos) || / (?:بار|يوق)/.test(part.lemma))) continue;
+        const found = both(words.slice(0, i).join(" ").replace(/ then$/, ""), words.slice(i).join(" "));
+        if (found) return found;
+      }
+      return undefined;
+    }
+    const middle = /^(?!(?:if|when|because|after|before|while|until|since|although|even if|even though) )(.+?)(?<! that),? (?:and )?(so|then|because|but|or|and) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+|(?:give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b.*)$/.exec(said);
+    if (middle && (["so", "then", "because", "but"].includes(middle[2]) || !isWhole(usual()))) {
+      const lemma = { so: "شۇڭا", then: "ئاندىن", because: "چۈنكى", but: "ئەمما", or: "ياكى" }[middle[2]];
+      const found = middle[1].includes(" ") && both(middle[1], middle[3], lemma ? [{ ...inWords(lemma, middle[2]), pos: middle[2] === "then" ? "adverb" : "conjunction" }] : [], !["and", "or"].includes(middle[2]) || /^(?!let\b)(?:please )?(?:give|tell|call|come|go|open|close|take|bring|wait|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|stay)\b/.test(middle[1]));
+      if (found) return found;
+    }
+    const under = /^(?!(?:if|when|because|after|before|while|until|since|although|even if|even though) )(.+?)(?<! that),? ((?:if|when|because|after|before|while|until|since|although|even if|even though) (?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+)$/.exec(said);
+    return under && under[1].includes(" ") && !isWhole(usual()) ? both(under[1], under[2]) : undefined;
+  }
+
   /** "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق. */
   function visiting(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1559,7 +1608,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
+    const short = halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".
