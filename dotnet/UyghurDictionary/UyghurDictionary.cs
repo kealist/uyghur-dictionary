@@ -1862,10 +1862,10 @@ public sealed partial class UyghurDictionary
             var how = can.Groups[2].Value switch { "much" or "many" or "often" => "كۆپ", "early" => "بالدۇر", "slowly" => "ئاستا", "quietly" => "جىم", "well" => "ياخشى", "long" => "ئۇزۇن", _ => "تېز" };
             return parts.FirstOrDefault()?.Pos == "verb" ? [.. parts, InWords("ئىمكانقەدەر " + how, new Regex(@"\bi\b").Replace(said[(asked.Length + 1)..], "I", 1)) with { Pos = "adverb" }] : null;
         }
-        if (Regex.Match(said, @"^(i|he|she|we|they) (?:am|is|are|got|have got|has got) used to ([a-z]+ing\b.*)$") is { Success: true } used)
+        if (Regex.Match(said, @"^(i|he|she|we|they) (am not|is not|are not|am|is|are|got|have got|has got) used to ([a-z]+ing\b.*)$") is { Success: true } used)
         {
-            var what = used.Groups[2].Value;
-            var got = AnswersTo(used.Groups[1].Value + " got used to it")[0];
+            var what = used.Groups[3].Value;
+            var got = AnswersTo(used.Groups[1].Value + (used.Groups[2].Value.EndsWith("not", StringComparison.Ordinal) ? " did not get" : " got") + " used to it")[0];
             var worked = Worked(Regex.Replace(what, "^getting up", "get up"));
             var verb = worked.FirstOrDefault();
             var goal = verb?.Pos == "verb" ? Conjugate(verb.Stem, "verbal-noun", "dative").FirstOrDefault() : null;

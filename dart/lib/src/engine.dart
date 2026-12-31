@@ -2957,11 +2957,13 @@ class UyghurDictionary {
           : null;
     }
     final used = RegExp(
-            r'^(i|he|she|we|they) (?:am|is|are|got|have got|has got) used to ([a-z]+ing\b.*)$')
+            r'^(i|he|she|we|they) (am not|is not|are not|am|is|are|got|have got|has got) used to ([a-z]+ing\b.*)$')
         .firstMatch(said);
     if (used != null) {
-      final got = _answersTo('${used[1]} got used to it').first,
-          what = used[2]!;
+      final got = _answersTo(
+                  '${used[1]} ${used[2]!.endsWith('not') ? 'did not get' : 'got'} used to it')
+              .first,
+          what = used[3]!;
       final worked =
           _worked(what.replaceFirst(RegExp('^getting up'), 'get up'));
       final doing = worked.firstOrNull;

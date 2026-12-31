@@ -71,6 +71,14 @@ const grammarJson = r'''
   },
   "english": {
     "plainer": [
+      {"said":"^the (cat|dog|baby|house|car|garden|door|people|woman|man) next door$","as":"the neighbor's $1"},
+      {"said":"^the (cat|dog|baby|house|car|garden) next door (.+)$","as":"the neighbor's $1 $2"},
+      {"said":"^(i|you|he|she|we|they)(?: am| are| is) (always|often|usually|sometimes) late (?:for|to) work$","as":"=$2 | #ئىشقا=for work=noun | $1 will be late"},
+      {"said":"^(i|you|he|she|we|they)(?: am| are| is) never late (?:for|to) work$","as":"=never | #ئىشقا=for work=noun | $1 will not be late"},
+      {"said":"^(i|you|he|she|we|they)(?: am| are| is) (always|often|usually|sometimes) late((?: (?:for|to) .+)?)$","as":"=$2 | $1 will be late$3"},
+      {"said":"^(i|you|he|she|we|they)(?: am| are| is) never late( (?:for|to) .+)$","as":"=never | $1 will not be late$2"},
+      {"said":"^the older (i|you|we|they) get the more (.+)$","as":"the more $1 get older the more $2"},
+      {"said":"^the older (he|she) gets the more (.+)$","as":"the more $1 gets older the more $2"},
       {"said":"^the sun rises$","as":"#كۈن چىقىدۇ=the sun rises=verb"},
       {"said":"^the sun rises (.+)$","as":"#كۈن چىقىدۇ=the sun rises=verb | $1"},
       {"said":"^the sun rose$","as":"#كۈن چىقتى=the sun rose=verb"},

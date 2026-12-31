@@ -1203,11 +1203,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const parts = answersTo(`${/^(i|you|he|she|we|they) /.test(can[1]) ? "" : "please "}${can[1]}`), how = { much: "كۆپ", many: "كۆپ", soon: "تېز", fast: "تېز", quickly: "تېز", early: "بالدۇر", often: "كۆپ", slowly: "ئاستا", quietly: "جىم", well: "ياخشى", long: "ئۇزۇن" }[can[2]];
       return parts[0]?.pos === "verb" ? [...parts, { ...inWords(`ئىمكانقەدەر ${how}`, said.slice(can[1].length + 1).replace(/\bi\b/, "I")), pos: "adverb" }] : undefined;
     }
-    const used = /^(i|he|she|we|they) (?:am|is|are|got|have got|has got) used to ([a-z]+ing\b.*)$/.exec(said);
+    const used = /^(i|he|she|we|they) (am not|is not|are not|am|is|are|got|have got|has got) used to ([a-z]+ing\b.*)$/.exec(said);
     if (used) {
-      const [got, [doing, ...rest]] = [answersTo(`${used[1]} got used to it`)[0], worked(used[2].replace(/^getting up/, "get up"))];
-      const goal = doing?.pos === "verb" && conjugate(doing.stem, ["verbal-noun", "dative"])[0], early = goal && /\bearly\b/.test(used[2]) && !doing.lemma.includes("بالدۇر") ? "بالدۇر " : "";
-      return goal ? [got, { ...inWords(early + goal, `to ${used[2].replace(rest.length ? / .+$/ : /$^/, "")}`), pos: "verb", stem: doing.stem }, ...rest.filter((part) => !early || !part.lemma.includes("بالدۇر"))] : undefined;
+      const [got, [doing, ...rest]] = [answersTo(`${used[1]} ${used[2].endsWith("not") ? "did not get" : "got"} used to it`)[0], worked(used[3].replace(/^getting up/, "get up"))];
+      const goal = doing?.pos === "verb" && conjugate(doing.stem, ["verbal-noun", "dative"])[0], early = goal && /\bearly\b/.test(used[3]) && !doing.lemma.includes("بالدۇر") ? "بالدۇر " : "";
+      return goal ? [got, { ...inWords(early + goal, `to ${used[3].replace(rest.length ? / .+$/ : /$^/, "")}`), pos: "verb", stem: doing.stem }, ...rest.filter((part) => !early || !part.lemma.includes("بالدۇر"))] : undefined;
     }
     const spoken = /^([a-z]+) is spoken (here|there|in [a-z ]+)$/.exec(said);
     if (spoken) {

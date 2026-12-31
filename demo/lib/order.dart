@@ -83,6 +83,22 @@ String? _half(String text, List<Entry> parts) =>
     parts.length == 1 ? parts[0].lemma : inUyghurOrder(text, parts);
 
 String? inUyghurOrder(String text, List<Entry> parts) {
+  // "The last page of the book" is كىتابنىڭ ئاخىرقى بېتى.
+  for (var i = 0; i + 2 < parts.length; i++) {
+    final [quality, whose, thing] = parts.sublist(i, i + 3);
+    if (quality.pos == 'adjective' &&
+        whose.lemma.endsWith('نىڭ') &&
+        _meaning(whose).startsWith('of ') &&
+        thing.pos == 'noun' &&
+        text.toLowerCase().contains('${_meaning(quality).split(',').first} '
+            '${_meaning(thing).split(',').first} of ')) {
+      parts = [...parts.take(i), whose, quality, thing, ...parts.skip(i + 3)];
+      if (parts.length == 3 && text.toLowerCase().startsWith('the ')) {
+        return _lemmas(parts);
+      }
+      break;
+    }
+  }
   // "The tenth page of your book": whose it is goes first.
   final nth = parts.indexWhere((part) =>
       part.pos == 'adjective' && RegExp(r'نچى$').hasMatch(part.lemma));
@@ -467,6 +483,73 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       parts[0].lemma.startsWith('ئەۋزەل ') &&
       parts[2].lemma == 'تېلېۋىزور كۆرۈشتىن') {
     return _lemmas([parts[2], parts[1], parts[0]]);
+  }
+  // "He is always late for school" is دائىم مەكتەپكە كېچىكىدۇ.
+  if (RegExp(' (always|often|usually|sometimes|never) late').hasMatch(plain) &&
+      parts.length > 1 &&
+      parts.length < 5 &&
+      parts.where((part) => part.pos == 'verb').length == 1 &&
+      parts.any((part) => part.lemma.startsWith('كېچىك'))) {
+    return _lemmas([
+      ...parts.where((part) => part.pos != 'verb'),
+      ...parts.where((part) => part.pos == 'verb')
+    ]);
+  }
+  // "What is in the box on the table" is ئۈستەلدىكى قۇتىدا نېمە بار.
+  if (parts.length == 3 &&
+      RegExp('^what is (in|on|under|behind|near) the [a-z]+ '
+              '(in|on|under|behind|near) the [a-z]+')
+          .hasMatch(plain)) {
+    final places = parts
+        .where((part) =>
+            part.lemma.endsWith('دا') ||
+            part.lemma.endsWith('دە') ||
+            part.lemma.endsWith('تا') ||
+            part.lemma.endsWith('تە'))
+        .toList();
+    final what = parts.where((part) => part.lemma.startsWith('نېمە')).toList();
+    if (places.length == 2 && what.length == 1) {
+      final at = places[1].lemma.replaceFirst(RegExp(r'ە$|ا$'), 'ىكى');
+      return '$at ${places[0].lemma} نېمە بار';
+    }
+  }
+  // "What is on the table" is ئۈستەلدە نېمە بار.
+  if (parts.length > 1 &&
+      RegExp('^what is (in|on|under|behind|near) (the|this|that|your|my|his|her) ')
+          .hasMatch(plain) &&
+      parts.any((part) => part.lemma == 'نېمە') &&
+      parts.every((part) => part.pos != 'verb')) {
+    return '${_lemmas([
+          for (final part in parts)
+            if (part.lemma != 'نېمە') part
+        ])} نېمە بار';
+  }
+  // "I know the way to the village" is يېزىغا بارىدىغان يولنى بىلىمەن.
+  if (parts.length == 3 &&
+      RegExp('^i know the way to ').hasMatch(plain) &&
+      parts[1].lemma.endsWith(' بارىدىغان')) {
+    return '${parts[1].lemma} يولنى بىلىمەن';
+  }
+  // "She is the oldest of the three sisters" is ئۈچ ئاچا-سىڭىلنىڭ ئەڭ چوڭى.
+  if (RegExp('^(he|she|it) is the [a-z]+est of (?!all)').hasMatch(plain) &&
+      parts.length > 1 &&
+      parts.length < 4 &&
+      parts.last.pos == 'noun' &&
+      parts.first.pos == 'adjective') {
+    final (best, tags) = (parts.first.lemma, _tagsOf(parts.last));
+    final whose = tags == null
+        ? null
+        : uyghur.decline(parts.last.stem, [...tags, 'genitive']).firstOrNull;
+    final one = best == 'ئەڭ كونا' ? 'چوڭ' : best.replaceFirst('ئەڭ ', '');
+    final its = uyghur.decline(one, ['his-her-its-their']).firstOrNull;
+    if (whose != null && its != null) {
+      return [
+        if (parts.length == 3) parts[1].lemma,
+        whose,
+        if (best.startsWith('ئەڭ ')) 'ئەڭ',
+        its
+      ].join(' ');
+    }
   }
   // "It was the best day of my life"
   if (parts.length == 3 &&
