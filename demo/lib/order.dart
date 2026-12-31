@@ -104,6 +104,67 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       parts[sees - 2]
     ]);
   }
+  final plain = text.toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+  const someone = r'(the|my|your|his|her|our|their) [a-z]+';
+  // "Where is my brother sleeping", and "is my brother sleeping".
+  if (RegExp('^((where|when|why|how|what) )?(is|are|was|were) $someone [a-z]+ing\\b')
+          .hasMatch(plain) &&
+      parts.length > 1) {
+    final asks = RegExp('^(is|are|was|were) ').hasMatch(plain) ? 0 : 1;
+    final noun = parts.indexWhere((part) => part.pos == 'noun', asks);
+    final verb = parts.indexWhere((part) => part.pos == 'verb');
+    if (noun >= 0 &&
+        verb == noun + 1 &&
+        parts.where((part) => part.pos == 'verb').length == 1) {
+      return _lemmas([
+        ...parts.sublist(asks, verb),
+        ...parts.skip(verb + 1),
+        ...parts.take(asks),
+        parts[verb]
+      ]);
+    }
+  }
+  // "Where was my brother yesterday" ends in ئىدى.
+  if (parts.isNotEmpty && parts[0].lemma.startsWith('قەيەردە ئىد')) {
+    return _lemmas([...parts.skip(1), parts[0]]);
+  }
+  // "My brother said that my father came".
+  final says = RegExp('^$someone (said|says) (that )?').firstMatch(plain);
+  final saying =
+      parts.indexWhere((part) => part.lemma == 'دېدى' || part.lemma == 'دەيدۇ');
+  if (says != null &&
+      saying > 0 &&
+      saying < parts.length - 1 &&
+      parts.last.pos != 'interjection') {
+    final told = _half(text.substring(says.end), parts.sublist(saying + 1));
+    if (told != null)
+      return '${_lemmas(parts.sublist(0, saying))} $told ${parts[saying].lemma}';
+  }
+  // "Two books are at the market".
+  if (parts.length == 2 &&
+      parts[0].pos == 'numeral' &&
+      parts[1].pos == 'noun' &&
+      RegExp(r' are (in|at|on) ').hasMatch(plain) &&
+      RegExp(r'[دت][اە]$').hasMatch(parts[1].lemma)) {
+    return _lemmas(parts);
+  }
+  // "Buy a big book" is چوڭ كىتاب سېتىۋالماق, as a dictionary has it.
+  final words = plain.replaceFirst(RegExp('^to '), '').split(' ');
+  if (words.length > 1 &&
+      parts.length > 1 &&
+      parts.length < 5 &&
+      parts[0].pos == 'verb' &&
+      parts[0].meanings.any((meaning) => meaning == 'to ${words[0]}') &&
+      parts.last.pos == 'noun' &&
+      parts.skip(1).every((part) =>
+          const ['noun', 'adjective', 'numeral', 'determiner']
+              .contains(part.pos) &&
+          part.meanings.any((meaning) => words.skip(1).any((word) =>
+              word.length > 1 &&
+              RegExp('\\b${RegExp.escape(word)}')
+                  .hasMatch(meaning.toLowerCase()))))) {
+    return _lemmas([...parts.skip(1), parts[0]]);
+  }
   // "It rained so we stayed", and "if you see him, give him the book".
   final joined = parts.indexWhere((part) =>
       part.lemma == 'شۇڭا' && part.meanings.first == 'so' ||
@@ -123,8 +184,12 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   if (RegExp(
           r'^(if|when|after|before|while|until|since|although|even if) (?!(?:do|does|did|is|are|was|were|will|can|should|would) )')
       .hasMatch(text.toLowerCase())) {
-    for (final order in RegExp(
-            r"(?:, (?=(?:i|you|he|she|it|we|they) )|,? (?!(?:i|you|he|she|it|we|they) ))(i|you|he|she|it|we|they|give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b")
+    for (final order in RegExp((RegExp(
+                        r'^[a-z]+ (?:the|my|your|his|her|our|their) [a-z]+ [a-z]+ (?:i|you|he|she|it|we|they) ')
+                    .hasMatch(text.toLowerCase())
+                ? ',? '
+                : r'(?:, (?=(?:i|you|he|she|it|we|they) )|,? (?!(?:i|you|he|she|it|we|they) ))') +
+            r"(i|you|he|she|it|we|they|give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b")
         .allMatches(text.toLowerCase())) {
       final at = parts.indexWhere((part) =>
           (part.pos == 'verb' || part.pos == 'interjection') &&

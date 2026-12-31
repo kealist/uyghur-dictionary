@@ -2057,6 +2057,11 @@ public sealed partial class UyghurDictionary
         if (said.Contains("  ")) return null;
         static bool IsSaid(Entry? part) => part is { Pos: "verb" } && !part.Meanings[0].StartsWith("to ", StringComparison.Ordinal);
         static string Once(string text, string from, string to) => new Regex(from).Replace(text, to, 1);
+        if (Regex.Match(said, @"^((?:please )?)buy (me|him|her|us|them) (.+)$") is { Success: true } buy)
+        {
+            var gives = AnswersTo($"give {buy.Groups[2].Value} {buy.Groups[3].Value}");
+            return gives.Count > 2 && gives[0].Lemma == "بېرىڭ" ? [InWords("سېتىۋېلىپ بېرىڭ", "buy") with { Pos = "verb", Stem = "سېتىۋېلىپ بەر" }, .. gives.Skip(1)] : null;
+        }
         if (Regex.Match(said, @"^(.+) so (?!happy\b|glad\b|sorry\b|proud\b|sure\b|pleased\b)([a-z]+) that (.+)$") is { Success: true } so)
         {
             var tells = AnswersTo($"{so.Groups[1].Value} very {so.Groups[2].Value}").ToList();
@@ -2199,12 +2204,20 @@ public sealed partial class UyghurDictionary
         static bool IsSaid(Entry part) => part.Pos == "verb" && !part.Meanings[0].StartsWith("to ", StringComparison.Ordinal);
         static bool IsBroken(IReadOnlyList<Entry> parts) => !parts.Any(part => IsSaid(part) || part.Pos == "interjection") || parts.Any(part => part.Pos == "verb" && !IsSaid(part));
         static IEnumerable<Entry> Reworded(IEnumerable<Entry> parts, string from, string to) => parts.Select(part => part with { Meanings = [.. part.Meanings.Select(meaning => new Regex(from).Replace(meaning, to, 1))] });
+        if (said != "what are you doing" && Regex.Match(said, @"^(what (?:is|are|was|were|am) (?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) )doing( .+)?$") is { Success: true } doing)
+            return [.. Reworded(AnswersTo($"{doing.Groups[1].Value}sleeping{doing.Groups[2].Value}"), "sleeping", "doing").Select(part => part.Lemma.StartsWith("ئۇخلاۋات", StringComparison.Ordinal) ? InWords("قىلى" + part.Lemma["ئۇخلا".Length..], part.Meanings[0]) with { Pos = "verb", Stem = "قىل" } : part)];
+        // "Where were you" was some time ago.
+        if (Regex.Match(said, @"^where (?:was|were) (?:(i|you|he|she|it|we|they)|((?:the|my|your|his|her|our|their) [a-z]+))( (?:yesterday|today|before|last [a-z]+|this [a-z]+|on [a-z]+|then))?$") is { Success: true } wasIn)
+        {
+            var was = wasIn.Groups[1].Value switch { "i" => "ئىدىم", "you" => "ئىدىڭىز", "we" => "ئىدۇق", _ => "ئىدى" };
+            return [InWords("قەيەردە " + was, said[..^wasIn.Groups[3].Length]) with { Pos = "pronoun", Stem = "قەيەر" }, .. wasIn.Groups[2].Success ? AnswersTo(wasIn.Groups[2].Value + " came").SkipLast(1) : [], .. wasIn.Groups[3].Success ? AnswersTo("he came" + wasIn.Groups[3].Value).Skip(1) : []];
+        }
         if (Regex.Match(said, @"^((?:where|when|why|how|who) (?:is|are|was|were|am) (?:i |you |he |she |it |we |they |(?:(?:the|my|your|his|her|our|their) [a-z]+) )?)living( .+)?$") is { Success: true } living) return [.. Reworded(AnswersTo($"{living.Groups[1].Value}staying{living.Groups[2].Value}"), "staying", "living")];
         if (Regex.IsMatch(said, @"^how (?=(?:are|is|were|was) (?:you|he|she|we|they|(?:(?:the|my|your|his|her|our|their) [a-z]+)) (?!doing$)[a-z]+ing\b)")) return [InWords("قانداق", "how") with { Pos = "determiner" }, .. AnswersTo("why " + said[4..]).Skip(1)];
         IReadOnlyList<Entry> Usual() => AnswersTo(new Regex(" ").Replace(said, "  ", 1));
-        if (Regex.Match(said, @"^((?:what|where|when|why|how|who|which|whose) (?:[a-z]+ ){0,3}?(?:do|does|did|will|can) )((?:(?:the|my|your|his|her|our|their) [a-z]+)) (.+)$") is { Success: true } sub && IsBroken(Usual()))
+        if (Regex.Match(said, @"^((?:what|where|when|why|how|who|which|whose) (?:[a-z]+ ){0,3}?(?:(?:do|does|did|will|can) |(?:is|are|was|were) (?=[a-z]+ [a-z]+ [a-z]+ing\b)))((?:(?:the|my|your|his|her|our|their) [a-z]+)) (.+)$") is { Success: true } sub && IsBroken(Usual()))
         {
-            var parts = AnswersTo($"{Regex.Replace(sub.Groups[1].Value, @"\bdo $", "does ")}he {sub.Groups[3].Value}").ToList();
+            var parts = AnswersTo($"{Regex.Replace(Regex.Replace(Regex.Replace(sub.Groups[1].Value, @"\bdo $", "does "), @"\bare $", "is "), @"\bwere $", "was ")}he {sub.Groups[3].Value}").ToList();
             var at = parts.FindIndex(IsSaid);
             var subject = AnswersTo(sub.Groups[2].Value + " came").SkipLast(1).ToList();
             return at < 1 || subject.Count == 0 ? null : Regex.IsMatch(said, "^(?:which|whose) ") ? [.. subject, .. parts] : [.. parts.Take(at), .. subject, .. parts.Skip(at)];

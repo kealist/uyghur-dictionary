@@ -1362,6 +1362,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (said.includes("  ")) return undefined;
     const isVerb = (part) => part?.pos === "verb" && !part.meanings[0].startsWith("to ");
     const reworded = (parts, from, to) => parts.map((part) => ({ ...part, meanings: part.meanings.map((meaning) => meaning.replace(from, to)) }));
+    const buy = /^((?:please )?)buy (me|him|her|us|them) (.+)$/.exec(said);
+    if (buy) {
+      const gives = answersTo(`give ${buy[2]} ${buy[3]}`);
+      return gives[0]?.lemma === "بېرىڭ" && gives.length > 2 ? [{ ...inWords("سېتىۋېلىپ بېرىڭ", "buy"), pos: "verb", stem: "سېتىۋېلىپ بەر" }, ...gives.slice(1)] : undefined;
+    }
     const so = /^(.+) so (?!happy\b|glad\b|sorry\b|proud\b|sure\b|pleased\b)([a-z]+) that (.+)$/.exec(said);
     if (so) {
       let parts = answersTo(`${so[1]} very ${so[2]}`), much = parts.findIndex((part) => part.lemma === "بەك" || part.lemma.startsWith("بەك "));
@@ -1470,12 +1475,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (said.includes("  ") || !/^(?:what|where|when|why|how|who|which|whose) /.test(said)) return undefined;
     const isSaid = (part) => part.pos === "verb" && !part.meanings[0].startsWith("to "), isBroken = (parts) => !parts.some((part) => isSaid(part) || part.pos === "interjection") || parts.some((part) => part.pos === "verb" && !isSaid(part));
     const reworded = (parts, from, to) => parts.map((part) => ({ ...part, meanings: part.meanings.map((meaning) => meaning.replace(from, to)) }));
+    const doing = /^(what (?:is|are|was|were|am) (?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) )doing( .+)?$/.exec(said);
+    if (doing && said !== "what are you doing") return reworded(answersTo(`${doing[1]}sleeping${doing[2] ?? ""}`), "sleeping", "doing").map((part) => (part.lemma.startsWith("ئۇخلاۋات") ? { ...part, ...inWords(part.lemma.replace("ئۇخلا", "قىلى"), part.meanings[0]), pos: "verb", stem: "قىل" } : part));
+    // "Where were you" was some time ago.
+    const wasIn = /^where (?:was|were) (?:(i|you|he|she|it|we|they)|((?:the|my|your|his|her|our|their) [a-z]+))( (?:yesterday|today|before|last [a-z]+|this [a-z]+|on [a-z]+|then))?$/.exec(said);
+    if (wasIn) return [{ ...inWords(`قەيەردە ${{ i: "ئىدىم", you: "ئىدىڭىز", we: "ئىدۇق" }[wasIn[1]] ?? "ئىدى"}`, said.slice(0, said.length - (wasIn[3] ?? "").length)), pos: "pronoun", stem: "قەيەر" }, ...(wasIn[2] ? answersTo(`${wasIn[2]} came`).slice(0, -1) : []), ...(wasIn[3] ? answersTo(`he came${wasIn[3]}`).slice(1) : [])];
     const living = /^((?:where|when|why|how|who) (?:is|are|was|were|am) (?:i |you |he |she |it |we |they |(?:(?:the|my|your|his|her|our|their) [a-z]+) )?)living( .+)?$/.exec(said);
     if (living) return reworded(answersTo(`${living[1]}staying${living[2] ?? ""}`), "staying", "living");
     if (/^how (?=(?:are|is|were|was) (?:you|he|she|we|they|(?:(?:the|my|your|his|her|our|their) [a-z]+)) (?!doing$)[a-z]+ing\b)/.test(said)) return [{ ...inWords("قانداق", "how"), pos: "determiner" }, ...answersTo(said.replace(/^how /, "why ")).slice(1)];
-    const sub = /^((?:what|where|when|why|how|who|which|whose) (?:[a-z]+ ){0,3}?(?:do|does|did|will|can) )((?:(?:the|my|your|his|her|our|their) [a-z]+)) (.+)$/.exec(said), usual = () => answersTo(said.replace(" ", "  "));
+    const sub = /^((?:what|where|when|why|how|who|which|whose) (?:[a-z]+ ){0,3}?(?:(?:do|does|did|will|can) |(?:is|are|was|were) (?=[a-z]+ [a-z]+ [a-z]+ing\b)))((?:(?:the|my|your|his|her|our|their) [a-z]+)) (.+)$/.exec(said), usual = () => answersTo(said.replace(" ", "  "));
     if (sub && isBroken(usual())) {
-      const parts = answersTo(`${sub[1].replace(/\bdo $/, "does ")}he ${sub[3]}`), at = parts.findIndex(isSaid), who = answersTo(`${sub[2]} came`).slice(0, -1);
+      const parts = answersTo(`${sub[1].replace(/\bdo $/, "does ").replace(/\bare $/, "is ").replace(/\bwere $/, "was ")}he ${sub[3]}`), at = parts.findIndex(isSaid), who = answersTo(`${sub[2]} came`).slice(0, -1);
       return at > 0 && who.length ? (/^(?:which|whose) /.test(said) ? [...who, ...parts] : [...parts.slice(0, at), ...who, ...parts.slice(at)]) : undefined;
     }
     // What "which book" was read is قايسى كىتابنى, and where one lives قايسى شەھەردە.

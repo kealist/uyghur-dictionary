@@ -3504,6 +3504,17 @@ class UyghurDictionary {
     if (said.contains('  ')) return null;
     bool isSaid(Entry? part) =>
         part?.pos == 'verb' && !part!.meanings[0].startsWith('to ');
+    final buy = RegExp(r'^((?:please )?)buy (me|him|her|us|them) (.+)$')
+        .firstMatch(said);
+    if (buy != null) {
+      final gives = _answersTo('give ${buy[2]} ${buy[3]}');
+      return gives.length > 2 && gives[0].lemma == 'بېرىڭ'
+          ? [
+              _inWords('سېتىۋېلىپ بېرىڭ', 'buy', 'verb', 'سېتىۋېلىپ بەر'),
+              ...gives.skip(1)
+            ]
+          : null;
+    }
     final so = RegExp(
             r'^(.+) so (?!happy\b|glad\b|sorry\b|proud\b|sure\b|pleased\b)([a-z]+) that (.+)$')
         .firstMatch(said);
@@ -3884,6 +3895,39 @@ class UyghurDictionary {
                 meaning.replaceFirst(from, to)
             ])
         ];
+    final doing = RegExp(
+            r'^(what (?:is|are|was|were|am) (?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) )doing( .+)?$')
+        .firstMatch(said);
+    if (doing != null && said != 'what are you doing') {
+      return [
+        for (final part in reworded(
+            _answersTo('${doing[1]}sleeping${doing[2] ?? ''}'),
+            'sleeping',
+            'doing'))
+          part.lemma.startsWith('ئۇخلاۋات')
+              ? _inWords(part.lemma.replaceFirst('ئۇخلا', 'قىلى'),
+                  part.meanings[0], 'verb', 'قىل')
+              : part
+      ];
+    }
+    // "Where were you" was some time ago.
+    final wasIn = RegExp(
+            r'^where (?:was|were) (?:(i|you|he|she|it|we|they)|((?:the|my|your|his|her|our|their) [a-z]+))( (?:yesterday|today|before|last [a-z]+|this [a-z]+|on [a-z]+|then))?$')
+        .firstMatch(said);
+    if (wasIn != null) {
+      const was = {'i': 'ئىدىم', 'you': 'ئىدىڭىز', 'we': 'ئىدۇق'};
+      final came =
+          wasIn[2] == null ? const <Entry>[] : _answersTo('${wasIn[2]} came');
+      return [
+        _inWords(
+            'قەيەردە ${was[wasIn[1]] ?? 'ئىدى'}',
+            said.substring(0, said.length - (wasIn[3] ?? '').length),
+            'pronoun',
+            'قەيەر'),
+        ...came.take(came.isEmpty ? 0 : came.length - 1),
+        if (wasIn[3] != null) ..._answersTo('he came${wasIn[3]}').skip(1)
+      ];
+    }
     final living = RegExp(
             r'^((?:where|when|why|how|who) (?:is|are|was|were|am) (?:i |you |he |she |it |we |they |(?:(?:the|my|your|his|her|our|their) [a-z]+) )?)living( .+)?$')
         .firstMatch(said);
@@ -3900,11 +3944,11 @@ class UyghurDictionary {
     }
     List<Entry> usual() => _answersTo(said.replaceFirst(' ', '  '));
     final sub = RegExp(
-            r'^((?:what|where|when|why|how|who|which|whose) (?:[a-z]+ ){0,3}?(?:do|does|did|will|can) )((?:(?:the|my|your|his|her|our|their) [a-z]+)) (.+)$')
+            r'^((?:what|where|when|why|how|who|which|whose) (?:[a-z]+ ){0,3}?(?:(?:do|does|did|will|can) |(?:is|are|was|were) (?=[a-z]+ [a-z]+ [a-z]+ing\b)))((?:(?:the|my|your|his|her|our|their) [a-z]+)) (.+)$')
         .firstMatch(said);
     if (sub != null && isBroken(usual())) {
       final parts = _answersTo(
-          '${sub[1]!.replaceFirst(RegExp(r'\bdo $'), 'does ')}he ${sub[3]}');
+          '${sub[1]!.replaceFirst(RegExp(r'\bdo $'), 'does ').replaceFirst(RegExp(r'\bare $'), 'is ').replaceFirst(RegExp(r'\bwere $'), 'was ')}he ${sub[3]}');
       final at = parts.indexWhere(isSaid), came = _answersTo('${sub[2]} came');
       if (at < 1 || came.length < 2) return null;
       final subject = came.take(came.length - 1);

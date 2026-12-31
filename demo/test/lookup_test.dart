@@ -6,6 +6,12 @@ import 'package:uyghur_dictionary_demo/main.dart';
 import 'package:uyghur_dictionary_demo/order.dart';
 
 void main() {
+  test('a search with no answer has no sentence, and does not fail', () {
+    for (final text in ['xyzzy', 'where is the xyzzy', '', '?']) {
+      expect(inUyghurOrder(text, searchFor(text)), isNull);
+    }
+  });
+
   // Each widget test must load the proverbs afresh.
   setUp(rootBundle.clear);
 
@@ -676,6 +682,21 @@ void main() {
       ('who paid the bill', 'ھېساباتنى كىم تۆلىدى'),
       ('where are you living', 'قەيەردە تۇرۇۋاتىسىز'),
       ('who will work', 'كىم ئىشلەيدۇ'),
+      ('buy me bread', 'ماڭا نان سېتىۋېلىپ بېرىڭ'),
+      ('where was my brother', 'ئاكام قەيەردە ئىدى'),
+      ('eat bread', 'نان يېمەك'),
+      ('my father says it is cold', 'ئاتام سوغۇق دەيدۇ'),
+      ('is your brother coming tomorrow', 'ئاكىڭىز ئەتە كېلىۋاتامدۇ'),
+      (
+        'when my father comes I will tell him',
+        'ئاتام كەلگەندە، ئۇنىڭغا ئېيتىمەن'
+      ),
+      ('what is your brother doing here', 'ئاكىڭىز بۇ يەردە نېمە قىلىۋاتىدۇ'),
+      (
+        'what are the children reading at home',
+        'بالىلار ئۆيدە نېمە ئوقۇۋاتىدۇ'
+      ),
+      ('two of my friends are at home', 'دوستلىرىمنىڭ ئىككىسى ئۆيدە'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
