@@ -1305,6 +1305,31 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return [...parts.slice(0, at), ...object, ...parts.slice(at + 1), doing.startsWith("paint") ? { ...inWords(`${lemma} رەڭدە`, so[6]), pos: "adverb" } : { ...inWords(lemma, so[6]), pos: "adjective", stem: how.at(-1).stem }];
   }
 
+  /** "The boy is standing" does so as "the boy is sleeping" does: تۇرۇۋاتىدۇ is no ئۆرە. "I shopped" went shopping, "fried an egg" is no fried egg, and "my father thought" is no thought. */
+  function saidOtherwise(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ")) return undefined;
+    const other = said.replace(/\bshopped\b/, "went shopping").replace(/^((?:if |when )?(?:he|she|(?:the|my|your|his|her|our|their) [a-z]+) )shops\b/, "$1goes shopping").replace(/^(?!.*\b(?:go|goes|went|come|came|gone|way|next) to shop\b)(.*\b(?:i|you|we|they|to|not|t|will|can|must|should|would|may) )shop\b(?! (?:is|was|are|were|in the)\b)/, "$1go shopping").replace(/(\b(?:am|is|are|was|were|likes?|loves?|hates?|enjoys?)(?: not| you| he| she| they)? )shopping\b/, "$1going shopping").replace(/^(.*\b(?:am|is|are|was|were) )moving( to .+)$/, "$1migrating$2");
+    if (other !== said) return answersTo(other).map((part) => ({ ...part, meanings: part.meanings.map((meaning) => meaning.replace("migrating", "moving")) }));
+    if (/^((?!(?:please |can you |could you |will you )?call\b).*\bcall(?:ed|ing|s)?) the doctor\b/.test(said)) return answersTo(said.replace(/^((?!(?:please |can you |could you |will you )?call\b).*\bcall(?:ed|ing|s)?) the doctor\b/, "$1 a doctor")).map((part) => ({ ...part, meanings: part.meanings.map((meaning) => meaning.replace(/^a doctor/, "the doctor")) }));
+    const doing = /^(?!.*\b(?:film|movie|story|song|book|speech|wind|cold)\b)((?:.*[a-z] )?(?:am|is|are|was|were)(?: not| still)? |(?:(?:why|where|when|who|what) )?(?:am|is|are|was|were) (?:(?:the|my|your|his|her|our|their) )?(?!very\b|so\b|too\b|really\b|the\b|an?\b)(?:[a-z]+ ){1,2})(standing|smiling|moving|succeeding|limping|wandering|biting|beginning)((?: (?:in|at|on|by|near|under|behind|here|there|outside|now|again|slowly|fast|quickly|today|yesterday|together|alone)\b.*)?)$/.exec(said), isVerb = (part) => part.pos === "verb" && !part.meanings[0].startsWith("to ");
+    if (doing && !/[a-z] (?:who|that|which) (?:am|is|are|was|were)\b/.test(said)) {
+      const stem = { standing: "تۇر", smiling: "كۈلۈمسىرە", moving: "ھەرىكەتلەن", succeeding: "مۇۋەپپەق بول", limping: "ئاقسا", wandering: "تېنە", biting: "چىشلە", beginning: "باشلان" }[doing[2]], shape = conjugate(stem, ["progressive", "present-future", "3"])[0]?.slice(0, -3);
+      const parts = answersTo(`${doing[1]}sleeping${doing[3]}`), at = parts.findIndex((part) => part.lemma.includes("ئۇخلاۋات"));
+      if (!shape || at < 0) return undefined;
+      return parts.map((part, i) => (i === at ? { ...inWords(part.lemma.replace("ئۇخلاۋات", shape), part.meanings[0].replace("sleeping", doing[2])), pos: "verb", stem } : part));
+    }
+    const it = /^((?:i|you|he|she|we|they|(?:the|my|your|his|her|our|their) [a-z]+)(?: (?:am|is|are|was|were|has|have|had))? (?:fried|boiled|boiling)) (?!it\b|in\b|for\b|and\b|over\b|on\b)(.+)$/.exec(said);
+    if (it) {
+      const parts = answersTo(`${it[1]} it`), what = answersTo(`i saw ${it[2]}`).slice(1), at = parts.findIndex((part) => part.lemma === "ئۇنى");
+      return at > 0 && isVerb(parts[at - 1]) && what.length ? [...parts.slice(0, at), ...what, ...parts.slice(at + 1)] : undefined;
+    }
+    const noun = /^((?:the|my|your|his|her|our|their) (?:[a-z]+ ){1,2})((?:thought|paid|loves|loved)\b.*)$/.exec(said);
+    if (!noun) return undefined;
+    const who = answersTo(`${noun[1]}came`), does = answersTo(`he ${noun[2]}`);
+    return who.length > 1 && isVerb(who.at(-1)) && who.at(-2).pos === "noun" && does.length && isVerb(does[0]) ? [...who.slice(0, -1), { ...does[0], meanings: does[0].meanings.map((meaning) => meaning.replace(/^he /, "")) }, ...does.slice(1)] : undefined;
+  }
+
   /** "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق. */
   function visiting(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1449,7 +1474,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? keptObject(english) ?? countedOnes(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

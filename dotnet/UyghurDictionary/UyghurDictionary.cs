@@ -1973,6 +1973,44 @@ public sealed partial class UyghurDictionary
         return [.. parts.Take(at), .. thing, .. parts.Skip(at + 1), doing.StartsWith("paint", StringComparison.Ordinal) ? InWords(lemma + " رەڭدە", asked) with { Pos = "adverb" } : InWords(lemma, asked) with { Pos = "adjective", Stem = how[^1].Stem }];
     }
 
+    /// <summary>"The boy is standing" does so as "the boy is sleeping" does: تۇرۇۋاتىدۇ is no ئۆرە. "I shopped" went shopping, "fried an egg" is no fried egg, and "my father thought" is no thought.</summary>
+    private IReadOnlyList<Entry>? SaidOtherwise(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ")) return null;
+        static bool IsSaid(Entry part) => part.Pos == "verb" && !part.Meanings[0].StartsWith("to ", StringComparison.Ordinal);
+        List<Entry> Reworded(string other, string from, string to) => [.. AnswersTo(other).Select(part => part with { Meanings = [.. part.Meanings.Select(meaning => new Regex(from).Replace(meaning, to, 1))] })];
+        var read = new Regex(@"\bshopped\b").Replace(said, "went shopping", 1);
+        read = Regex.Replace(read, @"^((?:if |when )?(?:he|she|(?:the|my|your|his|her|our|their) [a-z]+) )shops\b", "$1goes shopping");
+        read = Regex.Replace(read, @"^(?!.*\b(?:go|goes|went|come|came|gone|way|next) to shop\b)(.*\b(?:i|you|we|they|to|not|t|will|can|must|should|would|may) )shop\b(?! (?:is|was|are|were|in the)\b)", "$1go shopping");
+        read = new Regex(@"(\b(?:am|is|are|was|were|likes?|loves?|hates?|enjoys?)(?: not| you| he| she| they)? )shopping\b").Replace(read, "$1going shopping", 1);
+        read = Regex.Replace(read, @"^(.*\b(?:am|is|are|was|were) )moving( to .+)$", "$1migrating$2");
+        if (read != said) return Reworded(read, "migrating", "moving");
+        if (Regex.IsMatch(said, @"^((?!(?:please |can you |could you |will you )?call\b).*\bcall(?:ed|ing|s)?) the doctor\b")) return Reworded(Regex.Replace(said, @"^((?!(?:please |can you |could you |will you )?call\b).*\bcall(?:ed|ing|s)?) the doctor\b", "$1 a doctor"), "^a doctor", "the doctor");
+        if (Regex.Match(said, @"^(?!.*\b(?:film|movie|story|song|book|speech|wind|cold)\b)((?:.*[a-z] )?(?:am|is|are|was|were)(?: not| still)? |(?:(?:why|where|when|who|what) )?(?:am|is|are|was|were) (?:(?:the|my|your|his|her|our|their) )?(?!very\b|so\b|too\b|really\b|the\b|an?\b)(?:[a-z]+ ){1,2})(standing|smiling|moving|succeeding|limping|wandering|biting|beginning)((?: (?:in|at|on|by|near|under|behind|here|there|outside|now|again|slowly|fast|quickly|today|yesterday|together|alone)\b.*)?)$") is { Success: true } doing && !Regex.IsMatch(said, @"[a-z] (?:who|that|which) (?:am|is|are|was|were)\b"))
+        {
+            var typed = doing.Groups[2].Value;
+            var stem = typed switch { "standing" => "تۇر", "smiling" => "كۈلۈمسىرە", "moving" => "ھەرىكەتلەن", "succeeding" => "مۇۋەپپەق بول", "limping" => "ئاقسا", "wandering" => "تېنە", "biting" => "چىشلە", _ => "باشلان" };
+            var shape = Conjugate(stem, ["progressive", "present-future", "3"]).FirstOrDefault();
+            var parts = AnswersTo($"{doing.Groups[1].Value}sleeping{doing.Groups[3].Value}").ToList();
+            var at = parts.FindIndex(part => part.Lemma.Contains("ئۇخلاۋات"));
+            if (shape is null || at < 0) return null;
+            parts[at] = InWords(parts[at].Lemma.Replace("ئۇخلاۋات", shape[..^3]), parts[at].Meanings[0].Replace("sleeping", typed)) with { Pos = "verb", Stem = stem };
+            return parts;
+        }
+        if (Regex.Match(said, @"^((?:i|you|he|she|we|they|(?:the|my|your|his|her|our|their) [a-z]+)(?: (?:am|is|are|was|were|has|have|had))? (?:fried|boiled|boiling)) (?!it\b|in\b|for\b|and\b|over\b|on\b)(.+)$") is { Success: true } it)
+        {
+            var parts = AnswersTo(it.Groups[1].Value + " it").ToList();
+            var what = AnswersTo("i saw " + it.Groups[2].Value).Skip(1).ToList();
+            var at = parts.FindIndex(part => part.Lemma == "ئۇنى");
+            return at > 0 && IsSaid(parts[at - 1]) && what.Count > 0 ? [.. parts.Take(at), .. what, .. parts.Skip(at + 1)] : null;
+        }
+        if (Regex.Match(said, @"^((?:the|my|your|his|her|our|their) (?:[a-z]+ ){1,2})((?:thought|paid|loves|loved)\b.*)$") is not { Success: true } noun) return null;
+        var (who, does) = (AnswersTo(noun.Groups[1].Value + "came"), AnswersTo("he " + noun.Groups[2].Value));
+        return who.Count > 1 && IsSaid(who[^1]) && who[^2].Pos == "noun" && does.Count > 0 && IsSaid(does[0])
+            ? [.. who.SkipLast(1), does[0] with { Meanings = [.. does[0].Meanings.Select(meaning => Regex.Replace(meaning, "^he ", ""))] }, .. does.Skip(1)] : null;
+    }
+
     /// <summary>"My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.</summary>
     private IReadOnlyList<Entry>? Visiting(string english)
     {
@@ -2168,7 +2206,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? KeptObject(english) ?? CountedOnes(english)) is { } early) return early;
+        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".

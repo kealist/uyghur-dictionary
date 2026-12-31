@@ -1322,6 +1322,16 @@ class UyghurDictionary {
     ];
   }
 
+  /// The same word with other [meanings].
+  Entry _meaning(Entry entry, List<String> meanings) => Entry(
+      pos: entry.pos,
+      lemma: entry.lemma,
+      latin: entry.latin,
+      ipa: entry.ipa,
+      stem: entry.stem,
+      meanings: meanings,
+      uncertain: entry.uncertain);
+
   Entry _inWords(String lemma, String meaning,
       [String pos = 'numeral', String? stem]) {
     // A pair such as ئاتا-ئانا is written one part at a time, and the year in
@@ -3270,6 +3280,113 @@ class UyghurDictionary {
     ];
   }
 
+  /// "The boy is standing" does so as "the boy is sleeping" does: تۇرۇۋاتىدۇ is
+  /// no ئۆرە. "I shopped" went shopping, "fried an egg" is no fried egg, and "my
+  /// father thought" is no thought.
+  List<Entry>? _saidOtherwise(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ')) return null;
+    List<Entry> reworded(String as, Pattern from, String to) => [
+          for (final part in _answersTo(as))
+            _meaning(part, [
+              for (final meaning in part.meanings)
+                meaning.replaceFirst(from, to)
+            ])
+        ];
+    final other = said
+        .replaceFirst(RegExp(r'\bshopped\b'), 'went shopping')
+        .replaceFirstMapped(
+            RegExp(
+                r'^((?:if |when )?(?:he|she|(?:the|my|your|his|her|our|their) [a-z]+) )shops\b'),
+            (m) => '${m[1]}goes shopping')
+        .replaceFirstMapped(
+            RegExp(
+                r'^(?!.*\b(?:go|goes|went|come|came|gone|way|next) to shop\b)(.*\b(?:i|you|we|they|to|not|t|will|can|must|should|would|may) )shop\b(?! (?:is|was|are|were|in the)\b)'),
+            (m) => '${m[1]}go shopping')
+        .replaceFirstMapped(
+            RegExp(
+                r'(\b(?:am|is|are|was|were|likes?|loves?|hates?|enjoys?)(?: not| you| he| she| they)? )shopping\b'),
+            (m) => '${m[1]}going shopping')
+        .replaceFirstMapped(
+            RegExp(r'^(.*\b(?:am|is|are|was|were) )moving( to .+)$'),
+            (m) => '${m[1]}migrating${m[2]}');
+    if (other != said) return reworded(other, 'migrating', 'moving');
+    final doctor = RegExp(
+        r'^((?!(?:please |can you |could you |will you )?call\b).*\bcall(?:ed|ing|s)?) the doctor\b');
+    if (doctor.hasMatch(said)) {
+      return reworded(
+          said.replaceFirstMapped(doctor, (m) => '${m[1]} a doctor'),
+          RegExp('^a doctor'),
+          'the doctor');
+    }
+    bool isSaid(Entry part) =>
+        part.pos == 'verb' && !part.meanings[0].startsWith('to ');
+    final doing = RegExp(
+            r'^(?!.*\b(?:film|movie|story|song|book|speech|wind|cold)\b)((?:.*[a-z] )?(?:am|is|are|was|were)(?: not| still)? |(?:(?:why|where|when|who|what) )?(?:am|is|are|was|were) (?:(?:the|my|your|his|her|our|their) )?(?!very\b|so\b|too\b|really\b|the\b|an?\b)(?:[a-z]+ ){1,2})(standing|smiling|moving|succeeding|limping|wandering|biting|beginning)((?: (?:in|at|on|by|near|under|behind|here|there|outside|now|again|slowly|fast|quickly|today|yesterday|together|alone)\b.*)?)$')
+        .firstMatch(said);
+    if (doing != null &&
+        !RegExp(r'[a-z] (?:who|that|which) (?:am|is|are|was|were)\b')
+            .hasMatch(said)) {
+      const stems = {
+        'standing': 'تۇر',
+        'smiling': 'كۈلۈمسىرە',
+        'moving': 'ھەرىكەتلەن',
+        'succeeding': 'مۇۋەپپەق بول',
+        'limping': 'ئاقسا',
+        'wandering': 'تېنە',
+        'biting': 'چىشلە',
+        'beginning': 'باشلان'
+      };
+      final stem = stems[doing[2]]!,
+          shape = conjugate(stem, ['progressive', 'present-future', '3'])
+              .firstOrNull;
+      final parts = _answersTo('${doing[1]}sleeping${doing[3]}');
+      final at = parts.indexWhere((part) => part.lemma.contains('ئۇخلاۋات'));
+      if (shape == null || at < 0) return null;
+      return [
+        ...parts.take(at),
+        _inWords(
+            parts[at]
+                .lemma
+                .replaceFirst('ئۇخلاۋات', shape.substring(0, shape.length - 3)),
+            parts[at].meanings[0].replaceFirst('sleeping', doing[2]!),
+            'verb',
+            stem),
+        ...parts.skip(at + 1)
+      ];
+    }
+    final it = RegExp(
+            r'^((?:i|you|he|she|we|they|(?:the|my|your|his|her|our|their) [a-z]+)(?: (?:am|is|are|was|were|has|have|had))? (?:fried|boiled|boiling)) (?!it\b|in\b|for\b|and\b|over\b|on\b)(.+)$')
+        .firstMatch(said);
+    if (it != null) {
+      final parts = _answersTo('${it[1]} it'),
+          what = _answersTo('i saw ${it[2]}').skip(1).toList();
+      final at = parts.indexWhere((part) => part.lemma == 'ئۇنى');
+      return at > 0 && isSaid(parts[at - 1]) && what.isNotEmpty
+          ? [...parts.take(at), ...what, ...parts.skip(at + 1)]
+          : null;
+    }
+    final noun = RegExp(
+            r'^((?:the|my|your|his|her|our|their) (?:[a-z]+ ){1,2})((?:thought|paid|loves|loved)\b.*)$')
+        .firstMatch(said);
+    if (noun == null) return null;
+    final who = _answersTo('${noun[1]}came'),
+        does = _answersTo('he ${noun[2]}');
+    if (who.length < 2 ||
+        !isSaid(who.last) ||
+        who[who.length - 2].pos != 'noun') return null;
+    if (does.isEmpty || !isSaid(does.first)) return null;
+    return [
+      ...who.take(who.length - 1),
+      _meaning(does.first, [
+        for (final meaning in does.first.meanings)
+          meaning.replaceFirst(RegExp('^he '), '')
+      ]),
+      ...does.skip(1)
+    ];
+  }
+
   /// "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە
   /// قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.
   List<Entry>? _visiting(String english) {
@@ -3749,7 +3866,8 @@ class UyghurDictionary {
             _helpedTo(english) ??
             _allowedTo(english) ??
             _keptObject(english) ??
-            _countedOnes(english))
+            _countedOnes(english) ??
+            _saidOtherwise(english))
         case final short?) {
       return short;
     }
