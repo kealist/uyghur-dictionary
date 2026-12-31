@@ -76,6 +76,54 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 /// or where the parts would not stand in a sure order.
 String? inUyghurOrder(String text, List<Entry> parts) {
   if (_order(text.toLowerCase(), parts) case final told?) return told;
+  // "The difference between a cat and a dog" is مۈشۈك بىلەن ئىتنىڭ پەرقى.
+  final differ = parts.indexWhere((e) => e.lemma == 'پەرقى');
+  if (differ > 1 &&
+      differ == parts.length - 1 &&
+      RegExp(r'^(what is )?the difference between ')
+          .hasMatch(text.toLowerCase())) {
+    final asks = parts[0].lemma == 'نېمە';
+    return [
+      _lemmas(parts.sublist(asks ? 1 : 0)),
+      if (asks) parts[0].lemma,
+    ].join(' ');
+  }
+  // "It depends on the price" is باھاغا باغلىق.
+  final tiedTo = parts.indexWhere((e) => e.lemma == 'باغلىق');
+  if (tiedTo >= 0 &&
+      parts.length > 1 &&
+      parts.length < 5 &&
+      RegExp(r'^([a-z]+ ){1,3}depend(s|ed) on ').hasMatch(text.toLowerCase()) &&
+      parts.every((e) => e.pos != 'verb')) {
+    return _lemmas([...parts]
+      ..removeAt(tiedTo)
+      ..add(parts[tiedTo]));
+  }
+  // "The biggest city in the world" is دۇنيادىكى ئەڭ چوڭ شەھەر.
+  final n = parts.length;
+  if ((n == 3 || n == 4) &&
+      RegExp(r'^((this|that) is )?the ([a-z]+est|worst|most [a-z]+) [a-z]+ (in|on) [a-z ]+$')
+          .hasMatch(text.toLowerCase()) &&
+      parts[n - 3].lemma.startsWith('ئەڭ ') &&
+      parts[n - 2].pos == 'noun' &&
+      parts[n - 1].pos == 'noun' &&
+      RegExp(r'[دت][اە]$').hasMatch(parts[n - 1].lemma)) {
+    final place = parts[n - 1].lemma;
+    return [
+      if (n == 4) parts[0].lemma,
+      '${place.substring(0, place.length - 1)}ىكى',
+      parts[n - 3].lemma,
+      parts[n - 2].lemma
+    ].join(' ');
+  }
+  // "He is not only rich but also kind" is باي بولۇپلا قالماستىن، بەلكى مېھرىبان.
+  final also = parts.indexWhere((e) => e.lemma == 'بەلكى');
+  if (also > 0 &&
+      parts[also - 1].lemma.endsWith(' بولۇپلا قالماستىن') &&
+      also + 1 < parts.length &&
+      !parts.any((e) => e.pos == 'verb')) {
+    return '${_lemmas(parts.sublist(0, also))}، ${_lemmas(parts.sublist(also))}';
+  }
   // "The more I read the more I learn" is قانچە ئوقۇسام، شۇنچە ئۆگىنىمەن.
   if (parts.length == 4 &&
       parts[0].lemma == 'قانچە' &&
@@ -882,7 +930,7 @@ List<Entry> _predicate(
   if (answers.length == 3 &&
       answers[1].pos == 'adjective' &&
       answers[2].pos == 'noun' &&
-      RegExp(r'^(this|that) is an? |^(these|those) are [a-z]+ [a-z]+$')
+      RegExp(r'^(this|that) is (an?|the) |^(these|those) are [a-z]+ [a-z]+$')
           .hasMatch(text)) {
     return answers.sublist(1);
   }

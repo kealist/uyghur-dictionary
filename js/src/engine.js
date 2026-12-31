@@ -1178,6 +1178,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     seenDoing(parts);
     eachOther(parts, wanted.split(" "));
     whichFrom(parts, wanted.split(" "));
+    notOnly(parts, wanted);
+    differing(parts, wanted);
     wayTo(parts, wanted.split(" "));
     inTongue(parts, wanted.split(" "));
     const answers = parts.filter(Boolean);
@@ -2234,6 +2236,23 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "I have been ill since Monday" says that I am.
     const is = { i: "am", he: "is", she: "is", it: "is", you: "are", we: "are", they: "are" }[all[0]];
     if (is && ["have", "has", "ve"].includes(all[1]) && all[2] === "been" && all[4] === "since" && all.length > 5 && all[3] !== "to" && !all[3].endsWith("ing")) all.splice(1, 2, is);
+    // "It depends on the price" is باھاغا باغلىق.
+    for (let i = 1; i + 2 < all.length; i++) {
+      if (all[i - 1] === "i" && ["agree", "agreed"].includes(all[i]) && all[i + 1] === "with") all.splice(i, 2, ...(all[i] === "agreed" ? ["did"] : []), "agree=", "to");
+      if (["depends", "depended"].includes(all[i]) && all[i + 1] === "on") all.splice(i, 2, all[i] === "depends" ? "is" : "was", "connected=", "to");
+    }
+    // "My sister is younger than me" is about a younger sister, and "my Uyghur is good" about the language.
+    for (let i = 0; i + 1 < all.length; i++) {
+      if (all[i] === "younger" && ["sister", "brother", "sisters", "brothers"].includes(all[i + 1])) all[i] = "little";
+      if (["sister", "brother"].includes(all[i]) && ["is", "was", "s"].includes(all[i + 1]) && all[i + 2] === "younger" && !["little", "younger", "older", "elder", "big"].includes(all[i - 1])) all.splice(i, 0, "little");
+      if (grammar.english.split.whose.includes(all[i - 1]) && ["uyghur", "english", "chinese", "russian", "turkish"].includes(all[i]) && ["is", "was"].includes(all[i + 1])) all[i] += "_tongue=";
+    }
+    for (let i = 0; i < all.length; i++) {
+      // "There is no water in the glass" is about one to drink from.
+      if (all[i] === "glass" && all[i - 1] === "the" && ["in", "into", "from"].includes(all[i - 2])) all[i] = "glass=";
+      // "The difference between these words" is theirs.
+      if (all[i] === "difference" && all[i + 1] === "between" && ["these", "those", "the"].includes(all[i + 2]) && i + 4 === all.length) all[i + 1] = "of";
+    }
     const until = [...grammar.english.days.names, "morning", "noon", "evening", "night", "midnight", "today", "tomorrow"];
     for (let i = 0; i < all.length; i++) {
       // "An hour late" is "late one hour", and "sick for a week" ill.
@@ -2261,6 +2280,26 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const at = parts.findIndex((part) => part?.lemma === "قەيەردىن"), who = { you: "سىز", he: "ئۇ", she: "ئۇ", it: "ئۇ", they: "ئۇلار" }[words[3]];
     if (at >= 0) parts[at] = { ...inWords(`قايسى ${from}`, `which ${words[1]}`), pos: "pronoun", stem: thing.stem };
     else if (words.length === 5 && ["is", "are"].includes(words[2]) && who) parts.splice(0, parts.length, { ...inWords(`${who} قايسى ${from}`, words.join(" ")), pos: "noun", stem: thing.stem });
+  }
+  /** "He is not only rich but also kind" is باي بولۇپلا قالماستىن، بەلكى مېھرىبان. */
+  function notOnly(parts, wanted) {
+    const at = parts.findIndex((part, i) => part?.lemma === "ئەمەس" && parts[i + 1]?.lemma === "پەقەت"), but = parts.findIndex((part) => part?.lemma === "ئەمما");
+    if (at < 0 || but < at + 3 || !/ not only .* but also /.test(` ${wanted}`) || !parts[but - 1] || parts[but - 1].pos === "verb") return;
+    const one = parts[but - 1], also = parts[but + 1]?.lemma === "ھەم" ? 2 : 1;
+    parts.splice(but - 1, also + 1, { ...inWords(`${one.lemma} بولۇپلا قالماستىن`, `not only ${one.meanings[0]}`), pos: one.pos, stem: one.stem }, { ...inWords("بەلكى", "but also"), pos: "conjunction" });
+    parts.splice(at, 2);
+  }
+  /** "The difference between a cat and a dog" is مۈشۈك بىلەن ئىتنىڭ پەرقى. */
+  function differing(parts, wanted) {
+    const at = parts.findIndex((part) => part?.lemma === "پەرق"), rest = parts.slice(at + 1), last = rest.at(-1);
+    if (at < 0 || !wanted.includes("difference between ") || !last || rest.some((part) => !part || part.pos === "verb")) return;
+    const difference = { ...inWords("پەرقى", parts[at].meanings[0]), pos: "noun", stem: "پەرق" };
+    // "These two words"
+    if (last.lemma.endsWith("نىڭ ئارىسىدا")) parts.splice(at, parts.length, ...rest.slice(0, -1), { ...inWords(last.lemma.slice(0, -9), last.meanings[0]), pos: last.pos, stem: last.stem }, difference);
+    else if (rest.length === 3 && rest[0].lemma === "ئارىسىدا" && rest[1].pos === "noun" && last.pos === "noun") {
+      const whose = withEnding(last, "genitive");
+      if (whose) parts.splice(at, parts.length, { ...inWords(`${rest[1].lemma} بىلەن`, rest[1].meanings[0]), pos: "noun", stem: rest[1].stem }, { ...inWords(whose, last.meanings[0]), pos: "noun", stem: last.stem }, difference);
+    }
   }
   /** "The way to the station" is بېكەتكە بارىدىغان يول. */
   function wayTo(parts, words) {
@@ -3064,7 +3103,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         continue;
       }
       const more = compared(all, at);
-      if (more && (!found || size <= more.size)) ({ size, entry: found } = more);
+      // "The biggest city" is more than a big city, which is one word.
+      if (more && (!found || size <= more.size || (/(est|er)$/.test(all[at]) && !found.meanings.some((meaning) => meaning.includes(all[at]))))) ({ size, entry: found } = more);
       // "The red one" is قىزىلى.
       if (["one", "ones"].includes(all[at]) && size === 1 && all[at + 1] !== "of" && answers.at(-1)?.pos === "adjective" && at && !skip.includes(all[at - 1])) {
         const quality = answers.at(-1), endings = [...(all[at] === "ones" ? ["plural"] : []), "his-her-its-their", ...(takes ? [takes] : [])];
@@ -3130,7 +3170,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       // "I have written it" is about writing, and "she is covering it" about covering.
       if (size === 1 && at < all.length && (isActed === "had" || (found?.pos !== "verb" && (isActed || (isDoing && isObjectAt(all, at + 1)))))) found = doneVerb(all[at]) ?? found;
       // "Dry your hands" is what to do with them.
-      if ((at === 0 ? !followsThe : wasOrder && all[at - 1] === "and") && size === 1 && found?.pos === "adjective" && afterAction.includes(all[at + 1])) found = searchPhrase(`to ${all[at]}`, all[at]).find((entry) => entry.pos === "verb" && objects.verbs.includes(entry.stem)) ?? found;
+      if ((at === 0 ? !followsThe : (wasOrder && all[at - 1] === "and") || all[at - 1] === "please") && size === 1 && found?.pos === "adjective" && afterAction.includes(all[at + 1])) found = searchPhrase(`to ${all[at]}`, all[at]).find((entry) => entry.pos === "verb" && objects.verbs.includes(entry.stem)) ?? found;
       if (size === 1 && found?.pos === "verb") found = turned(found, at);
       // "I know him" is about being acquainted.
       const { whom } = grammar.english;

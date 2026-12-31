@@ -1768,6 +1768,8 @@ public sealed partial class UyghurDictionary
         SeenDoing(parts);
         EachOther(parts, wanted.Split(' '));
         WhichFrom(parts, wanted.Split(' '));
+        NotOnly(parts, wanted);
+        Differing(parts, wanted);
         WayTo(parts, wanted.Split(' '));
         InTongue(parts, wanted.Split(' '));
         // An unknown word or two is left out, but most of the sentence must be known.
@@ -2434,6 +2436,33 @@ public sealed partial class UyghurDictionary
             all.RemoveAt(1);
             all[1] = now;
         }
+        // "It depends on the price" is باھاغا باغلىق.
+        for (var i = 1; i + 2 < all.Count; i++)
+        {
+            if (all[i - 1] == "i" && all[i] is "agree" or "agreed" && all[i + 1] == "with")
+            {
+                var isPast = all[i] == "agreed";
+                (all[i], all[i + 1]) = ("agree=", "to");
+                if (isPast) all.Insert(i, "did");
+            }
+            if (!(all[i] is "depends" or "depended") || all[i + 1] != "on") continue;
+            (all[i], all[i + 1]) = (all[i] == "depends" ? "is" : "was", "connected=");
+            all.Insert(i + 2, "to");
+        }
+        // "My sister is younger than me" is about a younger sister, and "my Uyghur is good" about the language.
+        for (var i = 0; i + 1 < all.Count; i++)
+        {
+            if (all[i] == "younger" && all[i + 1] is "sister" or "brother" or "sisters" or "brothers") all[i] = "little";
+            if (all[i] is "sister" or "brother" && all[i + 1] is "is" or "was" or "s" && i + 2 < all.Count && all[i + 2] == "younger" && !(i > 0 && all[i - 1] is "little" or "younger" or "older" or "elder" or "big")) all.Insert(i, "little");
+            if (i > 0 && _splitWhose.Contains(all[i - 1]) && all[i] is "uyghur" or "english" or "chinese" or "russian" or "turkish" && all[i + 1] is "is" or "was") all[i] += "_tongue=";
+        }
+        for (var i = 0; i < all.Count; i++)
+        {
+            // "There is no water in the glass" is about one to drink from.
+            if (i > 1 && all[i] == "glass" && all[i - 1] == "the" && all[i - 2] is "in" or "into" or "from") all[i] = "glass=";
+            // "The difference between these words" is theirs.
+            if (all[i] == "difference" && i + 4 == all.Count && all[i + 1] == "between" && all[i + 2] is "these" or "those" or "the") all[i + 1] = "of";
+        }
         bool IsTime(string word) => _dayNames.Contains(word) || word is "morning" or "noon" or "evening" or "night" or "midnight" or "today" or "tomorrow";
         for (var i = 0; i < all.Count; i++)
         {
@@ -2471,6 +2500,42 @@ public sealed partial class UyghurDictionary
         {
             parts.Clear();
             parts.Add(InWords($"{who} قايسى {from}", string.Join(' ', words)) with { Pos = "noun", Stem = thing.Stem });
+        }
+    }
+
+    /// <summary>"He is not only rich but also kind" is باي بولۇپلا قالماستىن، بەلكى مېھرىبان.</summary>
+    private void NotOnly(List<Entry?> parts, string wanted)
+    {
+        if (!Regex.IsMatch(" " + wanted, " not only .* but also ")) return;
+        var at = -1;
+        for (var i = 0; i + 1 < parts.Count && at < 0; i++) if (parts[i]?.Lemma == "ئەمەس" && parts[i + 1]?.Lemma == "پەقەت") at = i;
+        var but = parts.FindIndex(part => part?.Lemma == "ئەمما");
+        if (at < 0 || but < at + 3 || parts[but - 1] is not { } one || one.Pos == "verb") return;
+        var also = but + 1 < parts.Count && parts[but + 1]?.Lemma == "ھەم" ? 2 : 1;
+        parts.RemoveRange(but - 1, also + 1);
+        parts.InsertRange(but - 1, [InWords($"{one.Lemma} بولۇپلا قالماستىن", $"not only {one.Meanings[0]}") with { Pos = one.Pos, Stem = one.Stem }, InWords("بەلكى", "but also") with { Pos = "conjunction" }]);
+        parts.RemoveRange(at, 2);
+    }
+
+    /// <summary>"The difference between a cat and a dog" is مۈشۈك بىلەن ئىتنىڭ پەرقى.</summary>
+    private void Differing(List<Entry?> parts, string wanted)
+    {
+        var at = parts.FindIndex(part => part?.Lemma == "پەرق");
+        if (at < 0 || !wanted.Contains("difference between ")) return;
+        var rest = parts.Skip(at + 1).OfType<Entry>().ToList();
+        if (rest.Count == 0 || rest.Count != parts.Count - at - 1 || rest.Exists(part => part.Pos == "verb")) return;
+        var last = rest[^1];
+        var difference = InWords("پەرقى", parts[at]!.Meanings[0]) with { Pos = "noun", Stem = "پەرق" };
+        // "These two words"
+        if (last.Lemma.EndsWith("نىڭ ئارىسىدا", StringComparison.Ordinal))
+        {
+            parts.RemoveRange(at, parts.Count - at);
+            parts.AddRange([.. rest.SkipLast(1), InWords(last.Lemma[..^9], last.Meanings[0]) with { Pos = last.Pos, Stem = last.Stem }, difference]);
+        }
+        else if (rest.Count == 3 && rest[0].Lemma == "ئارىسىدا" && rest[1].Pos == "noun" && last.Pos == "noun" && WithEnding(last, "genitive") is { } whose)
+        {
+            parts.RemoveRange(at, parts.Count - at);
+            parts.AddRange([InWords(rest[1].Lemma + " بىلەن", rest[1].Meanings[0]) with { Pos = "noun", Stem = rest[1].Stem }, InWords(whose, last.Meanings[0]) with { Pos = "noun", Stem = last.Stem }, difference]);
         }
     }
 
@@ -4196,7 +4261,8 @@ public sealed partial class UyghurDictionary
                 answers.Add(amount.Entry);
                 continue;
             }
-            if (Compared(all, at) is { } more && (found is null || size <= more.Size)) (size, found) = more;
+            // "The biggest city" is more than a big city, which is one word.
+            if (Compared(all, at) is { } more && (found is null || size <= more.Size || (Regex.IsMatch(all[at], "(est|er)$") && !found.Meanings.Any(meaning => meaning.Contains(all[at]))))) (size, found) = more;
             // "The red one" is قىزىلى.
             if (at > 0 && size == 1 && all[at] is ("one" or "ones") && !(at + 1 < all.Length && all[at + 1] == "of") && answers.LastOrDefault() is { Pos: "adjective" } quality && !_smallWords.Contains(all[at - 1]))
             {
@@ -4271,7 +4337,7 @@ public sealed partial class UyghurDictionary
             // "I have written it" is about writing, and "she is covering it" about covering.
             if (size == 1 && (isActed == "had" || (found?.Pos != "verb" && (isActed is not null || (isDoing && IsObjectAt(all, at + 1)))))) found = DoneVerb(all[at]) ?? found;
             // "Dry your hands" is what to do with them.
-            if ((at == 0 ? article == "" : wasOrder && before == "and") && size == 1 && at + 1 < all.Length && found?.Pos == "adjective" && _afterAction.Contains(all[at + 1]))
+            if ((at == 0 ? article == "" : (wasOrder && before == "and") || before == "please") && size == 1 && at + 1 < all.Length && found?.Pos == "adjective" && _afterAction.Contains(all[at + 1]))
                 found = SearchPhrase("to " + all[at], all[at]).FirstOrDefault(entry => entry.Pos == "verb" && _objectVerbs.Contains(entry.Stem)) ?? found;
             if (size == 1 && found?.Pos == "verb") found = Turned(found, at);
             // "I know him" is about being acquainted.

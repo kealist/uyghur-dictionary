@@ -2778,6 +2778,8 @@ class UyghurDictionary {
     _seenDoing(parts);
     _eachOther(parts, wanted.split(' '));
     _whichFrom(parts, wanted.split(' '));
+    _notOnly(parts, wanted);
+    _differing(parts, wanted);
     _wayTo(parts, wanted.split(' '));
     _inTongue(parts, wanted.split(' '));
     // An unknown word or two is left out, but most of the sentence must be known.
@@ -3037,6 +3039,62 @@ class UyghurDictionary {
         !all[3].endsWith('ing')) {
       all.replaceRange(1, 3, [now]);
     }
+    // "It depends on the price" is باھاغا باغلىق.
+    for (var i = 1; i + 2 < all.length; i++) {
+      if (all[i - 1] == 'i' &&
+          const ['agree', 'agreed'].contains(all[i]) &&
+          all[i + 1] == 'with') {
+        all.replaceRange(
+            i, i + 2, [if (all[i] == 'agreed') 'did', 'agree=', 'to']);
+      }
+      if (const ['depends', 'depended'].contains(all[i]) &&
+          all[i + 1] == 'on') {
+        all.replaceRange(
+            i, i + 2, [all[i] == 'depends' ? 'is' : 'was', 'connected=', 'to']);
+      }
+    }
+    // "My sister is younger than me" is about a younger sister, and "my Uyghur is good"
+    // about the language.
+    for (var i = 0; i + 1 < all.length; i++) {
+      if (all[i] == 'younger' &&
+          const ['sister', 'brother', 'sisters', 'brothers']
+              .contains(all[i + 1])) {
+        all[i] = 'little';
+      }
+      if (const ['sister', 'brother'].contains(all[i]) &&
+          const ['is', 'was', 's'].contains(all[i + 1]) &&
+          i + 2 < all.length &&
+          all[i + 2] == 'younger' &&
+          !(i > 0 &&
+              const ['little', 'younger', 'older', 'elder', 'big']
+                  .contains(all[i - 1]))) {
+        all.insert(i, 'little');
+      }
+      if (i > 0 &&
+          ((_english['split'] as Map)['whose'] as List).contains(all[i - 1]) &&
+          const ['uyghur', 'english', 'chinese', 'russian', 'turkish']
+              .contains(all[i]) &&
+          const ['is', 'was'].contains(all[i + 1])) {
+        all[i] += '_tongue=';
+      }
+    }
+    for (var i = 0; i < all.length; i++) {
+      // "There is no water in the glass" is about one to drink from.
+      if (i > 1 &&
+          all[i] == 'glass' &&
+          all[i - 1] == 'the' &&
+          const ['in', 'into', 'from'].contains(all[i - 2])) {
+        all[i] = 'glass=';
+      }
+      // "The difference between these words" is theirs.
+      if (all[i] == 'difference' &&
+          i + 1 < all.length &&
+          i + 4 == all.length &&
+          all[i + 1] == 'between' &&
+          const ['these', 'those', 'the'].contains(all[i + 2])) {
+        all[i + 1] = 'of';
+      }
+    }
     final until = [
       ...(_english['days'] as Map)['names'] as List,
       ...const [
@@ -3140,6 +3198,63 @@ class UyghurDictionary {
         who != null) {
       parts.replaceRange(0, parts.length,
           [_inWords('$who قايسى $from', words.join(' '), 'noun', thing.stem)]);
+    }
+  }
+
+  /// "He is not only rich but also kind" is باي بولۇپلا قالماستىن، بەلكى مېھرىبان.
+  void _notOnly(List<Entry?> parts, String wanted) {
+    if (!RegExp(r' not only .* but also ').hasMatch(' $wanted')) return;
+    var at = -1;
+    for (var i = 0; i + 1 < parts.length && at < 0; i++) {
+      if (parts[i]?.lemma == 'ئەمەس' && parts[i + 1]?.lemma == 'پەقەت') at = i;
+    }
+    final but = parts.indexWhere((part) => part?.lemma == 'ئەمما');
+    if (at < 0 || but < at + 3) return;
+    final one = parts[but - 1];
+    if (one == null || one.pos == 'verb') return;
+    final also =
+        but + 1 < parts.length && parts[but + 1]?.lemma == 'ھەم' ? 2 : 1;
+    parts.replaceRange(but - 1, but + also, [
+      _inWords('${one.lemma} بولۇپلا قالماستىن', 'not only ${one.meanings[0]}',
+          one.pos, one.stem),
+      _inWords('بەلكى', 'but also', 'conjunction', 'بەلكى'),
+    ]);
+    parts.removeRange(at, at + 2);
+  }
+
+  /// "The difference between a cat and a dog" is مۈشۈك بىلەن ئىتنىڭ پەرقى.
+  void _differing(List<Entry?> parts, String wanted) {
+    final at = parts.indexWhere((part) => part?.lemma == 'پەرق');
+    if (at < 0 || !wanted.contains('difference between ')) return;
+    final rest = parts.sublist(at + 1).nonNulls.toList();
+    if (rest.isEmpty ||
+        rest.length != parts.length - at - 1 ||
+        rest.any((part) => part.pos == 'verb')) {
+      return;
+    }
+    final last = rest.last;
+    final difference =
+        _inWords('پەرقى', parts[at]!.meanings[0], 'noun', 'پەرق');
+    // "These two words"
+    if (last.lemma.endsWith('نىڭ ئارىسىدا')) {
+      parts.replaceRange(at, parts.length, [
+        ...rest.take(rest.length - 1),
+        _inWords(last.lemma.substring(0, last.lemma.length - 9),
+            last.meanings[0], last.pos, last.stem),
+        difference,
+      ]);
+    } else if (rest.length == 3 &&
+        rest[0].lemma == 'ئارىسىدا' &&
+        rest[1].pos == 'noun' &&
+        last.pos == 'noun') {
+      final whose = _withEnding(last, 'genitive');
+      if (whose == null) return;
+      parts.replaceRange(at, parts.length, [
+        _inWords('${rest[1].lemma} بىلەن', rest[1].meanings[0], 'noun',
+            rest[1].stem),
+        _inWords(whose, last.meanings[0], 'noun', last.stem),
+        difference,
+      ]);
     }
   }
 
@@ -8676,8 +8791,12 @@ class UyghurDictionary {
         at += words;
         continue;
       }
+      // "The biggest city" is more than a big city, which is one word.
       if (_compared(all, at) case (final words, final entry)
-          when found == null || size <= words) {
+          when found == null ||
+              size <= words ||
+              RegExp(r'(est|er)$').hasMatch(all[at]) &&
+                  !found.meanings.any((e) => e.contains(all[at]))) {
         size = words;
         found = entry;
       }
@@ -8891,7 +9010,9 @@ class UyghurDictionary {
         found = _doneVerb(all[at]) ?? found;
       }
       // "Dry your hands" is what to do with them.
-      if ((at == 0 ? article == null : wasOrder && before == 'and') &&
+      if ((at == 0
+              ? article == null
+              : wasOrder && before == 'and' || before == 'please') &&
           size == 1 &&
           at + 1 < all.length &&
           found?.pos == 'adjective' &&

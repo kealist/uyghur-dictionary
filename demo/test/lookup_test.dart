@@ -475,6 +475,22 @@ void main() {
       ),
       ('how do you say this in Uyghur', 'بۇنى ئۇيغۇرچە قانداق دەيسىز'),
       ('the more I read the more I learn', 'قانچە ئوقۇسام، شۇنچە ئۆگىنىمەن'),
+      ('I agreed with him', 'ئۇنىڭغا قوشۇلدۇم'),
+      ('it depends on the weather', 'ھاۋاغا باغلىق'),
+      ('this is the biggest city in the world', 'بۇ دۇنيادىكى ئەڭ چوڭ شەھەر'),
+      ('the tallest building in the city', 'شەھەردىكى ئەڭ ئېگىز بىنا'),
+      ('my sister is younger than me', 'سىڭلىم مەندىن ياشراق'),
+      (
+        'he is not only a teacher but also a writer',
+        'ئوقۇتقۇچى بولۇپلا قالماستىن، بەلكى يازغۇچى'
+      ),
+      (
+        'what is the difference between a cat and a dog',
+        'مۈشۈك بىلەن ئىتنىڭ پەرقى نېمە'
+      ),
+      ('the difference between these two words', 'بۇ ئىككى سۆزنىڭ پەرقى'),
+      ('please correct my mistakes', 'خاتالىرىمنى تۈزىتىڭ'),
+      ('there is no water in the glass', 'ئىستاكاندا سۇ يوق'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
