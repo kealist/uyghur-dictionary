@@ -242,6 +242,32 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       _as(parts[foot - 1], parts[foot - 1].lemma.replaceFirst(' ', ' پىيادە '))
     ]).toList());
   }
+  // "I know that you are busy": the verb goes last.
+  if (parts.length == 2 &&
+      parts[0].lemma == 'مەن بىلىمەن' &&
+      parts[1].pos == 'adjective' &&
+      parts[1].lemma.endsWith('نى')) {
+    return '${parts[1].lemma} بىلىمەن';
+  }
+  // "I went to the shop to buy bread" is نان سېتىۋېلىش ئۈچۈن دۇكانغا باردىم.
+  final purpose = parts.indexWhere((e) =>
+      e.lemma.endsWith(' ئۈچۈن') &&
+      e.meanings.first.startsWith('in order to '));
+  final going = parts.isNotEmpty && parts[0].pos == 'verb' ? 0 : 1;
+  bool isThing(Entry e) => const {'noun', 'name', 'pronoun'}.contains(e.pos);
+  if (purpose > going &&
+      parts[going].pos == 'verb' &&
+      parts.take(going).every(isThing) &&
+      parts.sublist(going + 1, purpose).every(isThing) &&
+      parts.skip(purpose + 1).every(isThing)) {
+    return _lemmas([
+      ...parts.take(going),
+      ...parts.skip(purpose + 1),
+      parts[purpose],
+      ...parts.sublist(going + 1, purpose),
+      parts[going]
+    ]);
+  }
   // "Both my brothers are students" goes like "one of my brothers is a student".
   final both = parts.indexWhere((part) => part.lemma == 'ئىككىسى');
   if (both > 0 && plain.startsWith('both ')) {

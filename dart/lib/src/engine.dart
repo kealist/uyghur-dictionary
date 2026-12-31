@@ -4018,8 +4018,10 @@ class UyghurDictionary {
           piece.startsWith('#')
               ? [
                   _inWords(
-                      piece.substring(1),
-                      english.trim().replaceFirst(RegExp(r'[.?!]+$'), ''),
+                      piece.substring(1).split('=').first,
+                      piece.contains('=')
+                          ? piece.split('=').last
+                          : english.trim().replaceFirst(RegExp(r'[.?!]+$'), ''),
                       'interjection')
                 ]
               : piece.startsWith('=')

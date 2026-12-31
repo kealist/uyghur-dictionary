@@ -1505,13 +1505,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** What says the same in plainer words, by the table "plainer" of the grammar.
    *  " | " stands between pieces asked one by one; of one after "=" only the first answer counts;
-   *  what follows "#" is the Uyghur itself. */
+   *  what follows "#" is the Uyghur itself, with its meaning after "=" if that is not all that was asked. */
   function smoothed(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
     if (said.includes("  ")) return undefined;
     for (const { said: pattern, as, back = [], drop } of smoother) {
       if (!pattern.test(said)) continue;
-      const parts = said.replace(pattern, as).split(" | ").map((piece) => (piece.startsWith("#") ? [{ ...inWords(piece.slice(1), english.trim().replace(/[.?!]+$/, "")), pos: "interjection" }] : piece.startsWith("=") ? answersTo(piece.slice(1)).slice(0, 1) : answersTo(piece.trim())));
+      const parts = said.replace(pattern, as).split(" | ").map((piece) => (piece.startsWith("#") ? [{ ...inWords(piece.slice(1).split("=")[0], piece.split("=")[1] ?? english.trim().replace(/[.?!]+$/, "")), pos: "interjection" }] : piece.startsWith("=") ? answersTo(piece.slice(1)).slice(0, 1) : answersTo(piece.trim())));
       if (parts.some((part) => part.length === 0)) continue;
       return parts.flat().filter((part) => part.lemma !== drop).map((part) => {
         const meaning = back.reduce((text, [from, to]) => text.replace(from, to), part.meanings[0]);
