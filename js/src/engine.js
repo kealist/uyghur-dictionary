@@ -1469,6 +1469,54 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return under && under[1].includes(" ") && !isWhole(usual()) ? both(under[1], under[2]) : undefined;
   }
 
+  /** What is weighed or joined: "I like tea more than coffee", "the older the better", "tired and hungry", "hurry up or we will be late", and also "I know which man came" and "I made him read the book". */
+  function weighed(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ")) return undefined;
+    const usual = () => answersTo(said.replace(" ", "  ")), made = (lemma, meaning, pos, stem) => ({ ...inWords(lemma, meaning), pos, stem }), isTo = (part) => part?.pos === "verb" && part.meanings[0].startsWith("to ");
+    const asOrder = (parts) => (isTo(parts[0]) ? [made(conjugate(parts[0].stem, ["imperative", "2sg-polite"])[0], parts[0].meanings[0].slice(3), "verb", parts[0].stem), ...parts.slice(1)] : parts);
+    const the = /^the ([a-z]+er|(?:more|less) [a-z]+) the ([a-z]+er|(?:more|less) [a-z]+)$/.exec(said);
+    if (the) {
+      const [first, then] = [the[1], the[2]].map((word) => answersTo(word)[0]?.lemma.replace(/ر(?:اق|ەك)$/, ""));
+      return first && then && !/^(?:more|sooner)$/.test(the[1]) ? [made(`قانچە ${first} بولسا شۇنچە ${then}`, said, "adjective", then)] : undefined;
+    }
+    if (/\b(?:like|likes|love|loves)\b .+ more than /.test(said)) {
+      const parts = usual(), than = parts.findIndex((part) => part.meanings[0].startsWith("than ")), more = parts.findIndex((part) => part.lemma === "تېخىمۇ"), verb = parts.findIndex((part) => part.pos === "verb"), thing = parts[verb + 1];
+      if (than < 0 || more < 0 || verb < 0 || thing?.pos !== "noun" || than === verb + 1) return undefined;
+      return [...parts.slice(0, verb + 1), thing.lemma === thing.stem ? { ...thing, ...inWords(`${thing.lemma}نى`, thing.meanings[0]), meanings: thing.meanings, pos: "noun", stem: thing.stem } : thing, parts[than], made("بەكرەك", "more", "adverb", "بەكرەك")];
+    }
+    if (/^(?:please )?[a-z]+ some [a-z]+$/.test(said)) return isTo(usual()[0]) ? asOrder(usual()) : undefined;
+    const work = /^(?:please )?(?:do|finish) your (home)?work$/.exec(said);
+    if (work) return [work[1] ? made("ئىشلەڭ", "do", "verb", "ئىشلە") : made("قىلىڭ", "do", "verb", "قىل"), ...answersTo(said.replace(/\b(?:do|finish)\b/, "see")).slice(-1)];
+    const out = /^(i|you|he|she|we|they) (?:(?:have|has) )?(?:ran|run) out of ([a-z]+)$/.exec(said);
+    if (out) {
+      const whose = answersTo(`${{ i: "my", you: "your", he: "his", she: "her", we: "our", they: "their" }[out[1]]} ${out[2]} came`);
+      return whose.length === 2 ? [whose[0], made("تۈگەپ قالدى", "ran out", "verb", "تۈگەپ قال")] : undefined;
+    }
+    const two = /^((?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) (?:is|are|am|was|were) )([a-z]+) and ([a-z]+)$/.exec(said);
+    if (two) {
+      const [one, other] = [two[2], two[3]].map((word) => answersTo(two[1] + word)), are = (parts) => ["adjective", "interjection", ...(/ing and [a-z]+ing$/.test(said) && usual().at(-1)?.pos === "noun" ? ["verb"] : [])].includes(parts.at(-1)?.pos) && !isTo(parts.at(-1));
+      return are(one) && are(other) && (/^(?:i|you|he|she|it|we|they) /.test(said) ? [one[0], other[0]] : [one[1], other[1]]).every(Boolean) ? [...one.slice(0, /^(?:i|you|he|she|it|we|they) /.test(said) ? 1 : 2), made("ۋە", "and", "conjunction", "ۋە"), ...other.slice(/^(?:i|you|he|she|it|we|they) /.test(said) ? 0 : 1).slice(0, 1)] : undefined;
+    }
+    const which = /^(.*\b(?:know|knows|knew|remember|forgot|tell me|told me|asked me|ask him)) which ([a-z]+) ((?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) )?((?:[a-z]+ )*[a-z]+)(?<! in| at| to| from| on)$/.exec(said);
+    if (which) {
+      const ask = made("قايسى", "which", "pronoun", "قايسى"), parts = answersTo(which[3] ? `${which[1]} what ${which[3]}${which[4]}` : `${which[1]} that the ${which[2]} ${which[4]}`), at = parts.findIndex((part) => (which[3] ? part.lemma === "نېمە" : part.pos === "noun" && /نىڭ$/.test(part.lemma))), thing = answersTo(which[2])[0];
+      if (at < 0 || !/(?:لىق|لىك)[^ ]*نى$/.test(parts.at(-1).lemma) || thing?.pos !== "noun") return undefined;
+      return which[3] ? [...parts.slice(0, at), ask, made(`${thing.lemma}نى`, which[2], "noun", thing.stem), ...parts.slice(at + 1)] : [...parts.slice(0, at), ask, ...parts.slice(at)];
+    }
+    const or = /^((?:please )?(?!(?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) )[a-z]+(?: [a-z]+){0,4}),? or ((?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) (?:will|won't|will not) .+)$/.exec(said);
+    if (or) {
+      const first = or[1] === "hurry up" ? [made("تېز بولۇڭ", "hurry up", "interjection", "تېز بول")] : asOrder(answersTo(or[1]).slice(0, or[1].includes(" ") ? undefined : 1)), then = answersTo(or[2]);
+      return /(?:ڭ|ڭلار)$/.test(first[0]?.lemma) && then.length ? [...first, made("بولمىسا", "or", "conjunction", "بولمىسا"), ...then] : undefined;
+    }
+    const wait = /^((?:please )?wait) ((?:until|till) .+)$/.exec(said);
+    if (wait) return [made("كۈتۈڭ", "wait", "verb", "كۈت"), ...answersTo(wait[2])];
+    const makes = /^((?:i|you|he|she|we|they) made) (me|him|her|us|them|(?:the|my|your|his|her|our|their) [a-z]+) ([a-z]+) ((?:the|my|your|his|her|our|their|a|an|some) .+)$/.exec(said);
+    if (!makes) return undefined;
+    const does = answersTo(`${makes[1]} ${makes[2]} ${makes[3]}`), to = answersTo(`give ${makes[2]} bread`)[1], what = answersTo(`he saw ${makes[4]}`).slice(1);
+    return does.length === 2 && does[0].meanings[0].includes("made") && /[غقك][اە]$/.test(to?.lemma) && what.length ? [does[0], to, ...what] : undefined;
+  }
+
   /** "Where is he living" is about staying, not being alive; "which book did your brother buy" is as "which book did he buy", with who; and "who cooked it" as "he cooked it". */
   function questioned(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1645,7 +1693,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
+    const short = weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

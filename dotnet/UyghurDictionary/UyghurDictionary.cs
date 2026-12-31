@@ -2196,6 +2196,66 @@ public sealed partial class UyghurDictionary
         return Regex.Match(said, @"^(?!(?:if|when|because|after|before|while|until|since|although|even if|even though) )(.+?)(?<! that),? ((?:if|when|because|after|before|while|until|since|although|even if|even though) (?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+)$") is { Success: true } under && under.Groups[1].Value.Contains(' ') && !IsWhole(Usual()) ? Both(under.Groups[1].Value, under.Groups[2].Value) : null;
     }
 
+    /// <summary>What is weighed or joined: "I like tea more than coffee", "the older the better", "tired and hungry", "hurry up or we will be late", and also "I know which man came" and "I made him read the book".</summary>
+    private IReadOnlyList<Entry>? Weighed(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ")) return null;
+        IReadOnlyList<Entry> Usual() => AnswersTo(new Regex(" ").Replace(said, "  ", 1));
+        Entry Made(string lemma, string meaning, string pos, string stem) => InWords(lemma, meaning) with { Pos = pos, Stem = stem };
+        static bool IsTo(Entry? part) => part?.Pos == "verb" && part.Meanings[0].StartsWith("to ", StringComparison.Ordinal);
+        IReadOnlyList<Entry> AsOrder(IReadOnlyList<Entry> parts) => IsTo(parts.FirstOrDefault()) ? [Made(Conjugate(parts[0].Stem, "imperative", "2sg-polite")[0], parts[0].Meanings[0][3..], "verb", parts[0].Stem), .. parts.Skip(1)] : parts;
+        if (Regex.Match(said, @"^the ([a-z]+er|(?:more|less) [a-z]+) the ([a-z]+er|(?:more|less) [a-z]+)$") is { Success: true } the)
+        {
+            var words = new[] { the.Groups[1].Value, the.Groups[2].Value }.Select(word => AnswersTo(word).FirstOrDefault() is { } found ? Regex.Replace(found.Lemma, "ر(?:اق|ەك)$", "") : null).ToList();
+            return words.Contains(null) || the.Groups[1].Value == "sooner" ? null : [Made($"قانچە {words[0]} بولسا شۇنچە {words[1]}", said, "adjective", words[1]!)];
+        }
+        if (Regex.IsMatch(said, @"\b(?:like|likes|love|loves)\b .+ more than "))
+        {
+            var liked = Usual().ToList();
+            var than = liked.FindIndex(part => part.Meanings[0].StartsWith("than ", StringComparison.Ordinal));
+            var likes = liked.FindIndex(part => part.Pos == "verb");
+            if (than < 0 || likes < 0 || !liked.Any(part => part.Lemma == "تېخىمۇ") || than == likes + 1 || liked.ElementAtOrDefault(likes + 1) is not { Pos: "noun" } thing) return null;
+            return [.. liked.Take(likes + 1), thing.Lemma == thing.Stem ? Made(thing.Lemma + "نى", thing.Meanings[0], "noun", thing.Stem) with { Meanings = thing.Meanings } : thing, liked[than], Made("بەكرەك", "more", "adverb", "بەكرەك")];
+        }
+        if (Regex.IsMatch(said, @"^(?:please )?[a-z]+ some [a-z]+$")) return IsTo(Usual().FirstOrDefault()) ? AsOrder(Usual()) : null;
+        if (Regex.Match(said, @"^(?:please )?(?:do|finish) your (home)?work$") is { Success: true } work) return [work.Groups[1].Success ? Made("ئىشلەڭ", "do", "verb", "ئىشلە") : Made("قىلىڭ", "do", "verb", "قىل"), .. AnswersTo(new Regex(@"\b(?:do|finish)\b").Replace(said, "see", 1)).TakeLast(1)];
+        if (Regex.Match(said, @"^(i|you|he|she|we|they) (?:(?:have|has) )?(?:ran|run) out of ([a-z]+)$") is { Success: true } ranOut)
+        {
+            var my = ranOut.Groups[1].Value switch { "i" => "my", "you" => "your", "he" => "his", "she" => "her", "we" => "our", _ => "their" };
+            var whose = AnswersTo($"{my} {ranOut.Groups[2].Value} came");
+            return whose.Count == 2 ? [whose[0], Made("تۈگەپ قالدى", "ran out", "verb", "تۈگەپ قال")] : null;
+        }
+        if (Regex.Match(said, @"^((?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) (?:is|are|am|was|were) )([a-z]+) and ([a-z]+)$") is { Success: true } two)
+        {
+            var (one, other) = (AnswersTo(two.Groups[1].Value + two.Groups[2].Value), AnswersTo(two.Groups[1].Value + two.Groups[3].Value));
+            bool Are(IReadOnlyList<Entry> parts) => parts.Count > 0 && (parts[^1].Pos is "adjective" or "interjection" || parts[^1].Pos == "verb" && Regex.IsMatch(said, "ing and [a-z]+ing$") && Usual()[^1].Pos == "noun") && !IsTo(parts[^1]);
+            var last = Regex.IsMatch(said, "^(?:i|you|he|she|it|we|they) ") ? 0 : 1;
+            return Are(one) && Are(other) && one.Count > last && other.Count > last ? [.. one.Take(last + 1), Made("ۋە", "and", "conjunction", "ۋە"), other[last]] : null;
+        }
+        if (Regex.Match(said, @"^(.*\b(?:know|knows|knew|remember|forgot|tell me|told me|asked me|ask him)) which ([a-z]+) ((?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) )?((?:[a-z]+ )*[a-z]+)(?<! in| at| to| from| on)$") is { Success: true } which)
+        {
+            var (knows, noun, who, does_) = (which.Groups[1].Value, which.Groups[2].Value, which.Groups[3], which.Groups[4].Value);
+            var known = AnswersTo(who.Success ? $"{knows} what {who.Value}{does_}" : $"{knows} that the {noun} {does_}").ToList();
+            var asked = known.FindIndex(part => who.Success ? part.Lemma == "نېمە" : part.Pos == "noun" && part.Lemma.EndsWith("نىڭ", StringComparison.Ordinal));
+            if (asked < 0 || !Regex.IsMatch(known[^1].Lemma, "(?:لىق|لىك)[^ ]*نى$") || AnswersTo(noun).FirstOrDefault() is not { Pos: "noun" } named) return null;
+            var ask = Made("قايسى", "which", "pronoun", "قايسى");
+            return who.Success ? [.. known.Take(asked), ask, Made(named.Lemma + "نى", noun, "noun", named.Stem), .. known.Skip(asked + 1)] : [.. known.Take(asked), ask, .. known.Skip(asked)];
+        }
+        if (Regex.Match(said, @"^((?:please )?(?!(?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) )[a-z]+(?: [a-z]+){0,4}),? or ((?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) (?:will|won't|will not) .+)$") is { Success: true } or)
+        {
+            var first = or.Groups[1].Value == "hurry up" ? [Made("تېز بولۇڭ", "hurry up", "interjection", "تېز بول")] : AsOrder([.. AnswersTo(or.Groups[1].Value).Take(or.Groups[1].Value.Contains(' ') ? 99 : 1)]);
+            var then = AnswersTo(or.Groups[2].Value);
+            return first.Count > 0 && Regex.IsMatch(first[0].Lemma, "(?:ڭ|ڭلار)$") && then.Count > 0 ? [.. first, Made("بولمىسا", "or", "conjunction", "بولمىسا"), .. then] : null;
+        }
+        if (Regex.Match(said, @"^((?:please )?wait) ((?:until|till) .+)$") is { Success: true } wait) return [Made("كۈتۈڭ", "wait", "verb", "كۈت"), .. AnswersTo(wait.Groups[2].Value)];
+        if (Regex.Match(said, @"^((?:i|you|he|she|we|they) made) (me|him|her|us|them|(?:the|my|your|his|her|our|their) [a-z]+) ([a-z]+) ((?:the|my|your|his|her|our|their|a|an|some) .+)$") is not { Success: true } makes) return null;
+        var makesDo = AnswersTo($"{makes.Groups[1].Value} {makes.Groups[2].Value} {makes.Groups[3].Value}");
+        var whom = AnswersTo($"give {makes.Groups[2].Value} bread").ElementAtOrDefault(1);
+        var what = AnswersTo($"he saw {makes.Groups[4].Value}").Skip(1).ToList();
+        return makesDo.Count == 2 && makesDo[0].Meanings[0].Contains("made") && whom is not null && Regex.IsMatch(whom.Lemma, "[غقك][اە]$") && what.Count > 0 ? [makesDo[0], whom, .. what] : null;
+    }
+
     /// <summary>"Where is he living" is about staying, not being alive; "which book did your brother buy" is as "which book did he buy", with who; and "who cooked it" as "he cooked it".</summary>
     private IReadOnlyList<Entry>? Questioned(string english)
     {
@@ -2438,7 +2498,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
+        if ((Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".

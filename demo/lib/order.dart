@@ -124,6 +124,64 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       ]);
     }
   }
+  // "I like tea more than coffee", "he is old and sick" and "my phone is broken".
+  if (RegExp(' more than ').hasMatch(plain) &&
+      parts.any((part) => part.lemma == 'بەكرەك')) {
+    return _lemmas([
+      ...parts.where((part) => part.pos != 'verb'),
+      ...parts.where((part) => part.pos == 'verb')
+    ]);
+  }
+  if (RegExp(r' (is|are|am|was|were) [a-z]+ and [a-z]+$').hasMatch(plain) &&
+          parts.length < 5 &&
+          parts.length > 2 &&
+          parts[parts.length - 2].lemma == 'ۋە' ||
+      RegExp(r' is broken$').hasMatch(plain) &&
+          parts.length == 2 &&
+          parts[1].lemma == 'بۇزۇلدى') {
+    return _lemmas(parts);
+  }
+  // "Wait until I come back" ends in "wait", and "I have been here for an hour" in "here".
+  if (RegExp('^(please )?wait (until|till) ').hasMatch(plain) &&
+      parts.length > 1 &&
+      parts[0].lemma == 'كۈتۈڭ') {
+    final rest = parts.skip(1);
+    return _lemmas([
+      ...rest.where((part) => part.pos != 'verb'),
+      ...rest.where((part) => part.pos == 'verb'),
+      parts[0]
+    ]);
+  }
+  if (parts.length == 2 &&
+      (RegExp(' (has|have) been .* for ').hasMatch(plain) &&
+              parts[0].pos == 'noun' &&
+              parts[1].lemma.endsWith(' بېرى') ||
+          RegExp('^(will it|is it going to) (rain|snow) ').hasMatch(plain) &&
+              parts[0].pos == 'verb' &&
+              parts[1].pos == 'noun')) {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  // "I do not have time to read the book" is كىتابنى ئوقۇيدىغان ۋاقتىم يوق.
+  final time =
+      parts.indexWhere((part) => part.lemma.startsWith(RegExp('ۋاق[تى]')));
+  if (time >= 0 &&
+      plain.contains(' time to ') &&
+      time + 1 < parts.length &&
+      parts[time + 1].lemma.endsWith('دىغان') &&
+      parts.skip(time + 2).every((part) => part.pos != 'verb')) {
+    return _lemmas([
+      ...parts.take(time),
+      ...parts.skip(time + 2),
+      parts[time + 1],
+      parts[time]
+    ]);
+  }
+  // "Come here and sit down" is بۇياققا كېلىپ ئولتۇرۇڭ.
+  final here = RegExp('^(please )?come here and ').firstMatch(plain);
+  if (here != null && parts.length > 1 && parts[0].lemma == 'بۇياققا كېلىڭ') {
+    final then = _half(plain.substring(here.end), parts.sublist(1));
+    if (then != null) return 'بۇياققا كېلىپ $then';
+  }
   // "Where was my brother yesterday" ends in ئىدى.
   if (parts.isNotEmpty && parts[0].lemma.startsWith('قەيەردە ئىد')) {
     return _lemmas([...parts.skip(1), parts[0]]);
@@ -168,6 +226,7 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   // "It rained so we stayed", and "if you see him, give him the book".
   final joined = parts.indexWhere((part) =>
       part.lemma == 'شۇڭا' && part.meanings.first == 'so' ||
+      part.lemma == 'بولمىسا' && part.meanings.first == 'or' ||
       part.lemma == 'ئاندىن' && part.meanings.first == 'then');
   if (joined > 0 && joined < parts.length - 1) {
     final word = parts[joined].meanings.first;

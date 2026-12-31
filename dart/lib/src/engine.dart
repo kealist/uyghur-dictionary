@@ -3874,6 +3874,187 @@ class UyghurDictionary {
         : null;
   }
 
+  /// What is weighed or joined: "I like tea more than coffee", "the older the
+  /// better", "tired and hungry", "hurry up or we will be late", and also "I
+  /// know which man came" and "I made him read the book".
+  List<Entry>? _weighed(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ')) return null;
+    List<Entry> usual() => _answersTo(said.replaceFirst(' ', '  '));
+    bool isTo(Entry? part) =>
+        part?.pos == 'verb' && part!.meanings[0].startsWith('to ');
+    List<Entry> asOrder(List<Entry> parts) => isTo(parts.firstOrNull)
+        ? [
+            _inWords(conjugate(parts[0].stem, ['imperative', '2sg-polite'])[0],
+                parts[0].meanings[0].substring(3), 'verb', parts[0].stem),
+            ...parts.skip(1)
+          ]
+        : parts;
+    final the = RegExp(
+            r'^the ([a-z]+er|(?:more|less) [a-z]+) the ([a-z]+er|(?:more|less) [a-z]+)$')
+        .firstMatch(said);
+    if (the != null) {
+      final words = [
+        for (final word in [the[1]!, the[2]!])
+          _answersTo(word)
+              .firstOrNull
+              ?.lemma
+              .replaceFirst(RegExp(r'ر(?:اق|ەك)$'), '')
+      ];
+      return words.contains(null) || the[1] == 'sooner'
+          ? null
+          : [
+              _inWords('قانچە ${words[0]} بولسا شۇنچە ${words[1]}', said,
+                  'adjective', words[1]!)
+            ];
+    }
+    if (RegExp(r'\b(?:like|likes|love|loves)\b .+ more than ').hasMatch(said)) {
+      final parts = usual();
+      final than =
+          parts.indexWhere((part) => part.meanings[0].startsWith('than '));
+      final more = parts.indexWhere((part) => part.lemma == 'تېخىمۇ');
+      final verb = parts.indexWhere((part) => part.pos == 'verb');
+      final thing = verb < 0 ? null : parts.elementAtOrNull(verb + 1);
+      if (than < 0 ||
+          more < 0 ||
+          verb < 0 ||
+          thing?.pos != 'noun' ||
+          than == verb + 1) return null;
+      return [
+        ...parts.take(verb + 1),
+        thing!.lemma == thing.stem
+            ? _meaning(
+                _inWords(
+                    '${thing.lemma}نى', thing.meanings[0], 'noun', thing.stem),
+                thing.meanings)
+            : thing,
+        parts[than],
+        _inWords('بەكرەك', 'more', 'adverb', 'بەكرەك')
+      ];
+    }
+    if (RegExp(r'^(?:please )?[a-z]+ some [a-z]+$').hasMatch(said)) {
+      final parts = usual();
+      return isTo(parts.firstOrNull) ? asOrder(parts) : null;
+    }
+    final work = RegExp(r'^(?:please )?(?:do|finish) your (home)?work$')
+        .firstMatch(said);
+    if (work != null) {
+      final what =
+          _answersTo(said.replaceFirst(RegExp(r'\b(?:do|finish)\b'), 'see'));
+      return [
+        work[1] != null
+            ? _inWords('ئىشلەڭ', 'do', 'verb', 'ئىشلە')
+            : _inWords('قىلىڭ', 'do', 'verb', 'قىل'),
+        if (what.isNotEmpty) what.last
+      ];
+    }
+    final out = RegExp(
+            r'^(i|you|he|she|we|they) (?:(?:have|has) )?(?:ran|run) out of ([a-z]+)$')
+        .firstMatch(said);
+    if (out != null) {
+      const my = {
+        'i': 'my',
+        'you': 'your',
+        'he': 'his',
+        'she': 'her',
+        'we': 'our',
+        'they': 'their'
+      };
+      final whose = _answersTo('${my[out[1]]} ${out[2]} came');
+      return whose.length == 2
+          ? [whose[0], _inWords('تۈگەپ قالدى', 'ran out', 'verb', 'تۈگەپ قال')]
+          : null;
+    }
+    final two = RegExp(
+            r'^((?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) (?:is|are|am|was|were) )([a-z]+) and ([a-z]+)$')
+        .firstMatch(said);
+    if (two != null) {
+      final one = _answersTo('${two[1]}${two[2]}'),
+          other = _answersTo('${two[1]}${two[3]}');
+      bool are(List<Entry> parts) =>
+          parts.isNotEmpty &&
+          (const ['adjective', 'interjection'].contains(parts.last.pos) ||
+              parts.last.pos == 'verb' &&
+                  RegExp(r'ing and [a-z]+ing$').hasMatch(said) &&
+                  usual().lastOrNull?.pos == 'noun') &&
+          !isTo(parts.last);
+      final at =
+          RegExp(r'^(?:i|you|he|she|it|we|they) ').hasMatch(said) ? 0 : 1;
+      return are(one) && are(other) && one.length > at && other.length > at
+          ? [
+              ...one.take(at + 1),
+              _inWords('ۋە', 'and', 'conjunction', 'ۋە'),
+              other[at]
+            ]
+          : null;
+    }
+    final which = RegExp(
+            r'^(.*\b(?:know|knows|knew|remember|forgot|tell me|told me|asked me|ask him)) which ([a-z]+) ((?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) )?((?:[a-z]+ )*[a-z]+)(?<! in| at| to| from| on)$')
+        .firstMatch(said);
+    if (which != null) {
+      final ask = _inWords('قايسى', 'which', 'pronoun', 'قايسى');
+      final parts = _answersTo(which[3] != null
+          ? '${which[1]} what ${which[3]}${which[4]}'
+          : '${which[1]} that the ${which[2]} ${which[4]}');
+      final at = parts.indexWhere((part) => which[3] != null
+          ? part.lemma == 'نېمە'
+          : part.pos == 'noun' && part.lemma.endsWith('نىڭ'));
+      final thing = _answersTo(which[2]!).firstOrNull;
+      if (at < 0 ||
+          !RegExp(r'(?:لىق|لىك)[^ ]*نى$').hasMatch(parts.last.lemma) ||
+          thing?.pos != 'noun') return null;
+      return which[3] != null
+          ? [
+              ...parts.take(at),
+              ask,
+              _inWords('${thing!.lemma}نى', which[2]!, 'noun', thing.stem),
+              ...parts.skip(at + 1)
+            ]
+          : [...parts.take(at), ask, ...parts.skip(at)];
+    }
+    final or = RegExp(
+            r"^((?:please )?(?!(?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) )[a-z]+(?: [a-z]+){0,4}),? or ((?:(?:i|you|he|she|it|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) (?:will|won't|will not) .+)$")
+        .firstMatch(said);
+    if (or != null) {
+      final first = or[1] == 'hurry up'
+          ? [_inWords('تېز بولۇڭ', 'hurry up', 'interjection', 'تېز بول')]
+          : asOrder(
+              _answersTo(or[1]!).take(or[1]!.contains(' ') ? 99 : 1).toList());
+      final then = _answersTo(or[2]!);
+      return first.isNotEmpty &&
+              RegExp(r'(?:ڭ|ڭلار)$').hasMatch(first[0].lemma) &&
+              then.isNotEmpty
+          ? [
+              ...first,
+              _inWords('بولمىسا', 'or', 'conjunction', 'بولمىسا'),
+              ...then
+            ]
+          : null;
+    }
+    final wait =
+        RegExp(r'^((?:please )?wait) ((?:until|till) .+)$').firstMatch(said);
+    if (wait != null)
+      return [
+        _inWords('كۈتۈڭ', 'wait', 'verb', 'كۈت'),
+        ..._answersTo(wait[2]!)
+      ];
+    final makes = RegExp(
+            r'^((?:i|you|he|she|we|they) made) (me|him|her|us|them|(?:the|my|your|his|her|our|their) [a-z]+) ([a-z]+) ((?:the|my|your|his|her|our|their|a|an|some) .+)$')
+        .firstMatch(said);
+    if (makes == null) return null;
+    final does = _answersTo('${makes[1]} ${makes[2]} ${makes[3]}');
+    final to = _answersTo('give ${makes[2]} bread').elementAtOrNull(1);
+    final what = _answersTo('he saw ${makes[4]}').skip(1).toList();
+    return does.length == 2 &&
+            does[0].meanings[0].contains('made') &&
+            to != null &&
+            RegExp(r'[غقك][اە]$').hasMatch(to.lemma) &&
+            what.isNotEmpty
+        ? [does[0], to, ...what]
+        : null;
+  }
+
   /// "Where is he living" is about staying, not being alive; "which book did your
   /// brother buy" is as "which book did he buy", with who; and "who cooked it" as
   /// "he cooked it".
@@ -4494,7 +4675,8 @@ class UyghurDictionary {
   }
 
   List<Entry> _answersTo(String english) {
-    if ((_questioned(english) ??
+    if ((_weighed(english) ??
+            _questioned(english) ??
             _inHalves(english) ??
             _shortTime(english) ??
             _unwell(english) ??
