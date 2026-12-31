@@ -3922,6 +3922,129 @@ class UyghurDictionary {
         : null;
   }
 
+  /// Short everyday sentences: "I am still learning Uyghur", "I will be back
+  /// soon", "is it cold outside", "I love you very much", "I love you more than
+  /// him", "where can I find a taxi", and "close the window, it is
+  /// cold".
+  List<Entry>? _everyday(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ')) return null;
+    List<Entry> usual() => _answersTo(said.replaceFirst(' ', '  '));
+    bool isSaid(Entry part) =>
+        part.pos != 'noun' && !part.meanings[0].startsWith('to ');
+    // The words between "me" and "love" in one answer of several words: سىزنى بەك ياخشى كۆرىمەن.
+    final whole = RegExp(r'^(مەن|[^ ]+نى) (.+)$');
+    List<Entry>? within(List<Entry> parts, String words) =>
+        parts.length == 1 && isSaid(parts[0]) && whole.hasMatch(parts[0].lemma)
+            ? [
+                _inWords(
+                    parts[0].lemma.replaceFirstMapped(
+                        whole, (m) => '${m[1]} $words ${m[2]}'),
+                    said.replaceAll(RegExp(r'\bi\b'), 'I'),
+                    'verb',
+                    parts[0].stem)
+              ]
+            : null;
+    final still = RegExp(
+            r'^((?:i am|(?:you|we|they) are|(?:he|she|it) is|(?:the|my|your|his|her|our|their) [a-z]+ (?:is|are))) still ([a-z]+ing\b.*)$')
+        .firstMatch(said);
+    if (still != null) {
+      final parts = _answersTo('${still[1]} ${still[2]}');
+      bool has(List<Entry> list) =>
+          list.any((part) => RegExp('[ىۇۈ]ۋات').hasMatch(part.lemma));
+      return has(parts) && !has(usual())
+          ? [
+              ...parts.takeWhile((part) => part.pos != 'verb'),
+              _inWords('تېخى', 'still', 'adverb', 'تېخى'),
+              ...parts.skipWhile((part) => part.pos != 'verb')
+            ]
+          : null;
+    }
+    final soon = RegExp(r'^(?!see you|.*\bwell\b)(.+) soon$').firstMatch(said);
+    if (soon != null) {
+      final back = RegExp(r'\bback$').hasMatch(soon[1]!);
+      final parts = back
+          ? _answersTo(soon[1]!)
+          : [
+              for (final part in usual())
+                if (part.lemma != 'پات') part
+            ];
+      return parts.any((part) => part.pos == 'verb') &&
+              parts.every((part) => !part.meanings[0].startsWith('to ')) &&
+              (back || parts.length < usual().length)
+          ? [...parts, _inWords('پات ئارىدا', 'soon', 'adverb', 'پات ئارىدا')]
+          : null;
+    }
+    final out = RegExp(
+            r"^((?:is|was|will) it(?: be)?|it(?: is|'s| was| will be)) ([a-z ]+) outside$")
+        .firstMatch(said);
+    if (out != null) {
+      final parts = _answersTo('${out[1]} ${out[2]}');
+      return parts.length == 1 && parts[0].pos == 'adjective'
+          ? [_inWords('سىرت', 'outside', 'noun', 'سىرت'), parts[0]]
+          : null;
+    }
+    final much = RegExp(
+            r"^(?!.*(?:n't|\bnot\b))(.*\b(?:love|like|miss)(?:s|d|ed|es)?\b.*) very much$")
+        .firstMatch(said);
+    if (much != null) {
+      final parts = _answersTo(much[1]!);
+      return within(parts, 'بەك') ??
+          (parts.length > 1 && parts[0].pos == 'verb' && isSaid(parts[0])
+              ? [...parts, _inWords('بەك', 'very much', 'adverb', 'بەك')]
+              : null);
+    }
+    final more = RegExp(
+            r'^((?:i|you|he|she|we|they) (?:love|like)s? (?:me|you|him|her|us|them)) more than .+$')
+        .firstMatch(said);
+    if (more != null) {
+      final than = usual()
+          .where((part) => part.meanings[0].startsWith('than '))
+          .firstOrNull;
+      final parts = _answersTo(more[1]!);
+      if (than == null) return null;
+      return within(parts, '${than.lemma} بەكرەك') ??
+          (parts.length == 2 && isSaid(parts[0])
+              ? [...parts, than, _inWords('بەكرەك', 'more', 'adverb', 'بەكرەك')]
+              : null);
+    }
+    if (RegExp(r'^where (?:can|could|did|do|will|should|may) .*\bfind\b')
+        .hasMatch(said)) {
+      return [
+        for (final part in usual())
+          part.lemma == 'قەيەردە'
+              ? _inWords('قەيەردىن', 'where', 'pronoun', 'قەيەر')
+              : part
+      ];
+    }
+    final after = RegExp(
+            r'^((?:please )?(?:be careful|be quiet|good night)|(?:please )?(?:close|open|wait|sit|stop|come|eat|drink|take|turn|put|give|bring|wake|get|go|listen|look|help)\b[^,]*), ((?:i|you|he|she|it|we|they|the|my|your|his|her|our|their)\b[^,]+|sleep well)$')
+        .firstMatch(said);
+    if (after == null) return null;
+    final order = _answersTo(after[1]!);
+    if (order.isEmpty) return null;
+    final first = order.first;
+    final told = RegExp('^(?:please )?be |^good').hasMatch(after[1]!)
+        ? [first]
+        : isSaid(first)
+            ? order
+            : first.pos == 'verb'
+                ? [
+                    _inWords(
+                        conjugate(first.stem, ['imperative', '2sg-polite'])[0],
+                        first.meanings[0].substring(3).split(', ')[0],
+                        'verb',
+                        first.stem),
+                    ...order.skip(1)
+                  ]
+                : <Entry>[];
+    final then = after[2] == 'sleep well'
+        ? [_inWords('ياخشى ئۇخلاڭ', 'sleep well', 'verb', 'ئۇخلا')]
+        : _answersTo(after[2]!);
+    return told.isNotEmpty && then.isNotEmpty ? [...told, ...then] : null;
+  }
+
   /// What is weighed or joined: "I like tea more than coffee", "the older the
   /// better", "tired and hungry", "hurry up or we will be late", and also "I
   /// know which man came" and "I made him read the book".
@@ -4723,7 +4846,8 @@ class UyghurDictionary {
   }
 
   List<Entry> _answersTo(String english) {
-    if ((_weighed(english) ??
+    if ((_everyday(english) ??
+            _weighed(english) ??
             _questioned(english) ??
             _inHalves(english) ??
             _shortTime(english) ??

@@ -710,6 +710,24 @@ void main() {
       ('come here and sit down', 'بۇياققا كېلىپ ئولتۇرۇڭ'),
       ('do your homework', 'تاپشۇرۇقىڭىزنى ئىشلەڭ'),
       ('he made me eat the bread', 'ماڭا ناننى يېگۈزدى'),
+      (
+        'it takes two hours to get there',
+        'ئۇ يەرگە بېرىشقا ئىككى سائەت كېتىدۇ'
+      ),
+      ('is it cold outside', 'سىرت سوغۇقمۇ'),
+      ('I will be back soon', 'پات ئارىدا قايتىپ كېلىمەن'),
+      ('I am still learning Uyghur', 'تېخى ئۇيغۇرچە ئۆگىنىۋاتىمەن'),
+      (
+        'my brother is still learning English',
+        'ئاكام تېخى ئىنگلىزچە ئۆگىنىۋاتىدۇ'
+      ),
+      ('I love my mother very much', 'ئانامنى بەك ياخشى كۆرىمەن'),
+      ('she loves me more than him', 'مېنى ئۇنىڭدىن بەكرەك ياخشى كۆرىدۇ'),
+      ('close the window, it is cold', 'دېرىزىنى يېپىڭ، سوغۇق'),
+      ('be careful, the road is icy', 'ئېھتىيات قىلىڭ، يول مۇزلۇق'),
+      ('good night, sleep well', 'خەيرلىك كېچە، ياخشى ئۇخلاڭ'),
+      ('wait here, I will come back', 'بۇ يەردە كۈتۈڭ، قايتىمەن'),
+      ('where did you find the key', 'ئاچقۇچنى قەيەردىن تاپتىڭىز'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

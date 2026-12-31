@@ -1476,6 +1476,47 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return under && under[1].includes(" ") && !isWhole(usual()) ? both(under[1], under[2]) : undefined;
   }
 
+  /** Short everyday sentences: "I am still learning Uyghur", "I will be back soon", "is it cold outside", "I love you very much", "I love you more than him", "where can I find a taxi", and "close the window, it is cold". */
+  function everyday(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ")) return undefined;
+    const usual = () => answersTo(said.replace(" ", "  ")), made = (lemma, meaning, pos, stem) => ({ ...inWords(lemma, meaning), pos, stem }), isSaid = (part) => part && part.pos !== "noun" && !part.meanings[0].startsWith("to ");
+    // The words between "me" and "love" in one answer of several words: سىزنى بەك ياخشى كۆرىمەن.
+    const within = (parts, words) => (parts.length === 1 && isSaid(parts[0]) && /^(مەن|[^ ]+نى) (.+)$/.test(parts[0].lemma) ? [made(parts[0].lemma.replace(/^(مەن|[^ ]+نى) (.+)$/, `$1 ${words} $2`), said.replace(/\bi\b/g, "I"), "verb", parts[0].stem)] : undefined);
+    const still = /^((?:i am|(?:you|we|they) are|(?:he|she|it) is|(?:the|my|your|his|her|our|their) [a-z]+ (?:is|are))) still ([a-z]+ing\b.*)$/.exec(said);
+    if (still) {
+      const parts = answersTo(`${still[1]} ${still[2]}`), has = (list) => list.some((part) => /[ىۇۈ]ۋات/.test(part.lemma));
+      return has(parts) && !has(usual()) ? parts.toSpliced(parts.findIndex((part) => part.pos === "verb"), 0, made("تېخى", "still", "adverb", "تېخى")) : undefined;
+    }
+    const soon = /^(?!see you|.*\bwell\b)(.+) soon$/.exec(said);
+    if (soon) {
+      const parts = /\bback$/.test(soon[1]) ? answersTo(soon[1]) : usual().filter((part) => part.lemma !== "پات");
+      return parts.length && parts.some((part) => part.pos === "verb") && parts.every((part) => !part.meanings[0].startsWith("to ")) && (/\bback$/.test(soon[1]) || parts.length < usual().length) ? [...parts, made("پات ئارىدا", "soon", "adverb", "پات ئارىدا")] : undefined;
+    }
+    const out = /^((?:is|was|will) it(?: be)?|it(?: is|'s| was| will be)) ([a-z ]+) outside$/.exec(said);
+    if (out) {
+      const parts = answersTo(`${out[1]} ${out[2]}`);
+      return parts.length === 1 && parts[0].pos === "adjective" ? [made("سىرت", "outside", "noun", "سىرت"), parts[0]] : undefined;
+    }
+    const much = /^(?!.*(?:n't|\bnot\b))(.*\b(?:love|like|miss)(?:s|d|ed|es)?\b.*) very much$/.exec(said);
+    if (much) {
+      const parts = answersTo(much[1]);
+      return within(parts, "بەك") ?? (parts.length > 1 && parts[0].pos === "verb" && isSaid(parts[0]) ? [...parts, made("بەك", "very much", "adverb", "بەك")] : undefined);
+    }
+    const more = /^((?:i|you|he|she|we|they) (?:love|like)s? (?:me|you|him|her|us|them)) more than .+$/.exec(said);
+    if (more) {
+      const than = usual().find((part) => part.meanings[0].startsWith("than ")), parts = answersTo(more[1]);
+      if (!than) return undefined;
+      return within(parts, `${than.lemma} بەكرەك`) ?? (parts.length === 2 && isSaid(parts[0]) ? [...parts, than, made("بەكرەك", "more", "adverb", "بەكرەك")] : undefined);
+    }
+    if (/^where (?:can|could|did|do|will|should|may) .*\bfind\b/.test(said)) return usual().map((part) => (part.lemma === "قەيەردە" ? made("قەيەردىن", "where", "pronoun", "قەيەر") : part));
+    const after = /^((?:please )?(?:be careful|be quiet|good night)|(?:please )?(?:close|open|wait|sit|stop|come|eat|drink|take|turn|put|give|bring|wake|get|go|listen|look|help)\b[^,]*), ((?:i|you|he|she|it|we|they|the|my|your|his|her|our|their)\b[^,]+|sleep well)$/.exec(said);
+    if (!after) return undefined;
+    const [first, ...others] = answersTo(after[1]), told = /^(?:please )?be |^good/.test(after[1]) ? [first] : isSaid(first) ? [first, ...others] : first?.pos === "verb" ? [made(conjugate(first.stem, ["imperative", "2sg-polite"])[0], first.meanings[0].slice(3).split(", ")[0], "verb", first.stem), ...others] : [];
+    const then = after[2] === "sleep well" ? [made("ياخشى ئۇخلاڭ", "sleep well", "verb", "ئۇخلا")] : answersTo(after[2]);
+    return told.length && then.length ? [...told, ...then] : undefined;
+  }
+
   /** What is weighed or joined: "I like tea more than coffee", "the older the better", "tired and hungry", "hurry up or we will be late", and also "I know which man came" and "I made him read the book". */
   function weighed(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1700,7 +1741,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
+    const short = everyday(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

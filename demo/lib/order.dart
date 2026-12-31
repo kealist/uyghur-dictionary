@@ -223,6 +223,30 @@ String? inUyghurOrder(String text, List<Entry> parts) {
                   .hasMatch(meaning.toLowerCase()))))) {
     return _lemmas([...parts.skip(1), parts[0]]);
   }
+  // "It takes two hours to get there" is ئۇ يەرگە بېرىشقا ئىككى سائەت كېتىدۇ.
+  if (RegExp(r'^it (takes|took|will take) ').hasMatch(plain) &&
+      parts.length > 2 &&
+      RegExp(r'(كېتىدۇ|كەتتى)$').hasMatch(parts[0].lemma) &&
+      parts[1].pos == 'numeral' &&
+      parts[2].pos == 'verb' &&
+      parts.skip(3).every((part) => part.pos != 'verb')) {
+    return _lemmas([...parts.skip(3), parts[2], parts[1], parts[0]]);
+  }
+  // "Close the window, it is cold": the second half begins with the first word that only it has.
+  if (RegExp(r'^[^,]+, [^,]+$').hasMatch(plain) &&
+      parts.length > 1 &&
+      RegExp(r'(ڭ|ڭلار|خەيرلىك كېچە)$').hasMatch(parts[0].lemma)) {
+    final [first, then] = plain.split(', ');
+    bool isIn(Entry part, String half) =>
+        part.meanings.any((meaning) => RegExp('[a-z]{2,}|\\bi\\b')
+            .allMatches(meaning.toLowerCase())
+            .any((word) => RegExp('\\b${word[0]}\\b').hasMatch(half)));
+    final at =
+        parts.indexWhere((part) => isIn(part, then) && !isIn(part, first), 1);
+    final one = at < 1 ? null : _half(first, parts.sublist(0, at));
+    final other = at < 1 ? null : _half(then, parts.sublist(at));
+    if (one != null && other != null) return '$one، $other';
+  }
   // "It rained so we stayed", and "if you see him, give him the book".
   final joined = parts.indexWhere((part) =>
       part.lemma == 'شۇڭا' && part.meanings.first == 'so' ||
