@@ -5328,7 +5328,9 @@ class UyghurDictionary {
     final loosely = isMore || isUndone || isOrder || isSaidSo || isOneThing
         ? const <Entry>[]
         : _searchLoosely(wanted)
-            .where((entry) => !isHaving || !entry.meanings.any(_isHaving))
+            .where((entry) =>
+                (!isHaving || !entry.meanings.any(_isHaving)) &&
+                !_isVerbTheThing(wanted.split(' '), entry))
             .toList();
     if (loosely.isNotEmpty || each.length > 40) {
       // "She burst into tears" is one verb.
@@ -7931,6 +7933,16 @@ class UyghurDictionary {
             _searchPhrase(all[start], all[start]).firstOrNull?.pos ==
                 'adjective'));
   }
+
+  /// Whether these three words do something to a thing: "opened the letter" is no
+  /// "open letter".
+  bool _isVerbTheThing(List<String> part, Entry found) =>
+      part.length == 3 &&
+      const ['the', 'a', 'an'].contains(part[1]) &&
+      found.pos == 'noun' &&
+      !found.meanings.any((meaning) => meaning.contains(' ${part[1]} ')) &&
+      _formsOf(part[0]).any(
+          (form) => _searchPhrase('to $form', form).firstOrNull?.pos == 'verb');
 
   /// Whether this begins as "I wish I could", "I wish you were" and "if only I had" do.
   bool _isWish(List<String> words) {
@@ -11947,6 +11959,8 @@ class UyghurDictionary {
             _isActedOn(all, at + 1) == 'had') {
           found = null;
         }
+        // "She opened the letter" is about opening it, no "open letter".
+        if (found != null && _isVerbTheThing(part, found)) found = null;
         if (found != null) break;
       }
       // "In my house" is one answer, but "in the morning" and "at last" have their

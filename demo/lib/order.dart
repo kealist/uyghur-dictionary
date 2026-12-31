@@ -1548,6 +1548,31 @@ List<Entry> _whichThing(String text, List<Entry> answers) {
       }
     }
   }
+  // "She opened the letter from her brother" is ئاكىسىدىن كەلگەن خەتنى ئاچتى.
+  final sent =
+      RegExp(r'\b(the|a|this|that) (letter|message|gift|present|parcel|'
+                  r'package|call|news|card|postcard) from ')
+              .hasMatch(text)
+          ? answers.indexWhere(
+              (e) =>
+                  kinds.contains(e.pos) && RegExp(r'[دت]ىن$').hasMatch(e.lemma),
+              1)
+          : -1;
+  if (sent > 0) {
+    final start = runs(sent, 0), thing = answers[start - 1];
+    if (thing.pos == 'noun') {
+      final words = [
+        ...answers.sublist(start, sent + 1).map((e) => e.lemma),
+        'كەلگەن',
+        thing.lemma
+      ];
+      return [
+        ...answers.take(start - 1),
+        _as(thing, words.join(' '), _meaning(thing)),
+        ...answers.skip(sent + 1)
+      ];
+    }
+  }
   // "The girl with the red hat smiled", "she wants a coat with big pockets".
   final isHers = RegExp(r'^(the|a) [a-z]+ with (the|a|an) ').hasMatch(text) &&
       !RegExp(r'^(the|a) [a-z]+ with .* (is|are|was|were) ').hasMatch(text);

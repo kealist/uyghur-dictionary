@@ -987,6 +987,17 @@ void main() {
         'دۇكاندىكى ئادەمنىڭ ئىسمىنى ئۇنتۇپ قالدىم'
       ),
       ('the key to the door is lost', 'ئىشىكنىڭ ئاچقۇچى قولدىن كەتتى'),
+      (
+        'she opened the letter from her brother',
+        'ئاكىسىدىن كەلگەن خەتنى ئاچتى'
+      ),
+      ('open the letter', 'خەتنى ئېچىڭ'),
+      (
+        'there is a letter from my brother on the table',
+        'ئۈستەلدە ئاكامدىن كەلگەن خەت بار'
+      ),
+      ('they fired the engineer', 'ئىنژېنېرنى ئىشتىن بوشاتتى'),
+      ('I got a gift from my friend', 'دوستۇمدىن كەلگەن سوۋغا ئالدىم'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

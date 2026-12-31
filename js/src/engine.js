@@ -1908,7 +1908,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "I know her" is not only "I know".
     // "I have written it" is no "have something written".
     const isHaving = parted.some((_, i) => isActedOn(parted, i) === "had"), noCausing = (entries) => (isHaving ? entries.filter((entry) => !entry.meanings.some((meaning) => /\bto have\b/.test(meaning))) : entries);
-    const loosely = grammar.english.notWhole.some((opening) => wanted.startsWith(`${opening} `) && isObjectOnly(parted, opening.split(" ").length)) || isUndone || isOrder || isSaidSo || (words.length === 2 && grammar.english.pointers.includes(words[0]) && nounAt(words, 1, true)) ? [] : noCausing(searchLoosely(wanted));
+    const loosely = grammar.english.notWhole.some((opening) => wanted.startsWith(`${opening} `) && isObjectOnly(parted, opening.split(" ").length)) || isUndone || isOrder || isSaidSo || (words.length === 2 && grammar.english.pointers.includes(words[0]) && nounAt(words, 1, true)) ? [] : noCausing(searchLoosely(wanted)).filter((entry) => !isVerbTheThing(words, entry));
     if (loosely.length || each.length > 40) {
       // "She burst into tears" is one verb.
       const { persons, between } = grammar.english.told, verb = parted.findIndex((word, i) => i > 0 && !between.includes(word));
@@ -2989,6 +2989,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** Whether what comes next has nothing of "her" in it: "I saw her there" and "I saw her last year", but not "her last book". */
   const saysWhen = (after, next) => grammar.english.times.includes(after) || ["there", "here", "again", "often"].includes(after) || (["every", "last", "next"].includes(after) && grammar.english.spans.includes(next));
 
+  /** Whether these three words do something to a thing: "opened the letter" is no "open letter". */
+  function isVerbTheThing(part, found) {
+    return part.length === 3 && ["the", "a", "an"].includes(part[1]) && found.pos === "noun" && !found.meanings.some((meaning) => meaning.includes(` ${part[1]} `))
+      && formsOf(part[0]).some((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb");
+  }
   /** Whether the rest is only a thing or a person, as after "I know" in "I know him" and "I know the man", but not in "I know he came". */
   function isObjectOnly(all, at) {
     const { objects, owners, pointers, none } = grammar.english, left = all.length - at;
@@ -4017,6 +4022,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (size === 2 && found?.pos === "interjection" && being.includes(part[1]) && !isExact(phrase) && nounAt(all, at, true)?.size === 1) found = undefined;
         // "I have filled it" is no "have one's fill".
         if (found && isActedOn(all, at + 1) === "had" && found.meanings.some((meaning) => /\bto have\b/.test(meaning))) found = undefined;
+        // "She opened the letter" is about opening it, no "open letter".
+        if (found && isVerbTheThing(part, found)) found = undefined;
         if (found) break;
       }
       // "In my house" is one answer, but "in the morning" and "at last" have their own.

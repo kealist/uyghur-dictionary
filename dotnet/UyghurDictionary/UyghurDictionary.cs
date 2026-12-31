@@ -2764,7 +2764,7 @@ public sealed partial class UyghurDictionary
         // "I know her" is not only "I know".
         // "I have written it" is no "have something written".
         var isHaving = Enumerable.Range(0, parted.Length).Any(i => IsActedOn(parted, i) == "had");
-        List<Entry> loosely = isUndone || isOrder || isSaidSo || (said.Length == 2 && _pointers.Contains(said[0]) && NounAt(said, 1, true) is not null) || _notWhole.Any(opening => wanted.StartsWith(opening + " ", StringComparison.Ordinal) && IsObjectOnly(parted, opening.Split(' ').Length)) ? [] : [.. SearchLoosely(wanted).Where(entry => !isHaving || !IsHaving(entry))];
+        List<Entry> loosely = isUndone || isOrder || isSaidSo || (said.Length == 2 && _pointers.Contains(said[0]) && NounAt(said, 1, true) is not null) || _notWhole.Any(opening => wanted.StartsWith(opening + " ", StringComparison.Ordinal) && IsObjectOnly(parted, opening.Split(' ').Length)) ? [] : [.. SearchLoosely(wanted).Where(entry => (!isHaving || !IsHaving(entry)) && !IsVerbTheThing(wanted.Split(' '), entry))];
         if (loosely.Count > 0 || each.Count > 40)
         {
             // "She burst into tears" is one verb.
@@ -3484,6 +3484,11 @@ public sealed partial class UyghurDictionary
         return new[] { start, start + 1 }.Any(from => from < all.Length && IsEnd(from + (NounAt(all, from, true)?.Size ?? -from))
             && (from == start || SearchPhrase(all[start], all[start]).FirstOrDefault()?.Pos == "adjective"));
     }
+
+    /// <summary>Whether these three words do something to a thing: "opened the letter" is no "open letter".</summary>
+    private bool IsVerbTheThing(string[] part, Entry found) =>
+        part.Length == 3 && (part[1] is "the" or "a" or "an") && found.Pos == "noun" && !found.Meanings.Any(meaning => meaning.Contains($" {part[1]} ", StringComparison.Ordinal))
+        && FormsOf(part[0]).Any(form => SearchPhrase("to " + form, form).FirstOrDefault()?.Pos == "verb");
 
     /// <summary>Whether this begins as "I wish I could", "I wish you were" and "if only I had" do.</summary>
     private bool IsWish(IReadOnlyList<string> words)
@@ -5599,6 +5604,8 @@ public sealed partial class UyghurDictionary
                 if (size == 2 && found?.Pos == "interjection" && _being.Contains(part[1]) && !IsExact(phrase) && NounAt(all, at, true)?.Size == 1) found = null;
                 // "I have filled it" is no "have one's fill".
                 if (found is not null && IsHaving(found) && IsActedOn(all, at + 1) == "had") found = null;
+                // "She opened the letter" is about opening it, no "open letter".
+                if (found is not null && IsVerbTheThing(part, found)) found = null;
                 if (found is not null) break;
             }
             // "Go to the city" leaves its "to" to the city: شەھەرگە.
