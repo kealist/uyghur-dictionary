@@ -2660,6 +2660,121 @@ class UyghurDictionary {
         '$before$drinks ${said.substring(before.length + pills[2]!.length + 1)}');
   }
 
+  static const _goes = {
+    'take': 'go',
+    'takes': 'goes',
+    'took': 'went',
+    'taken': 'gone',
+    'taking': 'going',
+    'walk': 'go',
+    'walks': 'goes',
+    'walked': 'went',
+    'walking': 'going'
+  };
+  static const _gets = {
+    'take': 'get',
+    'takes': 'gets',
+    'took': 'got',
+    'taken': 'got',
+    'taking': 'getting'
+  };
+
+  /// "Take a taxi to the airport" is going there by taxi, "walk to school" going on
+  /// foot, and "you can eat anything" ھەرقانداق نەرسىنى.
+  List<Entry>? _travelled(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    Entry changed(Entry part, {String? lemma, List<String>? meanings}) {
+      final now =
+          _inWords(lemma ?? part.lemma, part.meanings[0], part.pos, part.stem);
+      return Entry(
+          pos: part.pos,
+          lemma: now.lemma,
+          latin: now.latin,
+          ipa: now.ipa,
+          stem: part.stem,
+          uncertain: part.uncertain,
+          meanings: meanings ?? part.meanings);
+    }
+
+    final missed = RegExp(
+            r'^(.* )?(miss|missed|misses) ((?:the|a|an|my|your|his|her|our|their|this|that) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat|flight|class|lesson|meeting))$')
+        .firstMatch(said);
+    if (missed != null) {
+      // The two blanks keep this from being asked again.
+      final late =
+          _answersTo('${missed[1] ?? ''}${missed[2]} the  bus').firstOrNull;
+      final thing = _answersTo('to ${missed[3]}').firstOrNull;
+      if (late?.pos != 'verb' || thing == null) return null;
+      return [
+        changed(late!, meanings: [
+          for (final meaning in late.meanings)
+            meaning.replaceFirst(RegExp(' the +bus'), '')
+        ]),
+        thing
+      ];
+    }
+    if (RegExp(
+            r"^(?!anything$)(?!(?:do|does|did|is|are|was|were|am|can|could|will|would|have|has|had|if) )(?!.*\b(?:not|never|without|if|hardly|nor|than|nobody|no|there)\b)(?!.*['’]t\b)((?:.* )?)(?<!\b(?:have|has|had) )anything(?! (?:else|but|like|to|about))\b")
+        .hasMatch(said)) {
+      final parts = _answersTo(said
+          .replaceFirst('anything', 'everything')
+          .replaceFirstMapped(
+              RegExp(r'\bask (me|him|her|us|them) (?=everything\b)'),
+              (m) => 'ask from ${m[1]} '));
+      final at = parts.indexWhere((part) =>
+          RegExp(r'\b(everything|all)\b').hasMatch(part.meanings[0]) &&
+          part.lemma.startsWith('ھەم'));
+      if (at < 0) return null;
+      final whole = parts[at].lemma.endsWith('نى')
+          ? 'ھەرقانداق نەرسىنى'
+          : 'ھەرقانداق نەرسە';
+      return [
+        ...parts.take(at),
+        _inWords(whole, 'anything', 'noun'),
+        ...parts.skip(at + 1)
+      ];
+    }
+    if (RegExp(
+            r'^which (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat) (.* )?(?:take|get on)$')
+        .hasMatch(said)) {
+      final parts = [
+        ..._answersTo(said.replaceFirst(RegExp(r'(take|get on)$'), 'get  on'))
+      ];
+      final at = parts.indexWhere((part) => part.pos == 'noun');
+      if (at >= 0) {
+        parts[at] = changed(parts[at],
+            lemma: decline(parts[at].stem, const ['dative']).first);
+      }
+      return parts;
+    }
+    final other = said
+        .replaceFirstMapped(
+            RegExp(
+                r'\b(take|takes|took|taken|taking) (?:the |an? )(taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that) )?[a-z]+)\b'),
+            (m) => '${_goes[m[1]]} ${m[3]} by ${m[2]}')
+        .replaceFirstMapped(
+            RegExp(
+                r'\b(take|takes|took|taken|taking) (?!the bus\b)((?:the|an?|this|that|the next|the last|the first) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat))\b'),
+            (m) => '${_gets[m[1]]} on ${m[2]}')
+        .replaceFirstMapped(
+            RegExp(
+                r'\b((?:get|gets|got|getting) off) (?=(?:the|a|an|my|your|his|her|our|their|this|that) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat)\b)'),
+            (m) => '${m[1]} from ')
+        .replaceFirstMapped(
+            RegExp(
+                r'\b(get|got|getting) off at (the next|this|that|the last) stop\b'),
+            (m) => '${m[1]} off at ${m[2]} station')
+        .replaceFirstMapped(
+            RegExp(
+                r'\b(?<!\b(?:the|a) )(walk|walks|walked|walking) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that) )?[a-z]+)\b'),
+            (m) => '${_goes[m[1]]} ${m[2]} on foot');
+    if (other == said) return null;
+    final isOrder =
+        RegExp('^(take|walk) ').hasMatch(said) && other.startsWith('go ');
+    return _answersTo(isOrder ? 'please $other' : other);
+  }
+
   static final _takes = RegExp(
       r'\b(take|takes|took|taken|taking) ((?:me|you|him|her|it|us|them|(?:my|your|his|her|our|their|the|this|that|these|those) (?:([a-z]+) )?([a-z]+))) (home|there|to (?:(?:the|my|your|his|her|our|their|an?|this|that) )?([a-z]+))\b');
   static final _withYou = RegExp(
@@ -2875,7 +2990,8 @@ class UyghurDictionary {
     if ((_shortTime(english) ??
             _unwell(english) ??
             _holding(english) ??
-            _handed(english))
+            _handed(english) ??
+            _travelled(english))
         case final short?) {
       return short;
     }

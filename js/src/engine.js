@@ -1128,6 +1128,30 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return answersTo(`${pills[1] ?? ""}${{ take: "drink", takes: "drinks", took: "drank", taking: "drinking" }[pills[2]]} ${said.slice((pills[1] ?? "").length + pills[2].length + 1)}`);
   }
 
+  /** "Take a taxi to the airport" is going there by taxi, "walk to school" going on foot, and "you can eat anything" ھەرقانداق نەرسىنى. */
+  function travelled(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    const missed = /^(.* )?(miss|missed|misses) ((?:the|a|an|my|your|his|her|our|their|this|that) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat|flight|class|lesson|meeting))$/.exec(said);
+    if (missed) {
+      // The two blanks keep this from being asked again.
+      const [late, thing] = [answersTo(`${missed[1] ?? ""}${missed[2]} the  bus`)[0], answersTo(`to ${missed[3]}`)[0]];
+      return late?.pos === "verb" && thing ? [{ ...late, meanings: late.meanings.map((meaning) => meaning.replace(/ the +bus/, "")) }, thing] : undefined;
+    }
+    if (/^(?!anything$)(?!(?:do|does|did|is|are|was|were|am|can|could|will|would|have|has|had|if) )(?!.*\b(?:not|never|without|if|hardly|nor|than|nobody|no|there)\b)(?!.*['’]t\b)((?:.* )?)(?<!\b(?:have|has|had) )anything(?! (?:else|but|like|to|about))\b/.test(said)) {
+      const parts = answersTo(said.replace("anything", "everything").replace(/\bask (me|him|her|us|them) (?=everything\b)/, "ask from $1 ")), at = parts.findIndex((part) => /\b(everything|all)\b/.test(part.meanings[0]) && part.lemma.startsWith("ھەم"));
+      if (at < 0) return undefined;
+      return parts.map((part, i) => (i === at ? { ...inWords(part.lemma.endsWith("نى") ? "ھەرقانداق نەرسىنى" : "ھەرقانداق نەرسە", "anything"), pos: "noun" } : part));
+    }
+    const go = { take: "go", takes: "goes", took: "went", taken: "gone", taking: "going", walk: "go", walks: "goes", walked: "went", walking: "going" }, get = { take: "get", takes: "gets", took: "got", taken: "got", taking: "getting" };
+    const other = said.replace(/\b(take|takes|took|taken|taking) (?:the |an? )(taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that) )?[a-z]+)\b/, (_, take, by, to) => `${go[take]} ${to} by ${by}`).replace(/\b(take|takes|took|taken|taking) (?!the bus\b)((?:the|an?|this|that|the next|the last|the first) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat))\b/, (_, take, thing) => `${get[take]} on ${thing}`)
+      .replace(/\b((?:get|gets|got|getting) off) (?=(?:the|a|an|my|your|his|her|our|their|this|that) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat)\b)/, "$1 from ").replace(/\b(get|got|getting) off at (the next|this|that|the last) stop\b/, "$1 off at $2 station").replace(/\b(?<!\b(?:the|a) )(walk|walks|walked|walking) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that) )?[a-z]+)\b/, (_, walk, to) => `${go[walk]} ${to} on foot`);
+    if (/^which (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat) (.* )?(?:take|get on)$/.test(said)) {
+      const parts = answersTo(said.replace(/(take|get on)$/, "get  on")), at = parts.findIndex((part) => part.pos === "noun");
+      return at < 0 ? parts : parts.map((part, i) => (i === at ? { ...part, lemma: decline(part.stem, ["dative"])[0] } : part));
+    }
+    return other === said ? undefined : answersTo(/^(take|walk) /.test(said) && other.startsWith("go ") ? `please ${other}` : other);
+  }
+
   /** "Take me home" is ئاپىرىڭ, "ask him his name" ئۇنىڭدىن سوراڭ, "pay me" ماڭا تۆلەڭ and "tell her I am here" بۇ يەردە ئىكەنلىكىمنى ئېيتىڭ. */
   function handed(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, ""), { not } = grammar.english.handed;
@@ -1195,7 +1219,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

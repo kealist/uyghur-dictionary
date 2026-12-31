@@ -132,6 +132,27 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       (parts.length == 2 || parts[1].pos == 'pronoun')) {
     return _lemmas([...parts.sublist(1), parts[0]]);
   }
+  // "How long does it take to learn Uyghur" is ئۇيغۇرچە ئۆگەنگىلى قانچە ئۇزۇن كېتىدۇ.
+  if (parts.length > 2 &&
+      parts.length < 6 &&
+      parts[0].lemma == 'قانچە ئۇزۇن' &&
+      parts[1].lemma == 'كېتىدۇ' &&
+      parts[2].pos == 'verb' &&
+      parts.skip(3).every((e) => e.pos != 'verb')) {
+    return _lemmas([...parts.sublist(3), parts[2], parts[0], parts[1]]);
+  }
+  // "I missed the bus"
+  if (parts.length == 2 &&
+      parts[0].lemma.startsWith('ئۈلگۈرەلمەي ') &&
+      parts[1].pos == 'noun') {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  // "Two tickets to Kashgar"
+  if (parts.length == 2 &&
+      parts[0].lemma.endsWith('بېلەت') &&
+      RegExp(r'^[a-z0-9]+ tickets? to ').hasMatch(text.toLowerCase())) {
+    return _lemmas([parts[1], parts[0]]);
+  }
   // "Tell me the truth"
   if (parts.length == 2 &&
       parts[0].lemma.startsWith('راست') &&

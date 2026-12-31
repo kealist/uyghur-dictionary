@@ -567,6 +567,17 @@ void main() {
       ('he told me the truth', 'ماڭا راست ئېيتتى'),
       ('he sent me money', 'ماڭا پۇل يوللىدى'),
       ('can I ask you a question', 'سىزدىن سوئال سورىيالامدىمەن'),
+      ('ask me anything', 'مەندىن ھەرقانداق نەرسىنى سوراڭ'),
+      ('take a taxi to the airport', 'ئايرودرومغا تاكسىدا بېرىڭ'),
+      ('I took the train to Urumqi', 'ئۈرۈمچىگە پويىزدا باردىم'),
+      ('which bus should I take', 'قايسى ئاپتوبۇسقا مىنىشىم كېرەك'),
+      ('I missed the bus', 'ئاپتوبۇسقا ئۈلگۈرەلمەي قالدىم'),
+      (
+        'how long does it take to learn Uyghur',
+        'ئۇيغۇرچە ئۆگەنگىلى قانچە ئۇزۇن كېتىدۇ'
+      ),
+      ('two tickets to Kashgar', 'قەشقەرگە ئىككى بېلەت'),
+      ('I walk to school', 'پىيادە مەكتەپكە بارىمەن'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

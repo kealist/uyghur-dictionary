@@ -1735,6 +1735,42 @@ public sealed partial class UyghurDictionary
         return AnswersTo($"{before}{drinks} {said[(before.Length + pills.Groups[2].Length + 1)..]}");
     }
 
+    /// <summary>"Take a taxi to the airport" is going there by taxi, "walk to school" going on foot, and "you can eat anything" ھەرقانداق نەرسىنى.</summary>
+    private IReadOnlyList<Entry>? Travelled(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        static string Goes(string verb) => verb switch { "take" => "go", "takes" => "goes", "took" => "went", "taken" => "gone", "taking" => "going", "walk" => "go", "walks" => "goes", "walked" => "went", "walking" => "going", _ => verb };
+        static string Gets(string verb) => verb switch { "take" => "get", "takes" => "gets", "took" => "got", "taken" => "got", "taking" => "getting", _ => verb };
+        if (Regex.Match(said, @"^(.* )?(miss|missed|misses) ((?:the|a|an|my|your|his|her|our|their|this|that) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat|flight|class|lesson|meeting))$") is { Success: true } missed)
+        {
+            // The two blanks keep this from being asked again.
+            var late = AnswersTo($"{missed.Groups[1].Value}{missed.Groups[2].Value} the  bus").FirstOrDefault();
+            var thing = AnswersTo("to " + missed.Groups[3].Value).FirstOrDefault();
+            return late is { Pos: "verb" } && thing is not null ? [late with { Meanings = [.. late.Meanings.Select(meaning => Regex.Replace(meaning, " the +bus", ""))] }, thing] : null;
+        }
+        if (Regex.IsMatch(said, @"^(?!anything$)(?!(?:do|does|did|is|are|was|were|am|can|could|will|would|have|has|had|if) )(?!.*\b(?:not|never|without|if|hardly|nor|than|nobody|no|there)\b)(?!.*['’]t\b)((?:.* )?)(?<!\b(?:have|has|had) )anything(?! (?:else|but|like|to|about))\b"))
+        {
+            var parts = AnswersTo(Regex.Replace(new Regex("anything").Replace(said, "everything", 1), @"\bask (me|him|her|us|them) (?=everything\b)", "ask from $1 ")).ToList();
+            var at = parts.FindIndex(part => Regex.IsMatch(part.Meanings[0], @"\b(everything|all)\b") && part.Lemma.StartsWith("ھەم", StringComparison.Ordinal));
+            if (at < 0) return null;
+            parts[at] = InWords(parts[at].Lemma.EndsWith("نى", StringComparison.Ordinal) ? "ھەرقانداق نەرسىنى" : "ھەرقانداق نەرسە", "anything") with { Pos = "noun" };
+            return parts;
+        }
+        if (Regex.IsMatch(said, @"^which (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat) (.* )?(?:take|get on)$"))
+        {
+            var parts = AnswersTo(Regex.Replace(said, "(take|get on)$", "get  on")).ToList();
+            var at = parts.FindIndex(part => part.Pos == "noun");
+            if (at >= 0) parts[at] = parts[at] with { Lemma = Decline(parts[at].Stem, "dative")[0] };
+            return parts;
+        }
+        var other = Regex.Replace(said, @"\b(take|takes|took|taken|taking) (?:the |an? )(taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that) )?[a-z]+)\b", found => $"{Goes(found.Groups[1].Value)} {found.Groups[3].Value} by {found.Groups[2].Value}");
+        other = Regex.Replace(other, @"\b(take|takes|took|taken|taking) (?!the bus\b)((?:the|an?|this|that|the next|the last|the first) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat))\b", found => $"{Gets(found.Groups[1].Value)} on {found.Groups[2].Value}");
+        other = Regex.Replace(other, @"\b((?:get|gets|got|getting) off) (?=(?:the|a|an|my|your|his|her|our|their|this|that) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat)\b)", "$1 from ");
+        other = Regex.Replace(other, @"\b(get|got|getting) off at (the next|this|that|the last) stop\b", "$1 off at $2 station");
+        other = Regex.Replace(other, @"\b(?<!\b(?:the|a) )(walk|walks|walked|walking) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that) )?[a-z]+)\b", found => $"{Goes(found.Groups[1].Value)} {found.Groups[2].Value} on foot");
+        return other == said ? null : AnswersTo(Regex.IsMatch(said, "^(take|walk) ") && other.StartsWith("go ", StringComparison.Ordinal) ? "please " + other : other);
+    }
+
     /// <summary>"Take me home" is ئاپىرىڭ, "ask him his name" ئۇنىڭدىن سوراڭ, "pay me" ماڭا تۆلەڭ and "tell her I am here" بۇ يەردە ئىكەنلىكىمنى ئېيتىڭ.</summary>
     private IReadOnlyList<Entry>? Handed(string english)
     {
@@ -1829,7 +1865,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english)) is { } early) return early;
+        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".
