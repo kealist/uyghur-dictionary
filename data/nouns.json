@@ -667,6 +667,7 @@
 {"stem":"ئاغى","pos":"noun","harmony":"back"},
 {"stem":"ئاغىر","pos":"adjective","harmony":"back","meanings":["heavy (having great weight)","weighty, major, serious, grave","difficult to understand","arduous, tough","cool, calm, composed","hard to digest","confused, dazed"],"lemma":"ئېغىر","tags":["old-spelling"]},
 {"stem":"ئاغىز","pos":"noun","harmony":"back","short":"ئاغز","meanings":["mouth"],"common":7},
+{"stem":"ئاغىل","pos":"noun","harmony":"back","meanings":["sheepfold, animal pen"]},
 {"stem":"ئاغىنىدارچىلىق","pos":"noun","harmony":"back","meanings":["friendship, comradeship"]},
 {"stem":"ئاغىنىلىق","pos":"noun","harmony":"back","meanings":["friendship"]},
 {"stem":"ئاغىنە","pos":"noun","harmony":"front","meanings":["friend, buddy, mate, companion"],"common":4},

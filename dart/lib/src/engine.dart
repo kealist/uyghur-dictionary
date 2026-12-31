@@ -1141,7 +1141,8 @@ class UyghurDictionary {
             isPlainGap(i) &&
             isIn(after, out[i + 1].readings.firstOrNull);
         if (rule['all'] == true && !isBefore ||
-            chosen.tags.contains(rule['without'])) continue;
+            chosen.tags.contains(rule['without']) ||
+            rule['has'] != null && !chosen.tags.contains(rule['has'])) continue;
         var fits = rule['own'] == chosen.tags.join(',') ||
             rule['owned'] == true &&
                 chosen.tags.any((_beside['owners'] as List).contains) ||
