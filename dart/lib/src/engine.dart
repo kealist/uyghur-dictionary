@@ -7261,7 +7261,8 @@ class UyghurDictionary {
     // and "middle" come first.
     final isOwned = at + 2 < all.length &&
         all[at + 1] == 'of' &&
-        (_english['beforeThing'] as List).contains(all[at + 2]);
+        ((_english['beforeThing'] as List).contains(all[at + 2]) ||
+            (_english['pointers'] as List).contains(all[at + 2]));
     // "Friends" are more than one friend, but "parents" and "news" have entries of
     // their own.
     bool isMany(String asked, Entry entry) =>
@@ -7459,7 +7460,7 @@ class UyghurDictionary {
     final isPlain = small == 'without' || small == 'than';
     Entry? first(String word) => _searchPhrase(word, word).firstOrNull;
     Entry? made(Entry entry, List<String> tags, int from, int to,
-        [String after = '']) {
+        [String after = '', List<String> before = const []]) {
       final lemma =
           tags.isEmpty ? entry.lemma : decline(entry.stem, tags).firstOrNull;
       if (lemma == null) return null;
@@ -7468,7 +7469,7 @@ class UyghurDictionary {
           .join(' ')
           .replaceAll(' s ', "'s ")
           .replaceFirst(RegExp(r' s$'), "'s");
-      return _inWords(lemma + after, meaning,
+      return _inWords([...before, lemma + after].join(' '), meaning,
           small == 'without' ? 'adjective' : entry.pos, entry.stem);
     }
 
@@ -7700,9 +7701,20 @@ class UyghurDictionary {
           (_english['beforeThing'] as List).contains(all[end + 1]) ||
           pointers.contains(all[end + 1]);
       final start = end + (isKnownOne ? 2 : 1);
-      final who = start < all.length ? _nounAt(all, start, true) : null;
+      // "Of this village" and "of the old house" say which one.
+      final plain = start < all.length ? _nounAt(all, start, true) : null;
+      final how = plain == null && isKnownOne && start + 1 < all.length
+          ? _searchPhrase(all[start], all[start]).firstOrNull
+          : null;
+      final isHow = how?.pos == 'adjective';
+      final who = isHow ? _nounAt(all, start + 1, true) : plain;
       if (who != null) {
-        final last = start + who.$2;
+        final last = start + (isHow ? 1 : 0) + who.$2;
+        final which = [
+          if ((_english['pointed'] as Map)[all[end + 1]] case final String one)
+            one,
+          if (isHow) how!.lemma,
+        ];
         if ((isKnownOne || who.$1.pos == 'name') &&
             !(last < all.length && (all[last] == 's' || all[last] == 'of'))) {
           entries
@@ -7710,7 +7722,9 @@ class UyghurDictionary {
                 who.$1,
                 [if (who.$3) 'plural', if (master != null) master, 'genitive'],
                 end,
-                last))
+                last,
+                '',
+                which))
             ..add(made(entry, [...tags, theirs, if (ending != null) ending],
                 from, end, following(theirs)));
           return (last - at, entries, last - at - 1, !isMarked);

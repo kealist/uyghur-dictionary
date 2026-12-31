@@ -453,6 +453,21 @@ String? inUyghurOrder(String text, List<Entry> parts) {
     final was = RegExp('^[a-z]+ was ').hasMatch(plain) ? ' ئىدى' : '';
     return '${parts[1].lemma} ${parts[0].lemma} ${parts[2].lemma}$was';
   }
+  // "What is the name of this street"
+  if (parts.length == 3 &&
+      parts[0].lemma.endsWith('نىڭ') &&
+      parts[1].pos == 'noun' &&
+      parts[2].lemma == 'نېمە') {
+    return _lemmas(parts);
+  }
+  // "He is the father of that girl"
+  if (parts.length == 2 &&
+      parts[0].lemma.endsWith('نىڭ') &&
+      _meaning(parts[0]).startsWith('of ') &&
+      parts[1].pos == 'noun' &&
+      RegExp('^(?:he|she|it|this|that) is the ').hasMatch(plain)) {
+    return _lemmas(parts);
+  }
   // "What is this called in English"
   if (parts.length == 2 && parts[0].lemma == 'بۇ نېمە دەپ ئاتىلىدۇ') {
     return 'بۇ ${parts[1].lemma} نېمە دەپ ئاتىلىدۇ';

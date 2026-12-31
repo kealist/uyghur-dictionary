@@ -410,6 +410,8 @@
     "spans": ["second","minute","hour","day","night","week","month","year","moment","while","time","seconds","minutes","hours","days","nights","weeks","months","years"],
     "owners": {"my":"my","your":"your-polite","his":"his-her-its-their","her":"his-her-its-their","its":"his-her-its-their","their":"his-her-its-their","our":"our"},
     "pointers": ["this","that","these","those"],
+    "aboutPointed": "'The name of this village' is بۇ يېزىنىڭ ئىسمى.",
+    "pointed": {"this":"بۇ","these":"بۇ","that":"ئۇ","those":"ئۇ"},
     "motion": ["put","puts","putting","throw","throws","threw","pour","poured","sit","sits","sat","climb","climbed","write","wrote","hang","hung","fall","fell","jump","jumped","arrive","arrives","arrived","land","landed","knock","knocked","spit","step","stepped"],
     "plurals": ["people","children","men","women","feet","teeth","mice","geese"],
     "times": ["once","twice","home","yesterday","today","tomorrow","tonight","monday","tuesday","wednesday","thursday","friday","saturday","sunday"],

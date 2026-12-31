@@ -438,6 +438,7 @@ public sealed partial class UyghurDictionary
         _persons = told.GetProperty("persons").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _asking = told.GetProperty("asking").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         (_genitiveFirst, _measures, _spans) = (Listed("genitiveFirst"), Listed("measures"), Listed("spans"));
+        _pointed = english.GetProperty("pointed").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _whose = english.GetProperty("whose").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _doneBy = new Relation(null, english.GetProperty("doneBy").GetProperty("word").GetString(), null, null);
         _definite = english.GetProperty("definite").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -2295,6 +2296,7 @@ public sealed partial class UyghurDictionary
 
     // "Page ten" and "bus number five" are the tenth page and the fifth bus.
     private readonly Regex _numberNamed;
+    private readonly Dictionary<string, string> _pointed;
     private readonly Dictionary<string, string> _namedAs;
     private IReadOnlyList<Entry>? Numbered(string english)
     {
@@ -3173,7 +3175,7 @@ public sealed partial class UyghurDictionary
     private (Entry Entry, int Size, bool IsPlural)? NounAt(string[] all, int at, bool isStrict)
     {
         // "The end of the book" and "the middle of the city" are things, though "to end" and "middle" come first.
-        var isOwned = at + 2 < all.Length && all[at + 1] == "of" && _beforeThing.Contains(all[at + 2]);
+        var isOwned = at + 2 < all.Length && all[at + 1] == "of" && (_beforeThing.Contains(all[at + 2]) || _pointers.Contains(all[at + 2]));
         // "Friends" are more than one friend, but "parents" and "news" have entries of their own.
         bool IsMany(string asked, Entry entry) => _manyWords.Contains(asked) || (asked.EndsWith('s')
             && !entry.Meanings.Any(meaning => $" {Bare(meaning)} ".Contains($" {asked} ", StringComparison.Ordinal))
@@ -3258,14 +3260,14 @@ public sealed partial class UyghurDictionary
         string Following(string tag) => relation is null or { Word: null, Place: null } ? "" : " " + (relation.Word ?? Decline(relation.Place!, tag, moves ? "dative" : relation.PlaceEnding!)[0]);
         var isPlain = small is "without" or "than";
         Entry? First(string word) => SearchPhrase(word, word).FirstOrDefault();
-        Entry? Made(Entry entry, IEnumerable<string?> tags, int from, int to, string after = "")
+        Entry? Made(Entry entry, IEnumerable<string?> tags, int from, int to, string after = "", string before = "")
         {
             string[] given = [.. tags.OfType<string>()];
             var lemma = given.Length == 0 ? entry.Lemma : Decline(entry.Stem, given).FirstOrDefault();
             if (lemma is null) return null;
             var meaning = string.Join(' ', all[from..to]).Replace(" s ", "'s ", StringComparison.Ordinal);
             if (meaning.EndsWith(" s", StringComparison.Ordinal)) meaning = meaning[..^2] + "'s";
-            return InWords(lemma + after, meaning) with { Pos = small == "without" ? "adjective" : entry.Pos, Stem = entry.Stem };
+            return InWords(before + lemma + after, meaning) with { Pos = small == "without" ? "adjective" : entry.Pos, Stem = entry.Stem };
         }
         // "Than yours" is سىزنىڭكىدىن.
         if (small == "than" && over == 0 && _mineWords.TryGetValue(all[next], out var ownWord) && (next + 1 == all.Length || _smallWords.Contains(all[next + 1])))
@@ -3358,11 +3360,16 @@ public sealed partial class UyghurDictionary
             var master = _ownerTags.GetValueOrDefault(all[end + 1]);
             var isKnownOne = master is not null || _beforeThing.Contains(all[end + 1]) || _pointers.Contains(all[end + 1]);
             var start = end + (isKnownOne ? 2 : 1);
-            if (start < all.Length && NounAt(all, start, true) is { } who && (isKnownOne || who.Entry.Pos == "name")
-                && !(start + who.Size < all.Length && all[start + who.Size] is "s" or "of"))
+            // "Of this village" and "of the old house" say which one.
+            var plain = start < all.Length ? NounAt(all, start, true) : null;
+            var how = plain is null && isKnownOne && start + 1 < all.Length && First(all[start]) is { Pos: "adjective" } adjective ? adjective : null;
+            var since = start + (how is null ? 0 : 1);
+            if ((how is null ? plain : NounAt(all, since, true)) is { } who && (isKnownOne || who.Entry.Pos == "name")
+                && !(since + who.Size < all.Length && all[since + who.Size] is "s" or "of"))
             {
-                var stop = start + who.Size;
-                entries.Add(Made(who.Entry, [who.IsPlural ? "plural" : null, master, "genitive"], end, stop));
+                var stop = since + who.Size;
+                string?[] which = [_pointed.GetValueOrDefault(all[end + 1]), how?.Lemma];
+                entries.Add(Made(who.Entry, [who.IsPlural ? "plural" : null, master, "genitive"], end, stop, "", string.Concat(which.OfType<string>().Select(word => word + " "))));
                 entries.Add(Made(entry, [.. tags, theirs, ending], from, end, Following(theirs)));
                 return (stop - at, entries, stop - at - 1, !isMarked);
             }

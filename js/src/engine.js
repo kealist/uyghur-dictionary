@@ -2186,9 +2186,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** The noun that begins at this word, of up to three words, how many it takes, and whether it is a plural. With isStrict, only words that are nouns first. */
   function nounAt(all, at, isStrict) {
-    const { skip, plurals, beforeThing } = grammar.english;
+    const { skip, plurals, beforeThing, pointers } = grammar.english;
     // "The end of the book" and "the middle of the city" are things, though "to end" and "middle" come first.
-    const isOwned = all[at + 1] === "of" && beforeThing.includes(all[at + 2]);
+    const isOwned = all[at + 1] === "of" && (beforeThing.includes(all[at + 2]) || pointers.includes(all[at + 2]));
     // "Friends" are more than one friend, but "parents" and "news" have entries of their own.
     const isMany = (asked, entry) => plurals.includes(asked) || (asked.endsWith("s")
       && !entry.meanings.some((meaning) => ` ${bare(meaning)} `.includes(` ${asked} `))
@@ -2260,9 +2260,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (ending === "locative" && moves && !(small === "in" && grammar.english.saysWhat.seasons.includes(all[next]))) ending = "dative";
     const following = (owner) => !relation?.word && !relation?.place ? "" : ` ${relation.word ?? decline(relation.place, [owner, moves ? "dative" : relation.placeEnding])[0]}`;
     const isPlain = small === "without" || small === "than", first = (word) => searchPhrase(word, word)[0];
-    const made = (entry, tags, from, to, after = "") => {
+    const made = (entry, tags, from, to, after = "", before = []) => {
       const lemma = tags.length ? decline(entry.stem, tags)[0] : entry.lemma;
-      return lemma && { ...inWords(lemma + after, all.slice(from, to).join(" ").replaceAll(" s ", "'s ").replace(/ s$/, "'s")), pos: small === "without" ? "adjective" : entry.pos, stem: entry.stem };
+      return lemma && { ...inWords([...before, lemma + after].join(" "), all.slice(from, to).join(" ").replaceAll(" s ", "'s ").replace(/ s$/, "'s")), pos: small === "without" ? "adjective" : entry.pos, stem: entry.stem };
     };
     // "Than yours" is سىزنىڭكىدىن.
     if (small === "than" && !over && Object.hasOwn(mine.words, all[next]) && (next + 1 === all.length || skip.includes(all[next + 1]))) {
@@ -2341,9 +2341,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "The end of the book" is كىتابنىڭ ئاخىرى, but "a cup of tea" has no owner.
     if (all[end] === "of" && !owner && !measures.includes(all[end - 1])) {
       const master = owners[all[end + 1]], isKnownOne = master || beforeThing.includes(all[end + 1]) || pointers.includes(all[end + 1]), start = end + (isKnownOne ? 2 : 1);
-      const who = start < all.length ? nounAt(all, start, true) : undefined, last = start + (who?.size ?? 0);
+      // "Of this village" and "of the old house" say which one.
+      const plain = start < all.length ? nounAt(all, start, true) : undefined, how = !plain && isKnownOne && start + 1 < all.length ? first(all[start]) : undefined;
+      const isHow = how?.pos === "adjective", who = isHow ? nounAt(all, start + 1, true) : plain, last = start + (isHow ? 1 : 0) + (who?.size ?? 0);
+      const which = [grammar.english.pointed[all[end + 1]], isHow && how.lemma].filter(Boolean);
       if (who && (isKnownOne || who.entry.pos === "name") && !["s", "of"].includes(all[last])) {
-        entries.push(made(who.entry, [who.isPlural && "plural", master, "genitive"].filter(Boolean), end, last),
+        entries.push(made(who.entry, [who.isPlural && "plural", master, "genitive"].filter(Boolean), end, last, "", which),
           made(thing.entry, [...tags, "his-her-its-their", ending].filter(Boolean), from, end, following("his-her-its-their")));
         return { size: last - at, entries, over: last - at - 1, isPlain: !isMarked };
       }

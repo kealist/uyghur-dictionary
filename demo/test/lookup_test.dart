@@ -923,8 +923,18 @@ void main() {
       ('our team lost the match', 'ئەترىتىمىز ئۇتتۇردى'),
       (
         'the third chapter of this book is interesting',
-        'كىتابنىڭ ئۈچىنچى بابى قىزىق'
+        'بۇ كىتابنىڭ ئۈچىنچى بابى قىزىق'
       ),
+      ('what is the name of this street', 'بۇ كوچىنىڭ ئىسمى نېمە'),
+      ('he is the father of that girl', 'ئۇ قىزنىڭ ئاتىسى'),
+      ('the door of the big house is open', 'چوڭ ئۆينىڭ ئىشىكى ئوچۇق'),
+      ('the walls of my old house are thick', 'كونا ئۆيۈمنىڭ تاملىرى قېلىن'),
+      ('the end of this story is sad', 'بۇ ھېكايىنىڭ ئاخىرى غەمكىن'),
+      (
+        'i do not like the taste of this soup',
+        'بۇ شورپىنىڭ تەمىنى ياقتۇرمايمەن'
+      ),
+      ('who is the owner of this car', 'بۇ ماشىنىنىڭ ئىگىسى كىم'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
