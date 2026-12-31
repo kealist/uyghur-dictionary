@@ -4058,10 +4058,9 @@ class UyghurDictionary {
               ? [
                   _inWords(
                       piece.substring(1).split('=').first,
-                      piece.contains('=')
-                          ? piece.split('=').last
-                          : english.trim().replaceFirst(RegExp(r'[.?!]+$'), ''),
-                      'interjection')
+                      piece.split('=').elementAtOrNull(1) ??
+                          english.trim().replaceFirst(RegExp(r'[.?!]+$'), ''),
+                      piece.split('=').elementAtOrNull(2) ?? 'interjection')
                 ]
               : piece.startsWith('=')
                   ? _answersTo(piece.substring(1)).take(1).toList()

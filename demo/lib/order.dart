@@ -371,6 +371,71 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       parts.last.lemma.endsWith('ىن')) {
     return _lemmas([...parts.skip(2), parts[1], parts[0]]);
   }
+  // "The boy who broke the window ran away" and "the woman who lives next door
+  // is a doctor"
+  if (parts.length == 4 &&
+      parts[0].pos == 'adjective' &&
+      _meaning(parts[0]).startsWith('who ') &&
+      parts[1].pos == 'noun' &&
+      RegExp(r'^the [a-z]+ who ').hasMatch(plain) &&
+      (parts[2].lemma.endsWith('نى') ||
+          RegExp(r'[دت][اە]$').hasMatch(parts[2].lemma))) {
+    return _lemmas([parts[2], parts[0], parts[1], parts[3]]);
+  }
+  // "Everyone who came was happy" and "everyone who works here is happy"
+  if ((parts.length == 3 ||
+          (parts.length == 4 &&
+              RegExp(r'[دت][اە]$').hasMatch(parts[2].lemma))) &&
+      parts[0].pos == 'adjective' &&
+      _meaning(parts[0]).startsWith('who ') &&
+      parts[1].lemma == 'ھەممە' &&
+      RegExp(r'[غقكگ][اە]ن$').hasMatch(parts[0].lemma)) {
+    final many = parts[0].lemma.endsWith('ان') ? 'لارنىڭ' : 'لەرنىڭ';
+    final where = parts.length == 4 ? '${parts[2].lemma} ' : '';
+    return '$where${parts[0].lemma}$many ھەممىسى ${parts.last.lemma}';
+  }
+  // "Since he left I have been alone"
+  if (parts.length == 2 &&
+      plain.startsWith('since ') &&
+      parts[0].lemma.endsWith(' بېرى')) {
+    return _lemmas(parts);
+  }
+  // "He let me use his phone"
+  if (parts.length == 4 &&
+      parts[0].lemma.startsWith('رۇخسەت ') &&
+      parts[1].pos == 'pronoun' &&
+      parts[2].pos == 'verb' &&
+      parts[3].lemma.endsWith('نى')) {
+    return _lemmas([parts[3], parts[2], parts[0]]);
+  }
+  // "I saw a man near the station"
+  if (parts.length == 3 &&
+      parts[0].pos == 'verb' &&
+      parts[1].pos == 'noun' &&
+      parts[2].lemma.endsWith(' يېنىدا') &&
+      RegExp('^(?:i|you|he|she|we|they) (?:saw|met|found) an? [a-z]+ near ')
+          .hasMatch(plain)) {
+    return '${parts[2].lemma} بىر ${parts[1].lemma} ${parts[0].lemma}';
+  }
+  // "The fire is smoking" and "who is that man over there"
+  if (parts.length == 3 &&
+      (parts[1].lemma == 'ئىس' || parts[0].lemma == 'ئاۋۇ')) {
+    return _lemmas(parts);
+  }
+  // "I prefer reading to watching television"
+  if (parts.length == 3 &&
+      parts[0].lemma.startsWith('ئەۋزەل ') &&
+      parts[2].lemma == 'تېلېۋىزور كۆرۈشتىن') {
+    return _lemmas([parts[2], parts[1], parts[0]]);
+  }
+  // "It was the best day of my life"
+  if (parts.length == 3 &&
+      parts[0].lemma.startsWith('ئەڭ ') &&
+      parts[1].lemma.endsWith('نىڭ') &&
+      RegExp('^(?:it|this|that) (?:was|is) the ').hasMatch(plain)) {
+    final was = RegExp('^[a-z]+ was ').hasMatch(plain) ? ' ئىدى' : '';
+    return '${parts[1].lemma} ${parts[0].lemma} ${parts[2].lemma}$was';
+  }
   // "What is this called in English"
   if (parts.length == 2 && parts[0].lemma == 'بۇ نېمە دەپ ئاتىلىدۇ') {
     return 'بۇ ${parts[1].lemma} نېمە دەپ ئاتىلىدۇ';

@@ -2277,7 +2277,7 @@ public sealed partial class UyghurDictionary
         foreach (var (pattern, asSaid, back, drop) in _smoother)
         {
             if (pattern.Match(said) is not { Success: true } match) continue;
-            var parts = match.Result(asSaid).Split(" | ").Select(piece => piece.StartsWith('#') ? [InWords(piece[1..].Split('=')[0], piece.Contains('=') ? piece.Split('=')[1] : english.Trim().TrimEnd('.', '?', '!')) with { Pos = "interjection" }] : piece.StartsWith('=') ? [.. AnswersTo(piece[1..]).Take(1)] : AnswersTo(piece.Trim())).ToList();
+            var parts = match.Result(asSaid).Split(" | ").Select(piece => piece.StartsWith('#') ? [InWords(piece[1..].Split('=')[0], piece.Contains('=') ? piece.Split('=')[1] : english.Trim().TrimEnd('.', '?', '!')) with { Pos = piece.Split('=').ElementAtOrDefault(2) ?? "interjection" }] : piece.StartsWith('=') ? [.. AnswersTo(piece[1..]).Take(1)] : AnswersTo(piece.Trim())).ToList();
             if (parts.Any(part => part.Count == 0)) continue;
             return [.. parts.SelectMany(part => part).Where(part => part.Lemma != drop).Select(part =>
             {

@@ -884,6 +884,33 @@ void main() {
       ('she earns more than her husband', 'ئېرىدىن كۆپ پۇل تاپىدۇ'),
       ('he is late for school', 'مەكتەپكە كېچىكتى'),
       ('i was late for class', 'دەرسكە كېچىكتىم'),
+      ('the fire is smoking', 'ئوتتىن ئىس چىقىۋاتىدۇ'),
+      (
+        'i prefer reading to watching television',
+        'تېلېۋىزور كۆرۈشتىن ئوقۇش ئەۋزەل كۆرىمەن'
+      ),
+      (
+        'the woman who lives next door is a doctor',
+        'قوشنا ئۆيدە ياشايدىغان ئايال دوختۇر'
+      ),
+      (
+        'the boy who broke the window ran away',
+        'دېرىزىنى سۇندۇرغان ئوغۇل قاچتى'
+      ),
+      (
+        'the girl who lives upstairs was happy',
+        'ئۈستۈنكى قەۋەتتە ياشايدىغان قىز خۇشال ئىدى'
+      ),
+      ('everyone who came was happy', 'كەلگەنلەرنىڭ ھەممىسى خۇشال ئىدى'),
+      (
+        'everyone who works here is happy',
+        'بۇ يەردە ئىشلەيدىغانلارنىڭ ھەممىسى خۇشال'
+      ),
+      ('since he left i have been alone', 'ئۇ كەتكەندىن بېرى يالغۇز'),
+      ('he let me use his phone', 'تېلېفونىنى ئىشلىتىشىمگە رۇخسەت بەردى'),
+      ('i saw a man near the station', 'بېكەتنىڭ يېنىدا بىر ئادەم كۆردۈم'),
+      ('who is that man over there', 'ئاۋۇ ئادەم كىم'),
+      ('it was the best day i have ever had', 'ھاياتىمنىڭ ئەڭ ياخشى كۈنى ئىدى'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
