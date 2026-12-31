@@ -2777,6 +2777,9 @@ class UyghurDictionary {
     _thoughtOfMe(parts, wanted.split(' '));
     _seenDoing(parts);
     _eachOther(parts, wanted.split(' '));
+    _whichFrom(parts, wanted.split(' '));
+    _wayTo(parts, wanted.split(' '));
+    _inTongue(parts, wanted.split(' '));
     // An unknown word or two is left out, but most of the sentence must be known.
     if (parts.nonNulls.length * 2 <= parts.length) return [];
     for (final answer in parts.nonNulls) {
@@ -3015,6 +3018,25 @@ class UyghurDictionary {
   /// "Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him
   /// sing".
   void _sensing(List<String> all) {
+    // "I have been ill since Monday" says that I am.
+    final now = const {
+      'i': 'am',
+      'he': 'is',
+      'she': 'is',
+      'it': 'is',
+      'you': 'are',
+      'we': 'are',
+      'they': 'are'
+    }[all.firstOrNull];
+    if (now != null &&
+        all.length > 5 &&
+        const ['have', 'has', 've'].contains(all[1]) &&
+        all[2] == 'been' &&
+        all[4] == 'since' &&
+        all[3] != 'to' &&
+        !all[3].endsWith('ing')) {
+      all.replaceRange(1, 3, [now]);
+    }
     final until = [
       ...(_english['days'] as Map)['names'] as List,
       ...const [
@@ -3049,7 +3071,7 @@ class UyghurDictionary {
       }
       if (all[i] == 'sick' &&
           i > 0 &&
-          all[i - 1] == 'been' &&
+          const ['been', 'am', 'm', 'are', 're'].contains(all[i - 1]) &&
           i + 1 < all.length &&
           const ['for', 'since'].contains(all[i + 1])) {
         all[i] = 'ill';
@@ -3088,6 +3110,83 @@ class UyghurDictionary {
           .firstOrNull;
       if (plain != null) all[i + 1] = plain;
     }
+  }
+
+  /// "Which door did he come from" is قايسى ئىشىكتىن, and "which city are you from" سىز
+  /// قايسى شەھەردىن.
+  void _whichFrom(List<Entry?> parts, List<String> words) {
+    if (words.length < 5 ||
+        !const ['which', 'what'].contains(words[0]) ||
+        words.last != 'from') {
+      return;
+    }
+    final thing = _searchPhrase(words[1], words[1]).firstOrNull;
+    if (thing?.pos != 'noun') return;
+    final from = decline(thing!.stem, const ['ablative']).firstOrNull;
+    if (from == null) return;
+    final at = parts.indexWhere((part) => part?.lemma == 'قەيەردىن');
+    final who = const {
+      'you': 'سىز',
+      'he': 'ئۇ',
+      'she': 'ئۇ',
+      'it': 'ئۇ',
+      'they': 'ئۇلار'
+    }[words[3]];
+    if (at >= 0) {
+      parts[at] =
+          _inWords('قايسى $from', 'which ${words[1]}', 'pronoun', thing.stem);
+    } else if (words.length == 5 &&
+        const ['is', 'are'].contains(words[2]) &&
+        who != null) {
+      parts.replaceRange(0, parts.length,
+          [_inWords('$who قايسى $from', words.join(' '), 'noun', thing.stem)]);
+    }
+  }
+
+  /// "The way to the station" is بېكەتكە بارىدىغان يول.
+  void _wayTo(List<Entry?> parts, List<String> words) {
+    final way = words.indexOf('way');
+    if (way < 0 || way + 1 >= words.length || words[way + 1] != 'to') return;
+    for (var i = 0; i + 1 < parts.length; i++) {
+      final place = parts[i + 1];
+      if (parts[i]?.pos != 'noun' ||
+          parts[i]!.stem != 'يول' ||
+          place?.pos != 'noun' ||
+          !RegExp(r'[غقگك][اە]$').hasMatch(place!.lemma)) {
+        continue;
+      }
+      parts.removeAt(i + 1);
+      // "Is this the way to the market" is بۇ بازارغا بارىدىغان يولمۇ.
+      final road = parts[i]!;
+      final opens = road.lemma.startsWith('بۇ ') ? 'بۇ ' : '';
+      if (opens.isNotEmpty) {
+        parts[i] = _inWords(
+            road.lemma.substring(3), road.meanings[0], road.pos, road.stem);
+      }
+      parts.insert(
+          i,
+          _inWords('$opens${place.lemma} بارىدىغان', place.meanings[0],
+              'adjective', 'بار'));
+      return;
+    }
+  }
+
+  /// "How do you say this in Uyghur" is بۇنى ئۇيغۇرچە قانداق دەيسىز.
+  void _inTongue(List<Entry?> parts, List<String> words) {
+    if (words.length < 3 || words[words.length - 2] != 'in') return;
+    final said = words[words.length - 3], tongue = parts.lastOrNull;
+    final what = const {'this': 'بۇنى', 'that': 'ئۇنى'}[said];
+    if (what == null ||
+        tongue == null ||
+        !parts.any((part) => part?.pos == 'verb') ||
+        !RegExp(r'چ(ە|ىنى)$| تىلىدا$').hasMatch(tongue.lemma)) {
+      return;
+    }
+    parts.replaceRange(parts.length - 1, parts.length, [
+      _inWords(what, said, 'pronoun', what),
+      _inWords(tongue.lemma.replaceFirst(RegExp(r'ىنى$'), 'ە'),
+          tongue.meanings[0], tongue.pos, tongue.stem),
+    ]);
   }
 
   /// "We know each other" is بىر-بىرىمىزنى.
@@ -3631,6 +3730,13 @@ class UyghurDictionary {
     }
     if (all.length > 1 && all[0] == 'congratulations' && all[1] == 'on') {
       all[1] = 'to';
+    }
+    // "Which door did he come from" asks where he came from.
+    if (all.length > 4 &&
+        const ['which', 'what'].contains(all[0]) &&
+        all.last == 'from' &&
+        const ['do', 'does', 'did'].contains(all[2])) {
+      all.replaceRange(0, 2, const ['where']);
     }
     _describing(all);
     _sensing(all);

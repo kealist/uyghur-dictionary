@@ -456,11 +456,25 @@ void main() {
       ('I saw the children playing', 'بالىلارنىڭ ئوينىغىنىنى كۆردۈم'),
       ('I helped my mother cook', 'ئانامغا پىشۇرۇشقا ياردەم بەردىم'),
       ('he was tired of his work', 'ئىشىدىن ھېرىپ كەتتى'),
-      ('tell me everything you know', 'ماڭا سىز بىلىدىغان ھەممە نەرسىنى ئېيتىڭ'),
+      (
+        'tell me everything you know',
+        'ماڭا سىز بىلىدىغان ھەممە نەرسىنى ئېيتىڭ'
+      ),
       ('the train was an hour late', 'پويىز بىر سائەت كېچىكتى'),
       ('we love each other', 'بىر-بىرىمىزنى ياخشى كۆرىمىز'),
       ('it is too expensive for me', 'مەن ئۈچۈن بەك قىممەت'),
       ('the weather will be nice tomorrow', 'ھاۋا ئەتە ئوبدان بولىدۇ'),
+      ('I have been sick for three days', 'ئۈچ كۈندىن بېرى بىمارمەن'),
+      (
+        'which platform does the train leave from',
+        'پويىز قايسى سۇپىدىن كېتىدۇ'
+      ),
+      (
+        'can you tell me the way to the station',
+        'ماڭا بېكەتكە بارىدىغان يولنى ئېيتالامسىز'
+      ),
+      ('how do you say this in Uyghur', 'بۇنى ئۇيغۇرچە قانداق دەيسىز'),
+      ('the more I read the more I learn', 'قانچە ئوقۇسام، شۇنچە ئۆگىنىمەن'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

@@ -1767,6 +1767,9 @@ public sealed partial class UyghurDictionary
         ThoughtOfMe(parts, wanted.Split(' '));
         SeenDoing(parts);
         EachOther(parts, wanted.Split(' '));
+        WhichFrom(parts, wanted.Split(' '));
+        WayTo(parts, wanted.Split(' '));
+        InTongue(parts, wanted.Split(' '));
         // An unknown word or two is left out, but most of the sentence must be known.
         if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
         foreach (var answer in parts.OfType<Entry>())
@@ -1998,6 +2001,12 @@ public sealed partial class UyghurDictionary
             }
         }
         if (all.Count > 1 && all[0] == "congratulations" && all[1] == "on") all[1] = "to";
+        // "Which door did he come from" asks where he came from.
+        if (all.Count > 4 && all[0] is "which" or "what" && all[^1] == "from" && all[2] is "do" or "does" or "did")
+        {
+            all.RemoveAt(0);
+            all[0] = "where";
+        }
         Describing(all);
         Sensing(all);
         // "He went in" is كىردى.
@@ -2418,6 +2427,13 @@ public sealed partial class UyghurDictionary
     /// <summary>"Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him sing".</summary>
     private void Sensing(List<string> all)
     {
+        // "I have been ill since Monday" says that I am.
+        if (all.Count > 5 && all[1] is "have" or "has" or "ve" && all[2] == "been" && all[4] == "since" && all[3] != "to" && !all[3].EndsWith("ing", StringComparison.Ordinal)
+            && all[0] switch { "i" => "am", "he" or "she" or "it" => "is", "you" or "we" or "they" => "are", _ => null } is { } now)
+        {
+            all.RemoveAt(1);
+            all[1] = now;
+        }
         bool IsTime(string word) => _dayNames.Contains(word) || word is "morning" or "noon" or "evening" or "night" or "midnight" or "today" or "tomorrow";
         for (var i = 0; i < all.Count; i++)
         {
@@ -2427,7 +2443,7 @@ public sealed partial class UyghurDictionary
                 (all[i - 2], all[i - 1], all[i]) = ("late", all[i - 2] is "a" or "an" ? "one" : all[i - 2], all[i - 1]);
             }
             if (all[i] == "late" && i > 1 && all[i - 2] is "a" or "an" && all[i - 1] is "minute" or "hour" or "day" or "week") all[i - 2] = "one";
-            if (all[i] == "sick" && i > 0 && all[i - 1] == "been" && i + 1 < all.Count && all[i + 1] is "for" or "since") all[i] = "ill";
+            if (all[i] == "sick" && i > 0 && all[i - 1] is "been" or "am" or "m" or "are" or "re" && i + 1 < all.Count && all[i + 1] is "for" or "since") all[i] = "ill";
             // "From morning to night" is ئەتىگەندىن كەچكىچە.
             if (all[i] == "from" && i + 3 < all.Count && all[i + 2] == "to" && IsTime(all[i + 1]) && IsTime(all[i + 3]))
             {
@@ -2441,6 +2457,49 @@ public sealed partial class UyghurDictionary
             if (i + 1 >= all.Count || !(all[i - 1] is "saw" or "see" or "heard" or "hear") || !(all[i] is "me" or "you" or "him" or "us" or "them") || !Regex.IsMatch(all[i + 1], "^[a-z]{2,}ing$")) continue;
             if (FormsOf(all[i + 1]).Skip(1).FirstOrDefault(form => SearchPhrase("to " + form, form).FirstOrDefault()?.Pos == "verb") is { } plain) all[i + 1] = plain;
         }
+    }
+
+    /// <summary>"Which door did he come from" is قايسى ئىشىكتىن, and "which city are you from" سىز قايسى شەھەردىن.</summary>
+    private void WhichFrom(List<Entry?> parts, string[] words)
+    {
+        if (words.Length < 5 || !(words[0] is "which" or "what") || words[^1] != "from") return;
+        if (SearchPhrase(words[1], words[1]).FirstOrDefault() is not { Pos: "noun" } thing || Decline(thing.Stem, "ablative").FirstOrDefault() is not { } from) return;
+        var at = parts.FindIndex(part => part?.Lemma == "قەيەردىن");
+        var who = words[3] switch { "you" => "سىز", "he" or "she" or "it" => "ئۇ", "they" => "ئۇلار", _ => null };
+        if (at >= 0) parts[at] = InWords($"قايسى {from}", $"which {words[1]}") with { Pos = "pronoun", Stem = thing.Stem };
+        else if (words.Length == 5 && words[2] is "is" or "are" && who is not null)
+        {
+            parts.Clear();
+            parts.Add(InWords($"{who} قايسى {from}", string.Join(' ', words)) with { Pos = "noun", Stem = thing.Stem });
+        }
+    }
+
+    /// <summary>"The way to the station" is بېكەتكە بارىدىغان يول.</summary>
+    private void WayTo(List<Entry?> parts, string[] words)
+    {
+        var way = Array.IndexOf(words, "way");
+        if (way < 0 || way + 1 >= words.Length || words[way + 1] != "to") return;
+        for (var i = 0; i + 1 < parts.Count; i++)
+        {
+            if (parts[i] is not { Pos: "noun", Stem: "يول" } || parts[i + 1] is not { Pos: "noun" } place || !Regex.IsMatch(place.Lemma, "[غقگك][اە]$")) continue;
+            parts.RemoveAt(i + 1);
+            // "Is this the way to the market" is بۇ بازارغا بارىدىغان يولمۇ.
+            var road = parts[i]!;
+            var opens = road.Lemma.StartsWith("بۇ ", StringComparison.Ordinal) ? "بۇ " : "";
+            if (opens != "") parts[i] = InWords(road.Lemma[3..], road.Meanings[0]) with { Pos = road.Pos, Stem = road.Stem };
+            parts.Insert(i, InWords($"{opens}{place.Lemma} بارىدىغان", place.Meanings[0]) with { Pos = "adjective", Stem = "بار" });
+            return;
+        }
+    }
+
+    /// <summary>"How do you say this in Uyghur" is بۇنى ئۇيغۇرچە قانداق دەيسىز.</summary>
+    private void InTongue(List<Entry?> parts, string[] words)
+    {
+        if (words.Length < 3 || words[^2] != "in" || parts.Count == 0 || parts[^1] is not { } tongue) return;
+        var what = words[^3] switch { "this" => "بۇنى", "that" => "ئۇنى", _ => null };
+        if (what is null || !parts.Exists(part => part?.Pos == "verb") || !Regex.IsMatch(tongue.Lemma, "چ(ە|ىنى)$| تىلىدا$")) return;
+        parts[^1] = InWords(what, words[^3]) with { Pos = "pronoun" };
+        parts.Add(InWords(Regex.Replace(tongue.Lemma, "ىنى$", "ە"), tongue.Meanings[0]) with { Pos = tongue.Pos, Stem = tongue.Stem });
     }
 
     /// <summary>"We know each other" is بىر-بىرىمىزنى.</summary>

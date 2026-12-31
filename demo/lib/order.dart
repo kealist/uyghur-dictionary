@@ -30,7 +30,7 @@ final _clause =
 
 /// Words that ask stand right before the verb: دۇكان قاچان ئېچىلىدۇ.
 final _asks = RegExp(
-    r'^(how|what|where|when|why|who|whom|at what time.*|how (old|far|long|often))$');
+    r'^(how|what|where|which [a-z]+|when|why|who|whom|at what time.*|how (old|far|long|often))$');
 
 /// The subject of a part that has its own: ئۇنىڭ in ئۇنىڭ دېگەنلىكىنى, "that he said".
 final _owner =
@@ -76,6 +76,14 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 /// or where the parts would not stand in a sure order.
 String? inUyghurOrder(String text, List<Entry> parts) {
   if (_order(text.toLowerCase(), parts) case final told?) return told;
+  // "The more I read the more I learn" is قانچە ئوقۇسام، شۇنچە ئۆگىنىمەن.
+  if (parts.length == 4 &&
+      parts[0].lemma == 'قانچە' &&
+      parts[1].pos == 'verb' &&
+      parts[2].lemma == 'شۇنچە' &&
+      parts[3].pos == 'verb') {
+    return '${_lemmas(parts.sublist(0, 2))}، ${_lemmas(parts.sublist(2))}';
+  }
   final answers = _described(text.toLowerCase(), parts);
   if (answers.length < 2 || answers.length > 10) return null;
   final low = text.toLowerCase();
@@ -723,6 +731,8 @@ String? _sentence(String text, List<Entry> answers) {
         _clause.hasMatch(_meaning(e)) ||
         _joins.hasMatch(_meaning(e)) &&
             !tied.contains(e) &&
+            // "Which shop" asks.
+            !_asks.hasMatch(_meaning(e)) &&
             // "Who told you that" asks.
             !(isVerb(e) && _asks.hasMatch(_meaning(answers.first))) &&
             // "The letter that she wrote" stands as it should.

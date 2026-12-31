@@ -1177,6 +1177,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     thoughtOfMe(parts, wanted.split(" "));
     seenDoing(parts);
     eachOther(parts, wanted.split(" "));
+    whichFrom(parts, wanted.split(" "));
+    wayTo(parts, wanted.split(" "));
+    inTongue(parts, wanted.split(" "));
     const answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (answers.length * 2 <= parts.length) return [];
@@ -1322,6 +1325,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (all[i] === "cost" && ["will", "ll", "would"].includes(all[i - 1]) && all[i + 1] === "a" && all[i + 2] === "lot") all.splice(i, 3, "be", "expensive");
     }
     if (all[0] === "congratulations" && all[1] === "on") all[1] = "to";
+    // "Which door did he come from" asks where he came from.
+    if (["which", "what"].includes(all[0]) && all.at(-1) === "from" && all.length > 4 && ["do", "does", "did"].includes(all[2])) all.splice(0, 2, "where");
     describing(all);
     sensing(all);
     // "He went in" is كىردى.
@@ -2226,12 +2231,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
   /** "Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him sing". */
   function sensing(all) {
+    // "I have been ill since Monday" says that I am.
+    const is = { i: "am", he: "is", she: "is", it: "is", you: "are", we: "are", they: "are" }[all[0]];
+    if (is && ["have", "has", "ve"].includes(all[1]) && all[2] === "been" && all[4] === "since" && all.length > 5 && all[3] !== "to" && !all[3].endsWith("ing")) all.splice(1, 2, is);
     const until = [...grammar.english.days.names, "morning", "noon", "evening", "night", "midnight", "today", "tomorrow"];
     for (let i = 0; i < all.length; i++) {
       // "An hour late" is "late one hour", and "sick for a week" ill.
       if (all[i] === "late" && i > 2 && /^(second|minute|hour|day|week|month|year)s?$/.test(all[i - 1]) && ["am", "m", "is", "s", "are", "re", "was", "were", "be", "been"].includes(all[i - 3])) all.splice(i - 2, 3, "late", ["a", "an"].includes(all[i - 2]) ? "one" : all[i - 2], all[i - 1]);
       if (all[i] === "late" && i > 1 && ["a", "an"].includes(all[i - 2]) && ["minute", "hour", "day", "week"].includes(all[i - 1])) all[i - 2] = "one";
-      if (all[i] === "sick" && all[i - 1] === "been" && ["for", "since"].includes(all[i + 1])) all[i] = "ill";
+      if (all[i] === "sick" && ["been", "am", "m", "are", "re"].includes(all[i - 1]) && ["for", "since"].includes(all[i + 1])) all[i] = "ill";
       // "From morning to night" is ئەتىگەندىن كەچكىچە.
       if (all[i] === "from" && all[i + 2] === "to" && until.includes(all[i + 1]) && until.includes(all[i + 3])) {
         all[i + 2] = "until";
@@ -2244,6 +2252,30 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const plain = formsOf(all[i + 1]).slice(1).find((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb");
       if (plain) all[i + 1] = plain;
     }
+  }
+  /** "Which door did he come from" is قايسى ئىشىكتىن, and "which city are you from" سىز قايسى شەھەردىن. */
+  function whichFrom(parts, words) {
+    if (!["which", "what"].includes(words[0]) || words.at(-1) !== "from" || words.length < 5) return;
+    const thing = searchPhrase(words[1], words[1])[0], from = thing?.pos === "noun" && decline(thing.stem, ["ablative"])[0];
+    if (!from) return;
+    const at = parts.findIndex((part) => part?.lemma === "قەيەردىن"), who = { you: "سىز", he: "ئۇ", she: "ئۇ", it: "ئۇ", they: "ئۇلار" }[words[3]];
+    if (at >= 0) parts[at] = { ...inWords(`قايسى ${from}`, `which ${words[1]}`), pos: "pronoun", stem: thing.stem };
+    else if (words.length === 5 && ["is", "are"].includes(words[2]) && who) parts.splice(0, parts.length, { ...inWords(`${who} قايسى ${from}`, words.join(" ")), pos: "noun", stem: thing.stem });
+  }
+  /** "The way to the station" is بېكەتكە بارىدىغان يول. */
+  function wayTo(parts, words) {
+    const at = parts.findIndex((part, i) => part?.pos === "noun" && part.stem === "يول" && parts[i + 1]?.pos === "noun" && /[غقگك][اە]$/.test(parts[i + 1].lemma));
+    if (at < 0 || !words.some((word, i) => word === "way" && words[i + 1] === "to")) return;
+    // "Is this the way to the market" is بۇ بازارغا بارىدىغان يولمۇ.
+    const [place] = parts.splice(at + 1, 1), way = parts[at], opens = way.lemma.startsWith("بۇ ") ? "بۇ " : "";
+    if (opens) parts[at] = { ...inWords(way.lemma.slice(3), way.meanings[0]), pos: way.pos, stem: way.stem };
+    parts.splice(at, 0, { ...inWords(`${opens}${place.lemma} بارىدىغان`, place.meanings[0]), pos: "adjective", stem: "بار" });
+  }
+  /** "How do you say this in Uyghur" is بۇنى ئۇيغۇرچە قانداق دەيسىز. */
+  function inTongue(parts, words) {
+    const tongue = parts.at(-1), what = { this: "بۇنى", that: "ئۇنى" }[words.at(-3)];
+    if (!what || words.at(-2) !== "in" || !parts.some((part) => part?.pos === "verb") || !/چ(ە|ىنى)$| تىلىدا$/.test(tongue?.lemma ?? "")) return;
+    parts.splice(-1, 1, { ...inWords(what, words.at(-3)), pos: "pronoun" }, { ...inWords(tongue.lemma.replace(/ىنى$/, "ە"), tongue.meanings[0]), pos: tongue.pos, stem: tongue.stem });
   }
   /** "We know each other" is بىر-بىرىمىزنى. */
   function eachOther(parts, words) {
