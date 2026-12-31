@@ -244,6 +244,30 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       const ['noun', 'name', 'adverb'].contains(parts[1].pos)) {
     return _lemmas(parts);
   }
+  // "My father let me drive the car"
+  final whose = parts.indexWhere(
+      (part) => part.pos == 'pronoun' && part.lemma.endsWith('نىڭ'));
+  if (whose > 0 &&
+      whose < 3 &&
+      parts[whose - 1].lemma.startsWith('رۇخسەت ') &&
+      whose + 1 < parts.length &&
+      parts[whose + 1].pos == 'verb') {
+    return _lemmas([
+      ...parts.take(whose - 1),
+      parts[whose],
+      ...parts.skip(whose + 2),
+      parts[whose + 1],
+      parts[whose - 1]
+    ]);
+  }
+  // "Thank you for helping me"
+  if (parts.length > 1 &&
+      parts.length < 4 &&
+      parts[0].lemma == 'رەھمەت سىزگە' &&
+      parts[1].pos == 'verb' &&
+      parts[1].lemma.endsWith(' ئۈچۈن')) {
+    return _lemmas([...parts.skip(2), parts[1], parts[0]]);
+  }
   // "My name is Alim"
   if (parts.length == 2 &&
       parts[0].lemma == 'مېنىڭ ئىسمىم' &&

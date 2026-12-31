@@ -2946,7 +2946,7 @@ class UyghurDictionary {
           }[point[2]] ?? 'show'} ${point[3]}');
     }
     final phone = RegExp(
-            r'^(.*\b(?:forget|forgot|remember|remembered) to) call (me|him|her|us|them|you)$')
+            r'^(.*\b(?:forget|forgot|remember|remembered|(?:tell|told|ask|asked|want|wants|wanted) (?:me|him|her|us|them|you)) to) call (me|him|her|us|them|you)$')
         .firstMatch(said);
     if (phone != null) return _answersTo('${phone[1]} phone ${phone[2]}');
     final want = RegExp(
@@ -3021,6 +3021,91 @@ class UyghurDictionary {
     if (goal == null) return null;
     return [
       ...(helped[0].pos == 'interjection' ? helped.take(1) : helped),
+      _inWords(
+          goal,
+          doing[0].meanings[0].replaceFirst(RegExp('^I will '), 'to '),
+          'verb',
+          doing[0].stem),
+      ...doing.skip(1)
+    ];
+  }
+
+  /// "He let me go" is مېنىڭ كېتىشىمگە رۇخسەت بەردى; the "her" of "made her sad" is no
+  /// "her sadness", and "someone knocking" goes like "him knocking".
+  List<Entry>? _allowedTo(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ')) return null;
+    final sit =
+        RegExp(r'^(.*\bma(?:de|ke|kes) (?:me|him|her|us|them|you) sit) down$')
+            .firstMatch(said);
+    if (sit != null) return _answersTo(sit[1]!);
+    final her = RegExp(
+            r'^(.*\b(?:made|make|makes|saw|heard|see|hear) )(her|someone|somebody) ([a-z]+(?: .+)?)$')
+        .firstMatch(said);
+    if (her != null) {
+      final parts = _answersTo('${her[1]}him ${her[3]}');
+      final at = parts.indexWhere((part) =>
+          (part.lemma == 'ئۇنى' || part.lemma == 'ئۇنىڭ') &&
+          part.meanings[0] == 'him');
+      if (at < 0 ||
+          parts.length < 3 ||
+          !(parts[at].lemma == 'ئۇنىڭ' ||
+              (RegExp(r'ma(de|ke|kes) $').hasMatch(her[1]!) &&
+                  at + 1 < parts.length &&
+                  parts[at + 1].pos == 'adjective'))) return null;
+      final lemma = her[2] == 'her'
+          ? parts[at].lemma
+          : parts[at].lemma == 'ئۇنى'
+              ? 'بىرىنى'
+              : 'بىرىنىڭ';
+      return [
+        ...parts.take(at),
+        _inWords(lemma, her[2]!, 'pronoun'),
+        ...parts.skip(at + 1)
+      ];
+    }
+    final allow = RegExp(
+            r'^((?:.+ )?)(let|lets|allow|allows|allowed) (me|him|her|us|them|you) (?:to )?(?!(?:in|out|down|off|be|by|on|up|through|pass|know|have|alone)\b)([a-z]+(?: .+)?)$')
+        .firstMatch(said);
+    if (allow == null ||
+        (allow[2]!.startsWith('let') &&
+            const ['', 'please '].contains(allow[1]))) return null;
+    final before = allow[1]!, verb = allow[2]!, who = allow[3]!;
+    final isAfterAux = RegExp(
+            r"\b(?:do|does|did|will|would|can|could|should|must|may|not|to) $|n['’]t $")
+        .hasMatch(before);
+    final form = verb == 'lets'
+        ? 'allows'
+        : verb != 'let'
+            ? verb
+            : isAfterAux
+                ? 'allow'
+                : 'allowed';
+    final parts = _answersTo('${before == 'please ' ? '' : before}$form it');
+    final doing = _worked(allow[4]!),
+        kept = [...parts.where((part) => part.lemma != 'ئۇنىڭغا')];
+    if (doing.isEmpty ||
+        kept.length == parts.length ||
+        !kept.any((part) => part.lemma.startsWith('رۇخسەت '))) return null;
+    final goal = conjugate(doing[0].stem, [
+      'verbal-noun',
+      const {'me': 'my', 'us': 'our', 'you': 'your-polite'}[who] ??
+          'his-her-its-their',
+      'dative'
+    ]).firstOrNull;
+    if (goal == null) return null;
+    const whose = {
+      'me': 'مېنىڭ',
+      'him': 'ئۇنىڭ',
+      'her': 'ئۇنىڭ',
+      'us': 'بىزنىڭ',
+      'them': 'ئۇلارنىڭ',
+      'you': 'سىزنىڭ'
+    };
+    return [
+      ...kept,
+      _inWords(whose[who]!, who, 'pronoun'),
       _inWords(
           goal,
           doing[0].meanings[0].replaceFirst(RegExp('^I will '), 'to '),
@@ -3506,7 +3591,8 @@ class UyghurDictionary {
             _ordered(english) ??
             _visiting(english) ??
             _aboutWhom(english) ??
-            _helpedTo(english))
+            _helpedTo(english) ??
+            _allowedTo(english))
         case final short?) {
       return short;
     }
@@ -6937,7 +7023,8 @@ class UyghurDictionary {
           (objects['verbs'] as List).contains(found!.stem) &&
               !((objects['pronouns'] as Map).containsKey(all[i + 1]) &&
                   end + 1 == all.length &&
-                  const ['eat', 'drink', 'read', 'write'].contains(verb)) ||
+                  const ['eat', 'drink', 'read', 'write', 'wait']
+                      .contains(verb)) ||
           found.stem.contains(' ') ||
           end + 1 < all.length && !skip.contains(all[end + 1]) ||
           _searchPhrase(verb, verb).firstOrNull?.pos == 'adjective') {
@@ -11066,7 +11153,12 @@ class UyghurDictionary {
       final entry = _describe(word);
       byLemma.putIfAbsent(entry.lemma, () => entry);
     }
-    return [...byLemma.values];
+    // "Read her book" is no "read a book".
+    final verbs =
+        RegExp(r'\b(my|your|his|her|our|their) [a-z]+$').hasMatch(wanted)
+            ? (_english['owned'] as Map)['verbs'] as List
+            : const [];
+    return [...byLemma.values.where((entry) => !verbs.contains(entry.stem))];
   }
 
   static final _article = RegExp(r'^(an?|the)$');
@@ -11078,9 +11170,12 @@ class UyghurDictionary {
       final plain = _searchPhrase('to $made', made)
           .where((one) => one.pos == 'verb')
           .firstOrNull;
-      final lemma = plain == null
-          ? null
-          : conjugate(plain.stem, ['causative', 'infinitive']).firstOrNull;
+      final own = ((_english['owned'] as Map)['made'] as Map)[made] as String?;
+      final lemma = own != null
+          ? conjugate(own, ['infinitive']).firstOrNull
+          : plain == null
+              ? null
+              : conjugate(plain.stem, ['causative', 'infinitive']).firstOrNull;
       if (lemma == null) return [];
       return [
         _inWords(lemma, 'to make $made', 'verb',

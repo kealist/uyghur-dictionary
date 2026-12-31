@@ -1207,7 +1207,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (please) return answersTo(please[1]);
     const point = /^(.*\b)?point(s|ed|ing)? (?:at|to) (.+)$/.exec(said);
     if (point) return answersTo(`${point[1] ?? ""}${{ s: "shows", ed: "showed", ing: "showing" }[point[2]] ?? "show"} ${point[3]}`);
-    const phone = /^(.*\b(?:forget|forgot|remember|remembered) to) call (me|him|her|us|them|you)$/.exec(said);
+    const phone = /^(.*\b(?:forget|forgot|remember|remembered|(?:tell|told|ask|asked|want|wants|wanted) (?:me|him|her|us|them|you)) to) call (me|him|her|us|them|you)$/.exec(said);
     if (phone) return answersTo(`${phone[1]} phone ${phone[2]}`);
     const want = /^(?:please )?(.+?) as (?:much|many|long|often) as (?:i|you|he|she|we|they) (?:want|wants|wanted|like|likes|liked)$/.exec(said);
     if (want) {
@@ -1229,6 +1229,29 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (!doing || !helped[0]?.lemma.startsWith("ياردەم") || helped.length > 3) return undefined;
     const [goal] = conjugate(doing.stem, ["verbal-noun", {"me":"my","him":"his-her-its-their","her":"his-her-its-their","us":"our","them":"his-her-its-their","you":"your-polite"}[help[3]], "dative"]);
     return goal ? [...(helped[0].pos === "interjection" ? helped.slice(0, 1) : helped), { ...inWords(goal, doing.meanings[0].replace(/^I will /, "to ")), pos: "verb", stem: doing.stem }, ...rest] : undefined;
+  }
+
+  /** "He let me go" is مېنىڭ كېتىشىمگە رۇخسەت بەردى; the "her" of "made her sad" is no "her sadness", and "someone knocking" goes like "him knocking". */
+  function allowedTo(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ")) return undefined;
+    const sit = /^(.*\bma(?:de|ke|kes) (?:me|him|her|us|them|you) sit) down$/.exec(said);
+    if (sit) return answersTo(sit[1]);
+    const her = /^(.*\b(?:made|make|makes|saw|heard|see|hear) )(her|someone|somebody) ([a-z]+(?: .+)?)$/.exec(said);
+    if (her) {
+      const parts = answersTo(`${her[1]}him ${her[3]}`), at = parts.findIndex((part) => (part.lemma === "ئۇنى" || part.lemma === "ئۇنىڭ") && part.meanings[0] === "him");
+      if (at < 0 || parts.length < 3 || !(parts[at].lemma === "ئۇنىڭ" || (/ma(de|ke|kes) $/.test(her[1]) && parts[at + 1]?.pos === "adjective"))) return undefined;
+      const lemma = her[2] === "her" ? parts[at].lemma : parts[at].lemma === "ئۇنى" ? "بىرىنى" : "بىرىنىڭ";
+      return parts.map((part, i) => (i === at ? { ...inWords(lemma, her[2]), pos: "pronoun" } : part));
+    }
+    const allow = /^((?:.+ )?)(let|lets|allow|allows|allowed) (me|him|her|us|them|you) (?:to )?(?!(?:in|out|down|off|be|by|on|up|through|pass|know|have|alone)\b)([a-z]+(?: .+)?)$/.exec(said);
+    if (!allow || (allow[2].startsWith("let") && ["", "please "].includes(allow[1]))) return undefined;
+    const isAfterAux = /\b(?:do|does|did|will|would|can|could|should|must|may|not|to) $|n['’]t $/.test(allow[1]), form = allow[2] === "lets" ? "allows" : allow[2] !== "let" ? allow[2] : isAfterAux ? "allow" : "allowed";
+    const parts = answersTo(`${allow[1] === "please " ? "" : allow[1]}${form} it`), [doing, ...rest] = worked(allow[4]);
+    const kept = parts.filter((part) => part.lemma !== "ئۇنىڭغا"), who = allow[3];
+    if (!doing || kept.length === parts.length || !kept.some((part) => part.lemma.startsWith("رۇخسەت "))) return undefined;
+    const [goal] = conjugate(doing.stem, ["verbal-noun", { me: "my", us: "our", you: "your-polite" }[who] ?? "his-her-its-their", "dative"]);
+    return goal ? [...kept, { ...inWords({"me":"مېنىڭ","him":"ئۇنىڭ","her":"ئۇنىڭ","us":"بىزنىڭ","them":"ئۇلارنىڭ","you":"سىزنىڭ"}[who], who), pos: "pronoun" }, { ...inWords(goal, doing.meanings[0].replace(/^I will /, "to ")), pos: "verb", stem: doing.stem }, ...rest] : undefined;
   }
 
   /** "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق. */
@@ -1375,7 +1398,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".
@@ -3055,7 +3078,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const end = isWhom ? i + 2 : skip.includes(all[next]) ? all.length : next + (nounAt(all, next, true)?.size ?? all.length), verb = all[end];
       if (end >= all.length || skip.includes(verb)) continue;
       const found = searchPhrase(`to ${verb}`, verb)[0];
-      if (found?.pos !== "verb" || (objects.verbs.includes(found.stem) && !(isWhom && end + 1 === all.length && ["eat", "drink", "read", "write"].includes(verb))) || found.stem.includes(" ") || (end + 1 < all.length && !skip.includes(all[end + 1])) || searchPhrase(verb, verb)[0]?.pos === "adjective") continue;
+      if (found?.pos !== "verb" || (objects.verbs.includes(found.stem) && !(isWhom && end + 1 === all.length && ["eat", "drink", "read", "write", "wait"].includes(verb))) || found.stem.includes(" ") || (end + 1 < all.length && !skip.includes(all[end + 1])) || searchPhrase(verb, verb)[0]?.pos === "adjective") continue;
       all.splice(i, end - i + 1, ...(makes[all[i]] ? [makes[all[i]]] : []), `make_${verb}`, ...all.slice(i + 1, end));
       break;
     }
@@ -3758,7 +3781,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     const places = formsOf(loosened(wanted)).map((form) => loosePlaces.get(form)).find(Boolean) ?? [];
     const found = places.map((at) => meaningParts[at].word).sort((a, b) => (b.common ?? 0) - (a.common ?? 0)).map(describe);
-    return found.filter((a, i) => found.findIndex((b) => b.lemma === a.lemma) === i);
+    // "Read her book" is no "read a book".
+    const isOwned = /\b(my|your|his|her|our|their) [a-z]+$/.test(wanted), { verbs } = grammar.english.owned;
+    return found.filter((a, i) => found.findIndex((b) => b.lemma === a.lemma) === i && !(isOwned && verbs.includes(a.stem)));
   }
 
   function searchPhrase(english, wanted) {
@@ -3767,7 +3792,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "Make laugh" is كۈلدۈر, built on كۈل.
     const made = english.match(/^(?:to )?make_([a-z]+)$/)?.[1];
     if (made) {
-      const plain = searchPhrase(`to ${made}`, made).find((one) => one.pos === "verb"), lemma = plain && conjugate(plain.stem, ["causative", "infinitive"])[0];
+      const plain = searchPhrase(`to ${made}`, made).find((one) => one.pos === "verb"), { made: makes } = grammar.english.owned, lemma = Object.hasOwn(makes, made) ? conjugate(makes[made], ["infinitive"])[0] : plain && conjugate(plain.stem, ["causative", "infinitive"])[0];
       return lemma ? [{ ...inWords(lemma, `to make ${made}`), pos: "verb", stem: lemma.replace(/مەك$|ماق$/, "") }] : [];
     }
     if (Object.hasOwn(grammar.english.whomWith, wanted)) {

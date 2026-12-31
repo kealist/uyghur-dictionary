@@ -72,7 +72,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
     private readonly Dictionary<string, HashSet<string>> _plainly;
-    private readonly Dictionary<string, string> _stillSo, _heldWith, _heldWhat, _wholly, _aboutWho, _aboutBy, _aboutOwn, _aboutTo;
+    private readonly Dictionary<string, string> _stillSo, _heldWith, _heldWhat, _wholly, _aboutWho, _aboutBy, _aboutOwn, _aboutTo, _makesDo;
+    private readonly HashSet<string> _ownThings;
     private readonly HashSet<string> _heldNot, _handedNot;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
     private readonly Dictionary<string, List<string>> _whomDone;
@@ -256,6 +257,8 @@ public sealed partial class UyghurDictionary
         _alsoThings = english.GetProperty("alsoThings").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _plainly = english.GetProperty("plainly").EnumerateObject().Where(list => list.Value.ValueKind == JsonValueKind.Array).ToDictionary(list => list.Name, list => list.Value.EnumerateArray().Select(w => w.GetString()!).ToHashSet());
         var held = english.GetProperty("held");
+        _ownThings = [.. ListIn(english.GetProperty("owned"), "verbs")];
+        _makesDo = Pairs(english.GetProperty("owned").GetProperty("made"));
         var related = english.GetProperty("related");
         (_aboutWho, _aboutBy, _aboutOwn, _aboutTo) = (Pairs(related.GetProperty("who")), Pairs(related.GetProperty("by")), Pairs(related.GetProperty("own")), Pairs(related.GetProperty("to")));
         _wholly = Pairs(english.GetProperty("wholly").GetProperty("words"));
@@ -1841,7 +1844,7 @@ public sealed partial class UyghurDictionary
         if (Regex.Match(said, @"^please (help (?!me\b|us\b|with\b|out\b).+)$") is { Success: true } please) return AnswersTo(please.Groups[1].Value);
         if (Regex.Match(said, @"^(.*\b)?point(s|ed|ing)? (?:at|to) (.+)$") is { Success: true } point)
             return AnswersTo($"{point.Groups[1].Value}{point.Groups[2].Value switch { "s" => "shows", "ed" => "showed", "ing" => "showing", _ => "show" }} {point.Groups[3].Value}");
-        if (Regex.Match(said, @"^(.*\b(?:forget|forgot|remember|remembered) to) call (me|him|her|us|them|you)$") is { Success: true } phone) return AnswersTo($"{phone.Groups[1].Value} phone {phone.Groups[2].Value}");
+        if (Regex.Match(said, @"^(.*\b(?:forget|forgot|remember|remembered|(?:tell|told|ask|asked|want|wants|wanted) (?:me|him|her|us|them|you)) to) call (me|him|her|us|them|you)$") is { Success: true } phone) return AnswersTo($"{phone.Groups[1].Value} phone {phone.Groups[2].Value}");
         if (Regex.Match(said, @"^(?:please )?(.+?) as (?:much|many|long|often) as (?:i|you|he|she|we|they) (?:want|wants|wanted|like|likes|liked)$") is { Success: true } want)
         {
             var does = want.Groups[1].Value;
@@ -1872,6 +1875,34 @@ public sealed partial class UyghurDictionary
         var owner = help.Groups[3].Value switch { "me" => "my", "us" => "our", "you" => "your-polite", _ => "his-her-its-their" };
         if (Conjugate(doing[0].Stem, "verbal-noun", owner, "dative").FirstOrDefault() is not { } goal) return null;
         return [.. helped[0].Pos == "interjection" ? helped.Take(1) : helped, InWords(goal, Regex.Replace(doing[0].Meanings[0], "^I will ", "to ")) with { Pos = "verb", Stem = doing[0].Stem }, .. doing.Skip(1)];
+    }
+
+    /// <summary>"He let me go" is مېنىڭ كېتىشىمگە رۇخسەت بەردى; the "her" of "made her sad" is no "her sadness", and "someone knocking" goes like "him knocking".</summary>
+    private IReadOnlyList<Entry>? AllowedTo(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ")) return null;
+        if (Regex.Match(said, @"^(.*\bma(?:de|ke|kes) (?:me|him|her|us|them|you) sit) down$") is { Success: true } sit) return AnswersTo(sit.Groups[1].Value);
+        if (Regex.Match(said, @"^(.*\b(?:made|make|makes|saw|heard|see|hear) )(her|someone|somebody) ([a-z]+(?: .+)?)$") is { Success: true } her)
+        {
+            var found = AnswersTo($"{her.Groups[1].Value}him {her.Groups[3].Value}").ToList();
+            var at = found.FindIndex(part => part.Lemma is ("ئۇنى" or "ئۇنىڭ") && part.Meanings[0] == "him");
+            if (at < 0 || found.Count < 3 || !(found[at].Lemma == "ئۇنىڭ" || (Regex.IsMatch(her.Groups[1].Value, "ma(de|ke|kes) $") && at + 1 < found.Count && found[at + 1].Pos == "adjective"))) return null;
+            var whom = her.Groups[2].Value;
+            found[at] = InWords(whom == "her" ? found[at].Lemma : found[at].Lemma == "ئۇنى" ? "بىرىنى" : "بىرىنىڭ", whom) with { Pos = "pronoun" };
+            return found;
+        }
+        if (Regex.Match(said, @"^((?:.+ )?)(let|lets|allow|allows|allowed) (me|him|her|us|them|you) (?:to )?(?!(?:in|out|down|off|be|by|on|up|through|pass|know|have|alone)\b)([a-z]+(?: .+)?)$") is not { Success: true } allow) return null;
+        var (before, verb, who) = (allow.Groups[1].Value, allow.Groups[2].Value, allow.Groups[3].Value);
+        if (verb.StartsWith("let", StringComparison.Ordinal) && before is ("" or "please ")) return null;
+        var form = verb == "lets" ? "allows" : verb != "let" ? verb : Regex.IsMatch(before, @"\b(?:do|does|did|will|would|can|could|should|must|may|not|to) $|n['’]t $") ? "allow" : "allowed";
+        var parts = AnswersTo($"{(before == "please " ? "" : before)}{form} it");
+        var doing = Worked(allow.Groups[4].Value);
+        var kept = parts.Where(part => part.Lemma != "ئۇنىڭغا").ToList();
+        if (doing.Count == 0 || kept.Count == parts.Count || !kept.Any(part => part.Lemma.StartsWith("رۇخسەت ", StringComparison.Ordinal))) return null;
+        var (whose, owner) = who switch { "me" => ("مېنىڭ", "my"), "us" => ("بىزنىڭ", "our"), "you" => ("سىزنىڭ", "your-polite"), "them" => ("ئۇلارنىڭ", "his-her-its-their"), _ => ("ئۇنىڭ", "his-her-its-their") };
+        if (Conjugate(doing[0].Stem, "verbal-noun", owner, "dative").FirstOrDefault() is not { } goal) return null;
+        return [.. kept, InWords(whose, who) with { Pos = "pronoun" }, InWords(goal, Regex.Replace(doing[0].Meanings[0], "^I will ", "to ")) with { Pos = "verb", Stem = doing[0].Stem }, .. doing.Skip(1)];
     }
 
     /// <summary>"My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.</summary>
@@ -2069,7 +2100,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english)) is { } early) return early;
+        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".
@@ -3668,7 +3699,7 @@ public sealed partial class UyghurDictionary
             var end = _objectPronouns.ContainsKey(all[i + 1]) ? i + 2 : _smallWords.Contains(all[next]) ? all.Count : next + (NounAt([.. all], next, true)?.Size ?? all.Count);
             if (end >= all.Count || _smallWords.Contains(all[end])) continue;
             var doing = all[end];
-            if (SearchPhrase("to " + doing, doing).FirstOrDefault() is not { Pos: "verb" } found || (_objectVerbs.Contains(found.Stem) && !(_objectPronouns.ContainsKey(all[i + 1]) && end + 1 == all.Count && doing is ("eat" or "drink" or "read" or "write"))) || found.Stem.Contains(' ')
+            if (SearchPhrase("to " + doing, doing).FirstOrDefault() is not { Pos: "verb" } found || (_objectVerbs.Contains(found.Stem) && !(_objectPronouns.ContainsKey(all[i + 1]) && end + 1 == all.Count && doing is ("eat" or "drink" or "read" or "write" or "wait"))) || found.Stem.Contains(' ')
                 || (end + 1 < all.Count && !_smallWords.Contains(all[end + 1])) || SearchPhrase(doing, doing).FirstOrDefault()?.Pos == "adjective") continue;
             string[] put = [.. helper != "" ? [helper] : Array.Empty<string>(), "make_" + doing, .. all.GetRange(i + 1, end - i - 1)];
             Put(i, end - i + 1, put);
@@ -5268,7 +5299,9 @@ public sealed partial class UyghurDictionary
         var places = FormsOf(Loosened(wanted)).Select(form => _loosePlaces.Value.GetValueOrDefault(form))
             .FirstOrDefault(list => list is not null) ?? [];
         return places.Select(at => _meaningParts.Value[at].Word).OrderByDescending(word => word.Common)
-            .Select(Describe).DistinctBy(entry => entry.Lemma).ToList();
+            .Select(Describe).DistinctBy(entry => entry.Lemma)
+            // "Read her book" is no "read a book".
+            .Where(entry => !(Regex.IsMatch(wanted, @"\b(my|your|his|her|our|their) [a-z]+$") && _ownThings.Contains(entry.Stem))).ToList();
     }
 
     [GeneratedRegex(@"^ *(to|an?|the) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -5281,7 +5314,8 @@ public sealed partial class UyghurDictionary
         {
             var made = makes.Groups[1].Value;
             var plain = SearchPhrase("to " + made, made).Find(one => one.Pos == "verb");
-            return plain is not null && Conjugate(plain.Stem, "causative", "infinitive").FirstOrDefault() is { } lemma
+            var forced = _makesDo.TryGetValue(made, out var own) ? Conjugate(own, "infinitive") : plain is null ? [] : Conjugate(plain.Stem, "causative", "infinitive");
+            return forced.FirstOrDefault() is { } lemma
                 ? [InWords(lemma, "to make " + made) with { Pos = "verb", Stem = Regex.Replace(lemma, "(مەك|ماق)$", "") }] : [];
         }
         if (_whomWith.TryGetValue(wanted, out var whomSaid))
