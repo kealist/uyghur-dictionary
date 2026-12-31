@@ -321,6 +321,44 @@ String? inUyghurOrder(String text, List<Entry> parts) {
           parts[1].lemma == 'ئاللېرگىيىڭىز بارمۇ')) {
     return _lemmas(parts);
   }
+  // "My house is five minutes from here" is a road of five minutes, and "it is ten
+  // kilometres from here" comes to that.
+  if (parts.length > 1 &&
+      RegExp(r'\b(minutes?|hours?|days?|kilomet(er|re)s?|met(er|re)s?) from ')
+          .hasMatch(plain) &&
+      parts[parts.length - 2].pos == 'numeral' &&
+      RegExp(r'[دت][ىۇ]ن$|[دت]ىن$').hasMatch(parts.last.lemma) &&
+      parts.take(parts.length - 2).every((part) => part.pos != 'verb')) {
+    final far = parts[parts.length - 2].lemma;
+    final road = far.endsWith('مېتىر')
+        ? '$far كېلىدۇ'
+        : far.endsWith('مىنۇت')
+            ? '${far}لۇق يول'
+            : far.endsWith('كۈن')
+                ? '${far}لۈك يول'
+                : '${far}لىك يول';
+    return '${_lemmas([...parts.take(parts.length - 2), parts.last])} $road';
+  }
+  // "He owes me money": first to whom.
+  if (parts.length > 2 &&
+      parts.first.lemma.startsWith('قەرزدار ') &&
+      parts.last.pos == 'pronoun') {
+    return _lemmas(
+        [parts.last, ...parts.sublist(1, parts.length - 1), parts.first]);
+  }
+  // "What is this called in English"
+  if (parts.length == 2 && parts[0].lemma == 'بۇ نېمە دەپ ئاتىلىدۇ') {
+    return 'بۇ ${parts[1].lemma} نېمە دەپ ئاتىلىدۇ';
+  }
+  // "A hotel near the station" alone
+  if (parts.length == 2 &&
+      parts.every((part) => part.pos == 'noun') &&
+      RegExp(r'^(a|an|the) [a-z]+ (near|behind|next to|in front of) ')
+          .hasMatch(plain) &&
+      RegExp(r'[دت][اە]$').hasMatch(parts[1].lemma)) {
+    final place = parts[1].lemma;
+    return '${place.substring(0, place.length - 1)}ىكى ${parts[0].lemma}';
+  }
   // "I know that you are busy": the verb goes last.
   if (parts.length == 2 &&
       parts[0].lemma == 'مەن بىلىمەن' &&
@@ -1278,6 +1316,26 @@ Entry _as(Entry entry, String lemma, [String? meaning]) => Entry(
 /// came yesterday" تۈنۈگۈن كەلگەن ئادەم.
 List<Entry> _described(String text, List<Entry> answers) {
   final all = [...answers];
+  // "At a hotel near the station" and "tea without sugar"
+  final near = RegExp(r'\b(in|at|to|from|of) (a|an|the) [a-z]+ '
+              r'(near|behind|next to|in front of) ')
+          .hasMatch(text) ||
+      RegExp(r'\b(tea|coffee|food|soup|bread|rice|milk|water) without ')
+          .hasMatch(text);
+  for (var i = 1; near && i < all.length; i++) {
+    if (all[i - 1].pos != 'noun') continue;
+    final lemma = all[i].lemma, said = _meaning(all[i]);
+    if (said.startsWith('without ') && all[i].pos == 'adjective') {
+      all.insert(i - 1, all.removeAt(i));
+      break;
+    }
+    if (RegExp('^(near|behind|next to|in front of) ').hasMatch(said) &&
+        RegExp(r'[دت][اە]$').hasMatch(lemma)) {
+      all[i] = _as(all[i], '${lemma.substring(0, lemma.length - 1)}ىكى');
+      all.insert(i - 1, all.removeAt(i));
+      break;
+    }
+  }
   final thing = RegExp(r'^(the|my|your|his|her|our|their) [a-z]+ '
           r'(in|on|at|near|under|behind|next to|with) .* (is|are|was|were) ')
       .firstMatch(text);

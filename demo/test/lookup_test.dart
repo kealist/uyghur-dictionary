@@ -859,6 +859,21 @@ void main() {
       ('he warned me not to go', 'مېنى كەتمەسلىككە ئاگاھلاندۇردى'),
       ('i asked my father not to come', 'ئاتامدىن كەلمەسلىكىنى ئۆتۈندۈم'),
       ('he told my mother to sit', 'ئانامغا ئولتۇرۇشىنى ئېيتتى'),
+      ('do not smoke here', 'بۇ يەردە تاماكا چەكمەڭ'),
+      (
+        'i am staying at a hotel near the station',
+        'بېكەتنىڭ يېنىدىكى مېھمانخانىدا تۇرۇۋاتىمەن'
+      ),
+      ('i would like some tea without sugar', 'ئازراق شېكەرسىز چاي خالايمەن'),
+      (
+        'my house is five minutes from here',
+        'ئۆيۈم بۇ يەردىن بەش مىنۇتلۇق يول'
+      ),
+      ('it is ten kilometers from here', 'بۇ يەردىن ئون كىلومېتىر كېلىدۇ'),
+      ('what is this called in uyghur', 'بۇ ئۇيغۇرچە نېمە دەپ ئاتىلىدۇ'),
+      ('the shop near my house', 'ئۆيۈمنىڭ يېنىدىكى دۇكان'),
+      ('i left my bag on the bus', 'خالتامنى ئاپتوبۇستا ئۇنتۇپ قالدىم'),
+      ('he owes me money', 'ماڭا پۇل قەرزدار بولىدۇ'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
