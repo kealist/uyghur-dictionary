@@ -1183,6 +1183,16 @@ void main() {
         'every time he comes he brings bread',
         'ھەر قېتىم ئۇ كەلگەندە، نان ئەكېلىدۇ'
       ),
+      (
+        'he acts as if he knows everything',
+        'ھەممىنى بىلىدىغان كىشىدەك ھەرىكەت قىلىدۇ'
+      ),
+      ('I would like to reserve a room', 'ئۆي زاكاز قىلىشنى خالايمەن'),
+      ('can I leave a message', 'ئۇچۇر قالدۇرالامدىمەن'),
+      ('leave the bag here', 'خالتىنى بۇ يەردە قالدۇرۇڭ'),
+      ('he left the house', 'ئۆيدىن كەتتى'),
+      ('who is calling please', 'كىم تېلېفون قىلىۋاتىدۇ'),
+      ('is there a pharmacy nearby', 'يېقىن ئەتراپتا دورىخانا بارمۇ'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
