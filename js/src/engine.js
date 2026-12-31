@@ -2172,7 +2172,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const plain = (isLong ? [all[at + 1]] : changed ? [irregular[word]] : formsOf(word).slice(1))
       .map((form) => {
         const found = searchPhrase(form, form);
-        return isForced && !["adjective", "adverb"].includes(found[0]?.pos) ? found.find((entry) => entry.pos === "adjective") : found[0];
+        return (isForced || grammar.english.asQuality.includes(form)) && !["adjective", "adverb"].includes(found[0]?.pos) ? found.find((entry) => entry.pos === "adjective") : found[0];
       }).find(Boolean);
     if (!["adjective", "adverb"].includes(plain?.pos)) return undefined;
     const lemma = asked.startsWith("most ") || /st=?$/.test(word) ? `${most} ${plain.lemma}` : decline(plain.stem, ["comparative"])[0];
@@ -3760,7 +3760,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (Object.hasOwn(beforeDoing, word) && words[i + 1]?.endsWith("ing") && !isKnown(`${word} ${words[i + 1]}`)) return beforeDoing[word];
       if (!Object.hasOwn(beforeAdjective, word) || i + 1 === words.length || isKnown(`${word} ${words[i + 1]}`)) return word;
       const next = degrees.includes(words[i + 1]) && words[i + 2] || words[i + 1];
-      return searchPhrase(next, next)[0]?.pos === "adjective" ? beforeAdjective[word] : word;
+      return grammar.english.alsoHow.includes(next) || searchPhrase(next, next)[0]?.pos === "adjective" ? beforeAdjective[word] : word;
     });
     const articles = ["a", "an", "the"];
     let wasDone = false; // whether a passive came before, so that "by" says who did it
@@ -4196,6 +4196,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (size === 1 && at < all.length && (isActed === "had" || (found?.pos !== "verb" && (isActed || (isDoing && isObjectAt(all, at + 1)))))) found = doneVerb(all[at]) ?? found;
       // "Dry your hands" is what to do with them.
       if ((at === 0 ? !followsThe : (wasOrder && all[at - 1] === "and") || all[at - 1] === "please") && size === 1 && found?.pos === "adjective" && afterAction.includes(all[at + 1])) found = searchPhrase(`to ${all[at]}`, all[at]).find((entry) => entry.pos === "verb" && objects.verbs.includes(entry.stem)) ?? found;
+      // "Very patient" and "so light" tell how something is.
+      if (size === 1 && found?.pos === "noun" && grammar.english.asQuality.includes(all[at]) && degrees.includes(all[at - 1])) found = searchPhrase(all[at], all[at]).find((entry) => entry.pos === "adjective") ?? found;
       // "Please dance" asks for it to be done, and "he is worrying" is no worrying thing.
       if (size === 1 && at + 1 === all.length && ["noun", "adjective"].includes(found?.pos) && ((at === 1 && all[0] === "please") || (grammar.english.justDoing.includes(all[at]) && (all[at - 1] === "s" || being.includes(all[at - 1])) && ["i", "you", "he", "she", "we", "they"].includes(all[at - 2])))) found = doneVerb(all[at]) ?? found;
       if (size === 1 && found?.pos === "verb") found = turned(found, at);

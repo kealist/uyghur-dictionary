@@ -116,7 +116,7 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _reportedAsks, _reportedAsked, _tellsSomeone, _didWords, _didBefore, _didAfter;
     private readonly Regex _later;
     private readonly Dictionary<string, string> _toldWhom, _askedFrom;
-    private readonly HashSet<string> _notLikened, _apart, _neverDerived;
+    private readonly HashSet<string> _notLikened, _apart, _alsoHow, _asQuality, _neverDerived;
     private readonly Dictionary<string, string> _derived, _derivedBefore;
     private readonly Dictionary<string, string> _likened, _timed, _timeEnds, _timeAfter, _howMany;
     private readonly Dictionary<string, string> _sources;
@@ -354,6 +354,8 @@ public sealed partial class UyghurDictionary
         _likened = Pairs(english.GetProperty("likened").GetProperty("whom"));
         _notLikened = english.GetProperty("likened").GetProperty("not").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _apart = Listed("apart");
+        _alsoHow = Listed("alsoHow");
+        _asQuality = Listed("asQuality");
         var toldTo = english.GetProperty("told").GetProperty("toldTo");
         (_toldWhom, _askedFrom) = (Pairs(toldTo.GetProperty("whom")), Pairs(toldTo.GetProperty("from")));
         _toldTo = toldTo.GetProperty("verbs").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -3160,7 +3162,7 @@ public sealed partial class UyghurDictionary
         var (_, whole, paired) = _meaningPlaces.Value;
         if (changed is null && !isForced && (_bestAnswers.ContainsKey(asked) || whole.Contains(asked) || paired.Contains(asked))) return null;
         var plain = (isLong ? [all[at + 1]] : changed is not null ? [changed] : FormsOf(word).Skip(1))
-            .Select(form => SearchPhrase(form, form)).Select(found => isForced && found.FirstOrDefault()?.Pos is not ("adjective" or "adverb") ? found.FirstOrDefault(entry => entry.Pos == "adjective") : found.FirstOrDefault())
+            .Select(form => (Form: form, Found: SearchPhrase(form, form))).Select(one => (isForced || _asQuality.Contains(one.Form)) && one.Found.FirstOrDefault()?.Pos is not ("adjective" or "adverb") ? one.Found.FirstOrDefault(entry => entry.Pos == "adjective") : one.Found.FirstOrDefault())
             .FirstOrDefault(entry => entry is not null);
         if (plain?.Pos is not ("adjective" or "adverb")) return null;
         var lemma = asked.StartsWith("most ", StringComparison.Ordinal) || Unmarked(word).EndsWith("st", StringComparison.Ordinal)
@@ -5316,7 +5318,7 @@ public sealed partial class UyghurDictionary
             if (_beforeDoing.TryGetValue(word, out var doing) && i + 1 < words.Length && words[i + 1].EndsWith("ing", StringComparison.Ordinal) && !IsKnown($"{word} {words[i + 1]}")) return doing;
             if (!_beforeAdjective.TryGetValue(word, out var other) || i + 1 == words.Length || IsKnown($"{word} {words[i + 1]}")) return word;
             var next = _degrees.Contains(words[i + 1]) && i + 2 < words.Length ? words[i + 2] : words[i + 1];
-            return SearchPhrase(next, next).FirstOrDefault()?.Pos == "adjective" ? other : word;
+            return _alsoHow.Contains(next) || SearchPhrase(next, next).FirstOrDefault()?.Pos == "adjective" ? other : word;
         }
         var all = words.Select(Meant).ToArray();
         var answers = new List<Entry?>();
@@ -5799,6 +5801,9 @@ public sealed partial class UyghurDictionary
             }
             // "I have written it" is about writing, and "she is covering it" about covering.
             if (size == 1 && (isActed == "had" || (found?.Pos != "verb" && (isActed is not null || (isDoing && IsObjectAt(all, at + 1)))))) found = DoneVerb(all[at]) ?? found;
+            // "Very patient" and "so light" tell how something is.
+            if (size == 1 && found?.Pos == "noun" && at > 0 && _asQuality.Contains(all[at]) && _degrees.Contains(all[at - 1]))
+                found = SearchPhrase(all[at], all[at]).FirstOrDefault(entry => entry.Pos == "adjective") ?? found;
             // "Please dance" asks for it to be done, and "he is worrying" is no worrying thing.
             if (size == 1 && at + 1 == all.Length && found?.Pos is "noun" or "adjective" && ((at == 1 && all[0] == "please") || (at > 1 && _justDoing.Contains(all[at]) && (all[at - 1] == "s" || _being.Contains(all[at - 1])) && all[at - 2] is "i" or "you" or "he" or "she" or "we" or "they"))) found = DoneVerb(all[at]) ?? found;
             // "Dry your hands" is what to do with them.

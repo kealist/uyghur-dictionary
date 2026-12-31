@@ -7232,7 +7232,7 @@ class UyghurDictionary {
                 : _formsOf(word).skip(1))
         .map((form) {
           final found = _searchPhrase(form, form);
-          return isForced &&
+          return (isForced || (_english['asQuality'] as List).contains(form)) &&
                   !const ['adjective', 'adverb']
                       .contains(found.firstOrNull?.pos)
               ? found.where((entry) => entry.pos == 'adjective').firstOrNull
@@ -11109,7 +11109,8 @@ class UyghurDictionary {
       final next = degrees.contains(words[i + 1]) && i + 2 < words.length
           ? words[i + 2]
           : words[i + 1];
-      return _searchPhrase(next, next).firstOrNull?.pos == 'adjective'
+      return (_english['alsoHow'] as List).contains(next) ||
+              _searchPhrase(next, next).firstOrNull?.pos == 'adjective'
           ? others[word] as String
           : word;
     }
@@ -12467,6 +12468,17 @@ class UyghurDictionary {
         found = _searchPhrase('to ${all[at]}', all[at])
                 .where((entry) =>
                     entry.pos == 'verb' && _objectVerbs.contains(entry.stem))
+                .firstOrNull ??
+            found;
+      }
+      // "Very patient" and "so light" tell how something is.
+      if (size == 1 &&
+          found?.pos == 'noun' &&
+          at > 0 &&
+          (_english['asQuality'] as List).contains(all[at]) &&
+          degrees.contains(all[at - 1])) {
+        found = _searchPhrase(all[at], all[at])
+                .where((entry) => entry.pos == 'adjective')
                 .firstOrNull ??
             found;
       }
