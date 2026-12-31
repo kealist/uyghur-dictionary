@@ -1211,6 +1211,15 @@ void main() {
       ('only you can help me', 'پەقەت سىز ماڭا ياردەم بېرەلەيسىز'),
       ('I also want to go', 'مەنمۇ كېتىشنى خالايمەن'),
       ('we also have a car', 'بىزنىڭمۇ ماشىنىمىز بار'),
+      ('the camel is drinking water', 'تۆگە سۇ ئىچىۋاتىدۇ'),
+      ('there was an earthquake yesterday', 'تۈنۈگۈن يەر تەۋرىدى'),
+      (
+        'birds can fly but dogs cannot',
+        'قۇشلار ئۇچالايدۇ، ئەمما ئىتلار ئۇچالمايدۇ'
+      ),
+      ('I can swim but he cannot', 'ئۈزەلەيمەن، ئەمما ئۇ ئۈزەلمەيدۇ'),
+      ('the moon goes around the earth', 'ئاي يەرنىڭ ئەتراپىدا ئايلىنىدۇ'),
+      ('he came out from under the table', 'ئۈستەلنىڭ ئاستىدىن چىقتى'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

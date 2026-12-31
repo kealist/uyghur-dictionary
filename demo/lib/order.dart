@@ -68,7 +68,17 @@ String _lately(String verb) => RegExp(r'^[^ ]+[گغقك][اە] [^ ]+$').hasMatch
     ? verb.replaceFirst(' ', ' كەچ ')
     : 'كەچ $verb';
 
-const _between = {'ئەمما', 'لېكىن', 'بىراق', 'چۈنكى'};
+const _between = {
+  'ئەمما',
+  'لېكىن',
+  'بىراق',
+  'چۈنكى',
+  'ئەمما مەن',
+  'ئەمما سىز',
+  'ئەمما ئۇ',
+  'ئەمما بىز',
+  'ئەمما ئۇلار'
+};
 
 /// "And" and "or" between two things, which stay together.
 const _joined = {'ۋە', 'ياكى'};
