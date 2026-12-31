@@ -1180,6 +1180,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     whichFrom(parts, wanted.split(" "));
     notOnly(parts, wanted);
     differing(parts, wanted);
+    // "I remember seeing him" is about what I did: ئۇنى كۆرگەنلىكىمنى.
+    if (/^(i|he|she|we|they) (remember|remembers|remembered) ([a-z]+ing|that \1) /.test(wanted)) parts.forEach((part, i) => {
+      const own = part?.pos === "verb" && /^(مېنىڭ|ئۇنىڭ|بىزنىڭ|ئۇلارنىڭ) (.*نى)$/.exec(part.lemma);
+      if (own) parts[i] = { ...part, lemma: own[2] };
+    });
     wayTo(parts, wanted.split(" "));
     inTongue(parts, wanted.split(" "));
     const answers = parts.filter(Boolean);
@@ -1331,6 +1336,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (["which", "what"].includes(all[0]) && all.at(-1) === "from" && all.length > 4 && ["do", "does", "did"].includes(all[2])) all.splice(0, 2, "where");
     describing(all);
     sensing(all);
+    simplerWords(all);
     // "He went in" is كىردى.
     for (let i = 0; i + 1 < all.length; i++) {
       const entered = { go: "enter", goes: "enters", went: "entered", going: "entering" };
@@ -2229,6 +2235,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const at = words[0] === "please" ? 1 : 0;
     if (words[at] === "remember" && words[at + 1] === "to" && at + 2 < words.length) return ["do", "not", "forget", ...words.slice(at + 1)];
     const isMore = (words[at + 1] === "to" && at + 2 < words.length) || (/^[a-z]{2,}ing$/.test(words[at + 1] ?? "") && !["something", "anything", "everything", "nothing"].includes(words[at + 1]));
+    // "Close the door because it is cold"
+    const why = words.findIndex((word) => ["because", "if"].includes(word));
+    if (at === 0 && why > 1 && why + 2 < words.length && grammar.english.plainly.orders.includes(words[0])) return ["please", ...words];
     return at === 0 && ["start", "stop", "begin", "try", "forget", "finish"].includes(words[0]) && isMore ? ["please", ...words] : words;
   }
   /** "Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him sing". */
@@ -2270,6 +2279,44 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (!["saw", "see", "heard", "hear"].includes(all[i - 1]) || !["me", "you", "him", "us", "them"].includes(all[i]) || !/^[a-z]{2,}ing$/.test(all[i + 1] ?? "")) continue;
       const plain = formsOf(all[i + 1]).slice(1).find((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb");
       if (plain) all[i + 1] = plain;
+    }
+  }
+  /** "The bill please" is "give me the bill", and "I feel tired" "I am tired". */
+  function simplerWords(all) {
+    const { served, times, states, colours, ones } = grammar.english.plainly, thing = all.at(-2);
+    if (all.at(-1) === "please" && all.length > 1 && all.length < 5) {
+      const isCounted = all.length > 2 && count(all[0]) > 0 && !times.includes(thing) && searchPhrase(thing, thing)[0]?.pos === "noun";
+      if (isCounted || served.includes(thing) || (thing === "check" && all.length === 2)) {
+        all.pop();
+        if (thing === "check") all[0] = "bill";
+        all.unshift("please", "give", "me", ...(["bill", "menu"].includes(all[0]) ? ["the"] : []));
+      }
+    }
+    // "How do you spell it" is how it is written.
+    if (all[0] === "how" && all.length > 3) for (let i = 2; i < all.length; i++) if (["spell", "spelled", "spelt"].includes(all[i])) all[i] = all[i] === "spell" ? "write" : "written";
+    // "Do you have this in red"
+    if (all.length === 6 && all[1] === "you" && all[2] === "have" && ones.includes(all[3]) && all[4] === "in" && colours.includes(all[5])) all.splice(3, 3, "a", all[5], "one");
+    const be = (who, isPast) => who === "i" ? (isPast ? "was" : "am") : ["he", "she", "it"].includes(who) ? (isPast ? "was" : "is") : isPast ? "were" : "are";
+    for (let i = 1; i + 1 < all.length; i++) {
+      const who = ["i", "you", "he", "she", "it", "we", "they"], isPast = all[i] === "felt" || all[i - 2] === "did";
+      if (["feel", "feels", "felt"].includes(all[i]) && states.includes(all[i + 1]) && !(isPast && all[i + 1] === "better")) {
+        if (i === 2 && ["do", "does", "did"].includes(all[0]) && who.includes(all[1])) all.splice(0, 3, be(all[1], isPast), all[1]);
+        else if (i > 2 && all[i - 1] === "not" && ["do", "does", "did"].includes(all[i - 2]) && who.includes(all[i - 3]) && all[i + 1] !== "well") all.splice(i - 2, 3, be(all[i - 3], isPast), "not");
+        else if (who.includes(all[i - 1])) all[i] = be(all[i - 1], isPast);
+      }
+      if (all[i] === "feeling" && states.includes(all[i + 1]) && [all[i - 1], all[i - 2]].some((word) => ["am", "is", "are", "m", "s", "re"].includes(word))) all.splice(i, 1);
+      // "I am used to it" is "I got used to it", but "it is used to cut" is not.
+      if (all[i] === "used" && all[i + 1] === "to" && ones.includes(all[i + 2])) {
+        if (all[i + 2] === "the" && ["cold", "heat"].includes(all[i + 3])) all[i + 3] += "=";
+        if (["am", "m", "is", "s", "are", "re"].includes(all[i - 1])) all[i - 1] = "got";
+        else if (i > 1 && all[i - 1] === "not" && ["am", "m", "is", "s", "are", "re"].includes(all[i - 2])) all.splice(i - 2, 2, "did", "not", "get");
+      }
+      // "I remember seeing him" is "I remember that I saw him".
+      if (["remember", "remembers", "remembered"].includes(all[i]) && who.includes(all[i - 1]) && /^[a-z]{2,}ing$/.test(all[i + 1])) {
+        const plain = formsOf(all[i + 1]).slice(1).find((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb");
+        if (plain) all.splice(i + 1, 1, "that", all[i - 1], "did", plain);
+      }
+      if (all[i] === "one" && all[i - 1] === "only" && ["who", "that"].includes(all[i + 1])) all[i] = "person";
     }
   }
   /** "Which door did he come from" is قايسى ئىشىكتىن, and "which city are you from" سىز قايسى شەھەردىن. */
@@ -2741,6 +2788,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function partsKnown(words, began) {
+    // "The bill please" is "please give me the bill" by now.
+    if (words[0] === "please") began = undefined;
     const followsThe = began === "to" ? undefined : began;
     const { skip, helpers, commands, notBefore, modes, subjects, being, wishes, beforeAdjective, beforeDoing, beforeThing, afterAction, degrees, first, definite, spans, notWhole } = grammar.english, answers = [], ands = [];
     // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".

@@ -75,6 +75,35 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 /// comes last: "I", "read", "a book" is كىتاب ئوقۇيمەن. Nothing for a mere phrase,
 /// or where the parts would not stand in a sure order.
 String? inUyghurOrder(String text, List<Entry> parts) {
+  // The parts for these are as for the plainer words.
+  text = text
+      .replaceFirst(RegExp(r"( am|'m| is|'s| are|'re) not used to "),
+          ' did not get used to ')
+      .replaceFirst(
+          RegExp(r"( am|'m| is|'s| are|'re) used to "), ' got used to ')
+      .replaceFirstMapped(
+          RegExp(r'^(i|he|she|we|they) (remembers?|remembered) [a-z]+ing ',
+              caseSensitive: false),
+          (m) => '${m[1]} ${m[2]} that ${m[1]} did ');
+  // "Close the door because it is cold", "let me know if you need help"
+  final why =
+      parts.indexWhere((e) => const {'چۈنكى', 'ئەگەر'}.contains(e.lemma));
+  if (why > 0 &&
+      parts.length == why + 2 &&
+      RegExp(r'^(let me know|[a-z]+ (the|a|my|your|me|home|it|here|[a-z]+) ([a-z]+ )?)(because|if) ')
+          .hasMatch('${text.toLowerCase()} ') &&
+      RegExp(r'ڭ$').hasMatch(parts[0].lemma) &&
+      !_infinitive.hasMatch(parts.last.lemma) &&
+      !_starts.hasMatch(_meaning(parts[0]))) {
+    final does = why == 1
+        ? parts[0].lemma
+        : _lemmas([...parts.sublist(1, why), parts[0]]);
+    final clause = parts.last.lemma;
+    if (parts[why].lemma == 'چۈنكى') return '$does، چۈنكى $clause';
+    if (RegExp(r'سا(م|ڭ|ڭىز|ق)?$|سە(م|ڭ|ڭىز|ك)?$').hasMatch(clause)) {
+      return 'ئەگەر $clause، $does';
+    }
+  }
   if (_order(text.toLowerCase(), parts) case final told?) return told;
   // "The difference between a cat and a dog" is مۈشۈك بىلەن ئىتنىڭ پەرقى.
   final differ = parts.indexWhere((e) => e.lemma == 'پەرقى');

@@ -2780,6 +2780,19 @@ class UyghurDictionary {
     _whichFrom(parts, wanted.split(' '));
     _notOnly(parts, wanted);
     _differing(parts, wanted);
+    // "I remember seeing him" is about what I did: ئۇنى كۆرگەنلىكىمنى.
+    if (RegExp(
+            r'^(i|he|she|we|they) (remember|remembers|remembered) ([a-z]+ing|that \1) ')
+        .hasMatch(wanted)) {
+      for (final (i, part) in parts.indexed.toList()) {
+        if (part == null || part.pos != 'verb') continue;
+        final own = RegExp(r'^(مېنىڭ|ئۇنىڭ|بىزنىڭ|ئۇلارنىڭ) (.*نى)$')
+            .firstMatch(part.lemma);
+        if (own != null) {
+          parts[i] = _inWords(own[2]!, part.meanings[0], 'verb', part.stem);
+        }
+      }
+    }
     _wayTo(parts, wanted.split(' '));
     _inTongue(parts, wanted.split(' '));
     // An unknown word or two is left out, but most of the sentence must be known.
@@ -2994,13 +3007,21 @@ class UyghurDictionary {
 
   /// "Try to sleep" tells somebody to: ئۇخلاشقا ئۇرۇنۇڭ. "Remember to come" is "don't
   /// forget to come", كېلىشنى ئۇنتۇماڭ.
-  static List<String> _toldToDo(List<String> words, String english) {
+  List<String> _toldToDo(List<String> words, String english) {
     if (RegExp('^ *to ', caseSensitive: false).hasMatch(english)) return words;
     final at = words[0] == 'please' ? 1 : 0;
     if (words.length > at + 2 &&
         words[at] == 'remember' &&
         words[at + 1] == 'to') {
       return ['do', 'not', 'forget', ...words.sublist(at + 1)];
+    }
+    // "Close the door because it is cold"
+    final why = words.indexWhere(const ['because', 'if'].contains);
+    if (at == 0 &&
+        why > 1 &&
+        why + 2 < words.length &&
+        ((_english['plainly'] as Map)['orders'] as List).contains(words[0])) {
+      return ['please', ...words];
     }
     if (at > 0 ||
         words.length < 2 ||
@@ -3167,6 +3188,110 @@ class UyghurDictionary {
               _searchPhrase('to $form', form).firstOrNull?.pos == 'verb')
           .firstOrNull;
       if (plain != null) all[i + 1] = plain;
+    }
+  }
+
+  /// "The bill please" is "give me the bill", and "I feel tired" "I am tired".
+  void _simplerWords(List<String> all) {
+    final lists = _english['plainly'] as Map;
+    bool isIn(String list, String word) => (lists[list] as List).contains(word);
+    if (all.length > 1 && all.length < 5 && all.last == 'please') {
+      final thing = all[all.length - 2];
+      final isCounted = all.length > 2 &&
+          _count(all[0]) > 0 &&
+          !isIn('times', thing) &&
+          _searchPhrase(thing, thing).firstOrNull?.pos == 'noun';
+      if (isCounted ||
+          isIn('served', thing) ||
+          thing == 'check' && all.length == 2) {
+        all.removeLast();
+        if (thing == 'check') all[0] = 'bill';
+        final isThe = const ['bill', 'menu'].contains(all[0]);
+        all.insertAll(0, ['please', 'give', 'me', if (isThe) 'the']);
+      }
+    }
+    // "How do you spell it" is how it is written.
+    if (all.length > 3 && all[0] == 'how') {
+      for (var i = 2; i < all.length; i++) {
+        if (all[i] == 'spell') all[i] = 'write';
+        if (const ['spelled', 'spelt'].contains(all[i])) all[i] = 'written';
+      }
+    }
+    // "Do you have this in red"
+    if (all.length == 6 &&
+        all[1] == 'you' &&
+        all[2] == 'have' &&
+        isIn('ones', all[3]) &&
+        all[4] == 'in' &&
+        isIn('colours', all[5])) {
+      all.replaceRange(3, 6, ['a', all[5], 'one']);
+    }
+    const who = ['i', 'you', 'he', 'she', 'it', 'we', 'they'];
+    const being = ['am', 'm', 'is', 's', 'are', 're'];
+    const doing = ['do', 'does', 'did'];
+    String be(String who, bool isPast) => who == 'i'
+        ? (isPast ? 'was' : 'am')
+        : const ['he', 'she', 'it'].contains(who)
+            ? (isPast ? 'was' : 'is')
+            : (isPast ? 'were' : 'are');
+    for (var i = 1; i + 1 < all.length; i++) {
+      final isPast = all[i] == 'felt' || i > 1 && all[i - 2] == 'did';
+      if (const ['feel', 'feels', 'felt'].contains(all[i]) &&
+          isIn('states', all[i + 1]) &&
+          !(isPast && all[i + 1] == 'better')) {
+        if (i == 2 && doing.contains(all[0]) && who.contains(all[1])) {
+          all.replaceRange(0, 3, [be(all[1], isPast), all[1]]);
+        } else if (i > 2 &&
+            all[i - 1] == 'not' &&
+            doing.contains(all[i - 2]) &&
+            who.contains(all[i - 3]) &&
+            all[i + 1] != 'well') {
+          all.replaceRange(i - 2, i + 1, [be(all[i - 3], isPast), 'not']);
+        } else if (who.contains(all[i - 1])) {
+          all[i] = be(all[i - 1], isPast);
+        }
+      }
+      if (i + 1 < all.length &&
+          all[i] == 'feeling' &&
+          isIn('states', all[i + 1]) &&
+          (being.contains(all[i - 1]) || i > 1 && being.contains(all[i - 2]))) {
+        all.removeAt(i);
+      }
+      // "I am used to it" is "I got used to it", but "it is used to cut" is not.
+      if (i + 2 < all.length &&
+          all[i] == 'used' &&
+          all[i + 1] == 'to' &&
+          isIn('ones', all[i + 2])) {
+        if (i + 3 < all.length &&
+            all[i + 2] == 'the' &&
+            const ['cold', 'heat'].contains(all[i + 3])) {
+          all[i + 3] += '=';
+        }
+        if (being.contains(all[i - 1])) {
+          all[i - 1] = 'got';
+        } else if (i > 1 && all[i - 1] == 'not' && being.contains(all[i - 2])) {
+          all.replaceRange(i - 2, i, ['did', 'not', 'get']);
+        }
+      }
+      if (i + 1 >= all.length) break;
+      // "I remember seeing him" is "I remember that I saw him".
+      if (const ['remember', 'remembers', 'remembered'].contains(all[i]) &&
+          who.contains(all[i - 1]) &&
+          _isDoing.hasMatch(all[i + 1])) {
+        final plain = _formsOf(all[i + 1])
+            .skip(1)
+            .where((form) =>
+                _searchPhrase('to $form', form).firstOrNull?.pos == 'verb')
+            .firstOrNull;
+        if (plain != null) {
+          all.replaceRange(i + 1, i + 2, ['that', all[i - 1], 'did', plain]);
+        }
+      }
+      if (all[i] == 'one' &&
+          all[i - 1] == 'only' &&
+          const ['who', 'that'].contains(all[i + 1])) {
+        all[i] = 'person';
+      }
     }
   }
 
@@ -3855,6 +3980,7 @@ class UyghurDictionary {
     }
     _describing(all);
     _sensing(all);
+    _simplerWords(all);
     // "He went in" is كىردى.
     for (var i = 0; i + 1 < all.length; i++) {
       final entered = const {
@@ -7675,6 +7801,8 @@ class UyghurDictionary {
   /// The first answer to each part of a sentence: the longest expressions that the
   /// dictionary has, then single words.
   List<Entry?> _partsKnown(List<String> words, {String? article}) {
+    // "The bill please" is "please give me the bill" by now.
+    if (words.firstOrNull == 'please') article = null;
     final objects = _english['objects'] as Map;
     final objectPointers = objects['pointers'] as List;
     // The ending that the verb before this gives its object, whether it can give, and

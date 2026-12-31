@@ -71,6 +71,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _ordinals;
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
+    private readonly Dictionary<string, HashSet<string>> _plainly;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
     private readonly Dictionary<string, List<string>> _whomDone;
     private readonly Dictionary<string, string> _whomWith, _tongues, _takes, _moves, _asksThat, _gets, _breaks;
@@ -251,6 +252,7 @@ public sealed partial class UyghurDictionary
         _thingAfter = english.GetProperty("thingAfter").EnumerateObject().Where(p => p.Name != "about").ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToHashSet());
         _beforeThing = english.GetProperty("beforeThing").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _alsoThings = english.GetProperty("alsoThings").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _plainly = english.GetProperty("plainly").EnumerateObject().Where(list => list.Value.ValueKind == JsonValueKind.Array).ToDictionary(list => list.Name, list => list.Value.EnumerateArray().Select(w => w.GetString()!).ToHashSet());
         _afterAction = english.GetProperty("afterAction").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _degrees = english.GetProperty("degrees").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _most = english.GetProperty("compared").GetProperty("most").GetString()!;
@@ -1770,6 +1772,10 @@ public sealed partial class UyghurDictionary
         WhichFrom(parts, wanted.Split(' '));
         NotOnly(parts, wanted);
         Differing(parts, wanted);
+        // "I remember seeing him" is about what I did: ئۇنى كۆرگەنلىكىمنى.
+        if (Regex.IsMatch(wanted, @"^(i|he|she|we|they) (remember|remembers|remembered) ([a-z]+ing|that \1) "))
+            for (var i = 0; i < parts.Count; i++)
+                if (parts[i] is { Pos: "verb" } did && Regex.Match(did.Lemma, "^(مېنىڭ|ئۇنىڭ|بىزنىڭ|ئۇلارنىڭ) (.*نى)$") is { Success: true } own) parts[i] = did with { Lemma = own.Groups[2].Value };
         WayTo(parts, wanted.Split(' '));
         InTongue(parts, wanted.Split(' '));
         // An unknown word or two is left out, but most of the sentence must be known.
@@ -2011,6 +2017,7 @@ public sealed partial class UyghurDictionary
         }
         Describing(all);
         Sensing(all);
+        SimplerWords(all);
         // "He went in" is كىردى.
         for (var i = 0; i + 1 < all.Count; i++)
         {
@@ -2416,11 +2423,14 @@ public sealed partial class UyghurDictionary
     }
 
     /// <summary>"Try to sleep" tells somebody to: ئۇخلاشقا ئۇرۇنۇڭ. "Remember to come" is "don't forget to come", كېلىشنى ئۇنتۇماڭ.</summary>
-    private static string[] ToldToDo(string[] words, string english)
+    private string[] ToldToDo(string[] words, string english)
     {
         if (Regex.IsMatch(english, "^ *to ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) return words;
         var at = words[0] == "please" ? 1 : 0;
         if (words.Length > at + 2 && words[at] == "remember" && words[at + 1] == "to") return ["do", "not", "forget", .. words.Skip(at + 1)];
+        // "Close the door because it is cold"
+        var why = Array.FindIndex(words, word => word is "because" or "if");
+        if (at == 0 && why > 1 && why + 2 < words.Length && IsPlain("orders", words[0])) return ["please", .. words];
         if (at > 0 || words.Length < 2 || !(words[0] is "start" or "stop" or "begin" or "try" or "forget" or "finish")) return words;
         var isMore = (words[1] == "to" && words.Length > 2) || (Regex.IsMatch(words[1], "^[a-z]{2,}ing$") && !(words[1] is "something" or "anything" or "everything" or "nothing"));
         return isMore ? ["please", .. words] : words;
@@ -2485,6 +2495,72 @@ public sealed partial class UyghurDictionary
             if (all[i] == "dark" && all[i - 1] == "the" && i > 1 && (i + 1 == all.Count || (all[i + 1] is "and" or "or" or "but" or "with" or "when" or "because"))) all[i] = "darkness";
             if (i + 1 >= all.Count || !(all[i - 1] is "saw" or "see" or "heard" or "hear") || !(all[i] is "me" or "you" or "him" or "us" or "them") || !Regex.IsMatch(all[i + 1], "^[a-z]{2,}ing$")) continue;
             if (FormsOf(all[i + 1]).Skip(1).FirstOrDefault(form => SearchPhrase("to " + form, form).FirstOrDefault()?.Pos == "verb") is { } plain) all[i + 1] = plain;
+        }
+    }
+
+    /// <summary>If a <paramref name="word"/> is in one of the lists for <see cref="SimplerWords"/>.</summary>
+    private bool IsPlain(string list, string word) => _plainly[list].Contains(word);
+
+    /// <summary>"The bill please" is "give me the bill", and "I feel tired" "I am tired".</summary>
+    private void SimplerWords(List<string> all)
+    {
+        if (all.Count is > 1 and < 5 && all[^1] == "please")
+        {
+            var thing = all[^2];
+            var isCounted = all.Count > 2 && CountOf(all[0]) > 0 && !IsPlain("times", thing) && SearchPhrase(thing, thing).FirstOrDefault()?.Pos == "noun";
+            if (isCounted || IsPlain("served", thing) || (thing == "check" && all.Count == 2))
+            {
+                all.RemoveAt(all.Count - 1);
+                if (thing == "check") all[0] = "bill";
+                all.InsertRange(0, all[0] is "bill" or "menu" ? ["please", "give", "me", "the"] : ["please", "give", "me"]);
+            }
+        }
+        // "How do you spell it" is how it is written.
+        if (all.Count > 3 && all[0] == "how")
+            for (var i = 2; i < all.Count; i++) if (all[i] is "spell" or "spelled" or "spelt") all[i] = all[i] == "spell" ? "write" : "written";
+        // "Do you have this in red"
+        if (all.Count == 6 && all[1] == "you" && all[2] == "have" && IsPlain("ones", all[3]) && all[4] == "in" && IsPlain("colours", all[5])) (all[3], all[4], all[5]) = ("a", all[5], "one");
+        static bool IsWho(string word) => word is "i" or "you" or "he" or "she" or "it" or "we" or "they";
+        static bool IsBeing(string word) => word is "am" or "m" or "is" or "s" or "are" or "re";
+        static string Be(string who, bool isPast) => who == "i" ? (isPast ? "was" : "am") : who is "he" or "she" or "it" ? (isPast ? "was" : "is") : isPast ? "were" : "are";
+        for (var i = 1; i + 1 < all.Count; i++)
+        {
+            var isPast = all[i] == "felt" || (i > 1 && all[i - 2] == "did");
+            if (all[i] is "feel" or "feels" or "felt" && IsPlain("states", all[i + 1]) && !(isPast && all[i + 1] == "better"))
+            {
+                if (i == 2 && all[0] is "do" or "does" or "did" && IsWho(all[1]))
+                {
+                    (all[0], all[1]) = (Be(all[1], isPast), all[1]);
+                    all.RemoveAt(2);
+                }
+                else if (i > 2 && all[i - 1] == "not" && all[i - 2] is "do" or "does" or "did" && IsWho(all[i - 3]) && all[i + 1] != "well")
+                {
+                    all[i - 2] = Be(all[i - 3], isPast);
+                    all.RemoveAt(i);
+                }
+                else if (IsWho(all[i - 1])) all[i] = Be(all[i - 1], isPast);
+            }
+            if (i + 1 < all.Count && all[i] == "feeling" && IsPlain("states", all[i + 1]) && (IsBeing(all[i - 1]) || (i > 1 && IsBeing(all[i - 2])))) all.RemoveAt(i);
+            // "I am used to it" is "I got used to it", but "it is used to cut" is not.
+            if (i + 2 < all.Count && all[i] == "used" && all[i + 1] == "to" && IsPlain("ones", all[i + 2]))
+            {
+                if (i + 3 < all.Count && all[i + 2] == "the" && all[i + 3] is "cold" or "heat") all[i + 3] += "=";
+                if (IsBeing(all[i - 1])) all[i - 1] = "got";
+                else if (i > 1 && all[i - 1] == "not" && IsBeing(all[i - 2]))
+                {
+                    (all[i - 2], all[i - 1]) = ("did", "not");
+                    all.Insert(i, "get");
+                }
+            }
+            if (i + 1 >= all.Count) break;
+            // "I remember seeing him" is "I remember that I saw him".
+            if (all[i] is "remember" or "remembers" or "remembered" && IsWho(all[i - 1]) && Regex.IsMatch(all[i + 1], "^[a-z]{2,}ing$")
+                && FormsOf(all[i + 1]).Skip(1).FirstOrDefault(form => SearchPhrase("to " + form, form).FirstOrDefault()?.Pos == "verb") is { } plain)
+            {
+                all[i + 1] = "that";
+                all.InsertRange(i + 2, [all[i - 1], "did", plain]);
+            }
+            if (all[i] == "one" && all[i - 1] == "only" && all[i + 1] is "who" or "that") all[i] = "person";
         }
     }
 
@@ -3854,6 +3930,8 @@ public sealed partial class UyghurDictionary
     /// <summary>The first answer to each part of a sentence: the longest expressions that the dictionary has, then single words.</summary>
     private List<Entry?> PartsKnown(string[] words, string article)
     {
+        // "The bill please" is "please give me the bill" by now.
+        if (words.Length > 0 && words[0] == "please") article = "";
         var followsThe = article is not ("" or "to");
         // Whether a passive came before, so that "by" says who did it, and whether a "the" did, perhaps with an adjective between.
         bool wasDone = false, isDefinite = article == "the";
