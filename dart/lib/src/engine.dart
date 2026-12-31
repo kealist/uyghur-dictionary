@@ -2622,6 +2622,95 @@ class UyghurDictionary {
             uncertain: answer.uncertain);
   }
 
+  /// "He has my book" is كىتابىم ئۇنىڭدا بار, "I have had a dog for ten years" ئون يىلدىن
+  /// بېرى ئىتىم بار and "what do you have" نېمىڭىز بار.
+  List<Entry>? _holding(String english) {
+    final said = english
+        .trim()
+        .toLowerCase()
+        .replaceFirst(RegExp(r'[.?!]+$'), '')
+        .replaceAll(RegExp(r"n['’]t\b"), ' not')
+        .replaceAll(RegExp(r"['’]ve\b"), ' have');
+    final held = _english['held'] as Map;
+    String has(String who) => who == 'he' || who == 'she' ? 'has' : 'have';
+    final long = RegExp(
+            r'^(i|you|he|she|we|they) (?:have|has) had (.+?) (?:since (.+)|for (an?|[a-z]+|\d+) ((?:minute|hour|day|week|month|year)s?))$')
+        .firstMatch(said);
+    if (long != null &&
+        (long[3] != null || long[4]!.length < 3 || _count(long[4]!) > 0)) {
+      final many = long[4];
+      final since =
+          long[3] ?? '${many == 'a' || many == 'an' ? 'one' : many} ${long[5]}';
+      return _answersTo('${long[1]} ${has(long[1]!)} ${long[2]} since $since');
+    }
+    final asked =
+        RegExp(r'^how long (?:have|has) (i|you|he|she|we|they) had (.+)$')
+            .firstMatch(said);
+    if (asked != null) {
+      final found = _answersTo('${asked[1]} ${has(asked[1]!)} ${asked[2]}');
+      if (found.isEmpty) return null;
+      return [
+        _inWords('قاچاندىن بېرى', 'how long, since when', 'adverb'),
+        ...RegExp(r'^(an?|two|three) ').hasMatch(asked[2]!)
+            ? found.take(1)
+            : found
+      ];
+    }
+    final what = RegExp(
+            r'^what (do|does|did) (i|you|he|she|we|they) have(?: ((?:in|on) .+))?$')
+        .firstMatch(said);
+    if (what != null) {
+      final there = what[3] == null ? null : _answersTo(what[3]!).firstOrNull;
+      final thing = there == null ? (held['what'] as Map)[what[2]] : 'نېمە';
+      return [
+        _inWords(
+            '$thing بار${what[1] == 'did' ? ' ئىدى' : ''}',
+            'what ${what[1]} ${what[2] == 'i' ? 'I' : what[2]} have',
+            'pronoun'),
+        if (there != null) there
+      ];
+    }
+    final whole = RegExp(
+            r'^(?:(do|does|did) )?(i|you|he|she|we|they|who) (?:(do|does|did) not )?(have|has|had) (it|them|(this|that|these|those|my|your|his|her|our|their|the) ([a-z]+ )?([a-z]+))( since .+| now)?$')
+        .firstMatch(said);
+    if (whole == null) return null;
+    final asks = whole[1], who = whole[2]!, denies = whole[3], verb = whole[4]!;
+    final described = whole[7]?.trim(), noun = whole[8];
+    final not = held['not'] as List;
+    if (not.contains(described) ||
+        not.contains(noun) ||
+        (asks != null && denies != null) ||
+        (described != null &&
+            _searchPhrase(described, described).firstOrNull?.pos !=
+                'adjective')) {
+      return null;
+    }
+    final found = noun == null ? const <Entry>[] : _answersTo(whole[5]!);
+    final things =
+        const ['determiner', 'adjective'].contains(found.firstOrNull?.pos)
+            ? found
+            : found.take(1).toList();
+    if (noun != null && things.lastOrNull?.pos != 'noun') return null;
+    final isPast = asks == 'did' || denies == 'did' || verb == 'had';
+    final ending = denies != null
+        ? 'يوق'
+        : asks == null
+            ? 'بار'
+            : isPast
+                ? 'بارمىدى'
+                : 'بارمۇ';
+    final time =
+        whole[9] == null ? null : _answersTo(whole[9]!.trim()).firstOrNull;
+    return [
+      _inWords(
+          '${(held['with'] as Map)[who]} $ending${isPast && asks == null ? ' ئىدى' : ''}',
+          '${asks == null ? '' : '$asks '}${who == 'i' ? 'I' : who} ${denies == null ? '' : '$denies not '}$verb',
+          'pronoun'),
+      ...things,
+      if (time != null) time
+    ];
+  }
+
   /// "In an hour", "an hour ago" and "after a few days" as the whole of what is asked.
   List<Entry>? _shortTime(String english) {
     final said =
@@ -2655,7 +2744,9 @@ class UyghurDictionary {
   }
 
   List<Entry> _answersTo(String english) {
-    if (_shortTime(english) case final short?) return short;
+    if ((_shortTime(english) ?? _holding(english)) case final short?) {
+      return short;
+    }
     final wanted = _bare(english);
     final isUndone = _isUndoing(wanted.split(' ')) ||
         RegExp(r'^it is [a-z]+er$').hasMatch(wanted);

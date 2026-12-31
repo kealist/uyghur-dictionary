@@ -542,6 +542,17 @@ void main() {
       ),
       ('he was going to buy a car', 'ماشىنا سېتىۋالماقچىدى'),
       ('I will have to work tomorrow', 'ئەتە ئىشلىشىم كېرەك'),
+      (
+        'I have had this car for two years',
+        'بۇ ماشىنا ئىككى يىلدىن بېرى مەندە بار'
+      ),
+      ('I have had a dog for ten years', 'ئون يىلدىن بېرى ئىتىم بار'),
+      ('how long have you had this car', 'بۇ ماشىنا قاچاندىن بېرى سىزدە بار'),
+      ('how long has he been ill', 'قاچاندىن بېرى بىمار'),
+      ('who has my key', 'ئاچقۇچۇم كىمدە بار'),
+      ('what do you have in your hand', 'قولىڭىزدا نېمە بار'),
+      ('we will have guests tomorrow', 'ئەتە مېھمانلىرىمىز بولىدۇ'),
+      ('he has the big book', 'چوڭ كىتاب ئۇنىڭدا بار'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

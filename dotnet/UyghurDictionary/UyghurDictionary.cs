@@ -72,7 +72,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
     private readonly Dictionary<string, HashSet<string>> _plainly;
-    private readonly Dictionary<string, string> _stillSo;
+    private readonly Dictionary<string, string> _stillSo, _heldWith, _heldWhat;
+    private readonly HashSet<string> _heldNot;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
     private readonly Dictionary<string, List<string>> _whomDone;
     private readonly Dictionary<string, string> _whomWith, _tongues, _takes, _moves, _asksThat, _gets, _breaks;
@@ -254,6 +255,8 @@ public sealed partial class UyghurDictionary
         _beforeThing = english.GetProperty("beforeThing").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _alsoThings = english.GetProperty("alsoThings").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _plainly = english.GetProperty("plainly").EnumerateObject().Where(list => list.Value.ValueKind == JsonValueKind.Array).ToDictionary(list => list.Name, list => list.Value.EnumerateArray().Select(w => w.GetString()!).ToHashSet());
+        var held = english.GetProperty("held");
+        (_heldWith, _heldWhat, _heldNot) = (Pairs(held.GetProperty("with")), Pairs(held.GetProperty("what")), ListIn(held, "not"));
         _stillSo = english.GetProperty("stillSo").EnumerateObject().ToDictionary(verb => verb.Name, verb => verb.Value.GetString()!);
         _afterAction = english.GetProperty("afterAction").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _degrees = english.GetProperty("degrees").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1713,6 +1716,45 @@ public sealed partial class UyghurDictionary
     /// <summary>Whether someone or something stands here, as after "covering" in "she is covering it".</summary>
     private bool IsObjectAt(string[] words, int at) => at < words.Length && (_objectPronouns.ContainsKey(words[at]) || _beforeThing.Contains(words[at]));
 
+    /// <summary>"He has my book" is كىتابىم ئۇنىڭدا بار, "I have had a dog for ten years" ئون يىلدىن بېرى ئىتىم بار and "what do you have" نېمىڭىز بار.</summary>
+    private IReadOnlyList<Entry>? Holding(string english)
+    {
+        var said = Regex.Replace(Regex.Replace(english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!'), @"n['’]t\b", " not"), @"['’]ve\b", " have");
+        static string Has(string who) => who is "he" or "she" ? "has" : "have";
+        var ongoing = Regex.Match(said, @"^(i|you|he|she|we|they) (?:have|has) had (.+?) (?:since (.+)|for (an?|[a-z]+|[0-9]+) ((?:minute|hour|day|week|month|year)s?))$");
+        if (ongoing.Success && (ongoing.Groups[3].Success || ongoing.Groups[4].Length < 3 || CountOf(ongoing.Groups[4].Value) > 0))
+        {
+            var many = ongoing.Groups[4].Value;
+            var since = ongoing.Groups[3].Success ? ongoing.Groups[3].Value : $"{(many is "a" or "an" ? "one" : many)} {ongoing.Groups[5].Value}";
+            return AnswersTo($"{ongoing.Groups[1].Value} {Has(ongoing.Groups[1].Value)} {ongoing.Groups[2].Value} since {since}");
+        }
+        if (Regex.Match(said, "^how long (?:have|has) (i|you|he|she|we|they) had (.+)$") is { Success: true } asked)
+        {
+            var had = AnswersTo($"{asked.Groups[1].Value} {Has(asked.Groups[1].Value)} {asked.Groups[2].Value}");
+            if (had.Count == 0) return null;
+            return [InWords("قاچاندىن بېرى", "how long, since when") with { Pos = "adverb" }, .. Regex.IsMatch(asked.Groups[2].Value, "^(an?|two|three) ") ? had.Take(1) : had];
+        }
+        if (Regex.Match(said, "^what (do|does|did) (i|you|he|she|we|they) have(?: ((?:in|on) .+))?$") is { Success: true } what)
+        {
+            var there = what.Groups[3].Success ? AnswersTo(what.Groups[3].Value).FirstOrDefault() : null;
+            var held = InWords((there is null ? _heldWhat[what.Groups[2].Value] : "نېمە") + " بار" + (what.Groups[1].Value == "did" ? " ئىدى" : ""), $"what {what.Groups[1].Value} {(what.Groups[2].Value == "i" ? "I" : what.Groups[2].Value)} have") with { Pos = "pronoun" };
+            return there is null ? [held] : [held, there];
+        }
+        var whole = Regex.Match(said, "^(?:(do|does|did) )?(i|you|he|she|we|they|who) (?:(do|does|did) not )?(have|has|had) (it|them|(this|that|these|those|my|your|his|her|our|their|the) ([a-z]+ )?([a-z]+))( since .+| now)?$");
+        if (!whole.Success) return null;
+        var (asks, who, denies, verb) = (whole.Groups[1].Value, whole.Groups[2].Value, whole.Groups[3].Value, whole.Groups[4].Value);
+        var (described, noun) = (whole.Groups[7].Value.Trim(), whole.Groups[8].Value);
+        if (_heldNot.Contains(described) || _heldNot.Contains(noun) || (asks != "" && denies != "") || (described != "" && SearchPhrase(described, described).FirstOrDefault()?.Pos != "adjective")) return null;
+        IReadOnlyList<Entry> found = noun == "" ? [] : AnswersTo(whole.Groups[5].Value);
+        var things = found.FirstOrDefault()?.Pos is "determiner" or "adjective" ? found : [.. found.Take(1)];
+        if (noun != "" && things.LastOrDefault()?.Pos != "noun") return null;
+        var isPast = asks == "did" || denies == "did" || verb == "had";
+        var ending = denies != "" ? "يوق" : asks == "" ? "بار" : isPast ? "بارمىدى" : "بارمۇ";
+        var time = whole.Groups[9].Success ? AnswersTo(whole.Groups[9].Value.Trim()).FirstOrDefault() : null;
+        var holds = InWords($"{_heldWith[who]} {ending}{(isPast && asks == "" ? " ئىدى" : "")}", $"{(asks == "" ? "" : asks + " ")}{(who == "i" ? "I" : who)} {(denies == "" ? "" : denies + " not ")}{verb}") with { Pos = "pronoun" };
+        return time is null ? [holds, .. things] : [holds, .. things, time];
+    }
+
     /// <summary>"In an hour", "an hour ago" and "after a few days" as the whole of what is asked.</summary>
     private IReadOnlyList<Entry>? ShortTime(string english)
     {
@@ -1736,7 +1778,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if (ShortTime(english) is { } early) return early;
+        if ((ShortTime(english) ?? Holding(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".

@@ -97,6 +97,33 @@ String? inUyghurOrder(String text, List<Entry> parts) {
         : inUyghurOrder('we ${text.substring(we.end)}', rest);
     return then == null ? null : '${parts[0].lemma} $then';
   }
+  // "He has my book" is كىتابىم ئۇنىڭدا بار, and "how long have you had a dog" قاچاندىن
+  // بېرى ئىتىڭىز بار.
+  if (parts.length > 1) {
+    final asks = parts[0].lemma == 'قاچاندىن بېرى' ? 1 : 0, one = parts[asks];
+    final rest = parts.sublist(asks + 1);
+    final since =
+        rest.isNotEmpty && RegExp(r' (بېرى|تارتىپ)$').hasMatch(rest.last.lemma);
+    if (RegExp(r'^(مەندە|سىزدە|ئۇنىڭدا|بىزدە|ئۇلاردا|كىمدە|نېمە) (بار|يوق)')
+            .hasMatch(one.lemma) ||
+        asks == 1 &&
+            parts.length == 2 &&
+            RegExp(r'^how long (has|have) .* (been|had) ')
+                .hasMatch(text.toLowerCase())) {
+      return _lemmas([...rest, if (asks == 1) parts[0], one]);
+    }
+    // "I will have guests tomorrow", and "I have had a dog for ten years".
+    if (parts.length == 2 &&
+        RegExp(r' (بار|يوق|بولىدۇ|بولمايدۇ)( ئىدى)?$').hasMatch(one.lemma) &&
+        RegExp(r"^(i|you|he|she|we|they)( will| won't| will not|'ll)? (have|has) ")
+            .hasMatch(text.toLowerCase()) &&
+        (since ||
+            rest.length == 1 &&
+                RegExp(r'^(today|tonight|tomorrow|next .*|this .*|soon)$')
+                    .hasMatch(_meaning(rest[0])))) {
+      return _lemmas([rest[0], one]);
+    }
+  }
   // "I have neither money nor time" is نە پۇلۇم، نە ۋاقتىم يوق, and "he neither eats nor
   // drinks" يېمەيدۇ، ئىچمەيدۇ.
   if (parts.length == 2 &&

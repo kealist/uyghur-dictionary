@@ -1114,6 +1114,33 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return said === meaning ? answer : { ...answer, meanings: [said] };
   }
 
+  /** "He has my book" is كىتابىم ئۇنىڭدا بار, "I have had a dog for ten years" ئون يىلدىن بېرى ئىتىم بار and "what do you have" نېمىڭىز بار. */
+  function holding(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "").replace(/n['’]t\b/g, " not").replace(/['’]ve\b/g, " have"), { held } = grammar.english, has = (who) => (who === "he" || who === "she" ? "has" : "have");
+    const long = /^(i|you|he|she|we|they) (?:have|has) had (.+?) (?:since (.+)|for (an?|[a-z]+|\d+) ((?:minute|hour|day|week|month|year)s?))$/.exec(said);
+    if (long && (long[3] || long[4].length < 3 || count(long[4]) > 0)) return answersTo(`${long[1]} ${has(long[1])} ${long[2]} since ${long[3] ?? `${/^an?$/.test(long[4]) ? "one" : long[4]} ${long[5]}`}`);
+    const asked = /^how long (?:have|has) (i|you|he|she|we|they) had (.+)$/.exec(said);
+    if (asked) {
+      const found = answersTo(`${asked[1]} ${has(asked[1])} ${asked[2]}`);
+      return found.length ? [{ ...inWords("قاچاندىن بېرى", "how long, since when"), pos: "adverb" }, ...(/^(an?|two|three) /.test(asked[2]) ? found.slice(0, 1) : found)] : undefined;
+    }
+    const what = /^what (do|does|did) (i|you|he|she|we|they) have(?: ((?:in|on) .+))?$/.exec(said);
+    if (what) {
+      const there = what[3] && answersTo(what[3])[0], lemma = `${there ? "نېمە" : held.what[what[2]]} بار${what[1] === "did" ? " ئىدى" : ""}`;
+      return [{ ...inWords(lemma, `what ${what[1]} ${what[2] === "i" ? "I" : what[2]} have`), pos: "pronoun" }, ...(there ? [there] : [])];
+    }
+    const whole = /^(?:(do|does|did) )?(i|you|he|she|we|they|who) (?:(do|does|did) not )?(have|has|had) (it|them|(this|that|these|those|my|your|his|her|our|their|the) ([a-z]+ )?([a-z]+))( since .+| now)?$/.exec(said);
+    if (!whole) return undefined;
+    const [, asks, who, denies, verb, thing, , described, noun, when] = whole;
+    if ([described?.trim(), noun].some((word) => held.not.includes(word)) || (asks && denies) || (described && searchPhrase(described.trim(), described.trim())[0]?.pos !== "adjective")) return undefined;
+    const found = noun ? answersTo(thing) : [], things = ["determiner", "adjective"].includes(found[0]?.pos) ? found : found.slice(0, 1);
+    if (noun && things.at(-1)?.pos !== "noun") return undefined;
+    const isPast = [asks, denies].includes("did") || verb === "had";
+    const lemma = `${held.with[who]} ${denies ? "يوق" : asks && !isPast ? "بارمۇ" : asks ? "بارمىدى" : "بار"}${isPast && !asks ? " ئىدى" : ""}`;
+    const time = when && answersTo(when.trim())[0];
+    return [{ ...inWords(lemma, `${asks ? `${asks} ` : ""}${who === "i" ? "I" : who} ${denies ? `${denies} not ` : ""}${verb}`), pos: "pronoun" }, ...things, ...(time ? [time] : [])];
+  }
+
   /** "In an hour", "an hour ago" and "after a few days" as the whole of what is asked. */
   function shortTime(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1131,7 +1158,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english);
+    const short = shortTime(english) ?? holding(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".
