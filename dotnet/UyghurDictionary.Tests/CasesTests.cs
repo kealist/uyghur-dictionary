@@ -207,6 +207,15 @@ public class CasesTests
     }
 
     [Fact]
+    public void GivesTheRightSenseFirst()
+    {
+        foreach (var c in Shared.GetProperty("senses").EnumerateArray())
+            Assert.Equal(
+                c[1].EnumerateArray().Select(w => w.GetString()!),
+                Dictionary.AnalyzeText(c[0].GetString()!).Select(w => w.Readings[0].Entry.Meanings[0]));
+    }
+
+    [Fact]
     public void ReadsTheRightWordsInTexts()
     {
         foreach (var c in Shared.GetProperty("firstReadings").EnumerateArray())

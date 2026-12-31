@@ -95,6 +95,15 @@ void main() {
     });
   }
 
+  for (final [String text, List meanings] in shared['senses']) {
+    test('gives the right sense first in "$text"', () {
+      expect([
+        for (final w in uyghur.analyzeText(text))
+          w.readings.firstOrNull?.entry.meanings.firstOrNull,
+      ], meanings);
+    });
+  }
+
   for (final [String word, String lemma, List tags] in shared['guess']) {
     test('guesses "$lemma" in "$word"', () {
       final found = uyghur.guess(word);

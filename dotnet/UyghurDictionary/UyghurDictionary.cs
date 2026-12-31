@@ -132,6 +132,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _needOwners, _withObject;
     private readonly HashSet<string> _besidePersons, _besideOwners;
     private readonly int _besideWithin;
+    private readonly List<(string Word, string Means, bool Bare, List<string>? Before, string? Ending, int Back, List<string>? After, string? Own)> _senses;
     private readonly List<string> _besideOrders, _besideStates, _besideWhose, _besideAfter;
     private readonly string _besideNamed;
     private readonly (string Told, string Meant, string Building, List<string> Places) _besideGoing;
@@ -231,6 +232,12 @@ public sealed partial class UyghurDictionary
         _besideNamed = beside.GetProperty("named").GetString()!;
         var going = beside.GetProperty("going");
         _besideGoing = (going.GetProperty("told").GetString()!, going.GetProperty("meant").GetString()!, going.GetProperty("building").GetString()!, [.. ListIn(going, "places")]);
+        _senses = [.. beside.GetProperty("senses").EnumerateArray().Select(rule =>
+        {
+            List<string>? Listed(string name) => rule.TryGetProperty(name, out _) ? [.. ListIn(rule, name)] : null;
+            string? Said(string name) => rule.TryGetProperty(name, out var said) ? said.GetString() : null;
+            return (Said("word")!, Said("means")!, rule.TryGetProperty("bare", out _), Listed("before"), Said("ending"), rule.TryGetProperty("back", out var back) ? back.GetInt32() : 1, Listed("after"), Said("own"));
+        })];
         (_besidePersons, _besideOwners) = (ListIn(beside, "persons"), ListIn(beside, "owners"));
         _owned = new Regex(grammar.GetProperty("idioms").GetProperty("find").GetString()!, RegexOptions.CultureInvariant);
         _particles = [("", ""), .. grammar.GetProperty("idioms").GetProperty("particles").EnumerateObject().Select(p => (p.Name, p.Value.GetString()!))];
@@ -787,7 +794,7 @@ public sealed partial class UyghurDictionary
             }
             result.Add(new TextWord(word.Value, word.Index, Read(word.Value)));
         }
-        return BesideOthers(text, result);
+        return InSense(text, BesideOthers(text, result));
     }
 
     /// <summary>The words of a text with the reading first that the words around ask for: ماڭا كىتابنى بېرىپ is about giving, not going.</summary>
@@ -832,6 +839,32 @@ public sealed partial class UyghurDictionary
                 var earlier = found[k].Readings.FirstOrDefault();
                 if (EndsIn(earlier, "accusative")) First(one => one.Entry.Pos == "verb" && one.Entry.Stem == other);
                 if (EndsIn(earlier, "accusative") || earlier?.Entry.Pos == "verb") break;
+            }
+        }
+        return found;
+    }
+
+    /// <summary>The words of a text with the sense first that the words beside them ask for: "month" in ئۈچ ئاي, not "moon".</summary>
+    private List<TextWord> InSense(string text, List<TextWord> found)
+    {
+        bool IsPlainGap(int i) => string.IsNullOrWhiteSpace(text[(found[i].Start + found[i].Text.Length)..found[i + 1].Start]);
+        static bool IsIn(List<string> stems, Reading? one) => one is not null && (stems.Contains(one.Entry.Stem) || (one.Entry.Pos == "numeral" && stems.Contains("#")));
+        for (var i = 0; i < found.Count; i++)
+        {
+            var (word, start, readings) = found[i];
+            foreach (var rule in _senses)
+            {
+                if (readings.FirstOrDefault(one => $"{one.Entry.Pos}|{one.Entry.Stem}" == rule.Word && (one.Tags.Count == 0 || (!rule.Bare && ReferenceEquals(one, readings[0])))) is not { } chosen) continue;
+                var meanings = chosen.Entry.Meanings.ToList();
+                var at = meanings.FindIndex(meaning => meaning.Contains(rule.Means, StringComparison.Ordinal));
+                if (at < 0) continue;
+                var fits = rule.Own == string.Join(",", chosen.Tags) || (rule.After is not null && i + 1 < found.Count && IsPlainGap(i) && IsIn(rule.After, found[i + 1].Readings.FirstOrDefault()));
+                for (var k = i - 1; !fits && (rule.Before ?? (object?)rule.Ending) is not null && k >= Math.Max(0, i - rule.Back) && IsPlainGap(k); k--)
+                    fits = found[k].Readings.FirstOrDefault() is { Entry.Pos: not "verb" } one && (rule.Before is null || IsIn(rule.Before, one)) && (rule.Ending is null || one.Tags.LastOrDefault() == rule.Ending);
+                if (!fits) continue;
+                var sense = chosen with { Entry = chosen.Entry with { Meanings = [meanings[at], .. meanings.Where((_, k) => k != at)] } };
+                found[i] = new TextWord(word, start, [sense, .. readings.Where(one => !ReferenceEquals(one, chosen))]);
+                break;
             }
         }
         return found;

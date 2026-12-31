@@ -989,7 +989,7 @@ class UyghurDictionary {
       }
       out.add(TextWord(word, start, read(word)));
     }
-    return _besideOthers(text, out);
+    return _inSense(text, _besideOthers(text, out));
   }
 
   /// The words of a text with the reading first that the words around ask for:
@@ -1096,6 +1096,68 @@ class UyghurDictionary {
           break;
         }
         if (earlier?.entry.pos == 'verb') break;
+      }
+    }
+    return out;
+  }
+
+  /// The words of a text with the sense first that the words beside them ask
+  /// for: "month" in ئۈچ ئاي, not "moon".
+  List<TextWord> _inSense(String text, List<TextWord> out) {
+    bool isPlainGap(int i) => text
+        .substring(out[i].start + out[i].text.length, out[i + 1].start)
+        .trim()
+        .isEmpty;
+    bool isIn(List stems, Reading? one) =>
+        one != null &&
+        (stems.contains(one.entry.stem) ||
+            one.entry.pos == 'numeral' && stems.contains('#'));
+    for (var i = 0; i < out.length; i++) {
+      final TextWord(text: word, :start, :readings) = out[i];
+      for (final rule in (_beside['senses'] as List).cast<Map>()) {
+        final chosen = readings
+            .where((one) =>
+                '${one.entry.pos}|${one.entry.stem}' == rule['word'] &&
+                (one.tags.isEmpty ||
+                    rule['bare'] != true && identical(one, readings.first)))
+            .firstOrNull;
+        final meanings = chosen?.entry.meanings ?? const <String>[];
+        final at = meanings
+            .indexWhere((meaning) => meaning.contains(rule['means'] as String));
+        if (chosen == null || at < 0) continue;
+        final before = rule['before'] as List?,
+            ending = rule['ending'],
+            after = rule['after'] as List?;
+        var fits = rule['own'] == chosen.tags.join(',') ||
+            after != null &&
+                i + 1 < out.length &&
+                isPlainGap(i) &&
+                isIn(after, out[i + 1].readings.firstOrNull);
+        for (var k = i - 1;
+            !fits &&
+                (before != null || ending != null) &&
+                k >= max(0, i - (rule['back'] as int? ?? 1)) &&
+                isPlainGap(k);
+            k--) {
+          final one = out[k].readings.firstOrNull;
+          fits = one != null &&
+              one.entry.pos != 'verb' &&
+              (before == null || isIn(before, one)) &&
+              (ending == null || one.tags.lastOrNull == ending);
+        }
+        if (!fits) continue;
+        final sense = _meaning(chosen.entry, [
+          meanings[at],
+          for (final (k, meaning) in meanings.indexed)
+            if (k != at) meaning
+        ]);
+        out[i] = TextWord(word, start, [
+          Reading(sense, chosen.tags, chosen.steps, chosen.stepTags,
+              before: chosen.before),
+          for (final one in readings)
+            if (!identical(one, chosen)) one,
+        ]);
+        break;
       }
     }
     return out;

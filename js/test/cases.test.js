@@ -93,6 +93,10 @@ for (const [text, words] of shared.firstReadings)
   test(`reads the right words in "${text}"`, () =>
     assert.deepEqual(analyzeText(text).map((w) => `${w.readings[0]?.pos}|${w.readings[0]?.stem}`), words));
 
+for (const [text, meanings] of shared.senses)
+  test(`gives the right sense first in "${text}"`, () =>
+    assert.deepEqual(analyzeText(text).map((w) => w.readings[0]?.meanings[0]), meanings));
+
 for (const [word, lemma, tags] of shared.guess)
   test(`guesses "${lemma}" in "${word}"`, () => {
     const found = guess(word);

@@ -10151,6 +10151,7 @@
     "لوپ": ["Lop (lake and county)"]
   },
   "instead": {
+    "noun|بەت": ["page","surface","plate"],
     "noun|نەپەر": ["person (in counting people: ئىككى نەپەر, two people)","individual"],
     "verb|تول": ["to be filled","to be full of"],
     "adjective|تەڭ": ["equal","together"],
@@ -10508,6 +10509,7 @@
     "noun|ئارا": ["space between, gap", "relation, relationship"]
   },
   "also": {
+    "noun|رەت": ["time (occasion)"],
     "noun|تاشيول": ["motorway"],
     "adjective|دۈمچەك": ["hunchback"],
     "adverb|ئەمدى": ["anymore, any longer (with a negative)"],

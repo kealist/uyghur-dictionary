@@ -500,7 +500,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
       out.push({ text: word, start, readings: read(word) });
     }
-    return besideOthers(text, out);
+    return inSense(text, besideOthers(text, out));
   }
 
   /** The words of a text with the reading first that the words around ask for: ماڭا كىتابنى بېرىپ is about giving, not going. */
@@ -529,6 +529,28 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const earlier = out[k].readings[0];
         if (endsIn(earlier, "accusative")) first(out[i].readings.find((one) => one.pos === "verb" && one.stem === other));
         if (endsIn(earlier, "accusative") || earlier?.pos === "verb") break;
+      }
+    }
+    return out;
+  }
+
+  /** The words of a text with the sense first that the words beside them ask for: "month" in ئۈچ ئاي, not "moon". */
+  function inSense(text, out) {
+    const isPlainGap = (i) => !text.slice(out[i].start + out[i].text.length, out[i + 1].start).trim();
+    const isIn = (stems, one) => one && (stems.includes(one.stem) || (one.pos === "numeral" && stems.includes("#")));
+    for (const [i, { text: word, start, readings }] of out.entries()) {
+      for (const { word: meant, means, bare, before, ending, back = 1, after, own } of grammar.beside.senses) {
+        const chosen = readings.find((one) => `${one.pos}|${one.stem}` === meant && (!one.tags.length || (!bare && one === readings[0]))), at = chosen?.meanings.findIndex((meaning) => meaning.includes(means)) ?? -1;
+        if (at < 0) continue;
+        let fits = own === chosen.tags.join() || (after && i + 1 < out.length && isPlainGap(i) && isIn(after, out[i + 1].readings[0]));
+        for (let k = i - 1; !fits && (before || ending) && k >= Math.max(0, i - back) && isPlainGap(k); k--) {
+          const one = out[k].readings[0];
+          fits = one && one.pos !== "verb" && (!before || isIn(before, one)) && (!ending || one.tags.at(-1) === ending);
+        }
+        if (!fits) continue;
+        const { meanings } = chosen;
+        out[i] = { text: word, start, readings: [{ ...chosen, meanings: [meanings[at], ...meanings.filter((_, k) => k !== at)] }, ...readings.filter((one) => one !== chosen)] };
+        break;
       }
     }
     return out;
