@@ -1150,6 +1150,13 @@ void main() {
         'ئاتامنىڭ ياردىمىسىز ياشىيالمايمىز'
       ),
       ('he is passing the salt', 'تۇزنى بېرىۋاتىدۇ'),
+      ('children like milk', 'بالىلار سۈت ياقتۇرىدۇ'),
+      ('people are good', 'كىشىلەر ياخشى'),
+      ('where do birds sleep', 'قۇشلار قەيەردە ئۇخلايدۇ'),
+      ('flowers bloom in spring', 'گۈللەر باھاردا ئېچىلىدۇ'),
+      ('students must study', 'ئوقۇغۇچىلار ئۆگىنىشى كېرەك'),
+      ('wild animals live in the forest', 'ياۋايى ھايۋانلار ئورماندا ياشايدۇ'),
+      ('are dogs animals', 'ئىتلار ھايۋانلارمۇ'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
