@@ -438,6 +438,8 @@ public sealed partial class UyghurDictionary
         _persons = told.GetProperty("persons").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _asking = told.GetProperty("asking").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         (_genitiveFirst, _measures, _spans) = (Listed("genitiveFirst"), Listed("measures"), Listed("spans"));
+        _whichOnes = english.GetProperty("whichOnes").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _wholeOnes = Listed("wholeOnes");
         _pointed = english.GetProperty("pointed").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _whose = english.GetProperty("whose").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _doneBy = new Relation(null, english.GetProperty("doneBy").GetProperty("word").GetString(), null, null);
@@ -3229,6 +3231,66 @@ public sealed partial class UyghurDictionary
         return null;
     }
 
+    private readonly Dictionary<string, string> _whichOnes;
+    private readonly HashSet<string> _wholeOnes;
+
+    // The words from here that describe a noun, such as "every", "another big", "a very old" and "three small red", where the noun begins, and the noun.
+    private (List<Entry> Entries, int Next, (Entry Entry, int Size, bool IsPlural) Thing)? LedUpTo(string[] all, int at)
+    {
+        Entry? First(string word) => SearchPhrase(word, word).FirstOrDefault();
+        List<Entry> entries = [];
+        var next = at;
+        while (next < all.Length && entries.Count < 5)
+        {
+            var word = all[next];
+            if (word is "o" or "clock") return null;
+            if (entries.Count > 0 && NounAt(all, next, true) is { } thing)
+            {
+                if (_times.Contains(word) || _spans.Contains(word) || _measures.Contains(word)) return null;
+                // "Three houses" and "both houses" are ئۈچ ئۆي and ھەر ئىككى ئۆي.
+                return (entries, next, thing with { IsPlural = thing.IsPlural && !entries.Any(entry => entry.Pos == "numeral" || entry.Meanings[0] == "both") });
+            }
+            var after = next + 1 < all.Length ? all[next + 1] : "";
+            if (Compared(all, next) is { } more)
+            {
+                entries.Add(more.Entry);
+                next += more.Size;
+            }
+            else if (_whichOnes.TryGetValue(word, out var one))
+            {
+                entries.Add(InWords(one, word) with { Pos = "determiner" });
+                next++;
+                if (word is "all" or "both" && (after == "the" || _pointers.Contains(after)))
+                {
+                    if (after != "the") entries.Add(First(_singular.GetValueOrDefault(after, after))!);
+                    next++;
+                }
+            }
+            else if (_degrees.Contains(word) && after != "" && First(after)?.Pos == "adjective")
+            {
+                entries.AddRange(IsExact($"{word} {after}") ? [First($"{word} {after}")!] : [First(word)!, First(after)!]);
+                next += 2;
+            }
+            else
+            {
+                // "Five hundred" is one number.
+                var size = 3;
+                while (size > 0 && (next + size > all.Length || CountOf(string.Join(' ', all[next..(next + size)])) < 2)) size--;
+                if (size > 0)
+                {
+                    var said = string.Join(' ', all[next..(next + size)]);
+                    entries.Add(InWords(Spell(CountOf(said)), said));
+                    next += size;
+                    continue;
+                }
+                if (_smallWords.Contains(word) || First(word) is not { Pos: "adjective" } entry) return null;
+                entries.Add(entry);
+                next++;
+            }
+        }
+        return null;
+    }
+
     private (int Size, List<Entry?> Entries, int Over, bool IsPlain)? Ended(string[] all, int at, Relation? doneBy = null)
     {
         const string theirs = "his-her-its-their";
@@ -3331,7 +3393,16 @@ public sealed partial class UyghurDictionary
         // "In two houses" is ئىككى ئۆيدە, but "in two days" is about time.
         var isCounted = (isMarked || owner is not null) && leading is null && thing is null && all[next - 1] is not ("without" or "than" or "about") && next + 1 < all.Length && CountOf(all[next]) is > 1 and < 1000
             && !_spans.Contains(all[next + 1]) && !_measures.Contains(all[next + 1]) && !_notCounted.Contains(all[next + 1]) && First(all[next])?.Pos == "numeral";
-        if (next < all.Length && !_smallWords.Contains(all[next])
+        var led = next < all.Length && (isMarked || owner is not null) && small != "without" && !isDay && !(isCounted && NounAt(all, next + 1, true) is not null)
+            && (thing is null || _whichOnes.ContainsKey(all[next])) && leading is null
+            && (_whichOnes.ContainsKey(all[next]) || !(First(all[next])?.Pos == "adjective" && next + 1 < all.Length && NounAt(all, next + 1, true) is not null)) ? LedUpTo(all, next) : null;
+        if (led is { } found)
+        {
+            entries.AddRange(found.Entries);
+            from = next = found.Next;
+            thing = found.Thing;
+        }
+        else if (next < all.Length && !_smallWords.Contains(all[next])
             && (thing is null || (isMarked && !isDay && thing.Value.Size == 1 && !(next + 1 < all.Length && _times.Contains(all[next + 1])) && GoesOn(next + 1))))
         {
             var itself = thing?.Entry ?? First(all[next]);
@@ -3358,17 +3429,18 @@ public sealed partial class UyghurDictionary
         if (end + 1 < all.Length && all[end] == "of" && owner is null && !_measures.Contains(all[end - 1]))
         {
             var master = _ownerTags.GetValueOrDefault(all[end + 1]);
-            var isKnownOne = master is not null || _beforeThing.Contains(all[end + 1]) || _pointers.Contains(all[end + 1]);
-            var start = end + (isKnownOne ? 2 : 1);
+            var isWhich = all[end - 1] != "one" && (_whichOnes.ContainsKey(all[end + 1]) || CountOf(all[end + 1]) > 1);
+            var isKnownOne = isWhich || master is not null || _beforeThing.Contains(all[end + 1]) || _pointers.Contains(all[end + 1]);
+            var start = end + (isKnownOne && !isWhich ? 2 : 1);
             // "Of this village" and "of the old house" say which one.
             var plain = start < all.Length ? NounAt(all, start, true) : null;
-            var how = plain is null && isKnownOne && start + 1 < all.Length && First(all[start]) is { Pos: "adjective" } adjective ? adjective : null;
-            var since = start + (how is null ? 0 : 1);
-            if ((how is null ? plain : NounAt(all, since, true)) is { } who && (isKnownOne || who.Entry.Pos == "name")
+            var how = isKnownOne && all[end - 1] != "one" && (plain is null || isWhich) ? LedUpTo(all, start) : null;
+            var since = how?.Next ?? start;
+            if ((how is { } described ? described.Thing : isWhich ? null : plain) is { } who && (isKnownOne || who.Entry.Pos == "name")
                 && !(since + who.Size < all.Length && all[since + who.Size] is "s" or "of"))
             {
                 var stop = since + who.Size;
-                string?[] which = [_pointed.GetValueOrDefault(all[end + 1]), how?.Lemma];
+                string?[] which = [_pointed.GetValueOrDefault(all[end + 1]), .. (how?.Entries ?? []).Select(entry => entry.Lemma)];
                 entries.Add(Made(who.Entry, [who.IsPlural ? "plural" : null, master, "genitive"], end, stop, "", string.Concat(which.OfType<string>().Select(word => word + " "))));
                 entries.Add(Made(entry, [.. tags, theirs, ending], from, end, Following(theirs)));
                 return (stop - at, entries, stop - at - 1, !isMarked);
@@ -3376,11 +3448,16 @@ public sealed partial class UyghurDictionary
         }
         // "It is my father's" is ئاتامنىڭكى.
         if (end + 1 == all.Length && all[end] == "s" && !isMarked && at > 0 && _being.Contains(all[at - 1])) return (end + 1 - at, [.. entries, Made(thing.Value.Entry, [.. tags, "genitive"], from, end + 1, _mineEnding)], 0, false);
-        if (end < all.Length && all[end] == "s" && NounAt(all, end + 1, true) is { } own)
+        var isOwner = end < all.Length && all[end] == "s";
+        var its = isOwner ? NounAt(all, end + 1, true) : null;
+        var toIt = isOwner && its is null ? LedUpTo(all, end + 1) : null;
+        if ((toIt?.Thing ?? its) is { } own)
         {
-            var last = end + 1 + own.Size;
+            var begins = toIt?.Next ?? end + 1;
+            var last = begins + own.Size;
             entries.Add(Made(entry, [.. tags, "genitive"], from, end + 1));
-            entries.Add(Made(own.Entry, [own.IsPlural ? "plural" : null, theirs, ending], end + 1, last, Following(theirs)));
+            entries.AddRange(toIt?.Entries ?? []);
+            entries.Add(Made(own.Entry, [own.IsPlural ? "plural" : null, theirs, ending], begins, last, Following(theirs)));
             return (last - at, entries, over, !isMarked);
         }
         if (!isMarked && owner is null) return null;
@@ -5735,8 +5812,11 @@ public sealed partial class UyghurDictionary
             var isObject = false;
             var given = IsGiven(at + size);
             var whole = string.Join(' ', all[at..(at + size)]);
-            if (found is not null && (takes is not null || (gives && given)) && ((found.Pos == "numeral" && found.Lemma.Contains(' ') && at > 0 && _objectPointers.Contains(all[at - 1])) || ((isPointed || (takes is not null && takes != "accusative")) && found.Pos == "noun") || found.Pos == "name" || whole is "everything" or "everything=" or "something=" || _people.Contains(whole)) && EndsHere(at + size)) (found, isObject) = (AsObject(found, at + size), true);
-            if (found is not null && found.Pos != "adjective")
+            if (found is not null && (takes is not null || (gives && given)) && ((found.Pos == "numeral" && found.Lemma.Contains(' ') && ((at > 0 && _objectPointers.Contains(all[at - 1])) || (takes is not null && takes != "accusative"))) || ((isPointed || (takes is not null && takes != "accusative")) && found.Pos == "noun") || found.Pos == "name" || whole is "everything" or "everything=" or "something=" || _people.Contains(whole)) && EndsHere(at + size)) (found, isObject) = (AsObject(found, at + size), true);
+            // "He spoke to every student": the ending is for what comes next.
+            var isWhich = size == 1 && _whichOnes.ContainsKey(all[at]) && (takes is not null || gives) && !isObject && at + 1 < all.Length;
+            if (isWhich) isPointed |= _wholeOnes.Contains(all[at]);
+            if (found is not null && found.Pos != "adjective" && !isWhich)
             {
                 // "Killed the" may have been found as one.
                 var last = size > 1 ? all[at + size - 1] : "";

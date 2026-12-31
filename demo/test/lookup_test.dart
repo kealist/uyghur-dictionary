@@ -935,6 +935,13 @@ void main() {
         'بۇ شورپىنىڭ تەمىنى ياقتۇرمايمەن'
       ),
       ('who is the owner of this car', 'بۇ ماشىنىنىڭ ئىگىسى كىم'),
+      ('he lives in a very big house', 'چوپچوڭ ئۆيدە ياشايدۇ'),
+      ('he spoke to every student', 'ھەر ئوقۇغۇچىغا سۆز قاتتى'),
+      ('she works in another city', 'باشقا شەھەردە ئىشلەيدۇ'),
+      ('the door of the biggest house is red', 'ئەڭ چوڭ ئۆينىڭ ئىشىكى قىزىل'),
+      ("he lives in my father's new house", 'ئاتامنىڭ يېڭى ئۆيىدە ياشايدۇ'),
+      ('the door of every house is open', 'ھەر ئۆينىڭ ئىشىكى ئوچۇق'),
+      ('i went to all the villages', 'ھەممە يېزىلارغا باردىم'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

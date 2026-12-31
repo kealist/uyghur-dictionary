@@ -7368,6 +7368,77 @@ class UyghurDictionary {
     return null;
   }
 
+  /// The words from here that describe a noun, such as "every", "another big",
+  /// "a very old" and "three small red", with where the noun begins and the noun.
+  (List<Entry>, int, (Entry, int, bool))? _ledUpTo(List<String> all, int at) {
+    final whichOnes = _english['whichOnes'] as Map;
+    final singular = (_english['amounts'] as Map)['singular'] as Map;
+    Entry? first(String word) => _searchPhrase(word, word).firstOrNull;
+    final entries = <Entry>[];
+    var next = at;
+    while (next < all.length && entries.length < 5) {
+      final word = all[next];
+      if (word == 'o' || word == 'clock') return null;
+      final thing = entries.isEmpty ? null : _nounAt(all, next, true);
+      if (thing != null) {
+        if ((_english['times'] as List).contains(word) ||
+            (_english['spans'] as List).contains(word) ||
+            (_english['measures'] as List).contains(word)) {
+          return null;
+        }
+        // "Three houses" and "both houses" are ئۈچ ئۆي and ھەر ئىككى ئۆي.
+        final isMany = thing.$3 &&
+            !entries.any((entry) =>
+                entry.pos == 'numeral' || entry.meanings.first == 'both');
+        return (entries, next, (thing.$1, thing.$2, isMany));
+      }
+      final more = _compared(all, next);
+      final after = next + 1 < all.length ? all[next + 1] : '';
+      if (more != null) {
+        entries.add(more.$2);
+        next += more.$1;
+      } else if (whichOnes[word] case final String one) {
+        entries.add(_inWords(one, word, 'determiner'));
+        next++;
+        if (word == 'all' || word == 'both') {
+          if (after == 'the') {
+            next++;
+          } else if ((_english['pointers'] as List).contains(after)) {
+            entries.add(first((singular[after] ?? after) as String)!);
+            next++;
+          }
+        }
+      } else if ((_english['degrees'] as List).contains(word) &&
+          after != '' &&
+          first(after)?.pos == 'adjective') {
+        entries.addAll(_isExact('$word $after')
+            ? [first('$word $after')!]
+            : [first(word)!, first(after)!]);
+        next += 2;
+      } else {
+        // "Five hundred" is one number.
+        var size = 3;
+        while (size > 0 &&
+            (next + size > all.length ||
+                _count(all.sublist(next, next + size).join(' ')) < 2)) {
+          size--;
+        }
+        if (size > 0) {
+          final said = all.sublist(next, next + size).join(' ');
+          entries.add(_inWords(_spell(_count(said)), said));
+          next += size;
+          continue;
+        }
+        final entry =
+            (_english['skip'] as List).contains(word) ? null : first(word);
+        if (entry?.pos != 'adjective') return null;
+        entries.add(entry!);
+        next++;
+      }
+    }
+    return null;
+  }
+
   (int, List<Entry?>, int, bool)? _ended(List<String> all, int at,
       {Map? doneBy}) {
     final small = all[at], withEnding = _english['withEnding'] as Map;
@@ -7631,7 +7702,25 @@ class UyghurDictionary {
         !(_english['measures'] as List).contains(all[next + 1]) &&
         !(_english['notCounted'] as List).contains(all[next + 1]) &&
         first(all[next])?.pos == 'numeral';
-    if (next < all.length &&
+    final whichOnes = _english['whichOnes'] as Map;
+    final led = next < all.length &&
+            (isMarked || owner != null) &&
+            small != 'without' &&
+            !isDay &&
+            !(isCounted && _nounAt(all, next + 1, true) != null) &&
+            (thing == null || whichOnes.containsKey(all[next])) &&
+            leading == null &&
+            (whichOnes.containsKey(all[next]) ||
+                !(first(all[next])?.pos == 'adjective' &&
+                    next + 1 < all.length &&
+                    _nounAt(all, next + 1, true) != null))
+        ? _ledUpTo(all, next)
+        : null;
+    if (led != null) {
+      entries.addAll(led.$1);
+      from = next = led.$2;
+      thing = led.$3;
+    } else if (next < all.length &&
         !skip.contains(all[next]) &&
         (thing == null ||
             isMarked &&
@@ -7697,23 +7786,30 @@ class UyghurDictionary {
         owner == null &&
         !(_english['measures'] as List).contains(all[end - 1])) {
       final master = owners[all[end + 1]] as String?;
-      final isKnownOne = master != null ||
+      final isWhich = all[end - 1] != 'one' &&
+          (whichOnes.containsKey(all[end + 1]) || _count(all[end + 1]) > 1);
+      final isKnownOne = isWhich ||
+          master != null ||
           (_english['beforeThing'] as List).contains(all[end + 1]) ||
           pointers.contains(all[end + 1]);
-      final start = end + (isKnownOne ? 2 : 1);
+      final start = end + (isKnownOne && !isWhich ? 2 : 1);
       // "Of this village" and "of the old house" say which one.
       final plain = start < all.length ? _nounAt(all, start, true) : null;
-      final how = plain == null && isKnownOne && start + 1 < all.length
-          ? _searchPhrase(all[start], all[start]).firstOrNull
-          : null;
-      final isHow = how?.pos == 'adjective';
-      final who = isHow ? _nounAt(all, start + 1, true) : plain;
+      final how =
+          isKnownOne && all[end - 1] != 'one' && (plain == null || isWhich)
+              ? _ledUpTo(all, start)
+              : null;
+      final who = how != null
+          ? how.$3
+          : isWhich
+              ? null
+              : plain;
       if (who != null) {
-        final last = start + (isHow ? 1 : 0) + who.$2;
+        final last = (how?.$2 ?? start) + who.$2;
         final which = [
           if ((_english['pointed'] as Map)[all[end + 1]] case final String one)
             one,
-          if (isHow) how!.lemma,
+          for (final entry in how?.$1 ?? const <Entry>[]) entry.lemma,
         ];
         if ((isKnownOne || who.$1.pos == 'name') &&
             !(last < all.length && (all[last] == 's' || all[last] == 'of'))) {
@@ -7748,13 +7844,15 @@ class UyghurDictionary {
         false
       );
     }
-    final own = end < all.length && all[end] == 's'
-        ? _nounAt(all, end + 1, true)
-        : null;
+    final isOwner = end < all.length && all[end] == 's';
+    final its = isOwner ? _nounAt(all, end + 1, true) : null;
+    final how = isOwner && its == null ? _ledUpTo(all, end + 1) : null;
+    final own = how?.$3 ?? its, begins = how?.$2 ?? end + 1;
     if (own != null) {
-      final last = end + 1 + own.$2;
+      final last = begins + own.$2;
       entries
         ..add(made(entry, [...tags, 'genitive'], from, end + 1))
+        ..addAll(how?.$1 ?? const [])
         ..add(made(
             own.$1,
             [
@@ -7762,7 +7860,7 @@ class UyghurDictionary {
               'his-her-its-their',
               if (ending != null) ending,
             ],
-            end + 1,
+            begins,
             last,
             following(theirs)));
       return (last - at, entries, over, !isMarked);
@@ -12413,8 +12511,9 @@ class UyghurDictionary {
               // "Compare the two books" is ئىككى كىتابنى.
               found.pos == 'numeral' &&
                   found.lemma.contains(' ') &&
-                  at > 0 &&
-                  (objects['pointers'] as List).contains(all[at - 1]) ||
+                  (at > 0 &&
+                          (objects['pointers'] as List).contains(all[at - 1]) ||
+                      takes != null && takes != 'accusative') ||
               found.pos == 'name' ||
               const ['everything', 'everything=', 'something=']
                   .contains(whole) ||
@@ -12423,7 +12522,17 @@ class UyghurDictionary {
         found = asObject(found, at + size);
         isObject = true;
       }
-      if (found != null && found.pos != 'adjective') {
+      // "He spoke to every student": the ending is for what comes next.
+      final isWhich = size == 1 &&
+          (_english['whichOnes'] as Map).containsKey(all[at]) &&
+          (takes != null || gives) &&
+          !isObject &&
+          at + 1 < all.length;
+      if (isWhich) {
+        isPointed =
+            isPointed || (_english['wholeOnes'] as List).contains(all[at]);
+      }
+      if (found != null && found.pos != 'adjective' && !isWhich) {
         // "Killed the" may have been found as one.
         final last = size > 1 ? all[at + size - 1] : '';
         isDefinite = definite.contains(last);

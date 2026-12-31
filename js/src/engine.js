@@ -2236,6 +2236,40 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return undefined;
   }
 
+  /** The words from here that describe a noun, such as "every", "another big", "a very old" and "three small red", and where the noun begins. */
+  function ledUpTo(all, at) {
+    const { whichOnes, degrees, skip, pointers, times, spans, measures } = grammar.english, first = (word) => searchPhrase(word, word)[0], entries = [];
+    let next = at;
+    while (next < all.length && entries.length < 5) {
+      if (["o", "clock"].includes(all[next])) return undefined;
+      const thing = entries.length ? nounAt(all, next, true) : undefined;
+      // "Three houses" and "both houses" are ئۈچ ئۆي and ھەر ئىككى ئۆي.
+      if (thing) return times.includes(all[next]) || spans.includes(all[next]) || measures.includes(all[next]) ? undefined : { entries, next, thing: { ...thing, isPlural: thing.isPlural && !entries.some((entry) => entry.pos === "numeral" || entry.meanings[0] === "both") } };
+      const more = compared(all, next), word = all[next];
+      if (more) {
+        entries.push(more.entry);
+        next += more.size;
+      } else if (Object.hasOwn(whichOnes, word)) {
+        entries.push({ ...inWords(whichOnes[word], word), pos: "determiner" });
+        next++;
+        if (["all", "both"].includes(word) && all[next] === "the") next++;
+        else if (["all", "both"].includes(word) && pointers.includes(all[next])) entries.push(first(grammar.english.amounts.singular[all[next]] ?? all[next++]));
+      } else if (degrees.includes(word) && first(all[next + 1] ?? "")?.pos === "adjective") {
+        const both = `${word} ${all[next + 1]}`;
+        entries.push(...(isExact(both) ? [first(both)] : [first(word), first(all[next + 1])]));
+        next += 2;
+      } else {
+        // "Five hundred" is one number.
+        const size = [3, 2, 1].find((size) => next + size <= all.length && count(all.slice(next, next + size).join(" ")) > 1);
+        const said = all.slice(next, next + (size ?? 1)).join(" "), entry = size ? inWords(spell(count(said)), said) : skip.includes(word) ? undefined : first(word);
+        if (!size && entry?.pos !== "adjective") return undefined;
+        entries.push(entry);
+        next += size ?? 1;
+      }
+    }
+    return undefined;
+  }
+
   function ended(all, at, doneBy) {
     const placed = doneBy ? undefined : somewhere(all, at);
     if (placed) {
@@ -2321,7 +2355,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "In two houses" is ئىككى ئۆيدە, but "in two days" is about time.
     const isCounted = (isMarked || owner) && !leading && !thing && !["without", "than", "about"].includes(all[next - 1]) && next + 1 < all.length && count(all[next]) > 1 && count(all[next]) < 1000
       && ![...spans, ...measures, ...notCounted].includes(all[next + 1]) && first(all[next])?.pos === "numeral";
-    if (next < all.length && !skip.includes(all[next]) && (!thing || (isMarked && !isDay && thing.size === 1 && !times.includes(all[next + 1]) && goesOn(next + 1)))) {
+    const led = next < all.length && (isMarked || owner) && small !== "without" && !isDay && !(isCounted && nounAt(all, next + 1, true)) && (!thing || Object.hasOwn(grammar.english.whichOnes, all[next])) && !leading && !(first(all[next])?.pos === "adjective" && nounAt(all, next + 1, true) && !Object.hasOwn(grammar.english.whichOnes, all[next])) ? ledUpTo(all, next) : undefined;
+    if (led) {
+      entries.push(...led.entries);
+      from = next = led.next;
+      thing = led.thing;
+    } else if (next < all.length && !skip.includes(all[next]) && (!thing || (isMarked && !isDay && thing.size === 1 && !times.includes(all[next + 1]) && goesOn(next + 1)))) {
       const itself = thing?.entry ?? first(all[next]), lead = leading ?? (thing || isCounted || itself?.pos === "adjective" ? { size: 1, entry: itself } : undefined);
       thing = lead && nounAt(all, next + lead.size, true);
       if (!thing) return undefined;
@@ -2340,11 +2379,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (small === "between" && all[end] === "and") return undefined;
     // "The end of the book" is كىتابنىڭ ئاخىرى, but "a cup of tea" has no owner.
     if (all[end] === "of" && !owner && !measures.includes(all[end - 1])) {
-      const master = owners[all[end + 1]], isKnownOne = master || beforeThing.includes(all[end + 1]) || pointers.includes(all[end + 1]), start = end + (isKnownOne ? 2 : 1);
+      const isWhich = all[end - 1] !== "one" && (Object.hasOwn(grammar.english.whichOnes, all[end + 1] ?? "") || count(all[end + 1] ?? "") > 1), master = owners[all[end + 1]], isKnownOne = master || beforeThing.includes(all[end + 1]) || pointers.includes(all[end + 1]) || isWhich, start = end + (isKnownOne && !isWhich ? 2 : 1);
       // "Of this village" and "of the old house" say which one.
-      const plain = start < all.length ? nounAt(all, start, true) : undefined, how = !plain && isKnownOne && start + 1 < all.length ? first(all[start]) : undefined;
-      const isHow = how?.pos === "adjective", who = isHow ? nounAt(all, start + 1, true) : plain, last = start + (isHow ? 1 : 0) + (who?.size ?? 0);
-      const which = [grammar.english.pointed[all[end + 1]], isHow && how.lemma].filter(Boolean);
+      const plain = start < all.length ? nounAt(all, start, true) : undefined, how = isKnownOne && all[end - 1] !== "one" && (!plain || isWhich) ? ledUpTo(all, start) : undefined;
+      const who = how ? how.thing : isWhich ? undefined : plain, last = (how?.next ?? start) + (who?.size ?? 0);
+      const which = [grammar.english.pointed[all[end + 1]], ...(how?.entries ?? []).map((entry) => entry.lemma)].filter(Boolean);
       if (who && (isKnownOne || who.entry.pos === "name") && !["s", "of"].includes(all[last])) {
         entries.push(made(who.entry, [who.isPlural && "plural", master, "genitive"].filter(Boolean), end, last, "", which),
           made(thing.entry, [...tags, "his-her-its-their", ending].filter(Boolean), from, end, following("his-her-its-their")));
@@ -2353,11 +2392,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     // "It is my father's" is ئاتامنىڭكى.
     if (all[end] === "s" && end + 1 === all.length && !isMarked && being.includes(all[at - 1])) return { size: end + 1 - at, entries: [...entries, made(thing.entry, [...tags, "genitive"], from, end + 1, mine.ending)], over: 0, isPlain: false };
-    const own = all[end] === "s" && nounAt(all, end + 1, true);
+    const how = all[end] === "s" && !nounAt(all, end + 1, true) ? ledUpTo(all, end + 1) : undefined, begins = how?.next ?? end + 1;
+    const own = all[end] === "s" && (how?.thing ?? nounAt(all, begins, true));
     if (own) {
-      entries.push(made(thing.entry, [...tags, "genitive"], from, end + 1),
-        made(own.entry, [own.isPlural && "plural", "his-her-its-their", ending].filter(Boolean), end + 1, end + 1 + own.size, following("his-her-its-their")));
-      return { size: end + 1 + own.size - at, entries, over, isPlain: !isMarked };
+      entries.push(made(thing.entry, [...tags, "genitive"], from, end + 1), ...(how?.entries ?? []),
+        made(own.entry, [own.isPlural && "plural", "his-her-its-their", ending].filter(Boolean), begins, begins + own.size, following("his-her-its-their")));
+      return { size: begins + own.size - at, entries, over, isPlain: !isMarked };
     }
     if (!isMarked && !owner) return undefined;
     entries.push(made(thing.entry, [...tags, ending].filter(Boolean), from, end, following("his-her-its-their")));
@@ -4184,11 +4224,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       // "Compare the two books" is ئىككى كىتابنى.
       if (found?.pos === "numeral" && !answers.includes(found)) found = pointed(found, all[at - 1]);
       const isCounted = found?.pos === "numeral" && found.lemma.includes(" ") && objects.pointers.includes(all[at - 1]);
-      if ((takes || (gives && isGiven(at + size))) && (isCounted || ((isPointed || (takes && takes !== "accusative")) && found?.pos === "noun") || found?.pos === "name" || isSomeone) && endsHere(at + size)) {
+      if ((takes || (gives && isGiven(at + size))) && (isCounted || (found?.pos === "numeral" && found.lemma.includes(" ") && takes && takes !== "accusative") || ((isPointed || (takes && takes !== "accusative")) && found?.pos === "noun") || found?.pos === "name" || isSomeone) && endsHere(at + size)) {
         found = asObject(found, at + size);
         isObject = true;
       }
-      if (found && found.pos !== "adjective") {
+      const isWhich = size === 1 && Object.hasOwn(grammar.english.whichOnes, all[at]) && Boolean(takes || gives) && !isObject && at + 1 < all.length;
+      if (isWhich) isPointed ||= grammar.english.wholeOnes.includes(all[at]);
+      if (found && found.pos !== "adjective" && !isWhich) {
         // "Killed the" may have been found as one.
         const last = size > 1 ? all[at + size - 1] : "";
         [isDefinite, isPointed] = [definite.includes(last), objects.pointers.includes(last)];
