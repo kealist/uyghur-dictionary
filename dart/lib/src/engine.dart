@@ -2622,6 +2622,44 @@ class UyghurDictionary {
             uncertain: answer.uncertain);
   }
 
+  /// "My leg is broken" is پۇتۇم سۇندى, as "I broke my leg" is, and pills are drunk:
+  /// "take two pills" is ئىككى تابلىت ئىچىڭ.
+  List<Entry>? _unwell(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    final bone = RegExp(r'^(my|your|his|her) ([a-z]+) (?:is|was) broken$')
+        .firstMatch(said);
+    if (bone != null) {
+      final who =
+          const {'my': 'i', 'your': 'you', 'his': 'he', 'her': 'she'}[bone[1]];
+      final found = _answersTo('$who broke ${bone[1]} ${bone[2]}').firstOrNull;
+      return found != null && found.lemma.contains(' سۇن')
+          ? [_inWords(found.lemma, said, found.pos, found.stem)]
+          : null;
+    }
+    if (RegExp(r'^how long (have|has) [a-z]+ been sick$').hasMatch(said)) {
+      return _answersTo(said.replaceFirst(RegExp(r'sick$'), 'ill'));
+    }
+    final pills = RegExp(
+            r'^(.*\b)?(take|takes|took|taking) ((?:(?:this|that|these|those|my|your|his|her|our|their|the|any|some|more|an?|[a-z]+) ){1,2})(medicines?|pills?|tablets?)(?! (?:to|from|out|back|away)\b)\b')
+        .firstMatch(said);
+    if (pills == null ||
+        RegExp(r' (?!this|that|these|those|my|your|his|her|our|their|the|any|some|more|an?)[a-z]+ $')
+                .hasMatch(' ${pills[3]}') &&
+            _count(pills[3]!.trim().split(' ').last) <= 0) {
+      return null;
+    }
+    final before = pills[1] ?? '';
+    final drinks = const {
+      'take': 'drink',
+      'takes': 'drinks',
+      'took': 'drank',
+      'taking': 'drinking'
+    }[pills[2]];
+    return _answersTo(
+        '$before$drinks ${said.substring(before.length + pills[2]!.length + 1)}');
+  }
+
   /// "He has my book" is كىتابىم ئۇنىڭدا بار, "I have had a dog for ten years" ئون يىلدىن
   /// بېرى ئىتىم بار and "what do you have" نېمىڭىز بار.
   List<Entry>? _holding(String english) {
@@ -2744,7 +2782,8 @@ class UyghurDictionary {
   }
 
   List<Entry> _answersTo(String english) {
-    if ((_shortTime(english) ?? _holding(english)) case final short?) {
+    if ((_shortTime(english) ?? _unwell(english) ?? _holding(english))
+        case final short?) {
       return short;
     }
     final wanted = _bare(english);
@@ -3186,6 +3225,17 @@ class UyghurDictionary {
         why > 1 &&
         why + 2 < words.length &&
         ((_english['plainly'] as Map)['orders'] as List).contains(words[0])) {
+      return ['please', ...words];
+    }
+    // "Drink a lot of water" and "eat two apples"
+    if (at == 0 &&
+        words.length > 2 &&
+        ((_english['plainly'] as Map)['orders'] as List).contains(words[0]) &&
+        (_count(words[1]) > 0 ||
+            const ['some', 'more', 'less'].contains(words[1]) ||
+            words[1] == 'a' &&
+                const ['lot', 'glass', 'cup', 'bottle', 'piece', 'little']
+                    .contains(words[2]))) {
       return ['please', ...words];
     }
     if (at > 0 ||
@@ -4271,7 +4321,8 @@ class UyghurDictionary {
           (const ['this', 'that', 'these', 'those'].contains(all[i + 1]) ||
               (split['whose'] as List).contains(all[i + 1])) &&
           const ['medicine', 'medicines', 'pill', 'pills']
-              .contains(all[i + 2])) {
+              .contains(all[i + 2]) &&
+          (i + 3 >= all.length || all[i + 3] != 'to')) {
         all[i] = drinks;
       }
     }

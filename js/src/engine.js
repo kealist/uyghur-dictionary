@@ -1114,6 +1114,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return said === meaning ? answer : { ...answer, meanings: [said] };
   }
 
+  /** "My leg is broken" is پۇتۇم سۇندى, as "I broke my leg" is, and pills are drunk: "take two pills" is ئىككى تابلىت ئىچىڭ. */
+  function unwell(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    const [, whose, bone] = /^(my|your|his|her) ([a-z]+) (?:is|was) broken$/.exec(said) ?? [];
+    if (whose) {
+      const [found] = answersTo(`${{ my: "i", your: "you", his: "he", her: "she" }[whose]} broke ${whose} ${bone}`);
+      return found?.lemma.includes(" سۇن") ? [{ ...found, meanings: [said] }] : undefined;
+    }
+    if (/^how long (have|has) [a-z]+ been sick$/.test(said)) return answersTo(said.replace(/sick$/, "ill"));
+    const pills = /^(.*\b)?(take|takes|took|taking) ((?:(?:this|that|these|those|my|your|his|her|our|their|the|any|some|more|an?|[a-z]+) ){1,2})(medicines?|pills?|tablets?)(?! (?:to|from|out|back|away)\b)\b/.exec(said);
+    if (!pills || (/ (?!this|that|these|those|my|your|his|her|our|their|the|any|some|more|an?)[a-z]+ $/.test(` ${pills[3]}`) && !(count(pills[3].trim().split(" ").at(-1)) > 0))) return undefined;
+    return answersTo(`${pills[1] ?? ""}${{ take: "drink", takes: "drinks", took: "drank", taking: "drinking" }[pills[2]]} ${said.slice((pills[1] ?? "").length + pills[2].length + 1)}`);
+  }
+
   /** "He has my book" is كىتابىم ئۇنىڭدا بار, "I have had a dog for ten years" ئون يىلدىن بېرى ئىتىم بار and "what do you have" نېمىڭىز بار. */
   function holding(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "").replace(/n['’]t\b/g, " not").replace(/['’]ve\b/g, " have"), { held } = grammar.english, has = (who) => (who === "he" || who === "she" ? "has" : "have");
@@ -1158,7 +1172,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? holding(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".
@@ -1322,7 +1336,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (let i = 0; i + 2 < all.length; i++) {
       if (/^turn/.test(all[i]) && ["left", "right"].includes(all[i + 1]) && all[i + 2] === "at" && all[i + 3]) all[i + 2] = "from";
       else if (/^(pay(s|ing)?|paid)$/.test(all[i]) && all.at(-2) === "by" && ["card", "check", "cheque"].includes(all.at(-1))) all[all.length - 2] = "with";
-      else if (/^(take|takes|took|taking)$/.test(all[i]) && (["this", "that", "these", "those"].includes(all[i + 1]) || split.whose.includes(all[i + 1])) && ["medicine", "medicines", "pill", "pills"].includes(all[i + 2])) all[i] = { take: "drink", takes: "drinks", took: "drank", taking: "drinking" }[all[i]];
+      else if (/^(take|takes|took|taking)$/.test(all[i]) && (["this", "that", "these", "those"].includes(all[i + 1]) || split.whose.includes(all[i + 1])) && ["medicine", "medicines", "pill", "pills"].includes(all[i + 2]) && all[i + 3] !== "to") all[i] = { take: "drink", takes: "drinks", took: "drank", taking: "drinking" }[all[i]];
     }
     stillSo(all);
     // "I have lived here for two years" goes on: ئىككى يىلدىن بېرى ياشايمەن.
@@ -2291,6 +2305,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "Close the door because it is cold"
     const why = words.findIndex((word) => ["because", "if"].includes(word));
     if (at === 0 && why > 1 && why + 2 < words.length && grammar.english.plainly.orders.includes(words[0])) return ["please", ...words];
+    // "Drink a lot of water" and "eat two apples"
+    if (at === 0 && words.length > 2 && grammar.english.plainly.orders.includes(words[0]) && (count(words[1]) > 0 || ["some", "more", "less"].includes(words[1]) || (words[1] === "a" && ["lot", "glass", "cup", "bottle", "piece", "little"].includes(words[2])))) return ["please", ...words];
     return at === 0 && ["start", "stop", "begin", "try", "forget", "finish"].includes(words[0]) && isMore ? ["please", ...words] : words;
   }
   /** "Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him sing". */

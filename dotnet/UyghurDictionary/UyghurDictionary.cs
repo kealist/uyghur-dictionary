@@ -1716,6 +1716,24 @@ public sealed partial class UyghurDictionary
     /// <summary>Whether someone or something stands here, as after "covering" in "she is covering it".</summary>
     private bool IsObjectAt(string[] words, int at) => at < words.Length && (_objectPronouns.ContainsKey(words[at]) || _beforeThing.Contains(words[at]));
 
+    /// <summary>"My leg is broken" is پۇتۇم سۇندى, as "I broke my leg" is, and pills are drunk: "take two pills" is ئىككى تابلىت ئىچىڭ.</summary>
+    private IReadOnlyList<Entry>? Unwell(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (Regex.Match(said, "^(my|your|his|her) ([a-z]+) (?:is|was) broken$") is { Success: true } bone)
+        {
+            var whose = bone.Groups[1].Value;
+            var broke = AnswersTo($"{(whose switch { "my" => "i", "your" => "you", "his" => "he", _ => "she" })} broke {whose} {bone.Groups[2].Value}").FirstOrDefault();
+            return broke is not null && broke.Lemma.Contains(" سۇن") ? [broke with { Meanings = [said] }] : null;
+        }
+        if (Regex.IsMatch(said, "^how long (have|has) [a-z]+ been sick$")) return AnswersTo(said[..^4] + "ill");
+        var pills = Regex.Match(said, @"^(.*\b)?(take|takes|took|taking) ((?:(?:this|that|these|those|my|your|his|her|our|their|the|any|some|more|an?|[a-z]+) ){1,2})(medicines?|pills?|tablets?)(?! (?:to|from|out|back|away)\b)\b");
+        if (!pills.Success || (Regex.IsMatch(" " + pills.Groups[3].Value, " (?!this|that|these|those|my|your|his|her|our|their|the|any|some|more|an?)[a-z]+ $") && CountOf(pills.Groups[3].Value.Trim().Split(' ')[^1]) <= 0)) return null;
+        var before = pills.Groups[1].Value;
+        var drinks = pills.Groups[2].Value switch { "take" => "drink", "takes" => "drinks", "took" => "drank", _ => "drinking" };
+        return AnswersTo($"{before}{drinks} {said[(before.Length + pills.Groups[2].Length + 1)..]}");
+    }
+
     /// <summary>"He has my book" is كىتابىم ئۇنىڭدا بار, "I have had a dog for ten years" ئون يىلدىن بېرى ئىتىم بار and "what do you have" نېمىڭىز بار.</summary>
     private IReadOnlyList<Entry>? Holding(string english)
     {
@@ -1778,7 +1796,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Holding(english)) is { } early) return early;
+        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".
@@ -1963,7 +1981,7 @@ public sealed partial class UyghurDictionary
         {
             if (all[i].StartsWith("turn", StringComparison.Ordinal) && (all[i + 1] is "left" or "right") && all[i + 2] == "at" && i + 3 < all.Count) all[i + 2] = "from";
             else if (Regex.IsMatch(all[i], "^(pay(s|ing)?|paid)$") && all[^2] == "by" && (all[^1] is "card" or "check" or "cheque")) all[^2] = "with";
-            else if ((all[i] is "take" or "takes" or "took" or "taking") && (all[i + 1] is "this" or "that" or "these" or "those" || _splitWhose.Contains(all[i + 1])) && (all[i + 2] is "medicine" or "medicines" or "pill" or "pills"))
+            else if ((all[i] is "take" or "takes" or "took" or "taking") && (all[i + 1] is "this" or "that" or "these" or "those" || _splitWhose.Contains(all[i + 1])) && (all[i + 2] is "medicine" or "medicines" or "pill" or "pills") && !(i + 3 < all.Count && all[i + 3] == "to"))
                 all[i] = all[i] switch { "take" => "drink", "takes" => "drinks", "took" => "drank", _ => "drinking" };
         }
         StillSo(all);
@@ -2519,6 +2537,8 @@ public sealed partial class UyghurDictionary
         // "Close the door because it is cold"
         var why = Array.FindIndex(words, word => word is "because" or "if");
         if (at == 0 && why > 1 && why + 2 < words.Length && IsPlain("orders", words[0])) return ["please", .. words];
+        // "Drink a lot of water" and "eat two apples"
+        if (at == 0 && words.Length > 2 && IsPlain("orders", words[0]) && (CountOf(words[1]) > 0 || words[1] is "some" or "more" or "less" || (words[1] == "a" && words[2] is "lot" or "glass" or "cup" or "bottle" or "piece" or "little"))) return ["please", .. words];
         if (at > 0 || words.Length < 2 || !(words[0] is "start" or "stop" or "begin" or "try" or "forget" or "finish")) return words;
         var isMore = (words[1] == "to" && words.Length > 2) || (Regex.IsMatch(words[1], "^[a-z]{2,}ing$") && !(words[1] is "something" or "anything" or "everything" or "nothing"));
         return isMore ? ["please", .. words] : words;
