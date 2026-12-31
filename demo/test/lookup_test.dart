@@ -596,6 +596,14 @@ void main() {
       ),
       ('I only speak a little', 'پەقەت بىر ئاز سۆزلەيمەن'),
       ('I want a room for three nights', 'ئۈچ كېچىلىك ياتاق خالايمەن'),
+      ('the man I work with', 'مەن بىلەن ئىشلەيدىغان ئادەم'),
+      ('I met someone I like', 'مەن ياقتۇرىدىغان كىشى بىلەن كۆرۈشتۈم'),
+      ('I know the man you know', 'سىز بىلىدىغان ئادەمنى تونۇيمەن'),
+      ('give me everything you have', 'ماڭا بار نەرسىڭىزنىڭ ھەممىسىنى بېرىڭ'),
+      ('I came as soon as I could', 'ئىمكانقەدەر تېز كەلدىم'),
+      ('the woman who lives with me', 'مەن بىلەن ياشايدىغان ئايال'),
+      ('English is spoken here', 'ئىنگلىز تىلى بۇ يەردە سۆزلىنىدۇ'),
+      ('I am used to getting up early', 'بالدۇر تۇرۇشقا كۆندۈم'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
@@ -617,7 +625,6 @@ void main() {
       'the man with my father is a doctor',
       'both my brothers are teachers',
       'I hope you get well soon',
-      'I am used to getting up early',
       'book',
     ]) {
       expect(order(english), isNull, reason: english);

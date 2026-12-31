@@ -2679,6 +2679,224 @@ class UyghurDictionary {
     'taking': 'getting'
   };
 
+  /// "The chair I sat on" is مەن ئولتۇرغان ئورۇندۇق, "everything you need" سىزگە
+  /// كېرەكلىك ھەممە نەرسە, and "as soon as you can" ئىمكانقەدەر تېز.
+  List<Entry>? _aboutWhom(String english) {
+    final said = english
+        .trim()
+        .toLowerCase()
+        .replaceFirst(RegExp(r'[.?!]+$'), '')
+        .replaceAll(RegExp("n['’]t\\b"), ' not');
+    final rules = _english['related'] as Map;
+    // Two blanks say that this was asked here already.
+    if (said.contains('  ')) return null;
+    if (RegExp(r'\b(go|goes|went|going|gone) on (?:a )?(?:holiday|vacation)\b')
+        .hasMatch(said)) {
+      return _answersTo(said.replaceFirst(
+          RegExp(r' on (a )?(holiday|vacation)'), ' on  vacation'));
+    }
+    if (RegExp(r'\bon (?:a )?(?:holiday|vacation)\b').hasMatch(said)) {
+      return _answersTo(said.replaceFirst(
+          RegExp(r'\bon (?:a )?(?:holiday|vacation)\b'), 'on  vacation'));
+    }
+    final known = RegExp(
+            r'^(i|you|he|she|we|they) (know|knows|knew) (the (?!reason)[a-z]+ (?:i|you|he|she|we|they|who) .+)$')
+        .firstMatch(said);
+    if (known != null) {
+      final knows = _answersTo(
+              '${known[1]} ${known[2]} ${known[3]!.split(' ').take(2).join(' ')}')
+          .first;
+      final seen = _answersTo('i saw ${known[3]}');
+      return seen.length > 1 && seen[0].pos == 'verb'
+          ? [knows, ...seen.skip(1)]
+          : null;
+    }
+    final all = RegExp(
+            r'^(.*\b)?everything (i|you|he|she|we|they) (have|has|had|need|needs)$')
+        .firstMatch(said);
+    if (all != null) {
+      final before = all[1] ?? '';
+      final please = before != '' &&
+              !RegExp(r'^(i|you|he|she|we|they|please) ').hasMatch(before)
+          ? 'please '
+          : '';
+      final found = _answersTo('$please${before}everything');
+      final parts = before == '' ? found.take(1).toList() : found;
+      final at = parts.indexWhere((part) =>
+          part.lemma.startsWith('ھەممە') || part.lemma.startsWith('ھەممى'));
+      if (at < 0) return null;
+      final isGoal = parts[at].lemma.endsWith('نى');
+      final lemma = all[3]!.startsWith('ha')
+          ? 'بار ${(rules['own'] as Map)[all[2]]} ھەممىسى${isGoal ? 'نى' : ''}'
+          : '${(rules['to'] as Map)[all[2]]} كېرەكلىك ھەممە ${isGoal ? 'نەرسىنى' : 'نەرسە'}';
+      return [
+        ...parts.take(at),
+        _inWords(lemma, 'everything ${all[2] == 'i' ? 'I' : all[2]} ${all[3]}',
+            'noun', 'نەرسە'),
+        ...parts.skip(at + 1)
+      ];
+    }
+    final nothing = RegExp(
+            r'^nothing ((?:i|you|he|she|we|they) (?:say|says|said|did|does|do|told me)) (is|was) ([a-z]+)$')
+        .firstMatch(said);
+    if (nothing != null) {
+      final parts = _answersTo(
+          'everything ${nothing[1]} ${nothing[2]} not ${nothing[3]}');
+      return parts.any((part) => part.lemma == 'ھەممە نەرسە')
+          ? [
+              for (final part in parts)
+                part.lemma == 'ھەممە نەرسە'
+                    ? _inWords('ھېچنەرسە', 'nothing', 'noun')
+                    : part
+            ]
+          : null;
+    }
+    final can = RegExp(
+            r'^(.+?) as (much|many|soon|fast|quickly|early|often|slowly|quietly|well|long) as (?:(?:i|you|he|she|we|they) (?:can|could)|possible)$')
+        .firstMatch(said);
+    if (can != null) {
+      final parts = _answersTo(
+          '${RegExp(r'^(i|you|he|she|we|they) ').hasMatch(can[1]!) ? '' : 'please '}${can[1]}');
+      final how = const {
+        'much': 'كۆپ',
+        'many': 'كۆپ',
+        'soon': 'تېز',
+        'fast': 'تېز',
+        'quickly': 'تېز',
+        'early': 'بالدۇر',
+        'often': 'كۆپ',
+        'slowly': 'ئاستا',
+        'quietly': 'جىم',
+        'well': 'ياخشى',
+        'long': 'ئۇزۇن'
+      }[can[2]];
+      return parts.firstOrNull?.pos == 'verb'
+          ? [
+              ...parts,
+              _inWords(
+                  'ئىمكانقەدەر $how',
+                  said
+                      .substring(can[1]!.length + 1)
+                      .replaceFirst(RegExp(r'\bi\b'), 'I'),
+                  'adverb')
+            ]
+          : null;
+    }
+    final used = RegExp(r'^(i|he|she) (?:am|is) used to ([a-z]+ing\b.*)$')
+        .firstMatch(said);
+    if (used != null) {
+      final got = _answersTo('${used[1]} got used to it').first;
+      final doing = _answersTo(
+              'to ${used[2]!.replaceFirst(RegExp('^getting up'), 'get up')}')
+          .firstOrNull;
+      final goal = doing?.pos == 'verb'
+          ? conjugate(doing!.stem, ['verbal-noun', 'dative']).firstOrNull
+          : null;
+      if (goal == null ||
+          !RegExp(r'^[a-z]+ing( up)?( early)?$').hasMatch(used[2]!))
+        return null;
+      final early = RegExp(r'\bearly\b').hasMatch(used[2]!) &&
+              !doing!.lemma.contains('بالدۇر')
+          ? 'بالدۇر '
+          : '';
+      return [
+        got,
+        _inWords('$early$goal', 'to ${used[2]}', 'verb', doing!.stem)
+      ];
+    }
+    final spoken = RegExp(r'^([a-z]+) is spoken (here|there|in [a-z ]+)$')
+        .firstMatch(said);
+    if (spoken != null) {
+      final parts = _answersTo('${spoken[1]}  is spoken ${spoken[2]}');
+      final at = parts.indexWhere((part) => part.lemma == 'ئاغزاكى');
+      return at < 0
+          ? null
+          : [
+              _inWords('سۆزلىنىدۇ', 'is spoken', 'verb', 'سۆزلەن'),
+              ...parts.take(at),
+              ...parts.skip(at + 1)
+            ];
+    }
+    final about = RegExp(
+            r'^((?:i|you|he|she|we|they) (?:(?!(?:tell|tells|told|say|says|said|think|thinks|thought|hope|know|knows|knew|ask|asked|am|is|are|was|were|if|when)\b)[a-z]+ ){1,3})?(?:(the|a) (?!(?:day|time|moment|morning|evening|afternoon|night|week|month|year|way|reason|last|next|first|second|other|same|fact|only|more|less|sooner|better)\b)([a-z]+)|someone) (i|you|he|she|we|they) ([a-z]+(?: [a-z]+){0,3})$')
+        .firstMatch(said);
+    if (about == null) return null;
+    final before = about[1] ?? '',
+        thing = about[3],
+        one = about[4]!,
+        clause = about[5]!;
+    final what = thing == null ? 'a person' : '${about[2]} $thing',
+        who = '${(rules['who'] as Map)[one]} ';
+    final usual =
+        _answersTo('$before${thing == null ? 'someone' : what}  $one $clause');
+    if (usual
+        .any((part) => part.pos == 'adjective' && part.lemma.startsWith(who))) {
+      return usual.last.pos == 'postposition'
+          ? usual.sublist(0, usual.length - 1)
+          : usual;
+    }
+    final found = _answersTo('$before$what'),
+        whole = before == '' ? found.take(1).toList() : found;
+    final at = whole.lastIndexWhere((part) => part.pos == 'noun');
+    if (at < 0) return null;
+    final own =
+        _answersTo('the ${thing ?? 'person'}  $one $clause').firstOrNull;
+    if (own?.pos == 'adjective' && own!.lemma.startsWith(who)) {
+      return [...whole.take(at), own, ...whole.skip(at)];
+    }
+    final split =
+        RegExp(r'^(.+?)(?: (in|on|at|to|with|for|from|about|by|under))?$')
+            .firstMatch(clause)!;
+    final words = split[1]!.split(' ');
+    if (words.any(const [
+      'to',
+      'will',
+      'can',
+      'could',
+      'would',
+      'should',
+      'must',
+      'have',
+      'has',
+      'had',
+      'and',
+      'or',
+      'but',
+      'that',
+      'because'
+    ].contains)) return null;
+    final doing = _answersTo('$one ${split[1]}');
+    final isNot = words.length > 1 && words[1] == 'not',
+        isNow = const ['am', 'is', 'are', 'was', 'were'].contains(words[0]);
+    if (doing.firstOrNull?.pos != 'verb' ||
+        doing.length > 2 ||
+        doing.skip(1).any((part) =>
+            !const ['noun', 'pronoun', 'adverb'].contains(part.pos)) ||
+        (isNow && !(words.length > 1 && words[1].endsWith('ing')))) return null;
+    final isPast = isNow ||
+        words[0] == 'did' ||
+        words[0] == 'read' ||
+        (!isNot && _isPastForm(words[0]));
+    final form = conjugate(doing[0].stem, [
+      if (isNow) 'progressive',
+      if (isNot) 'negative',
+      'participle',
+      isPast ? 'past' : 'present-future'
+    ]).firstOrNull;
+    if (form == null) return null;
+    final lemma = [
+      (rules[split[2] == 'with' ? 'by' : 'who'] as Map)[one],
+      for (final part in doing.skip(1)) part.lemma,
+      form
+    ].join(' ');
+    return [
+      ...whole.take(at),
+      _inWords(lemma, '${one == 'i' ? 'I' : one} $clause', 'adjective',
+          doing[0].stem),
+      ...whole.skip(at)
+    ];
+  }
+
   /// "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە
   /// قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.
   List<Entry>? _visiting(String english) {
@@ -3153,7 +3371,8 @@ class UyghurDictionary {
             _handed(english) ??
             _travelled(english) ??
             _ordered(english) ??
-            _visiting(english))
+            _visiting(english) ??
+            _aboutWhom(english))
         case final short?) {
       return short;
     }

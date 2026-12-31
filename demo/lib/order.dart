@@ -177,6 +177,34 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       parts[0]
     ]);
   }
+  // "I came as soon as I could": how goes right before the verb.
+  if (parts.length > 1 &&
+      parts.first.pos == 'verb' &&
+      parts.last.lemma.startsWith('ئىمكانقەدەر ')) {
+    final rest = parts.sublist(0, parts.length - 1);
+    final verb = rest.removeAt(0);
+    return _lemmas([...rest, parts.last, verb]);
+  }
+  // "I saw someone who knows you" and "the woman who lives with me": the last
+  // word belongs to what the person does.
+  final who = parts.indexWhere((part) =>
+      part.pos == 'adjective' && part.meanings.first.startsWith('who '));
+  if (who >= 0 &&
+      who == parts.length - 3 &&
+      (who == 0 || (who == 1 && parts[0].pos == 'verb')) &&
+      const ['noun', 'pronoun'].contains(parts[who + 1].pos) &&
+      parts.last.pos == 'pronoun') {
+    return _lemmas(
+        [parts.last, parts[who], parts[who + 1], if (who == 1) parts[0]]);
+  }
+  // "I know the man you know"
+  if (parts.length == 3 &&
+      parts[0].pos == 'verb' &&
+      parts[0].meanings.first.contains('know') &&
+      parts[1].pos == 'adjective' &&
+      parts[2].lemma.endsWith('نى')) {
+    return _lemmas([parts[1], parts[2], parts[0]]);
+  }
   // "My name is Alim"
   if (parts.length == 2 &&
       parts[0].lemma == 'مېنىڭ ئىسمىم' &&
