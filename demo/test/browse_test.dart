@@ -16,6 +16,20 @@ void main() {
     expect(said('is he sleeping'), contains('is he sleeping'));
   });
 
+  test(
+      'the most used words have both of two spelt alike, and no characters of novels',
+      () {
+    final used =
+        uyghur.browse(explained: true, common: mostUsed, count: 3000).entries;
+    bool has(String lemma, String pos) =>
+        used.any((e) => e.lemma == lemma && e.pos == pos);
+    expect(has('يۈز', 'noun') && has('يۈز', 'numeral'), isTrue);
+    expect(has('كېسەل', 'noun') && has('كېسەل', 'adjective'), isTrue);
+    expect(
+        has('رەھمەت', 'interjection') && has('بۇرۇن', 'postposition'), isTrue);
+    expect(used.where((e) => e.meanings.first == 'a personal name'), isEmpty);
+  });
+
   testWidgets(
       'Browse opens on the most used words, and shows all of them when asked',
       (tester) async {

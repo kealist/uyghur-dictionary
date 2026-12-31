@@ -10151,6 +10151,10 @@
     "لوپ": ["Lop (lake and county)"]
   },
   "instead": {
+    "noun|نەپەر": ["person (in counting people: ئىككى نەپەر, two people)","individual"],
+    "verb|تول": ["to be filled","to be full of"],
+    "adjective|تەڭ": ["equal","together"],
+    "noun|مۇناپىق": ["hypocrite","traitor, renegade","degenerate"],
     "name|ئەھمەت": ["Ahmad, Ahmed, Ahmet (a man's name)"],
     "name|مۇھەممەت": ["Mohammed, Muhammed, Muhammad (a man's name)"],
     "name|مەھمۇت": ["Mahmud, Mahmut, Mahmoud, Mehmut (a man's name)"],

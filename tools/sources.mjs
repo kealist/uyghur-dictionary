@@ -96,9 +96,14 @@ export const phrases = (pos, list) =>
     return { ...base, ...short, stem: `${first} ${last}`, meanings: byHand(as, `${first} ${last}`, meanings) };
   });
 const common = JSON.parse(readFileSync(new URL("common.json", import.meta.url)));
+/** Where the counts mislead: of two words spelt alike they know only one. */
+const commonByHand = JSON.parse(readFileSync(new URL("common-by-hand.json", import.meta.url)));
+/** Somebody's name is common only in the novel about them. */
+const isPerson = (entry) => entry.pos === "name" && /(?:personal|given|(?:wo)?man's|sur)(?: name|name)|^an? (?:wo)?man's name/.test(entry.meanings?.[0] ?? "");
 /** Adds how common an entry is, from 1 to 8. Two-word entries are not counted, so they get a middling 4. */
 export const withCommon = (entry, pos = entry.pos) => {
-  const level = /[ -]/.test(entry.stem) ? 4 : common[`${pos}|${entry.stem}`];
+  const counted = /[ -]/.test(entry.stem) ? 4 : commonByHand[`${pos}|${entry.stem}`] ?? common[`${pos}|${entry.stem}`];
+  const level = counted && isPerson({ ...entry, pos }) ? Math.min(counted, 4) : counted;
   return level && !entry.lemma ? { ...entry, common: level } : entry;
 };
 export const lines = (path) => readFileSync(path, "utf8").split("\n");
