@@ -743,6 +743,12 @@ void main() {
         'the man on the left gave me a book',
         'سول تەرەپتىكى ئادەم ماڭا كىتاب بەردى'
       ),
+      ('both my brothers are students', 'ئاكا-ئۇكامنىڭ ئىككىسى ئوقۇغۇچى'),
+      (
+        'both my sisters live in Kashgar',
+        'ئاچا-سىڭلىمنىڭ ئىككىسى قەشقەردە ياشايدۇ'
+      ),
+      ('my alarm clock is broken', 'قوڭغۇراقلىق سائىتىم بۇزۇلدى'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
@@ -762,7 +768,6 @@ void main() {
       'the man standing there is my father',
       'a cup of hot tea',
       'the man with my father is a doctor',
-      'both my brothers are teachers',
       'I hope you get well soon',
       'book',
     ]) {

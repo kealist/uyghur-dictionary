@@ -1503,6 +1503,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
     if (said.includes("  ")) return undefined;
     const usual = () => answersTo(said.replace(" ", "  ")), made = (lemma, meaning, pos, stem) => ({ ...inWords(lemma, meaning), pos, stem });
+    const both = /^(?!.* and )both (?:of )?((?:my|your|his|her|our|their) [a-z]+) ((are|were) ([a-z]+)s|.+)$/.exec(said);
+    if (both) {
+      const parts = both[4] ? answersTo(`one of ${both[1]} ${both[3] === "are" ? "is" : "was"} a ${both[4]}`) : answersTo(said.replace(/^both (?:of )?/, "both  of ")), one = parts.findIndex((part) => part.lemma === "بىرى");
+      return one < 0 ? (both[4] ? undefined : parts) : parts.map((part, i) => (i === one ? made("ئىككىسى", "both", "pronoun", "ئىككى") : both[4] && part === parts.at(-1) ? made(part.lemma, both[2], part.pos, part.stem) : part));
+    }
     const which = /^(the|my|a|an) ([a-z]+) on the (left|right)((?: (?!side\b).+)?)$/.exec(said);
     if (which) return [made(which[3] === "left" ? "سول تەرەپتىكى" : "ئوڭ تەرەپتىكى", `on the ${which[3]}`, "adjective", "تەرەپ"), ...answersTo(`${which[1]} ${which[2]}${which[4]}`).slice(0, which[4] ? undefined : 1)];
     const first = /^(in the (?:morning|evening|afternoon)|at night),? ((?:i|you|he|she|it|we|they|(?:the|my|your|his|her|our|their) [a-z]+) .+)$/.exec(said);

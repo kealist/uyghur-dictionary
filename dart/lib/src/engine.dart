@@ -3991,6 +3991,27 @@ class UyghurDictionary {
     final said =
         english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
     if (said.contains('  ')) return null;
+    final both = RegExp(
+            r'^(?!.* and )both (?:of )?((?:my|your|his|her|our|their) [a-z]+) ((are|were) ([a-z]+)s|.+)$')
+        .firstMatch(said);
+    if (both != null) {
+      final parts = both[4] != null
+          ? _answersTo(
+              'one of ${both[1]} ${both[3] == 'are' ? 'is' : 'was'} a ${both[4]}')
+          : _answersTo(
+              said.replaceFirst(RegExp(r'^both (?:of )?'), 'both  of '));
+      final one = parts.indexWhere((part) => part.lemma == 'بىرى');
+      return one < 0
+          ? (both[4] != null ? null : parts)
+          : [
+              ...parts.take(one),
+              _inWords('ئىككىسى', 'both', 'pronoun', 'ئىككى'),
+              for (final part in parts.skip(one + 1))
+                both[4] != null && identical(part, parts.last)
+                    ? _inWords(part.lemma, both[2]!, part.pos, part.stem)
+                    : part,
+            ];
+    }
     final which = RegExp(
             r'^(the|my|a|an) ([a-z]+) on the (left|right)((?: (?!side\b).+)?)$')
         .firstMatch(said);

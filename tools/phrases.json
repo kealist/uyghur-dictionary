@@ -2286,6 +2286,7 @@
     ["ئاۋارە","قىل",["to trouble, to inconvenience"]],
     ["ئەندىشە","قىل",["to worry, to be anxious"]],
     ["دورا","ئىچ",["to take medicine"]],
+    ["سائەتنى","توغرىلا",["to set the clock"]],
     ["ئوچۇق","قالدۇر",["to leave open, to keep open"]],
     ["تەتىلگە","چىق",["to go on holiday, to go on vacation"]],
     ["گىرىپ","بول",["to have the flu"]],
@@ -5277,6 +5278,10 @@
     ["موزاي","گۆشى",["veal"]],
     ["شەھەر","ئەتراپى",["suburb, outskirts of a city"]],
     ["ئۈچ چاقلىق","ۋېلىسىپىت",["tricycle"]],
+    ["قوڭغۇراقلىق","سائەت",["alarm clock"]],
+    ["يەر ئاستى","ئۆي",["basement, cellar"]],
+    ["كۆكەرگەن","جاي",["bruise"]],
+    ["ئەقلىي","يانفون",["smartphone"]],
     ["سودا","سارىيى",["shopping mall, shopping centre"]],
     ["قار ئارىلاش","يامغۇر",["sleet"]],
     ["قەغەز","ساندۇق",["carton, cardboard box"]],
@@ -5350,6 +5355,7 @@
     ["تۆت","كوچا",["crossroads"]]
   ],
   "pair": [
+    ["چوڭ","كىچىكلىك",["size"]],
     ["بوۋا","موما",["grandparents"]],
     ["ئەقلى","ھوشى",["one's wits, one's senses"]],
     ["كۆڭلى","كۆكسى",["one's heart, one's feelings"]],

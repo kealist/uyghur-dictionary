@@ -2253,6 +2253,12 @@ public sealed partial class UyghurDictionary
         var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
         if (said.Contains("  ")) return null;
         Entry Made(string lemma, string meaning, string pos, string stem) => InWords(lemma, meaning) with { Pos = pos, Stem = stem };
+        if (Regex.Match(said, @"^(?!.* and )both (?:of )?((?:my|your|his|her|our|their) [a-z]+) ((are|were) ([a-z]+)s|.+)$") is { Success: true } both)
+        {
+            var isKind = both.Groups[4].Success;
+            var pair = isKind ? AnswersTo($"one of {both.Groups[1].Value} {(both.Groups[3].Value == "are" ? "is" : "was")} a {both.Groups[4].Value}") : AnswersTo(Regex.Replace(said, "^both (?:of )?", "both  of "));
+            return pair.Any(part => part.Lemma == "بىرى") ? [.. pair.Select(part => part.Lemma == "بىرى" ? Made("ئىككىسى", "both", "pronoun", "ئىككى") : isKind && ReferenceEquals(part, pair[^1]) ? Made(part.Lemma, both.Groups[2].Value, part.Pos, part.Stem) : part)] : isKind ? null : pair;
+        }
         if (Regex.Match(said, @"^(the|my|a|an) ([a-z]+) on the (left|right)((?: (?!side\b).+)?)$") is { Success: true } which)
             return [Made(which.Groups[3].Value == "left" ? "سول تەرەپتىكى" : "ئوڭ تەرەپتىكى", "on the " + which.Groups[3].Value, "adjective", "تەرەپ"), .. AnswersTo($"{which.Groups[1].Value} {which.Groups[2].Value}{which.Groups[4].Value}").Take(which.Groups[4].Length > 0 ? 99 : 1)];
         if (Regex.Match(said, @"^(in the (?:morning|evening|afternoon)|at night),? ((?:i|you|he|she|it|we|they|(?:the|my|your|his|her|our|their) [a-z]+) .+)$") is { Success: true } when) return [.. AnswersTo(when.Groups[1].Value).Take(1), .. AnswersTo(when.Groups[2].Value)];

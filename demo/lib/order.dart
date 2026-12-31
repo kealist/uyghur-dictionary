@@ -242,6 +242,15 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       _as(parts[foot - 1], parts[foot - 1].lemma.replaceFirst(' ', ' پىيادە '))
     ]).toList());
   }
+  // "Both my brothers are students" goes like "one of my brothers is a student".
+  final both = parts.indexWhere((part) => part.lemma == 'ئىككىسى');
+  if (both > 0 && plain.startsWith('both ')) {
+    return inUyghurOrder(
+            text.replaceFirst(
+                RegExp('^both (of )?', caseSensitive: false), 'one of '),
+            [...parts]..[both] = _as(parts[both], 'بىرى', 'one'))
+        ?.replaceFirst('بىرى', 'ئىككىسى');
+  }
   // "The man on the left is my uncle".
   if (parts.length > 1 &&
       parts[0].lemma.endsWith(' تەرەپتىكى') &&
