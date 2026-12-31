@@ -3,38 +3,97 @@ import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 
 import 'main.dart';
 
+/// One card: what it asks, and what is shown when asked for.
+typedef PracticeCard = ({
+  List<Widget> Function(ThemeData) asks,
+  List<Widget> Function(ThemeData) answers,
+});
+
 /// Opens cards for [words]: each shows a word, and its meaning when asked.
 void showPractice(BuildContext context, List<String> words, String script) =>
-    showWordSheet(context, (_) => Practice(words: words, script: script));
+    showWordSheet(
+        context,
+        (_) => Practice(
+            [for (final word in words) _wordCard(word, script)], 'word'));
 
-/// Goes through the words in a new order. One not known yet comes back later.
+/// Opens cards for the forms of a word: each shows the English, with what it is about,
+/// and the Uyghur when asked.
+void showFormPractice(BuildContext context,
+        List<(String, String, String)> forms, String script) =>
+    showWordSheet(
+        context,
+        (_) => Practice([
+              for (final (english, about, form) in forms)
+                (
+                  asks: (theme) => [
+                        Text(english,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineSmall),
+                        if (about.isNotEmpty)
+                          Text(about,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant)),
+                      ],
+                  answers: (theme) => _shown(form, script, theme),
+                ),
+            ], 'form'));
+
+/// A word large, with how it is said.
+List<Widget> _shown(String word, String script, ThemeData theme) => [
+      Center(child: Uyghur(word, script, size: 34, weight: FontWeight.w700)),
+      if (script != 'ipa')
+        Text('[${uyghur.convert(word, 'ipa', from: 'arabic')}]',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+    ];
+
+PracticeCard _wordCard(String word, String script) => (
+      asks: (theme) => _shown(word, script, theme),
+      answers: (theme) {
+        final senses = uyghur
+            .lookup(word)
+            .where((e) => e.lemma == word && e.meanings.isNotEmpty);
+        return [
+          for (final Entry(:pos, :meanings) in senses)
+            Text('$pos: ${meanings.take(4).join('; ')}',
+                textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+          if (senses.isEmpty)
+            const Text('No English meaning yet.', textAlign: TextAlign.center),
+        ];
+      },
+    );
+
+/// Goes through the cards in a new order. One not known yet comes back later. [kind] is
+/// what a card has: a "word" or a "form".
 class Practice extends StatefulWidget {
-  const Practice({super.key, required this.words, required this.script});
+  const Practice(this.cards, this.kind, {super.key});
 
-  final List<String> words;
-  final String script;
+  final List<PracticeCard> cards;
+  final String kind;
 
   @override
   State<Practice> createState() => _PracticeState();
 }
 
 class _PracticeState extends State<Practice> {
-  late final List<String> _left = [...widget.words]..shuffle();
+  late final List<PracticeCard> _left = [...widget.cards]..shuffle();
   var _open = false;
 
   void _next({required bool known}) => setState(() {
-        final word = _left.removeAt(0);
-        if (!known) _left.add(word);
+        final card = _left.removeAt(0);
+        if (!known) _left.add(card);
         _open = false;
       });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context), count = widget.words.length;
-    final word = _left.firstOrNull;
-    if (word == null) {
+    final theme = Theme.of(context), count = widget.cards.length;
+    final kind = widget.kind, card = _left.firstOrNull;
+    if (card == null) {
       return _page([
-        Text('You knew ${count == 1 ? 'the word' : 'all $count words'}.',
+        Text('You knew ${count == 1 ? 'the $kind' : 'all $count ${kind}s'}.',
             textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
         const SizedBox(height: 24),
         FilledButton(
@@ -43,33 +102,19 @@ class _PracticeState extends State<Practice> {
         ),
       ]);
     }
-    final senses = uyghur
-        .lookup(word)
-        .where((e) => e.lemma == word && e.meanings.isNotEmpty);
     return _page([
       Text('${count - _left.length} of $count known',
           textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
       const SizedBox(height: 16),
-      Center(
-          child:
-              Uyghur(word, widget.script, size: 34, weight: FontWeight.w700)),
-      if (widget.script != 'ipa')
-        Text('[${uyghur.convert(word, 'ipa', from: 'arabic')}]',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      ...card.asks(theme),
       const SizedBox(height: 20),
       if (!_open)
         FilledButton(
           onPressed: () => setState(() => _open = true),
-          child: const Text('Show the meaning'),
+          child: Text(kind == 'form' ? 'Show the Uyghur' : 'Show the meaning'),
         )
       else ...[
-        for (final Entry(:pos, :meanings) in senses)
-          Text('$pos: ${meanings.take(4).join('; ')}',
-              textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
-        if (senses.isEmpty)
-          const Text('No English meaning yet.', textAlign: TextAlign.center),
+        ...card.answers(theme),
         const SizedBox(height: 20),
         Row(children: [
           Expanded(
@@ -93,9 +138,17 @@ class _PracticeState extends State<Practice> {
   Widget _page(List<Widget> children) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
         child: SizedText(
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children),
+          child: ConstrainedBox(
+            // The forms stand on the page behind, so their cards hide it.
+            constraints: BoxConstraints(
+                minHeight: widget.kind == 'form'
+                    ? MediaQuery.sizeOf(context).height * 0.75
+                    : 0),
+            child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children),
+          ),
         ),
       );
 }

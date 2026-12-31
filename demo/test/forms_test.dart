@@ -37,6 +37,31 @@ void main() {
         'I am not, will not be late');
   });
 
+  testWidgets('the forms on the page can be practised', (tester) async {
+    await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: FormsPage(script: 'arabic'))));
+    await tester.enterText(find.byType(TextField), 'بالا');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'my'));
+    await tester.pumpAndSettle();
+    // The usual form and a variant.
+    expect(find.text('بالامغا'), findsOneWidget);
+    expect(find.text('بالايىمغا'), findsOneWidget);
+    await tester.tap(find.text('Practise'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < cases.length; i++) {
+      expect(find.text('$i of ${cases.length} known'), findsOneWidget);
+      await tester.tap(find.text('Show the Uyghur'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('I knew it'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('You knew all ${cases.length} forms.'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Noun forms'), findsOneWidget);
+  });
+
   testWidgets('a noun can be seen in every case for each owner',
       (tester) async {
     for (final owner in owners.keys) {

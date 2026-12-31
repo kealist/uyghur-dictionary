@@ -217,18 +217,20 @@ TextDirection directionOf(String text) {
 /// A word or text in the chosen script, set right to left when Arabic.
 class Uyghur extends StatelessWidget {
   const Uyghur(this.text, this.script,
-      {super.key, this.size = 20, this.weight});
+      {super.key, this.size = 20, this.weight, this.color});
 
   final String text, script;
   final double size;
   final FontWeight? weight;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Text(
         inScript(text, script),
         textDirection:
             script == 'arabic' ? TextDirection.rtl : TextDirection.ltr,
-        style: uyghurStyle(script, size).copyWith(fontWeight: weight),
+        style: uyghurStyle(script, size)
+            .copyWith(fontWeight: weight, color: color),
       );
 }
 
@@ -2221,14 +2223,32 @@ List<Widget> formTables(BuildContext context, String word, String script,
 }
 
 /// A heading, [chips] to choose with, and the forms that are chosen, by what each
-/// is in English.
+/// is in English. The usual form comes first and its variants smaller. [about] says on a
+/// practice card what the English of a row leaves out.
 Widget _chosenForms(BuildContext context, String script,
         {required String title,
         required List<Widget> chips,
         String? note,
-        required Iterable<(String, String?)> rows}) =>
+        String about = '',
+        required List<(String, List<String>)> rows}) =>
     Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(title, style: Theme.of(context).textTheme.titleMedium),
+      Row(children: [
+        Expanded(
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+        SelectionContainer.disabled(
+          child: TextButton.icon(
+            onPressed: () => showFormPractice(
+                context,
+                [
+                  for (final (label, forms) in rows)
+                    if (forms.isNotEmpty) (label, about, forms.first)
+                ],
+                script),
+            icon: const Icon(Icons.school_outlined, size: 20),
+            label: const Text('Practise'),
+          ),
+        ),
+      ]),
       const SizedBox(height: 8),
       SelectionContainer.disabled(
         child: Wrap(spacing: 8, runSpacing: 8, children: chips),
@@ -2241,12 +2261,24 @@ Widget _chosenForms(BuildContext context, String script,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ),
-      for (final (label, form) in rows)
+      for (final (label, forms) in rows)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(children: [
             Expanded(child: Text(label)),
-            Expanded(child: Wrap(children: [Uyghur(form ?? '–', script)])),
+            Expanded(
+              child: Wrap(
+                spacing: 14,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Uyghur(forms.firstOrNull ?? '–', script),
+                  for (final variant in forms.toSet().skip(1).take(2))
+                    Uyghur(variant, script,
+                        size: 15,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ],
+              ),
+            ),
           ]),
         ),
       const SizedBox(height: 28),
@@ -2293,12 +2325,15 @@ class _WholeTenseState extends State<WholeTense> {
       note: english == null
           ? null
           : 'The first is “${verbLabel(_isNot ? saysNot : says, english)}”.',
+      about:
+          '${english ?? 'this verb'}: ${wholeTenses[_tense].$1.toLowerCase()}'
+          '${_isNot ? ', with “not”' : ''}',
       rows: [
         for (final MapEntry(key: tag, value: who) in persons.entries)
           (
             who,
-            uyghur.conjugate(widget.verb,
-                [...before, if (_isNot) 'negative', ...after, tag]).firstOrNull
+            uyghur.conjugate(
+                widget.verb, [...before, if (_isNot) 'negative', ...after, tag])
           ),
       ],
     );
@@ -2349,17 +2384,17 @@ class _WholeNounState extends State<WholeNoun> {
                       .replaceFirst('…', _isPlural ? '… (plural)' : '…'),
                   widget.english),
               [_owner, tag].every((e) => e.isEmpty) && !_isPlural
-                  ? widget.noun
+                  ? [widget.noun]
                   : uyghur.decline(widget.noun, [
                       if (_isPlural) 'plural',
                       if (_owner.isNotEmpty) _owner,
                       if (tag.isNotEmpty) tag,
-                    ]).firstOrNull
+                    ])
             ),
           if (_owner.isEmpty && !_isPlural)
             (
               nounLabel('without any …', widget.english),
-              uyghur.decline(widget.noun, ['without']).firstOrNull
+              uyghur.decline(widget.noun, ['without'])
             ),
         ],
       );
