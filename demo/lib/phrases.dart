@@ -19,6 +19,7 @@ const phrases = {
     ('See you tomorrow', 'ئەتە كۆرۈشەيلى'),
     ('Goodbye', 'خەير-خوش'),
     ('Have a good trip', 'ئاق يول بولسۇن'),
+    ('This is my first time here', 'بۇ يەرگە بىرىنچى قېتىم كېلىشىم'),
   ],
   'Understanding': [
     ('I do not understand', 'چۈشەنمەيمەن'),
@@ -31,6 +32,11 @@ const phrases = {
     ('Please write it down', 'يېزىپ بېرىڭ'),
     ('Thank you', 'رەھمەت سىزگە'),
     ('I am sorry', 'كەچۈرۈڭ'),
+    ('Please say it again', 'يەنە بىر قېتىم دەڭ'),
+    (
+      'Does anyone speak English here',
+      'بۇ يەردە ئىنگلىزچە بىلىدىغان ئادەم بارمۇ'
+    ),
   ],
   'Getting around': [
     ('Where is the bus stop', 'ئاپتوبۇس بېكىتى قەيەردە'),
@@ -43,6 +49,7 @@ const phrases = {
     ('Please go straight', 'ئۇدۇل مېڭىڭ'),
     ('Please stop here', 'بۇ يەردە توختاڭ'),
     ('I am lost', 'ئېزىپ قالدىم'),
+    ('Can you call a taxi for me', 'ماڭا تاكسى چاقىرىپ بېرەلەمسىز'),
   ],
   'Bus and train': [
     ('Two tickets to Kashgar please', 'ماڭا قەشقەرگە ئىككى بېلەت بېرىڭ'),
@@ -88,6 +95,10 @@ const phrases = {
     ('Please clean the room', 'ئۆينى تازىلاڭ'),
     ('The key does not work', 'ئاچقۇچ ئىشلىمەيدۇ'),
     ('Wake me at seven', 'مېنى سائەت يەتتىدە ئويغىتىڭ'),
+    ('Do you have a room for two people', 'ئىككى كىشىلىك ياتىقىڭىز بارمۇ'),
+    ('What time is breakfast', 'ناشتا سائەت قانچىدە'),
+    ('What is the wifi password', 'سىمسىز تورنىڭ پارولى نېمە'),
+    ('There is no hot water', 'ئىسسىق سۇ يوق'),
   ],
   'Health and help': [
     ('Please help me', 'ياردەم قىلىڭ'),
@@ -102,6 +113,10 @@ const phrases = {
     ('I am allergic to nuts', 'ياڭاقلارغا ئاللېرگىيەم بار'),
     ('I lost my passport', 'پاسپورتۇمنى يوقاتتىم'),
     ('My phone was stolen', 'تېلېفونۇم ئوغۇرلاندى'),
+    (
+      'How many times a day should I take this',
+      'كۈندە قانچە قېتىم بۇنى ئېلىشىم كېرەك'
+    ),
   ],
 };
 

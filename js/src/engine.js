@@ -1128,6 +1128,37 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return answersTo(`${pills[1] ?? ""}${{ take: "drink", takes: "drinks", took: "drank", taking: "drinking" }[pills[2]]} ${said.slice((pills[1] ?? "").length + pills[2].length + 1)}`);
   }
 
+  /** "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق. */
+  function visiting(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    const { words } = grammar.english.wholly;
+    if (Object.hasOwn(words, said)) return [{ ...inWords(words[said], english.trim().replace(/[.?!]+$/, "")), pos: "interjection" }];
+    const name = /^my name is ([a-z]+)$/.exec(said);
+    if (name) return searchPhrase(name[1], name[1]).length ? undefined : [{ ...inWords("مېنىڭ ئىسمىم", "my name is …"), pos: "interjection" }];
+    const times = /^(how many times) (?:a|each|per) (day|week|month|year)( .+)?$/.exec(said);
+    if (times) {
+      const whole = answersTo(`${times[1]}${times[3] ?? ""}`);
+      if (whole[0]?.lemma !== "قانچە قېتىم") return undefined;
+      const first = { ...inWords(`${{ day: "كۈندە", week: "ھەپتىدە", month: "ئايدا", year: "يىلدا" }[times[2]]} قانچە قېتىم`, `how many times a ${times[2]}`), pos: "adverb" };
+      return times[3] ? [first, ...whole.slice(1)] : [first];
+    }
+    const room = /^(.+ )a room for ([a-z]+|[0-9]+) (people|persons|nights?)( please)?$/.exec(said);
+    if (room && count(room[2]) > 0 && !/^(?:please give me )?a room for (?:one|two) nights?(?: please)?$/.test(said)) {
+      const parts = answersTo(`${room[1]}a room${room[4] ?? ""}`), many = answersTo(room[2])[0].lemma, at = parts.findIndex((part) => /(^| )ئۆي/.test(part.lemma));
+      if (at < 0) return undefined;
+      const lemma = parts[at].lemma.replace("ئۆيىڭىز", "ياتىقىڭىز").replace("ئۆي", "ياتاق").replace("يات", `${many} ${room[3].startsWith("night") ? "كېچىلىك" : "كىشىلىك"} يات`);
+      return parts.map((part, i) => (i === at ? { ...inWords(lemma, part.meanings[0].replace("room", `room for ${room[2]} ${room[3]}`)), pos: part.pos, stem: part.stem } : part));
+    }
+    const photo = /^(.*\b)?((?:take|takes|took) (?:a|some) (?:photos?|pictures?)) of (.+)$/.exec(said);
+    if (photo) {
+      const [taken, seen] = [answersTo(`${photo[1] ?? ""}${photo[2]}`), answersTo(`i saw ${photo[3]}`)];
+      return taken.length && seen.length > 1 && seen[0].pos === "verb" ? [taken[0], ...seen.slice(1)] : undefined;
+    }
+    if (/(?:photos?|pictures?) (?:here|there)$/.test(said) && !english.includes("  ")) return answersTo(said.replace(/ (here|there)$/, "  $1")).map((part) => (/^(بۇ|ئۇ) يەرگە$/.test(part.lemma) ? { ...inWords(part.lemma.replace("گە", "دە"), part.meanings[0]), pos: "noun", stem: part.stem } : part));
+    const only = /^(i|you|we|they|he|she) only (speak|speaks|know|knows|understand|understands|eat|eats|drink|drinks|have|has|want|wants|need|needs) (a little|a few .+)$/.exec(said);
+    return only ? answersTo(`${only[1]} ${only[2]} only ${only[3]}`) : undefined;
+  }
+
   /** "Two cups of tea please" is asking to be given them, "a table for two" ئىككى كىشىلىك, and "it fits me" ماڭا ماس كېلىدۇ. */
   function ordered(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "").replace(/, please$/, " please").replace(/^(i|we)['’]ll /, "$1 will ");
@@ -1241,7 +1272,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

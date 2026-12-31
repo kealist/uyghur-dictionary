@@ -2679,6 +2679,96 @@ class UyghurDictionary {
     'taking': 'getting'
   };
 
+  /// "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە
+  /// قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.
+  List<Entry>? _visiting(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (((_english['wholly'] as Map)['words'] as Map)[said]
+        case final String whole) {
+      final typed = english.trim().replaceFirst(RegExp(r'[.?!]+$'), '');
+      return [_inWords(whole, typed, 'interjection')];
+    }
+    final name = RegExp(r'^my name is ([a-z]+)$').firstMatch(said)?[1];
+    if (name != null) {
+      return _searchPhrase(name, name).isNotEmpty
+          ? null
+          : [_inWords('مېنىڭ ئىسمىم', 'my name is …', 'interjection')];
+    }
+    final times =
+        RegExp(r'^(how many times) (?:a|each|per) (day|week|month|year)( .+)?$')
+            .firstMatch(said);
+    if (times != null) {
+      final whole = _answersTo('${times[1]}${times[3] ?? ''}');
+      if (whole.firstOrNull?.lemma != 'قانچە قېتىم') return null;
+      final span = const {
+        'day': 'كۈندە',
+        'week': 'ھەپتىدە',
+        'month': 'ئايدا',
+        'year': 'يىلدا'
+      }[times[2]];
+      return [
+        _inWords('$span قانچە قېتىم', 'how many times a ${times[2]}', 'adverb'),
+        if (times[3] != null) ...whole.skip(1)
+      ];
+    }
+    final room = RegExp(
+            r'^(.+ )a room for ([a-z]+|[0-9]+) (people|persons|nights?)( please)?$')
+        .firstMatch(said);
+    if (room != null &&
+        _count(room[2]!) > 0 &&
+        !RegExp(r'^(?:please give me )?a room for (?:one|two) nights?(?: please)?$')
+            .hasMatch(said)) {
+      final parts = _answersTo('${room[1]}a room${room[4] ?? ''}');
+      final at =
+          parts.indexWhere((part) => RegExp('(^| )ئۆي').hasMatch(part.lemma));
+      if (at < 0) return null;
+      final many = _answersTo(room[2]!).first.lemma, part = parts[at];
+      final kind = room[3]!.startsWith('night') ? 'كېچىلىك' : 'كىشىلىك';
+      final lemma = part.lemma
+          .replaceFirst('ئۆيىڭىز', 'ياتىقىڭىز')
+          .replaceFirst('ئۆي', 'ياتاق')
+          .replaceFirst('يات', '$many $kind يات');
+      return [
+        ...parts.take(at),
+        _inWords(
+            lemma,
+            part.meanings[0]
+                .replaceFirst('room', 'room for ${room[2]} ${room[3]}'),
+            part.pos,
+            part.stem),
+        ...parts.skip(at + 1)
+      ];
+    }
+    final photo = RegExp(
+            r'^(.*\b)?((?:take|takes|took) (?:a|some) (?:photos?|pictures?)) of (.+)$')
+        .firstMatch(said);
+    if (photo != null) {
+      final taken = _answersTo('${photo[1] ?? ''}${photo[2]}');
+      final seen = _answersTo('i saw ${photo[3]}');
+      return taken.isNotEmpty && seen.length > 1 && seen[0].pos == 'verb'
+          ? [taken[0], ...seen.skip(1)]
+          : null;
+    }
+    if (RegExp(r'(?:photos?|pictures?) (?:here|there)$').hasMatch(said) &&
+        !english.contains('  ')) {
+      return [
+        for (final part in _answersTo(said.replaceFirstMapped(
+            RegExp(r' (here|there)$'), (m) => '  ${m[1]}')))
+          RegExp(r'^(بۇ|ئۇ) يەرگە$').hasMatch(part.lemma)
+              ? _inWords(part.lemma.replaceFirst('گە', 'دە'), part.meanings[0],
+                  'noun', part.stem)
+              : part
+      ];
+    }
+    final only = RegExp(
+            r'^(i|you|we|they|he|she) only (speak|speaks|know|knows|understand|understands|eat|eats|drink|drinks|have|has|want|wants|need|needs) (a little|a few .+)$')
+        .firstMatch(said);
+    return only == null
+        ? null
+        : _answersTo('${only[1]} ${only[2]} only ${only[3]}');
+  }
+
   /// "Two cups of tea please" is asking to be given them, "a table for two" ئىككى كىشىلىك,
   /// and "it fits me" ماڭا ماس كېلىدۇ.
   List<Entry>? _ordered(String english) {
@@ -3062,7 +3152,8 @@ class UyghurDictionary {
             _holding(english) ??
             _handed(english) ??
             _travelled(english) ??
-            _ordered(english))
+            _ordered(english) ??
+            _visiting(english))
         case final short?) {
       return short;
     }

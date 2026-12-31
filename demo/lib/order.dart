@@ -177,6 +177,24 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       parts[0]
     ]);
   }
+  // "My name is Alim"
+  if (parts.length == 2 &&
+      parts[0].lemma == 'مېنىڭ ئىسمىم' &&
+      parts[1].pos == 'name') {
+    return _lemmas(parts);
+  }
+  // "What time is breakfast" is ناشتا سائەت قانچىدە.
+  if (parts.length == 2 &&
+      parts[0].lemma == 'سائەت قانچىدە' &&
+      parts[1].pos == 'noun') {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  // "Can you take a photo of us"
+  if (parts.length == 2 &&
+      parts[0].lemma.startsWith('سۈرەتكە ') &&
+      parts[1].lemma.endsWith('نى')) {
+    return _lemmas([parts[1], parts[0]]);
+  }
   // "Two tickets to Kashgar"
   if (parts.length == 2 &&
       parts[0].lemma.endsWith('بېلەت') &&

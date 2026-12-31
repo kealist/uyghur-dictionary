@@ -586,6 +586,16 @@ void main() {
       ('it fits me', 'ماڭا ماس كېلىدۇ'),
       ('here is your change', 'مانا ئاشقان پۇلىڭىز'),
       ('is this table free', 'بۇ ئۈستەل بوشمۇ'),
+      ('my name is Alim', 'مېنىڭ ئىسمىم ئالىم'),
+      ('what time is breakfast', 'ناشتا سائەت قانچىدە'),
+      ('can you take a photo of us', 'بىزنى سۈرەتكە تارتالامسىز'),
+      ('can I take a photo here', 'بۇ يەردە سۈرەتكە تارتالامدىمەن'),
+      (
+        'how many times a day should I take this',
+        'كۈندە قانچە قېتىم بۇنى ئېلىشىم كېرەك'
+      ),
+      ('I only speak a little', 'پەقەت بىر ئاز سۆزلەيمەن'),
+      ('I want a room for three nights', 'ئۈچ كېچىلىك ياتاق خالايمەن'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
