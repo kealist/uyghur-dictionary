@@ -85,6 +85,44 @@ String? inUyghurOrder(String text, List<Entry> parts) {
           RegExp(r'^(i|he|she|we|they) (remembers?|remembered) [a-z]+ing ',
               caseSensitive: false),
           (m) => '${m[1]} ${m[2]} that ${m[1]} did ');
+  text = text.replaceFirst(
+      RegExp(r' (is|was) over$', caseSensitive: false), ' finished');
+  // "Take me to see him" is مېنى ئۇنى كۆرگىلى ئاپىرىڭ.
+  final sees = parts.indexWhere((part) => part.lemma == 'كۆرگىلى');
+  if (sees > 1 &&
+      parts[sees - 2].pos == 'verb' &&
+      RegExp(r'(take|took|bring|brought) [a-z]+ to see ')
+          .hasMatch(text.toLowerCase())) {
+    return _lemmas([
+      ...parts.take(sees - 2),
+      parts[sees - 1],
+      ...parts.skip(sees + 1),
+      parts[sees],
+      parts[sees - 2]
+    ]);
+  }
+  // "I am so tired that I can not walk" is said one half after the other.
+  final that = RegExp(r' so [a-z]+ that ').firstMatch(text.toLowerCase());
+  final so =
+      that == null ? -1 : parts.indexWhere((part) => part.lemma.endsWith('كى'));
+  if (that != null &&
+      so >= 0 &&
+      parts.any((part) => part.lemma.startsWith('شۇنچىلىك'))) {
+    String? half(String said, List<Entry> of) =>
+        of.length == 1 ? of[0].lemma : inUyghurOrder(said, of);
+    // The verb comes last, though it is found before "so fast".
+    final last =
+        parts.indexWhere((part) => part.lemma.startsWith('شۇنچىلىك')) > so
+            ? parts.indexWhere((part) => part.lemma.startsWith('شۇنچىلىك')) + 1
+            : so;
+    final end = last > so && last < parts.length ? last + 1 : so + 1;
+    final first = [
+      ...parts.take(end).where((part) => part != parts[so]),
+      parts[so]
+    ];
+    final then = half(text.substring(that.end), parts.sublist(end));
+    return then == null ? null : '${_lemmas(first)}، $then';
+  }
   // "My father and I went to the city" is ئاتام بىلەن مەن شەھەرگە باردۇق.
   final we = RegExp(r'^(both )?([a-z]+ )?[a-z]+ and i |^we both ')
       .firstMatch(text.toLowerCase());

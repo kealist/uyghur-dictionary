@@ -644,6 +644,19 @@ void main() {
       ('where is my guest', 'مېھمىنىم قەيەردە'),
       ('I am going to a party', 'ئولتۇرۇشقا بېرىۋاتىمەن'),
       ('are you interested in music', 'مۇزىكىغا قىزىقامسىز'),
+      (
+        'I am so tired that I can not walk',
+        'شۇنچىلىك ھارغىنمەنكى، يۈرەلمەيمەن'
+      ),
+      ('he ran so fast that he fell', 'شۇنچىلىك تېز يۈگۈردىكى، يىقىلدى'),
+      (
+        'the book is so good that I read it again',
+        'كىتاب شۇنچىلىك ياخشىكى، ئۇنى يەنە ئوقۇدۇم'
+      ),
+      ('he saw himself in the mirror', 'ئۆزىنى ئەينەكتە كۆردى'),
+      ('take me to see him', 'مېنى ئۇنى كۆرگىلى ئاپىرىڭ'),
+      ('after the party was over', 'ئولتۇرۇش تۈگىگەندىن كېيىن'),
+      ('I told you not to go', 'سىزگە كەتمەسلىكىڭىزنى ئېيتتىم'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

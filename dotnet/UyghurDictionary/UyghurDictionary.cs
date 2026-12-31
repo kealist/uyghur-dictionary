@@ -2050,6 +2050,88 @@ public sealed partial class UyghurDictionary
         return parts;
     }
 
+    /// <summary>"So tired that I can not walk" is شۇنچىلىك ھارغىنمەنكى; "he saw himself" ئۆزىنى; "stop crying" is "do not cry"; "I told you not to go" كەتمەسلىكىڭىزنى; "I wear his glasses" keeps whose.</summary>
+    private IReadOnlyList<Entry>? ThusSaid(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ")) return null;
+        static bool IsSaid(Entry? part) => part is { Pos: "verb" } && !part.Meanings[0].StartsWith("to ", StringComparison.Ordinal);
+        static string Once(string text, string from, string to) => new Regex(from).Replace(text, to, 1);
+        if (Regex.Match(said, @"^(.+) so (?!happy\b|glad\b|sorry\b|proud\b|sure\b|pleased\b)([a-z]+) that (.+)$") is { Success: true } so)
+        {
+            var tells = AnswersTo($"{so.Groups[1].Value} very {so.Groups[2].Value}").ToList();
+            var much = tells.FindIndex(part => part.Lemma == "بەك" || part.Lemma.StartsWith("بەك ", StringComparison.Ordinal));
+            if (much < 0)
+            {
+                tells = AnswersTo($"{so.Groups[1].Value} {so.Groups[2].Value}").ToList();
+                if (tells.Count == 0) return null;
+                much = tells.Count - 1;
+                tells.Insert(much, InWords("بەك", "very") with { Pos = "adverb" });
+            }
+            var rest = AnswersTo(so.Groups[3].Value);
+            var says = tells.FindLastIndex(IsSaid);
+            if (says < 0) says = tells.Count - 1;
+            if (rest.Count == 0 || tells.Any(part => part.Pos == "verb" && !IsSaid(part))) return null;
+            foreach (var i in new[] { much, says }.Distinct())
+                tells[i] = InWords((i == much ? Once(tells[i].Lemma, "بەك", "شۇنچىلىك") : tells[i].Lemma) + (i == says ? "كى" : ""), Once(tells[i].Meanings[0], "very", "so") + (i == says ? " that" : "")) with { Pos = tells[i].Pos, Stem = tells[i].Stem };
+            return [.. tells, .. rest];
+        }
+        var other = Once(Once(Once(said, @"^(.*\b(?:the|my|your|his|her|our|their) [a-z]+) (?:is|was) over$", "$1 finished"), @"\bthe (week|month|year) after next\b", "in two $1s"), @"\bthe (week|month|year) before last\b", "two $1s ago");
+        if (other != said) return AnswersTo(other);
+        var fell = Once(Once(said, @"^((?:(?:when|if|because|did|will|do|don't) )?(?:(?:i|you|he|she|we|they|(?:the|my|your|his|her|our|their) (?:[a-z]+ )?(?:boy|girl|child|children|baby|man|men|woman|women|son|daughter|father|mother|friend|brother|sister|teacher|student|grandfather|grandmother|horse|dog|cat))(?: (?:will|did|do|does|have|has|am|is|are|was|were|can|could|not|almost|nearly|just|always|often))*|do not|don't) (?:not )?)(fall|falls|fell|falling|fallen)(?! (?:asleep|in love|down|off|from|into|to|behind|out|ill|sick|apart|for|on (?:me|him|her|us|them)))\b(.*)$", "$1$2 down$3"), @"\b(fall|falls|fell|falling|fallen) into (?=(?:the|a|my|your|his|her|our|their) )", "$1 to ");
+        if (fell != said) return [.. AnswersTo(fell).Select(part => part with { Meanings = [.. part.Meanings.Select(meaning => Once(meaning, " down", ""))] })];
+        var hurt = Once(Once(Once(said, @"\bhurts (?=(?:me|you|him|her|us|them|myself|yourself|himself|herself|ourselves|themselves|(?:my|your|his|her|our|their|the) [a-z]+)\b)", "injures "), @"\b((?:not|to|will|can|could|would|did (?:i|you|he|she|we|they)|don't|didn't|won't|can't|never) )hurt (?=(?:me|you|him|her|us|them|myself|yourself|himself|herself|ourselves|themselves|(?:my|your|his|her|our|their|the) [a-z]+)\b)", "$1injure "), @"^((?:.* )?(?:i|you|he|she|it|we|they|that|who|(?:the|my|your|his|her|our|their) [a-z]+) )hurt (?=(?:me|you|him|her|us|them|myself|yourself|himself|herself|ourselves|themselves|(?:my|your|his|her|our|their|the) [a-z]+)\b)", "$1injured ");
+        if (hurt != said) return [.. AnswersTo(hurt).Select(part => part with { Meanings = [.. part.Meanings.Select(meaning => Once(meaning, "injured?", "hurt"))] })];
+        if (Regex.Match(said, @"^(?!.*\b(?:it|this|that|them|him|her|by|for|with|of|to|about) (?:myself|yourself|himself|herself|itself|ourselves|themselves)\b)(.*[a-z]) (myself|yourself|himself|herself|itself|ourselves|themselves)\b(.*)$") is { Success: true } self)
+        {
+            var sees = AnswersTo($"{self.Groups[1].Value} him{self.Groups[3].Value}").ToList();
+            var him = sees.FindIndex(part => part.Lemma is "ئۇنى" or "ئۇنىڭغا");
+            if (him < 1 || !(self.Groups[1].Value.EndsWith(" at", StringComparison.Ordinal) || _objectVerbs.Contains(sees[him - 1].Stem))) return null;
+            var own = self.Groups[2].Value switch { "myself" => "ئۆزۈمنى", "yourself" => "ئۆزىڭىزنى", "ourselves" => "ئۆزىمىزنى", "themselves" => "ئۆزلىرىنى", _ => "ئۆزىنى" };
+            sees[him] = InWords(sees[him].Lemma == "ئۇنى" ? own : own[..^2] + "گە", self.Groups[2].Value) with { Pos = "pronoun", Stem = "ئۆز" };
+            return sees;
+        }
+        if (Regex.Match(said, @"^(.*\b(?:take|took|bring|brought) (?:me|you|him|her|us|them)) to see (.+)$") is { Success: true } see)
+        {
+            var (take, sees) = (AnswersTo(see.Groups[1].Value + " to him"), AnswersTo("i came to see " + see.Groups[2].Value).Skip(1).ToList());
+            return take.LastOrDefault()?.Lemma == "ئۇنىڭغا" && sees.Count > 0 ? [.. take.SkipLast(1), .. sees] : null;
+        }
+        if (Regex.Match(said, @"^(?:please )?stop (?!working\b|raining\b)([a-z]+ing)( .+)?$") is { Success: true } stop)
+        {
+            var doing = AnswersTo($"he is {stop.Groups[1].Value}{stop.Groups[2].Value}").ToList();
+            var does = doing.FindIndex(part => part.Lemma.Contains("ۋاتىدۇ"));
+            if (does < 0 || Conjugate(doing[does].Stem, "negative", "imperative", "2sg-polite").FirstOrDefault() is not { } order) return null;
+            doing[does] = InWords(order, "stop " + stop.Groups[1].Value) with { Pos = "verb", Stem = doing[does].Stem };
+            return doing;
+        }
+        if (Regex.Match(said, @"^(.*\btold) you not to (.+)$") is { Success: true } not)
+        {
+            var told = AnswersTo($"{not.Groups[1].Value} him not to {not.Groups[2].Value}").ToList();
+            var (denied, whom) = (told.FindIndex(part => Regex.IsMatch(part.Lemma, "ماسلىقىنى$|مەسلىكىنى$")), told.FindIndex(part => part.Lemma == "ئۇنىڭغا"));
+            if (denied < 0 || whom < 0) return null;
+            told[denied] = InWords(told[denied].Lemma[..^2] + "ڭىزنى", told[denied].Meanings[0]) with { Pos = "verb", Stem = told[denied].Stem };
+            told[whom] = InWords("سىزگە", "you") with { Pos = "pronoun" };
+            return told;
+        }
+        var wear = Regex.Match(said, @"^(.*\b(?:wear|wears|wore|wearing)) ((?:my|your|his|her|our|their) (?:[a-z]+ )?glasses)\b(.*)$");
+        var whose = wear.Success ? wear : Regex.Match(said, @"^(?!sing\b|please sing\b|.*\b(?:after|before|without) singing\b)(.*\b(?:sing|sings|sang|singing)) (it|(?:a|the|my|your|his|her|our|their|this|that) (?:[a-z]+ )?songs?)\b(.*)$");
+        if (whose.Success)
+        {
+            var thing = wear.Success ? "كۆزئەينەك " : "ناخشا ";
+            var wears = AnswersTo(whose.Groups[1].Value + (wear.Success ? " glasses" : "") + whose.Groups[3].Value).ToList();
+            var on = wears.FindIndex(part => part.Pos == "verb" && part.Lemma.StartsWith(thing, StringComparison.Ordinal));
+            var worn = AnswersTo("i saw " + whose.Groups[2].Value).Skip(1).ToList();
+            if (on < 0 || worn.Count == 0) return null;
+            var verb = InWords(wears[on].Lemma[thing.Length..], Once(wears[on].Meanings[0], " glasses", "")) with { Pos = "verb", Stem = wears[on].Stem[thing.Length..] };
+            return [.. wears.Take(on), verb, .. worn, .. wears.Skip(on + 1)];
+        }
+        if (Regex.Match(said, @"^((?:when|if|because) (?:i|you|he|she|we|they|(?:the|my|your|his|her|our|their) [a-z]+) (?:fry|fries|fried|boil|boils|boiled)) (?!it\b)(.+)$") is not { Success: true } when) return null;
+        var parts = AnswersTo(when.Groups[1].Value + " it").ToList();
+        var at = parts.FindIndex(part => part.Lemma == "ئۇنى");
+        var what = AnswersTo("i saw " + when.Groups[2].Value).Skip(1).ToList();
+        return at > 0 && what.Count > 0 ? [.. parts.Take(at), .. what, .. parts.Skip(at + 1)] : null;
+    }
+
     /// <summary>"My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.</summary>
     private IReadOnlyList<Entry>? Visiting(string english)
     {
@@ -2245,7 +2327,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
+        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".

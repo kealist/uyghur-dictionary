@@ -3495,6 +3495,199 @@ class UyghurDictionary {
     ];
   }
 
+  /// "So tired that I can not walk" is شۇنچىلىك ھارغىنمەنكى; "he saw himself" ئۆزىنى;
+  /// "stop crying" is "do not cry"; "I told you not to go" كەتمەسلىكىڭىزنى; "I wear
+  /// his glasses" keeps whose.
+  List<Entry>? _thusSaid(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ')) return null;
+    bool isSaid(Entry? part) =>
+        part?.pos == 'verb' && !part!.meanings[0].startsWith('to ');
+    final so = RegExp(
+            r'^(.+) so (?!happy\b|glad\b|sorry\b|proud\b|sure\b|pleased\b)([a-z]+) that (.+)$')
+        .firstMatch(said);
+    if (so != null) {
+      var parts = _answersTo('${so[1]} very ${so[2]}').toList();
+      var much = parts.indexWhere(
+          (part) => part.lemma == 'بەك' || part.lemma.startsWith('بەك '));
+      if (much < 0) {
+        parts = _answersTo('${so[1]} ${so[2]}').toList();
+        if (parts.isEmpty) return null;
+        much = parts.length - 1;
+        parts.insert(much, _inWords('بەك', 'very', 'adverb'));
+      }
+      final rest = _answersTo(so[3]!), says = parts.lastIndexWhere(isSaid);
+      final at = says < 0 ? parts.length - 1 : says;
+      if (rest.isEmpty ||
+          parts.any((part) => part.pos == 'verb' && !isSaid(part))) return null;
+      for (final i in {much, at}) {
+        final part = parts[i];
+        parts[i] = _inWords(
+            (i == much
+                    ? part.lemma.replaceFirst('بەك', 'شۇنچىلىك')
+                    : part.lemma) +
+                (i == at ? 'كى' : ''),
+            part.meanings[0].replaceFirst('very', 'so') +
+                (i == at ? ' that' : ''),
+            part.pos,
+            part.stem);
+      }
+      return [...parts, ...rest];
+    }
+    final other = said
+        .replaceFirstMapped(
+            RegExp(
+                r'^(.*\b(?:the|my|your|his|her|our|their) [a-z]+) (?:is|was) over$'),
+            (m) => '${m[1]} finished')
+        .replaceFirstMapped(RegExp(r'\bthe (week|month|year) after next\b'),
+            (m) => 'in two ${m[1]}s')
+        .replaceFirstMapped(RegExp(r'\bthe (week|month|year) before last\b'),
+            (m) => 'two ${m[1]}s ago');
+    if (other != said) return _answersTo(other);
+    final fell = said
+        .replaceFirstMapped(
+            RegExp(
+                r"^((?:(?:when|if|because|did|will|do|don't) )?(?:(?:i|you|he|she|we|they|(?:the|my|your|his|her|our|their) (?:[a-z]+ )?(?:boy|girl|child|children|baby|man|men|woman|women|son|daughter|father|mother|friend|brother|sister|teacher|student|grandfather|grandmother|horse|dog|cat))(?: (?:will|did|do|does|have|has|am|is|are|was|were|can|could|not|almost|nearly|just|always|often))*|do not|don't) (?:not )?)(fall|falls|fell|falling|fallen)(?! (?:asleep|in love|down|off|from|into|to|behind|out|ill|sick|apart|for|on (?:me|him|her|us|them)))\b(.*)$"),
+            (m) => '${m[1]}${m[2]} down${m[3]}')
+        .replaceFirstMapped(
+            RegExp(
+                r'\b(fall|falls|fell|falling|fallen) into (?=(?:the|a|my|your|his|her|our|their) )'),
+            (m) => '${m[1]} to ');
+    if (fell != said) {
+      return [
+        for (final part in _answersTo(fell))
+          _meaning(part, [
+            for (final meaning in part.meanings)
+              meaning.replaceFirst(' down', '')
+          ])
+      ];
+    }
+    final hurt = said
+        .replaceFirst(
+            RegExp(
+                r'\bhurts (?=(?:me|you|him|her|us|them|myself|yourself|himself|herself|ourselves|themselves|(?:my|your|his|her|our|their|the) [a-z]+)\b)'),
+            'injures ')
+        .replaceFirstMapped(
+            RegExp(
+                r"\b((?:not|to|will|can|could|would|did (?:i|you|he|she|we|they)|don't|didn't|won't|can't|never) )hurt (?=(?:me|you|him|her|us|them|myself|yourself|himself|herself|ourselves|themselves|(?:my|your|his|her|our|their|the) [a-z]+)\b)"),
+            (m) => '${m[1]}injure ')
+        .replaceFirstMapped(
+            RegExp(
+                r'^((?:.* )?(?:i|you|he|she|it|we|they|that|who|(?:the|my|your|his|her|our|their) [a-z]+) )hurt (?=(?:me|you|him|her|us|them|myself|yourself|himself|herself|ourselves|themselves|(?:my|your|his|her|our|their|the) [a-z]+)\b)'),
+            (m) => '${m[1]}injured ');
+    if (hurt != said) {
+      return [
+        for (final part in _answersTo(hurt))
+          _meaning(part, [
+            for (final meaning in part.meanings)
+              meaning.replaceFirst(RegExp('injured?'), 'hurt')
+          ])
+      ];
+    }
+    final self = RegExp(
+            r'^(?!.*\b(?:it|this|that|them|him|her|by|for|with|of|to|about) (?:myself|yourself|himself|herself|itself|ourselves|themselves)\b)(.*[a-z]) (myself|yourself|himself|herself|itself|ourselves|themselves)\b(.*)$')
+        .firstMatch(said);
+    if (self != null) {
+      final parts = _answersTo('${self[1]} him${self[3]}').toList();
+      final at = parts.indexWhere(
+          (part) => part.lemma == 'ئۇنى' || part.lemma == 'ئۇنىڭغا');
+      if (at < 1 ||
+          !(self[1]!.endsWith(' at') ||
+              _objectVerbs.contains(parts[at - 1].stem))) return null;
+      const selves = {
+        'myself': 'ئۆزۈمنى',
+        'yourself': 'ئۆزىڭىزنى',
+        'himself': 'ئۆزىنى',
+        'herself': 'ئۆزىنى',
+        'itself': 'ئۆزىنى',
+        'ourselves': 'ئۆزىمىزنى',
+        'themselves': 'ئۆزلىرىنى'
+      };
+      final own = selves[self[2]]!;
+      parts[at] = _inWords(
+          parts[at].lemma == 'ئۇنى'
+              ? own
+              : '${own.substring(0, own.length - 2)}گە',
+          self[2]!,
+          'pronoun',
+          'ئۆز');
+      return parts;
+    }
+    final see = RegExp(
+            r'^(.*\b(?:take|took|bring|brought) (?:me|you|him|her|us|them)) to see (.+)$')
+        .firstMatch(said);
+    if (see != null) {
+      final take = _answersTo('${see[1]} to him'),
+          sees = _answersTo('i came to see ${see[2]}').skip(1);
+      return take.lastOrNull?.lemma == 'ئۇنىڭغا' && sees.isNotEmpty
+          ? [...take.take(take.length - 1), ...sees]
+          : null;
+    }
+    final stop =
+        RegExp(r'^(?:please )?stop (?!working\b|raining\b)([a-z]+ing)( .+)?$')
+            .firstMatch(said);
+    if (stop != null) {
+      final doing = _answersTo('he is ${stop[1]}${stop[2] ?? ''}').toList();
+      final at = doing.indexWhere((part) => part.lemma.contains('ۋاتىدۇ'));
+      final lemma = at < 0
+          ? null
+          : conjugate(doing[at].stem, ['negative', 'imperative', '2sg-polite'])
+              .firstOrNull;
+      if (lemma == null) return null;
+      doing[at] = _inWords(lemma, 'stop ${stop[1]}', 'verb', doing[at].stem);
+      return doing;
+    }
+    final not = RegExp(r'^(.*\btold) you not to (.+)$').firstMatch(said);
+    if (not != null) {
+      final parts = _answersTo('${not[1]} him not to ${not[2]}').toList();
+      final at = parts.indexWhere(
+          (part) => RegExp(r'ماسلىقىنى$|مەسلىكىنى$').hasMatch(part.lemma));
+      final him = parts.indexWhere((part) => part.lemma == 'ئۇنىڭغا');
+      if (at < 0 || him < 0) return null;
+      final lemma = parts[at].lemma;
+      parts[at] = _inWords('${lemma.substring(0, lemma.length - 2)}ڭىزنى',
+          parts[at].meanings[0], 'verb', parts[at].stem);
+      parts[him] = _inWords('سىزگە', 'you', 'pronoun');
+      return parts;
+    }
+    final wear = RegExp(
+            r'^(.*\b(?:wear|wears|wore|wearing)) ((?:my|your|his|her|our|their) (?:[a-z]+ )?glasses)\b(.*)$')
+        .firstMatch(said);
+    final whose = wear ??
+        RegExp(r'^(?!sing\b|please sing\b|.*\b(?:after|before|without) singing\b)(.*\b(?:sing|sings|sang|singing)) (it|(?:a|the|my|your|his|her|our|their|this|that) (?:[a-z]+ )?songs?)\b(.*)$')
+            .firstMatch(said);
+    if (whose != null) {
+      final thing = wear != null ? 'كۆزئەينەك ' : 'ناخشا ';
+      final parts =
+          _answersTo('${whose[1]}${wear != null ? ' glasses' : ''}${whose[3]}');
+      final at = parts.indexWhere(
+          (part) => part.pos == 'verb' && part.lemma.startsWith(thing));
+      final what = _answersTo('i saw ${whose[2]}').skip(1);
+      if (at < 0 || what.isEmpty) return null;
+      return [
+        ...parts.take(at),
+        _inWords(
+            parts[at].lemma.substring(thing.length),
+            parts[at].meanings[0].replaceFirst(' glasses', ''),
+            'verb',
+            parts[at].stem.substring(thing.length)),
+        ...what,
+        ...parts.skip(at + 1)
+      ];
+    }
+    final when = RegExp(
+            r'^((?:when|if|because) (?:i|you|he|she|we|they|(?:the|my|your|his|her|our|their) [a-z]+) (?:fry|fries|fried|boil|boils|boiled)) (?!it\b)(.+)$')
+        .firstMatch(said);
+    if (when == null) return null;
+    final parts = _answersTo('${when[1]} it'),
+        what = _answersTo('i saw ${when[2]}').skip(1);
+    final at = parts.indexWhere((part) => part.lemma == 'ئۇنى');
+    return at > 0 && what.isNotEmpty
+        ? [...parts.take(at), ...what, ...parts.skip(at + 1)]
+        : null;
+  }
+
   /// "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە
   /// قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.
   List<Entry>? _visiting(String english) {
@@ -3973,6 +4166,7 @@ class UyghurDictionary {
             _aboutWhom(english) ??
             _helpedTo(english) ??
             _allowedTo(english) ??
+            _thusSaid(english) ??
             _keptObject(english) ??
             _countedOnes(english) ??
             _saidOtherwise(english) ??

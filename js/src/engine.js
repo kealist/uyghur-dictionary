@@ -1356,6 +1356,65 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return at < 0 ? undefined : parts.map((part, i) => (i === at ? { ...inWords(`${lemma} ${part.lemma}`, part.meanings[0].replace(degree[3].split(" ")[0], `${degree[2]} ${degree[3].split(" ")[0]}`)), pos: "verb", stem: part.stem } : part));
   }
 
+  /** "So tired that I can not walk" is شۇنچىلىك ھارغىنمەنكى; "he saw himself" ئۆزىنى; "stop crying" is "do not cry"; "I told you not to go" كەتمەسلىكىڭىزنى; "I wear his glasses" keeps whose. */
+  function thusSaid(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ")) return undefined;
+    const isVerb = (part) => part?.pos === "verb" && !part.meanings[0].startsWith("to ");
+    const reworded = (parts, from, to) => parts.map((part) => ({ ...part, meanings: part.meanings.map((meaning) => meaning.replace(from, to)) }));
+    const so = /^(.+) so (?!happy\b|glad\b|sorry\b|proud\b|sure\b|pleased\b)([a-z]+) that (.+)$/.exec(said);
+    if (so) {
+      let parts = answersTo(`${so[1]} very ${so[2]}`), much = parts.findIndex((part) => part.lemma === "بەك" || part.lemma.startsWith("بەك "));
+      if (much < 0) {
+        parts = answersTo(`${so[1]} ${so[2]}`);
+        much = parts.length - 1;
+        if (much < 0) return undefined;
+        parts = [...parts.slice(0, much), { ...inWords("بەك", "very"), pos: "adverb" }, ...parts.slice(much)];
+      }
+      const rest = answersTo(so[3]), says = parts.findLastIndex(isVerb), at = says < 0 ? parts.length - 1 : says;
+      if (!rest.length || parts.some((part) => part.pos === "verb" && !isVerb(part))) return undefined;
+      return [...parts.map((part, i) => {
+        const lemma = (i === much ? part.lemma.replace("بەك", "شۇنچىلىك") : part.lemma) + (i === at ? "كى" : "");
+        return lemma === part.lemma ? part : { ...inWords(lemma, part.meanings[0].replace("very", "so") + (i === at ? " that" : "")), pos: part.pos, stem: part.stem };
+      }), ...rest];
+    }
+    const other = said.replace(/^(.*\b(?:the|my|your|his|her|our|their) [a-z]+) (?:is|was) over$/, "$1 finished").replace(/\bthe (week|month|year) after next\b/, "in two $1s").replace(/\bthe (week|month|year) before last\b/, "two $1s ago");
+    if (other !== said) return answersTo(other);
+    const fell = said.replace(/^((?:(?:when|if|because|did|will|do|don't) )?(?:(?:i|you|he|she|we|they|(?:the|my|your|his|her|our|their) (?:[a-z]+ )?(?:boy|girl|child|children|baby|man|men|woman|women|son|daughter|father|mother|friend|brother|sister|teacher|student|grandfather|grandmother|horse|dog|cat))(?: (?:will|did|do|does|have|has|am|is|are|was|were|can|could|not|almost|nearly|just|always|often))*|do not|don't) (?:not )?)(fall|falls|fell|falling|fallen)(?! (?:asleep|in love|down|off|from|into|to|behind|out|ill|sick|apart|for|on (?:me|him|her|us|them)))\b(.*)$/, "$1$2 down$3").replace(/\b(fall|falls|fell|falling|fallen) into (?=(?:the|a|my|your|his|her|our|their) )/, "$1 to ");
+    if (fell !== said) return reworded(answersTo(fell), " down", "");
+    const hurt = said.replace(/\bhurts (?=(?:me|you|him|her|us|them|myself|yourself|himself|herself|ourselves|themselves|(?:my|your|his|her|our|their|the) [a-z]+)\b)/, "injures ").replace(/\b((?:not|to|will|can|could|would|did (?:i|you|he|she|we|they)|don't|didn't|won't|can't|never) )hurt (?=(?:me|you|him|her|us|them|myself|yourself|himself|herself|ourselves|themselves|(?:my|your|his|her|our|their|the) [a-z]+)\b)/, "$1injure ").replace(/^((?:.* )?(?:i|you|he|she|it|we|they|that|who|(?:the|my|your|his|her|our|their) [a-z]+) )hurt (?=(?:me|you|him|her|us|them|myself|yourself|himself|herself|ourselves|themselves|(?:my|your|his|her|our|their|the) [a-z]+)\b)/, "$1injured ");
+    if (hurt !== said) return reworded(answersTo(hurt), /injured?/, "hurt");
+    const self = /^(?!.*\b(?:it|this|that|them|him|her|by|for|with|of|to|about) (?:myself|yourself|himself|herself|itself|ourselves|themselves)\b)(.*[a-z]) (myself|yourself|himself|herself|itself|ourselves|themselves)\b(.*)$/.exec(said);
+    if (self) {
+      const parts = answersTo(`${self[1]} him${self[3]}`), at = parts.findIndex((part) => part.lemma === "ئۇنى" || part.lemma === "ئۇنىڭغا"), own = { myself: "ئۆزۈمنى", yourself: "ئۆزىڭىزنى", himself: "ئۆزىنى", herself: "ئۆزىنى", itself: "ئۆزىنى", ourselves: "ئۆزىمىزنى", themselves: "ئۆزلىرىنى" }[self[2]];
+      return at < 1 || !(self[1].endsWith(" at") || grammar.english.objects.verbs.includes(parts[at - 1].stem)) ? undefined : parts.map((part, i) => (i === at ? { ...inWords(part.lemma === "ئۇنى" ? own : `${own.slice(0, -2)}گە`, self[2]), pos: "pronoun", stem: "ئۆز" } : part));
+    }
+    const see = /^(.*\b(?:take|took|bring|brought) (?:me|you|him|her|us|them)) to see (.+)$/.exec(said);
+    if (see) {
+      const take = answersTo(`${see[1]} to him`), sees = answersTo(`i came to see ${see[2]}`).slice(1);
+      return take.at(-1)?.lemma === "ئۇنىڭغا" && sees.length ? [...take.slice(0, -1), ...sees] : undefined;
+    }
+    const stop = /^(?:please )?stop (?!working\b|raining\b)([a-z]+ing)( .+)?$/.exec(said);
+    if (stop) {
+      const doing = answersTo(`he is ${stop[1]}${stop[2] ?? ""}`), at = doing.findIndex((part) => part.lemma.includes("ۋاتىدۇ")), lemma = at >= 0 && conjugate(doing[at].stem, ["negative", "imperative", "2sg-polite"])[0];
+      return lemma ? doing.map((part, i) => (i === at ? { ...inWords(lemma, `stop ${stop[1]}`), pos: "verb", stem: part.stem } : part)) : undefined;
+    }
+    const not = /^(.*\btold) you not to (.+)$/.exec(said);
+    if (not) {
+      const parts = answersTo(`${not[1]} him not to ${not[2]}`), at = parts.findIndex((part) => /ماسلىقىنى$|مەسلىكىنى$/.test(part.lemma)), him = parts.findIndex((part) => part.lemma === "ئۇنىڭغا");
+      return at < 0 || him < 0 ? undefined : parts.map((part, i) => (i === him ? { ...inWords("سىزگە", "you"), pos: "pronoun" } : i === at ? { ...inWords(`${part.lemma.slice(0, -2)}ڭىزنى`, part.meanings[0]), pos: "verb", stem: part.stem } : part));
+    }
+    const wear = /^(.*\b(?:wear|wears|wore|wearing)) ((?:my|your|his|her|our|their) (?:[a-z]+ )?glasses)\b(.*)$/.exec(said), sing = /^(?!sing\b|please sing\b|.*\b(?:after|before|without) singing\b)(.*\b(?:sing|sings|sang|singing)) (it|(?:a|the|my|your|his|her|our|their|this|that) (?:[a-z]+ )?songs?)\b(.*)$/.exec(said), whose = wear ?? sing;
+    if (whose) {
+      const thing = wear ? "كۆزئەينەك " : "ناخشا ", parts = answersTo(`${whose[1]}${wear ? " glasses" : ""}${whose[3]}`), at = parts.findIndex((part) => part.pos === "verb" && part.lemma.startsWith(thing)), what = answersTo(`i saw ${whose[2]}`).slice(1);
+      return at < 0 || !what.length ? undefined : [...parts.slice(0, at), { ...inWords(parts[at].lemma.slice(thing.length), parts[at].meanings[0].replace(" glasses", "")), pos: "verb", stem: parts[at].stem.slice(thing.length) }, ...what, ...parts.slice(at + 1)];
+    }
+    const when = /^((?:when|if|because) (?:i|you|he|she|we|they|(?:the|my|your|his|her|our|their) [a-z]+) (?:fry|fries|fried|boil|boils|boiled)) (?!it\b)(.+)$/.exec(said);
+    if (!when) return undefined;
+    const parts = answersTo(`${when[1]} it`), at = parts.findIndex((part) => part.lemma === "ئۇنى"), what = answersTo(`i saw ${when[2]}`).slice(1);
+    return at > 0 && what.length ? [...parts.slice(0, at), ...what, ...parts.slice(at + 1)] : undefined;
+  }
+
   /** "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق. */
   function visiting(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1500,7 +1559,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".
