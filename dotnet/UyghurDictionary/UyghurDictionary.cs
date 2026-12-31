@@ -3479,7 +3479,9 @@ public sealed partial class UyghurDictionary
         if (left == 1 && (_any.ContainsKey(all[at]) || _someone.Contains(all[at]) || (all[at] != "the" && _objectPointers.Contains(all[at])))) return true;
         if (PartAt(all, at) is not null) return Ended(all, at)?.Size == left;
         var start = at + (all[at] is "a" or "an" or "the" || _pointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]) ? 1 : 0);
-        return new[] { start, start + 1 }.Any(from => from < all.Length && from + (NounAt(all, from, true)?.Size ?? 0) == all.Length
+        // "I know the man in the shop" is about him too.
+        bool IsEnd(int end) => end == all.Length || (end > at && all[end] is "in" or "on" or "at" or "near" or "behind" && Ended(all, end)?.Size == all.Length - end);
+        return new[] { start, start + 1 }.Any(from => from < all.Length && IsEnd(from + (NounAt(all, from, true)?.Size ?? -from))
             && (from == start || SearchPhrase(all[start], all[start]).FirstOrDefault()?.Pos == "adjective"));
     }
 

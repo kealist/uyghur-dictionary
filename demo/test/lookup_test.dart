@@ -968,6 +968,25 @@ void main() {
         'does the girl in the shop love him',
         'دۇكاندىكى قىز ئۇنى ياخشى كۆرەمدۇ'
       ),
+      ('do you know the man in the shop', 'دۇكاندىكى ئادەمنى تونۇمسىز'),
+      ('I know the man in the shop', 'دۇكاندىكى ئادەمنى تونۇيمەن'),
+      ('the girl with the red hat smiled', 'قىزىل بۆكلۈك قىز كۈلۈمسىرىدى'),
+      ('she wants a coat with big pockets', 'چوڭ يانچۇقلۇق چاپان خالايدۇ'),
+      (
+        'some of the people in the village left',
+        'يېزىدىكى كىشىلەرنىڭ بەزىلىرى كەتتى'
+      ),
+      (
+        'the food in this restaurant is very good',
+        'بۇ ئاشخانىدىكى تاماق بەك ياخشى'
+      ),
+      ('is the water in the river cold', 'دەريادىكى سۇ سوغۇقمۇ'),
+      ('who was the girl in the shop', 'دۇكاندىكى قىز كىم ئىدى'),
+      (
+        'I forgot the name of the man in the shop',
+        'دۇكاندىكى ئادەمنىڭ ئىسمىنى ئۇنتۇپ قالدىم'
+      ),
+      ('the key to the door is lost', 'ئىشىكنىڭ ئاچقۇچى قولدىن كەتتى'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

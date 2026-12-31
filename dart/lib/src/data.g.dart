@@ -71,6 +71,9 @@ const grammarJson = r'''
   },
   "english": {
     "plainer": [
+      {"said":"^(.*)\\b(keys?) to (the|my|your|his|her|our|their|this|that) (house|door|room|car|box|gate|office|flat|apartment|shop|safe)(.*)$","as":"$1$2 of $3 $4$5"},
+      {"said":"^(is|are|was|were) ((?:the|my|your|his|her|our|their) [a-z]+ (?:in|on|at|near|behind|under) (?:the|this|that|my|your|his|her|our|their) [a-z]+) (cold|hot|warm|open|closed|ill|sick|good|bad|big|small|new|old|clean|dirty|free|full|empty|expensive|cheap|ready|happy|safe|deep|busy|mine|yours|working|broken|tall|young|beautiful|kind|fresh|long|short|married|hungry|tired|dead|alive)$","as":"$2 | $1 it $3"},
+      {"said":"^(is|are|was|were) ((?:the|my|your|his|her|our|their) [a-z]+ (?:in|on|at|near|behind|under) (?:the|this|that|my|your|his|her|our|their) [a-z]+) (cold|hot|warm|open|closed|ill|sick|good|clean|free|full|ready|safe|busy|working) (today|now|tomorrow|tonight|yesterday)$","as":"$2 | $1 it $3 | =$4"},
       {"said":"^((?:please )?(?:open|read)) (your|the|my|his|her) books? (?:at|to|on|from) (?:the )?page (.+)$","as":"$1 page $3 of $2 book"},
       {"said":"^(.+ (?:lost|lose|loses|losing)) the match$","as":"$1 the game"},
       {"said":"^(the [a-z]+) who ((?!is |are |was |were |has |have |had )[a-z]+ (?:(?:the|a|an|my|your|his|her|our|their) [a-z]+|next door|here|there|upstairs|downstairs)) ((?:is|was) (?!friendly).+|(?:ran|came|went|left|fell|died|works|lives) .+|left|came|died|fell)$","as":"$1 who $2 | he $3","back":[["he is ","is "],["he was ","was "],["he ",""]]},
@@ -523,7 +526,7 @@ const grammarJson = r'''
       "cost":["cost","costs"],"costNot":["me","you","him","her","us","them","of"]},
     "whom": {"about":"To know a person is تونۇ, not بىل. One asks from a person: ئۇنىڭدىن سورىدىم. 'Who did you see' is كىمنى, and 'I saw this' بۇنى.",
       "know":{"بىل":"تونۇ"},"ask":["سورا","ئۆتۈن"],
-      "after":["not","and","or","but","well","what","where","how","when","why","who","that","if","to","for","about","because","since","until"],
+      "after":["not","in","on","at","with","from","near","behind","and","or","but","well","what","where","how","when","why","who","that","if","to","for","about","because","since","until"],
       "asks":["do","does","did","can","could","will","would","should","to"],
       "who":{"nominative":"كىم","accusative":"كىمنى","dative":"كىمگە","ablative":"كىمدىن"},
       "this":{"accusative":"بۇنى","dative":"بۇنىڭغا","ablative":"بۇنىڭدىن"},

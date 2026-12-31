@@ -2997,7 +2997,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (left === 1 && (Object.hasOwn(none.any, all[at]) || none.subjects.includes(all[at]) || (objects.pointers.includes(all[at]) && all[at] !== "the"))) return true;
     if (partAt(all, at)) return ended(all, at)?.size === left;
     const start = at + (["a", "an", "the"].includes(all[at]) || pointers.includes(all[at]) || Object.hasOwn(owners, all[at]) ? 1 : 0);
-    return [start, start + 1].some((from) => from < all.length && from + (nounAt(all, from, true)?.size ?? 0) === all.length && (from === start || searchPhrase(all[start], all[start])[0]?.pos === "adjective"));
+    // "I know the man in the shop" is about him too.
+    const isEnd = (end) => end === all.length || (end > at && ["in", "on", "at", "near", "behind"].includes(all[end]) && ended(all, end)?.size === all.length - end);
+    return [start, start + 1].some((from) => from < all.length && isEnd(from + (nounAt(all, from, true)?.size ?? -from)) && (from === start || searchPhrase(all[start], all[start])[0]?.pos === "adjective"));
   }
 
   /** "I disagree" as "I don't agree", and "is unable to" as "is not able to". */

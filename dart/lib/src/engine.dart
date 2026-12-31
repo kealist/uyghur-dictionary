@@ -7918,9 +7918,15 @@ class UyghurDictionary {
                 (_english['owners'] as Map).containsKey(all[at])
             ? 1
             : 0);
+    // "I know the man in the shop" is about him too.
+    bool isEnd(int end) =>
+        end == all.length ||
+        end > at &&
+            const ['in', 'on', 'at', 'near', 'behind'].contains(all[end]) &&
+            _ended(all, end)?.$1 == all.length - end;
     return [start, start + 1].any((from) =>
         from < all.length &&
-        from + (_nounAt(all, from, true)?.$2 ?? 0) == all.length &&
+        isEnd(from + (_nounAt(all, from, true)?.$2 ?? -from)) &&
         (from == start ||
             _searchPhrase(all[start], all[start]).firstOrNull?.pos ==
                 'adjective'));

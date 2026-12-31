@@ -480,6 +480,16 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       RegExp('^(?:he|she|it|this|that) is the ').hasMatch(plain)) {
     return _lemmas(parts);
   }
+  // "Who was the girl in the shop" is دۇكاندىكى قىز كىم ئىدى.
+  if (RegExp(r'^(who|what) (was|were) (the|that|this|your|his|her|their|my) ')
+          .hasMatch(plain) &&
+      const {'كىم', 'نېمە'}.contains(parts.first.lemma) &&
+      parts.every((part) => part.pos != 'verb')) {
+    final now = inUyghurOrder(
+        plain.replaceFirst(' was ', ' is ').replaceFirst(' were ', ' are '),
+        parts);
+    if (now != null) return '$now ئىدى';
+  }
   // "What is this called in English"
   if (parts.length == 2 && parts[0].lemma == 'بۇ نېمە دەپ ئاتىلىدۇ') {
     return 'بۇ ${parts[1].lemma} نېمە دەپ ئاتىلىدۇ';
@@ -996,7 +1006,10 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   // clauses that no answer has whole.
   if (_thingSaid(low, answers) case final said?) return said;
   final isWhole = answers.any((e) => _meaning(e).startsWith('that '));
-  if (_unsure.hasMatch(low) && !(isWhole && low.contains('thing ')))
+  // "I know the man in the shop" has all its parts, but "I know the man you know" may not.
+  final isKnown = answers.first.lemma == 'تونۇيمەن' &&
+      answers.skip(1).every((e) => const {'noun', 'name'}.contains(e.pos));
+  if (_unsure.hasMatch(low) && !isKnown && !(isWhole && low.contains('thing ')))
     return null;
   // "Is the museum open today" and "I have been ill for three days" begin with the time.
   if (answers.length == 3 &&
@@ -1445,11 +1458,131 @@ Entry _as(Entry entry, String lemma, [String? meaning]) => Entry(
     meanings: meaning == null ? entry.meanings : [meaning],
     uncertain: entry.uncertain);
 
+final _where = RegExp(r'\b(in|on|at|behind|near|under|next to|in front of) ');
+
+/// The [answers] with the place of a thing before it, when it tells which one is meant:
+/// "do you know the man in the shop" is about دۇكاندىكى ئادەم, "some of the people in
+/// the village" about يېزىدىكى كىشىلەرنىڭ بەزىلىرى, and "the girl with the red hat" is
+/// قىزىل بۆكلۈك قىز.
+List<Entry> _whichThing(String text, List<Entry> answers) {
+  const kinds = {'noun', 'name'};
+  const small = {'adjective', 'determiner', 'numeral', 'pronoun'};
+  bool leads(Entry e) =>
+      small.contains(e.pos) || kinds.contains(e.pos) && e.lemma.endsWith('نىڭ');
+  // Where a run of describing words before [at] begins, no further than [from].
+  int runs(int at, int from) {
+    var start = at;
+    while (start > from + 1 && leads(answers[start - 1])) {
+      start--;
+    }
+    return start;
+  }
+
+  final where = _where.firstMatch(text);
+  if (where != null &&
+      !RegExp(r'\b(morning|evening|afternoon|night|winter|summer|spring|autumn|week|'
+              r'month|year|end|moment|same time|home|first|last|\d+)\b')
+          .hasMatch(text.substring(where.start))) {
+    // "Is the water in the river cold" asks of the same water.
+    final before = text.substring(0, where.start).replaceFirst(
+        RegExp(r'^(is|are|was|were) (?=the|my|your|his|her|our|their)'), '');
+    final isTold = RegExp(
+                r'^((most|some|many|all|nobody|everyone|everybody|somebody|'
+                r'someone) |(the|a|one|some|most|many|all|none|my|your|his|her|our|their) )')
+            .hasMatch(before) &&
+        !RegExp(r'\b(is|are|was|were|am|be|been|has|have|had|do|does|did|will|can|and)\b')
+            .hasMatch(before);
+    final isMeant = RegExp(
+            r'(\b(know|knew|knows|like|likes|liked|love|loves|loved|hate|'
+            r'hates|need|needs|want|wants|forgot|forget|remember|remembers|remembered|'
+            r'(talk|talked|spoke|speak) to)|^who (is|was|are|were)) '
+            r'(the|a|an|these|those|this|that) ([a-z]+ ){1,2}'
+            r'(of (the|this|my|your|his|her|our|their) [a-z]+ )?$')
+        .hasMatch(before);
+    final place = answers.indexWhere(
+        (e) => kinds.contains(e.pos) && RegExp(r'[دت][اە]$').hasMatch(e.lemma),
+        1);
+    // "The children playing in the street" play there.
+    if ((isTold || isMeant) &&
+        !answers.any(
+            (e) => e.pos == 'adjective' && _participle.hasMatch(e.lemma)) &&
+        place > 0 &&
+        (isMeant || place + 1 < answers.length)) {
+      // "In this" and "in the big" belong to the place, "of the people" to the thing.
+      var led = place;
+      while (led > 1 &&
+          (const {'adjective', 'determiner', 'numeral'}
+                  .contains(answers[led - 1].pos) ||
+              const {'بۇ', 'ئۇ'}.contains(answers[led - 1].lemma) ||
+              answers[led - 1].lemma.endsWith('نىڭ') &&
+                  _where.matchAsPrefix(_meaning(answers[led - 1])) != null)) {
+        led--;
+      }
+      final head = led - 1, thing = answers[head];
+      final isAll = const {'pronoun', 'noun'}.contains(thing.pos) &&
+          !(isMeant && thing.pos == 'pronoun');
+      final from =
+          isMeant ? answers.indexWhere((e) => kinds.contains(e.pos)) : 0;
+      if (isAll &&
+          from >= 0 &&
+          from <= head &&
+          answers
+              .sublist(from, head)
+              .every((e) => small.contains(e.pos) || e.lemma.endsWith('نىڭ'))) {
+        final lemma = answers[place].lemma;
+        final words = [
+          ...answers.sublist(led, place).map((e) => e.lemma),
+          '${lemma.substring(0, lemma.length - 1)}ىكى',
+          ...answers.sublist(from, led).map((e) => e.lemma)
+        ];
+        // "Has a car": the car is the man's.
+        if (place + 1 < answers.length &&
+            RegExp('ى (بار|يوق)').hasMatch(answers[place + 1].lemma)) {
+          words.last = '${words.last}نىڭ';
+        }
+        return [
+          ...answers.take(from),
+          _as(thing, words.join(' '), _meaning(thing)),
+          ...answers.skip(place + 1)
+        ];
+      }
+    }
+  }
+  // "The girl with the red hat smiled", "she wants a coat with big pockets".
+  final isHers = RegExp(r'^(the|a) [a-z]+ with (the|a|an) ').hasMatch(text) &&
+      !RegExp(r'^(the|a) [a-z]+ with .* (is|are|was|were) ').hasMatch(text);
+  final isOne = RegExp(
+          r'\b(want|wants|need|needs|buy|buys|bought|saw|like|likes|'
+          r'have|has|had|live in|lives in) an? [a-z]+ with (?!(me|my|his|her|the)\b)')
+      .hasMatch(text);
+  final end = answers.indexWhere((e) => e.lemma.endsWith(' بىلەن'), 1);
+  if ((isHers && end + 1 < answers.length || isOne) &&
+      end > 0 &&
+      kinds.contains(answers[end].pos)) {
+    final start = runs(end, 0), thing = answers[start - 1];
+    final having = uyghur
+        .decline(answers[end].stem, const ['having-or-being']).firstOrNull;
+    if (having != null && kinds.contains(thing.pos)) {
+      final words = [
+        ...answers.sublist(start, end).map((e) => e.lemma),
+        having,
+        thing.lemma
+      ];
+      return [
+        ...answers.take(start - 1),
+        _as(thing, words.join(' '), _meaning(thing)),
+        ...answers.skip(end + 1)
+      ];
+    }
+  }
+  return answers;
+}
+
 /// The [answers] with what describes a thing before it: "the flowers in the garden are"
 /// باغدىكى گۈللەر, "the man with the white beard is" ئاق ساقاللىق ئادەم and "the man who
 /// came yesterday" تۈنۈگۈن كەلگەن ئادەم.
 List<Entry> _described(String text, List<Entry> answers) {
-  final all = [...answers];
+  final all = [..._whichThing(text, answers)];
   // "At a hotel near the station" and "tea without sugar"
   final near = RegExp(r'\b(in|at|to|from|of) (a|an|the) [a-z]+ '
               r'(near|behind|next to|in front of) ')
