@@ -1330,6 +1330,32 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return who.length > 1 && isVerb(who.at(-1)) && who.at(-2).pos === "noun" && does.length && isVerb(does[0]) ? [...who.slice(0, -1), { ...does[0], meanings: does[0].meanings.map((meaning) => meaning.replace(/^he /, "")) }, ...does.slice(1)] : undefined;
   }
 
+  /** "I am very afraid" is بەك قورقىمەن, "why are you so excited" بۇنچە, and "you look bored" زېرىككەندەك كۆرۈنىسىز: what one feels is a verb. */
+  function feelsSo(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ")) return undefined;
+    const other = said.replace(/\b(to|will|would) have a child\b/, "$1 have a baby").replace(/^(?:are|were|is|was) (you|we|they|he|she) lost\b/, "did $1 get lost").replace(/^(.*\b(?:you|we|they|he|she)) (?:am|is|are|was|were) lost\b(?! in\b)/, "$1 got lost").replace(/^((?:.* )?([a-z]+)) (?:got|became) (afraid|scared|excited|bored|disappointed|confused|interested)\b/, (all, before, who, felt) => `${before} ${["you", "we", "they"].includes(who) ? "were" : "was"} ${felt}`);
+    if (other !== said) return answersTo(other).map((part) => ({ ...part, meanings: part.meanings.map((meaning) => meaning.replace("have a baby", "have a child")) }));
+    const dream = /^(.*\b(?:i|you|we|they|he|she|not) (?:have|has)) a dream$/.exec(said);
+    if (dream) return answersTo(`${dream[1]} a wish`).map((part) => ({ ...part, meanings: part.meanings.map((meaning) => meaning.replace("wish", "dream")) }));
+    const into = /^(?!i am interested in (?!it$))((?:.* )?interested) in (.+)$/.exec(said);
+    if (into) {
+      const feels = answersTo(into[1]), what = answersTo(`i am interested in ${into[2] === "it" ? "him" : into[2]}`).slice(1);
+      return feels.at(-1)?.pos === "verb" && !feels.at(-1).meanings[0].startsWith("to ") && what.length ? [...feels, ...(into[2] === "it" ? [{ ...what[0], meanings: ["it"] }] : what)] : undefined;
+    }
+    const where = /^(where|when) (?:is|are) ((?:the|my|your|his|her|our|their) (?:guests?|wedding))$/.exec(said);
+    if (where) return [...answersTo(`${where[1]} is my book`).slice(0, 1), ...answersTo(`${where[2]} came`).slice(0, -1)];
+    const look = /^(.*\b(?:look|looks|looked)) (afraid|scared|excited|bored|disappointed|confused|interested)$/.exec(said), degree = /^(?!.*\b(?:that|how)\b)(.*\b(?:am|is|are|was|were|m|re|s)\b(?: [a-z]+){0,3}?) (very|so|too|really|extremely) ((?:afraid|scared|excited|bored|disappointed|confused|interested)\b|proud of\b)(.*)$/.exec(said);
+    if (look) {
+      const seen = answersTo(`it seems he is ${look[2]}`).at(-1), parts = answersTo(`${look[1]} happy`), at = parts.findIndex((part) => part.pos === "adjective");
+      return at >= 0 && seen?.lemma.startsWith("ئۇ ") ? parts.map((part, i) => (i === at ? { ...inWords(seen.lemma.slice(3), look[2]), pos: "adjective", stem: seen.stem } : part)) : undefined;
+    }
+    if (!degree) return undefined;
+    const parts = answersTo(`${degree[1]} ${degree[3]}${degree[4]}`), at = parts.findIndex((part) => (part.pos === "verb" && !part.meanings[0].startsWith("to ")) || part.pos === "interjection");
+    const lemma = degree[2] === "so" && said.startsWith("why ") ? "بۇنچە" : "بەك";
+    return at < 0 ? undefined : parts.map((part, i) => (i === at ? { ...inWords(`${lemma} ${part.lemma}`, part.meanings[0].replace(degree[3].split(" ")[0], `${degree[2]} ${degree[3].split(" ")[0]}`)), pos: "verb", stem: part.stem } : part));
+  }
+
   /** "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق. */
   function visiting(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1474,7 +1500,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

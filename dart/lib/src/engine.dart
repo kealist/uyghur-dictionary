@@ -3387,6 +3387,114 @@ class UyghurDictionary {
     ];
   }
 
+  /// "I am very afraid" is بەك قورقىمەن, "why are you so excited" بۇنچە, and "you
+  /// look bored" زېرىككەندەك كۆرۈنىسىز: what one feels is a verb.
+  List<Entry>? _feelsSo(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ')) return null;
+    final other = said
+        .replaceFirstMapped(RegExp(r'\b(to|will|would) have a child\b'),
+            (m) => '${m[1]} have a baby')
+        .replaceFirstMapped(
+            RegExp(r'^(?:are|were|is|was) (you|we|they|he|she) lost\b'),
+            (m) => 'did ${m[1]} get lost')
+        .replaceFirstMapped(
+            RegExp(
+                r'^(.*\b(?:you|we|they|he|she)) (?:am|is|are|was|were) lost\b(?! in\b)'),
+            (m) => '${m[1]} got lost')
+        .replaceFirstMapped(
+            RegExp(
+                r'^((?:.* )?([a-z]+)) (?:got|became) (afraid|scared|excited|bored|disappointed|confused|interested)\b'),
+            (m) => '${m[1]} ${const [
+                  'you',
+                  'we',
+                  'they'
+                ].contains(m[2]) ? 'were' : 'was'} ${m[3]}');
+    if (other != said) {
+      return [
+        for (final part in _answersTo(other))
+          _meaning(part, [
+            for (final meaning in part.meanings)
+              meaning.replaceFirst('have a baby', 'have a child')
+          ])
+      ];
+    }
+    final dream =
+        RegExp(r'^(.*\b(?:i|you|we|they|he|she|not) (?:have|has)) a dream$')
+            .firstMatch(said);
+    if (dream != null) {
+      return [
+        for (final part in _answersTo('${dream[1]} a wish'))
+          _meaning(part, [
+            for (final meaning in part.meanings)
+              meaning.replaceFirst('wish', 'dream')
+          ])
+      ];
+    }
+    final into =
+        RegExp(r'^(?!i am interested in (?!it$))((?:.* )?interested) in (.+)$')
+            .firstMatch(said);
+    if (into != null) {
+      final feels = _answersTo(into[1]!), isIt = into[2] == 'it';
+      final what = _answersTo('i am interested in ${isIt ? 'him' : into[2]}')
+          .skip(1)
+          .toList();
+      if (feels.lastOrNull?.pos != 'verb' ||
+          feels.last.meanings[0].startsWith('to ') ||
+          what.isEmpty) return null;
+      return [
+        ...feels,
+        if (isIt) _meaning(what.first, ['it']) else ...what
+      ];
+    }
+    final where = RegExp(
+            r'^(where|when) (?:is|are) ((?:the|my|your|his|her|our|their) (?:guests?|wedding))$')
+        .firstMatch(said);
+    if (where != null) {
+      final came = _answersTo('${where[2]} came');
+      return [
+        ..._answersTo('${where[1]} is my book').take(1),
+        ...came.take(came.length - 1)
+      ];
+    }
+    final look = RegExp(
+            r'^(.*\b(?:look|looks|looked)) (afraid|scared|excited|bored|disappointed|confused|interested)$')
+        .firstMatch(said);
+    if (look != null) {
+      final seen = _answersTo('it seems he is ${look[2]}').lastOrNull;
+      final parts = _answersTo('${look[1]} happy'),
+          at = parts.indexWhere((part) => part.pos == 'adjective');
+      if (at < 0 || seen == null || !seen.lemma.startsWith('ئۇ ')) return null;
+      return [
+        ...parts.take(at),
+        _inWords(seen.lemma.substring(3), look[2]!, 'adjective', seen.stem),
+        ...parts.skip(at + 1)
+      ];
+    }
+    final degree = RegExp(
+            r'^(?!.*\b(?:that|how)\b)(.*\b(?:am|is|are|was|were|m|re|s)\b(?: [a-z]+){0,3}?) (very|so|too|really|extremely) ((?:afraid|scared|excited|bored|disappointed|confused|interested)\b|proud of\b)(.*)$')
+        .firstMatch(said);
+    if (degree == null) return null;
+    final parts = _answersTo('${degree[1]} ${degree[3]}${degree[4]}');
+    final at = parts.indexWhere((part) =>
+        (part.pos == 'verb' && !part.meanings[0].startsWith('to ')) ||
+        part.pos == 'interjection');
+    final lemma =
+        degree[2] == 'so' && said.startsWith('why ') ? 'بۇنچە' : 'بەك';
+    if (at < 0) return null;
+    final felt = degree[3]!.split(' ').first;
+    return [
+      ...parts.take(at),
+      _inWords(
+          '$lemma ${parts[at].lemma}',
+          parts[at].meanings[0].replaceFirst(felt, '${degree[2]} $felt'),
+          'verb',
+          parts[at].stem),
+      ...parts.skip(at + 1)
+    ];
+  }
+
   /// "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە
   /// قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.
   List<Entry>? _visiting(String english) {
@@ -3867,7 +3975,8 @@ class UyghurDictionary {
             _allowedTo(english) ??
             _keptObject(english) ??
             _countedOnes(english) ??
-            _saidOtherwise(english))
+            _saidOtherwise(english) ??
+            _feelsSo(english))
         case final short?) {
       return short;
     }

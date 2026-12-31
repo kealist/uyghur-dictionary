@@ -2011,6 +2011,45 @@ public sealed partial class UyghurDictionary
             ? [.. who.SkipLast(1), does[0] with { Meanings = [.. does[0].Meanings.Select(meaning => Regex.Replace(meaning, "^he ", ""))] }, .. does.Skip(1)] : null;
     }
 
+    /// <summary>"I am very afraid" is بەك قورقىمەن, "why are you so excited" بۇنچە, and "you look bored" زېرىككەندەك كۆرۈنىسىز: what one feels is a verb.</summary>
+    private IReadOnlyList<Entry>? FeelsSo(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ")) return null;
+        var other = Regex.Replace(said, @"\b(to|will|would) have a child\b", "$1 have a baby");
+        other = Regex.Replace(other, @"^(?:are|were|is|was) (you|we|they|he|she) lost\b", "did $1 get lost");
+        other = Regex.Replace(other, @"^(.*\b(?:you|we|they|he|she)) (?:am|is|are|was|were) lost\b(?! in\b)", "$1 got lost");
+        other = Regex.Replace(other, @"^((?:.* )?([a-z]+)) (?:got|became) (afraid|scared|excited|bored|disappointed|confused|interested)\b", m => $"{m.Groups[1].Value} {(m.Groups[2].Value is "you" or "we" or "they" ? "were" : "was")} {m.Groups[3].Value}");
+        if (other != said) return [.. AnswersTo(other).Select(part => part with { Meanings = [.. part.Meanings.Select(meaning => meaning.Replace("have a baby", "have a child"))] })];
+        if (Regex.Match(said, @"^(.*\b(?:i|you|we|they|he|she|not) (?:have|has)) a dream$") is { Success: true } dream)
+            return [.. AnswersTo(dream.Groups[1].Value + " a wish").Select(part => part with { Meanings = [.. part.Meanings.Select(meaning => meaning.Replace("wish", "dream"))] })];
+        if (Regex.Match(said, @"^(?!i am interested in (?!it$))((?:.* )?interested) in (.+)$") is { Success: true } into)
+        {
+            var (feels, isIt) = (AnswersTo(into.Groups[1].Value), into.Groups[2].Value == "it");
+            var what = AnswersTo("i am interested in " + (isIt ? "him" : into.Groups[2].Value)).Skip(1).ToList();
+            if (feels.LastOrDefault() is not { Pos: "verb" } last || last.Meanings[0].StartsWith("to ", StringComparison.Ordinal) || what.Count == 0) return null;
+            return isIt ? [.. feels, what[0] with { Meanings = ["it"] }] : [.. feels, .. what];
+        }
+        if (Regex.Match(said, @"^(where|when) (?:is|are) ((?:the|my|your|his|her|our|their) (?:guests?|wedding))$") is { Success: true } where)
+            return [.. AnswersTo(where.Groups[1].Value + " is my book").Take(1), .. AnswersTo(where.Groups[2].Value + " came").SkipLast(1)];
+        if (Regex.Match(said, @"^(.*\b(?:look|looks|looked)) (afraid|scared|excited|bored|disappointed|confused|interested)$") is { Success: true } look)
+        {
+            var seen = AnswersTo("it seems he is " + look.Groups[2].Value).LastOrDefault();
+            var seems = AnswersTo(look.Groups[1].Value + " happy").ToList();
+            var felt = seems.FindIndex(part => part.Pos == "adjective");
+            if (felt < 0 || seen is null || !seen.Lemma.StartsWith("ئۇ ", StringComparison.Ordinal)) return null;
+            seems[felt] = InWords(seen.Lemma[3..], look.Groups[2].Value) with { Pos = "adjective", Stem = seen.Stem };
+            return seems;
+        }
+        if (Regex.Match(said, @"^(?!.*\b(?:that|how)\b)(.*\b(?:am|is|are|was|were|m|re|s)\b(?: [a-z]+){0,3}?) (very|so|too|really|extremely) ((?:afraid|scared|excited|bored|disappointed|confused|interested)\b|proud of\b)(.*)$") is not { Success: true } degree) return null;
+        var parts = AnswersTo($"{degree.Groups[1].Value} {degree.Groups[3].Value}{degree.Groups[4].Value}").ToList();
+        var at = parts.FindIndex(part => (part.Pos == "verb" && !part.Meanings[0].StartsWith("to ", StringComparison.Ordinal)) || part.Pos == "interjection");
+        if (at < 0) return null;
+        var (much, feeling) = (degree.Groups[2].Value == "so" && said.StartsWith("why ", StringComparison.Ordinal) ? "بۇنچە" : "بەك", degree.Groups[3].Value.Split(' ')[0]);
+        parts[at] = InWords($"{much} {parts[at].Lemma}", new Regex(feeling).Replace(parts[at].Meanings[0], $"{degree.Groups[2].Value} {feeling}", 1)) with { Pos = "verb", Stem = parts[at].Stem };
+        return parts;
+    }
+
     /// <summary>"My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.</summary>
     private IReadOnlyList<Entry>? Visiting(string english)
     {
@@ -2206,7 +2245,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english)) is { } early) return early;
+        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".
