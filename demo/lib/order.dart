@@ -78,6 +78,23 @@ String? _half(String text, List<Entry> parts) =>
     parts.length == 1 ? parts[0].lemma : inUyghurOrder(text, parts);
 
 String? inUyghurOrder(String text, List<Entry> parts) {
+  // "The tenth page of your book": whose it is goes first.
+  final nth = parts.indexWhere((part) =>
+      part.pos == 'adjective' && RegExp(r'نچى$').hasMatch(part.lemma));
+  if (nth >= 0 &&
+      nth + 2 < parts.length &&
+      parts[nth + 1].lemma.endsWith('نىڭ') &&
+      parts[nth + 2].pos == 'noun' &&
+      !RegExp(' of (?:the |this |[a-z]+ )?${RegExp.escape(_meaning(parts[nth]).split(' ').first)} ',
+              caseSensitive: false)
+          .hasMatch(text)) {
+    parts = [
+      ...parts.take(nth),
+      parts[nth + 1],
+      parts[nth],
+      ...parts.skip(nth + 2)
+    ];
+  }
   // The parts for these are as for the plainer words.
   text = text
       .replaceFirst(RegExp(r"( am|'m| is|'s| are|'re) not used to "),

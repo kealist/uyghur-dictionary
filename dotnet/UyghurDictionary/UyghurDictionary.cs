@@ -253,6 +253,8 @@ public sealed partial class UyghurDictionary
         _values = numbers.GetProperty("values").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
         _englishValues = numbers.GetProperty("english").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
         _ordinals = numbers.GetProperty("ordinals").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _numberNamed = new Regex(numbers.GetProperty("named").GetProperty("pattern").GetString()!);
+        _namedAs = numbers.GetProperty("named").GetProperty("as").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _pointing = numbers.GetProperty("pointing").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _around = numbers.GetProperty("around").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(w => w.GetString()!).ToArray());
         _counted = numbers.GetProperty("counted").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -1322,9 +1324,12 @@ public sealed partial class UyghurDictionary
         var said = string.Join(' ', names);
         var known = _words.FindAll(w => w.Lemma is null && w.Stem == said && w.Pos is ("numeral" or "adjective"));
         if (known.Count > 0) return known.ConvertAll(Describe);
-        var end = (number % 100 is > 10 and < 14 ? 0 : number % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
-        return [InWords(said, number.ToString(CultureInfo.InvariantCulture) + (ordinal ? end : ""))];
+        return [ordinal ? InWords(said, Nth(number)) with { Pos = "adjective" } : InWords(said, number.ToString(CultureInfo.InvariantCulture))];
     }
+
+    // 1st, 2nd, 11th.
+    private static string Nth(int number) => number.ToString(CultureInfo.InvariantCulture)
+        + (number % 100 is > 10 and < 14 ? "th" : (number % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });
 
     /// <summary>A number in digits with an ending (40تىن) or stuck to a word (1934يىلى).</summary>
     private List<Reading> ReadNumber(string word)
@@ -2288,6 +2293,17 @@ public sealed partial class UyghurDictionary
         return null;
     }
 
+    // "Page ten" and "bus number five" are the tenth page and the fifth bus.
+    private readonly Regex _numberNamed;
+    private readonly Dictionary<string, string> _namedAs;
+    private IReadOnlyList<Entry>? Numbered(string english)
+    {
+        var found = _numberNamed.Match(english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!'));
+        var number = found.Success ? CountOf(found.Groups[3].Value.Replace('-', ' ')) : 0;
+        var name = found.Groups[2].Value;
+        return number == 0 ? null : AnswersTo($"{found.Groups[1].Value}the {Nth(number)} {_namedAs.GetValueOrDefault(name, name)}{found.Groups[4].Value}");
+    }
+
     private IReadOnlyList<Entry>? Plainer(string english)
     {
         var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
@@ -2696,7 +2712,7 @@ public sealed partial class UyghurDictionary
         _waiting++;
         try
         {
-            return Smoothed(english) ?? Everyday(english) ?? Plainer(english) ?? Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english);
+            return Smoothed(english) ?? Numbered(english) ?? Everyday(english) ?? Plainer(english) ?? Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english);
         }
         finally
         {

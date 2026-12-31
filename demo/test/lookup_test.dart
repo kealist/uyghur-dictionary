@@ -911,6 +911,20 @@ void main() {
       ('i saw a man near the station', 'بېكەتنىڭ يېنىدا بىر ئادەم كۆردۈم'),
       ('who is that man over there', 'ئاۋۇ ئادەم كىم'),
       ('it was the best day i have ever had', 'ھاياتىمنىڭ ئەڭ ياخشى كۈنى ئىدى'),
+      ('open your books at page ten', 'كىتابىڭىزنىڭ ئونىنچى بېتىنى ئېچىڭ'),
+      ('what is on page ten', 'ئونىنچى بەتتە نېمە'),
+      ('read page twenty five', 'يىگىرمە بەشىنچى بەتنى ئوقۇڭ'),
+      ('where is room 12', 'ئون ئىككىنچى ئۆي قەيەردە'),
+      (
+        'bus number five goes to the station',
+        'بەشىنچى ئاپتوبۇس بېكەتكە بارىدۇ'
+      ),
+      ('she lives on floor two', 'ئىككىنچى قەۋەتتە ياشايدۇ'),
+      ('our team lost the match', 'ئەترىتىمىز ئۇتتۇردى'),
+      (
+        'the third chapter of this book is interesting',
+        'كىتابنىڭ ئۈچىنچى بابى قىزىق'
+      ),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

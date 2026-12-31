@@ -1833,15 +1833,21 @@ class UyghurDictionary {
           _describe(w),
     ];
     if (known.isNotEmpty) return known;
-    final teen = number % 100 > 10 && number % 100 < 14;
-    final end = switch (teen ? 0 : number % 10) {
-      1 => 'st',
-      2 => 'nd',
-      3 => 'rd',
-      _ => 'th',
-    };
-    return [_inWords(said, '$number${ordinal ? end : ''}')];
+    return [
+      ordinal
+          ? _inWords(said, _nth(number), 'adjective')
+          : _inWords(said, '$number')
+    ];
   }
+
+  /// 1st, 2nd, 11th.
+  String _nth(int number) =>
+      '$number${switch (number % 100 > 10 && number % 100 < 14 ? 0 : number % 10) {
+        1 => 'st',
+        2 => 'nd',
+        3 => 'rd',
+        _ => 'th',
+      }}';
 
   /// What an English number is worth, in digits or words; 0 if it is none.
   int _count(String said) => RegExp(r'^[0-9]{1,9}$').hasMatch(said)
@@ -4086,6 +4092,20 @@ class UyghurDictionary {
         : _inWords(part.lemma, meaning, part.pos, part.stem);
   }
 
+  /// "Page ten" and "bus number five" are the tenth page and the fifth bus.
+  late final _named = RegExp((_numbers['named'] as Map)['pattern'] as String);
+  List<Entry>? _numbered(String english) {
+    final found = _named.firstMatch(
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), ''));
+    if (found == null) return null;
+    final number = _count(found[3]!.replaceAll('-', ' '));
+    final name = ((_numbers['named'] as Map)['as'] as Map)[found[2]];
+    return number == 0
+        ? null
+        : _answersTo('${found[1]}the ${_nth(number)} '
+            '${name ?? found[2]}${found[4] ?? ''}');
+  }
+
   List<Entry>? _plainer(String english) {
     final said =
         english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
@@ -5165,6 +5185,7 @@ class UyghurDictionary {
     _waiting++;
     try {
       return _smoothed(english) ??
+          _numbered(english) ??
           _everyday(english) ??
           _plainer(english) ??
           _weighed(english) ??

@@ -63,10 +63,14 @@
     "pointing": {"these":"بۇ","those":"ئۇ"},
     "around": {"after":["ablative","","كېيىن"],"since":["ablative","","بېرى"],"in":["ablative","","كېيىن"],"within":["","","ئىچىدە"],"every":["locative","ھەر",""]},
     "counted": {"year": "يىل", "years": "يىل", "people": "ئادەم", "time": "قېتىم", "times": "قېتىم"},
+    "aboutNamed": "'Page ten' is the tenth page, ئونىنچى بەت: what may be named by a number, and what then says it better.",
+    "named": {"pattern":"^(|.*? )(?:the )?(?<!\\b(?:a|an|this|that|which|every|each|no|one|first|last|next) )((?:page|lesson|chapter|grade|floor|room|class|part|volume|exercise|question)(?= )|(?:bus|house|tram|gate|seat|table|player)(?= number))(?: number)? ([0-9]{1,4}|[a-z]+(?:[ -][a-z]+){0,2}?)( (?:of|in|is|was|on|and|at|from|to|for|has|goes|leaves|comes|starts|begins|ends|with|today|tomorrow|again|now|please)\\b.*)?$","as":{"grade":"class","floor":"storey"}},
     "ordinals": {"first":"one","second":"two","third":"three","fifth":"five","eighth":"eight","ninth":"nine","twelfth":"twelve"}
   },
   "english": {
     "plainer": [
+      {"said":"^((?:please )?(?:open|read)) (your|the|my|his|her) books? (?:at|to|on|from) (?:the )?page (.+)$","as":"$1 page $3 of $2 book"},
+      {"said":"^(.+ (?:lost|lose|loses|losing)) the match$","as":"$1 the game"},
       {"said":"^(the [a-z]+) who ((?!is |are |was |were |has |have |had )[a-z]+ (?:(?:the|a|an|my|your|his|her|our|their) [a-z]+|next door|here|there|upstairs|downstairs)) ((?:is|was) (?!friendly).+|(?:ran|came|went|left|fell|died|works|lives) .+|left|came|died|fell)$","as":"$1 who $2 | he $3","back":[["he is ","is "],["he was ","was "],["he ",""]]},
       {"said":"^((?:the|my|your|his|her|our|their) (?:fire|chimney|engine|stove|car|volcano|oven|house|candle|wood|coal|pan|food)) (is|was) smoking$","as":"from $1 | #ئىس=smoke=noun | it $2 coming out","back":[["it is","is"],["it was","was"]]},
       {"said":"^(.+) (prefers?|preferred) ([a-z]+ing) to watching (?:television|tv)$","as":"$1 $2 $3 | #تېلېۋىزور كۆرۈشتىن=from watching television=verb"},

@@ -646,9 +646,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (ordinal) names.push(decline(names.pop(), ["ordinal"])[0]);
     const said = names.join(" "), known = words.filter((w) => !w.lemma && w.stem === said && ["numeral", "adjective"].includes(w.pos));
     if (known.length) return known.map(describe);
-    const end = number % 100 > 10 && number % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][number % 10] ?? "th";
-    return [inWords(said, number + (ordinal ? end : ""))];
+    return [ordinal ? { ...inWords(said, nth(number)), pos: "adjective" } : inWords(said, `${number}`)];
   }
+
+  /** 1st, 2nd, 11th. */
+  const nth = (number) => number + (number % 100 > 10 && number % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][number % 10] ?? "th");
 
   /** What an English number is worth, in digits or words; 0 if it is none. */
   const count = (said) => /^[0-9]{1,9}$/.test(said) ? Number(said)
@@ -1535,6 +1537,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return undefined;
   }
 
+  /** "Page ten" and "bus number five" are the tenth page and the fifth bus. */
+  const named = new RegExp(grammar.numbers.named.pattern);
+  function numbered(english) {
+    const found = named.exec(english.trim().toLowerCase().replace(/[.?!]+$/, "")), number = found && count(found[3].replaceAll("-", " "));
+    return number ? answersTo(`${found[1]}the ${nth(number)} ${grammar.numbers.named.as[found[2]] ?? found[2]}${found[4] ?? ""}`) : undefined;
+  }
+
   function plainer(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
     if (said.includes("  ")) return undefined;
@@ -1848,7 +1857,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (waiting > 8) return undefined;
     waiting++;
     try {
-      return smoothed(english) ?? everyday(english) ?? plainer(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
+      return smoothed(english) ?? numbered(english) ?? everyday(english) ?? plainer(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
     } finally {
       waiting--;
     }
