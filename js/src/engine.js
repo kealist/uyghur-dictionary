@@ -555,7 +555,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           const one = out[k].readings[0];
           // كىتابنى كۇتۇپخانىغا بېرىڭ gives the book to the library.
           if (moved && k > 0 && isPlainGap(k - 1) && out[k - 1].readings[0]?.tags.at(-1) === moved) continue;
-          fits = one && (one.pos !== "verb" || ending === "and-then") && !unless?.includes(one.stem) && (!before || isIn(before, one)) && (!ending || one.tags.at(-1) === ending);
+          fits = one && (one.pos !== "verb" || ending === "and-then" || ending === "in-order-to") && !unless?.includes(one.stem) && (!before || isIn(before, one)) && (!ending || one.tags.at(-1) === ending);
         }
         if (!fits) continue;
         const { meanings } = chosen;

@@ -892,7 +892,7 @@ public sealed partial class UyghurDictionary
                 {
                     // كىتابنى كۇتۇپخانىغا بېرىڭ gives the book to the library.
                     if (rule.Moved is not null && k > 0 && IsPlainGap(k - 1) && found[k - 1].Readings.FirstOrDefault()?.Tags.LastOrDefault() == rule.Moved) continue;
-                    fits = found[k].Readings.FirstOrDefault() is { } one && (one.Entry.Pos != "verb" || rule.Ending == "and-then") && rule.Unless?.Contains(one.Entry.Stem) != true && (rule.Before is null || IsIn(rule.Before, one)) && (rule.Ending is null || one.Tags.LastOrDefault() == rule.Ending);
+                    fits = found[k].Readings.FirstOrDefault() is { } one && (one.Entry.Pos != "verb" || rule.Ending is "and-then" or "in-order-to") && rule.Unless?.Contains(one.Entry.Stem) != true && (rule.Before is null || IsIn(rule.Before, one)) && (rule.Ending is null || one.Tags.LastOrDefault() == rule.Ending);
                 }
                 if (!fits) continue;
                 var sense = chosen with { Entry = chosen.Entry with { Meanings = [meanings[at], .. meanings.Where((_, k) => k != at)] } };

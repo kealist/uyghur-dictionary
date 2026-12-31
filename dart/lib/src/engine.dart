@@ -1178,7 +1178,9 @@ class UyghurDictionary {
             continue;
           }
           fits = one != null &&
-              (one.entry.pos != 'verb' || ending == 'and-then') &&
+              (one.entry.pos != 'verb' ||
+                  ending == 'and-then' ||
+                  ending == 'in-order-to') &&
               !((rule['unless'] as List?)?.contains(one.entry.stem) ?? false) &&
               (before == null || isIn(before, one)) &&
               (ending == null || one.tags.lastOrNull == ending);
