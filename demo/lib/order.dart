@@ -726,6 +726,22 @@ String? _inOrder(String text, List<Entry> parts) {
             : _inOrder(rest[1]!, then);
     return said == null ? null : '${parts[0].lemma} ${parts[1].lemma}، $said';
   }
+  // "Men and women came" is one word for both, and what they did.
+  if (parts.length == 2 &&
+      parts[0].pos == 'noun' &&
+      parts[0].lemma.contains('-') &&
+      parts[1].pos == 'verb' &&
+      RegExp(r'^((the|my|your|his|her|our|their) )?[a-z]+ and [a-z]+ ')
+          .hasMatch(plain)) {
+    return _lemmas(parts);
+  }
+  // "She looks as if she is sick" is كېسەل كۆرۈنىدۇ.
+  if (parts.length == 2 &&
+      parts[0].pos == 'verb' &&
+      RegExp(r' (looks|looked|seems|seemed) as if (he|she|it|they) [a-z]+ [a-z]+$')
+          .hasMatch(plain)) {
+    return '${parts[1].lemma} ${parts[0].lemma}';
+  }
   // "Since he left I have been alone"
   if (parts.length == 2 &&
       plain.startsWith('since ') &&
