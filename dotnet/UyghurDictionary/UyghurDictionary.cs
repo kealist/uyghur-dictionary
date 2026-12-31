@@ -3332,7 +3332,7 @@ public sealed partial class UyghurDictionary
         var moves = all[..at].Any(_motion.Contains) || (at > 0 && _smallWord["places"].Contains(small) && (_smallWord["goes"].Contains(all[at - 1]) || _smallWord["comes"].Contains(all[at - 1])));
         // "Leaves fall in autumn" says when.
         if (ending == "locative" && moves && !(small == "in" && next < all.Length && _seasons.Contains(all[next]))) ending = "dative";
-        string Following(string tag) => relation is null or { Word: null, Place: null } ? "" : " " + (relation.Word ?? Decline(relation.Place!, tag, moves ? "dative" : relation.PlaceEnding!)[0]);
+        string Following(string tag) => relation is null or { Word: null, Place: null } ? "" : (" " + (relation.Word ?? Decline(relation.Place!, tag, moves ? "dative" : relation.PlaceEnding!)[0])).Replace(" +", "", StringComparison.Ordinal);
         var isPlain = small is "without" or "than";
         Entry? First(string word) => SearchPhrase(word, word).FirstOrDefault();
         Entry? Made(Entry entry, IEnumerable<string?> tags, int from, int to, string after = "", string before = "")

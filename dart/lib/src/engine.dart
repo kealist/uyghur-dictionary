@@ -7541,9 +7541,10 @@ class UyghurDictionary {
       if (relation?['word'] == null && relation?['place'] == null) return '';
       final end = moves ? 'dative' : relation!['placeEnding'] as String?;
       return ' ${relation!['word'] ?? decline(relation['place'] as String, [
-                owner,
-                end!
-              ]).first}';
+                    owner,
+                    end!
+                  ]).first}'
+          .replaceFirst(' +', '');
     }
 
     final isPlain = small == 'without' || small == 'than';

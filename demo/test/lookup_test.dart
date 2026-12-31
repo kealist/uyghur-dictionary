@@ -1141,6 +1141,15 @@ void main() {
       ('is your father patient', 'ئاتىڭىز تاقەتلىكمۇ'),
       ('my father became old', 'ئاتام قېرىدى'),
       ('the room became quiet', 'ئۆي جىمىدى'),
+      ('he sings like a bird', 'قۇشتەك ناخشا ئېيتىدۇ'),
+      ('I want to sing like my sister', 'ئاچامدەك ناخشا ئېيتىشنى خالايمەن'),
+      ('he speaks English like my teacher', 'ئىنگلىزچە ئوقۇتقۇچىمدەك سۆزلەيدۇ'),
+      ('my brother runs like the wind', 'ئاكام شامالدەك يۈگۈرىدۇ'),
+      (
+        "we can not live without my father's help",
+        'ئاتامنىڭ ياردىمىسىز ياشىيالمايمىز'
+      ),
+      ('he is passing the salt', 'تۇزنى بېرىۋاتىدۇ'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

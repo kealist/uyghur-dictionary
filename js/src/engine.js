@@ -2296,7 +2296,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const moves = all.slice(0, at).some((word) => motion.includes(word)) || (at > 0 && places.includes(small) && [...goes, ...comes].includes(all[at - 1]));
     // "Leaves fall in autumn" says when.
     if (ending === "locative" && moves && !(small === "in" && grammar.english.saysWhat.seasons.includes(all[next]))) ending = "dative";
-    const following = (owner) => !relation?.word && !relation?.place ? "" : ` ${relation.word ?? decline(relation.place, [owner, moves ? "dative" : relation.placeEnding])[0]}`;
+    const following = (owner) => !relation?.word && !relation?.place ? "" : ` ${relation.word ?? decline(relation.place, [owner, moves ? "dative" : relation.placeEnding])[0]}`.replace(" +", "");
     const isPlain = small === "without" || small === "than", first = (word) => searchPhrase(word, word)[0];
     const made = (entry, tags, from, to, after = "", before = []) => {
       const lemma = tags.length ? decline(entry.stem, tags)[0] : entry.lemma;
