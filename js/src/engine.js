@@ -545,17 +545,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const isPlainGap = (i) => !text.slice(out[i].start + out[i].text.length, out[i + 1].start).trim();
     const isIn = (stems, one) => one && (stems.includes(one.stem) || (one.pos === "numeral" && stems.includes("#")));
     for (const [i, { text: word, start, readings }] of out.entries()) {
-      for (const { word: meant, means, bare, any, before, ending, back = 1, after, all, own, owned, unless, without, has, over, not, moved } of grammar.beside.senses) {
+      for (const { word: meant, means, bare, any, before, ending, back = 1, after, all, own, owned, unless, without, has, over, not, moved, free } of grammar.beside.senses) {
         const chosen = readings.find((one) => (meant === "name|*" ? one.pos === "name" && (!over || readings[0].pos === over) && !not?.includes(one.stem) : `${one.pos}|${one.stem}` === meant) && (!one.tags.length || (!bare && (any || one === readings[0])))), at = chosen?.meanings.findIndex((meaning) => meaning.includes(means)) ?? -1;
         if (at < 0) continue;
-        const isBefore = after && i + 1 < out.length && isPlainGap(i) && isIn(after, out[i + 1].readings[0]);
+        // "That girl" is ئۇ قىزنى, but ئۇ قىزىنى is "he … his daughter".
+        const isBefore = after && i + 1 < out.length && isPlainGap(i) && isIn(after, out[i + 1].readings[0]) && !(free && out[i + 1].readings[0].tags.some((tag) => grammar.beside.owners.includes(tag)));
         if ((all && !isBefore) || chosen.tags.includes(without) || (has && !chosen.tags.includes(has))) continue;
         let fits = own === chosen.tags.join() || (owned && chosen.tags.some((tag) => grammar.beside.owners.includes(tag))) || (!all && isBefore);
         for (let k = i - 1; !fits && (before || ending) && k >= Math.max(0, i - back) && isPlainGap(k); k--) {
           const one = out[k].readings[0];
           // كىتابنى كۇتۇپخانىغا بېرىڭ gives the book to the library.
           if (moved && k > 0 && isPlainGap(k - 1) && out[k - 1].readings[0]?.tags.at(-1) === moved) continue;
-          fits = one && (one.pos !== "verb" || ending === "and-then" || ending === "in-order-to") && !unless?.includes(one.stem) && (!before || isIn(before, one)) && (!ending || one.tags.at(-1) === ending);
+          fits = one && (one.pos !== "verb" || ["and-then", "in-order-to", "conditional"].includes(ending)) && !unless?.includes(one.stem) && (!before || isIn(before, one)) && (!ending || one.tags.at(-1) === ending || (ending === "conditional" && one.tags.includes(ending)));
         }
         if (!fits) continue;
         const { meanings } = chosen;

@@ -1154,7 +1154,14 @@ class UyghurDictionary {
         final isBefore = after != null &&
             i + 1 < out.length &&
             isPlainGap(i) &&
-            isIn(after, out[i + 1].readings.firstOrNull);
+            isIn(after, out[i + 1].readings.firstOrNull) &&
+            // "That girl" is ئۇ قىزنى, but ئۇ قىزىنى is "he … his daughter".
+            !(rule['free'] == true &&
+                out[i + 1]
+                    .readings
+                    .first
+                    .tags
+                    .any((_beside['owners'] as List).contains));
         if (rule['all'] == true && !isBefore ||
             chosen.tags.contains(rule['without']) ||
             rule['has'] != null && !chosen.tags.contains(rule['has'])) continue;
@@ -1179,11 +1186,13 @@ class UyghurDictionary {
           }
           fits = one != null &&
               (one.entry.pos != 'verb' ||
-                  ending == 'and-then' ||
-                  ending == 'in-order-to') &&
+                  const ['and-then', 'in-order-to', 'conditional']
+                      .contains(ending)) &&
               !((rule['unless'] as List?)?.contains(one.entry.stem) ?? false) &&
               (before == null || isIn(before, one)) &&
-              (ending == null || one.tags.lastOrNull == ending);
+              (ending == null ||
+                  one.tags.lastOrNull == ending ||
+                  ending == 'conditional' && one.tags.contains(ending));
         }
         if (!fits) continue;
         final sense = _meaning(chosen.entry, [
