@@ -1176,6 +1176,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     saidToBe(parts, wanted.split(" "));
     thoughtOfMe(parts, wanted.split(" "));
     seenDoing(parts);
+    eachOther(parts, wanted.split(" "));
     const answers = parts.filter(Boolean);
     // An unknown word or two is left out, but most of the sentence must be known.
     if (answers.length * 2 <= parts.length) return [];
@@ -2225,12 +2226,33 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
   /** "Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him sing". */
   function sensing(all) {
+    const until = [...grammar.english.days.names, "morning", "noon", "evening", "night", "midnight", "today", "tomorrow"];
+    for (let i = 0; i < all.length; i++) {
+      // "An hour late" is "late one hour", and "sick for a week" ill.
+      if (all[i] === "late" && i > 2 && /^(second|minute|hour|day|week|month|year)s?$/.test(all[i - 1]) && ["am", "m", "is", "s", "are", "re", "was", "were", "be", "been"].includes(all[i - 3])) all.splice(i - 2, 3, "late", ["a", "an"].includes(all[i - 2]) ? "one" : all[i - 2], all[i - 1]);
+      if (all[i] === "late" && i > 1 && ["a", "an"].includes(all[i - 2]) && ["minute", "hour", "day", "week"].includes(all[i - 1])) all[i - 2] = "one";
+      if (all[i] === "sick" && all[i - 1] === "been" && ["for", "since"].includes(all[i + 1])) all[i] = "ill";
+      // "From morning to night" is ئەتىگەندىن كەچكىچە.
+      if (all[i] === "from" && all[i + 2] === "to" && until.includes(all[i + 1]) && until.includes(all[i + 3])) {
+        all[i + 2] = "until";
+        if (all[i + 1] === "morning" && all[i + 3] === "night") all[i + 3] = "evening";
+      }
+    }
     for (let i = 1; i < all.length; i++) {
       if (all[i] === "dark" && all[i - 1] === "the" && i > 1 && (i + 1 === all.length || ["and", "or", "but", "with", "when", "because"].includes(all[i + 1]))) all[i] = "darkness";
       if (!["saw", "see", "heard", "hear"].includes(all[i - 1]) || !["me", "you", "him", "us", "them"].includes(all[i]) || !/^[a-z]{2,}ing$/.test(all[i + 1] ?? "")) continue;
       const plain = formsOf(all[i + 1]).slice(1).find((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb");
       if (plain) all[i + 1] = plain;
     }
+  }
+  /** "We know each other" is بىر-بىرىمىزنى. */
+  function eachOther(parts, words) {
+    const at = parts.findIndex((part) => ["بىر-بىرى", "بىر-بىرىگە"].includes(part?.lemma)), verb = parts.find((part) => part?.pos === "verb");
+    if (at < 0 || !verb || !words.includes("each")) return;
+    const { lemma, pos, stem, meanings } = parts[at], isObject = lemma === "بىر-بىرى";
+    if (isObject && !grammar.english.objects.verbs.includes(verb.stem)) return;
+    const own = words[0] === "we" || (words.includes("we") && !words.includes("they")) ? "مىز" : "";
+    parts[at] = { ...inWords(`بىر-بىرى${own}${isObject ? "نى" : "گە"}`, meanings[0]), pos, stem };
   }
   /** "I saw the children playing" is بالىلارنىڭ ئوينىغىنىنى, and "I helped my mother cook" ئانامغا پىشۇرۇشقا. */
   function seenDoing(parts) {
@@ -2720,8 +2742,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const endsHere = (at) => at >= all.length || !(being.includes(all[at]) || (all[at] !== "to" && grammar.english.told.between.includes(all[at])) || Object.hasOwn(grammar.english.irregular, all[at]) || /(ed|s)$/.test(all[at]));
     /** "Show me the book" and "I gave my brother a book" name first who gets it. */
     // Something more is given in "give the man that book", but not in "the car that my father bought".
-    const opensClause = (at) => all[at] === "that" && at + 1 < all.length && !all.slice(0, at).some((word) => word.startsWith("show") || grammar.english.relative.notAfter.includes(word)) && (Object.hasOwn(grammar.english.told.persons, all[at + 1]) || Object.hasOwn(grammar.english.owners, all[at + 1]));
-    const isGiven = (at) => at < all.length && !opensClause(at) && (articles.includes(all[at]) || all[at] === "some" || objects.pointers.includes(all[at]) || Object.hasOwn(grammar.english.owners, all[at]));
+    /** "Everything" that a clause describes, in "tell me everything he said". */
+    const isAnything = (at) => /^(every|some|any)thing=$/.test(all[at] ?? "");
+    const opensClause = (at) => all[at] === "that" && at + 1 < all.length && (isAnything(at - 1) || !all.slice(0, at).some((word) => word.startsWith("show") || grammar.english.relative.notAfter.includes(word))) && (Object.hasOwn(grammar.english.told.persons, all[at + 1]) || Object.hasOwn(grammar.english.owners, all[at + 1]));
+    const isGiven = (at) => at < all.length && !opensClause(at) && (articles.includes(all[at]) || ["some", "everything", "everything=", "something="].includes(all[at]) || objects.pointers.includes(all[at]) || Object.hasOwn(grammar.english.owners, all[at]));
     const asObject = (entry, end) => { const lemma = withEnding(entry, isGiven(end) && takes !== "ablative" ? "dative" : takes); return lemma ? { ...inWords(lemma, entry.meanings[0]), meanings: entry.meanings, pos: entry.pos, stem: entry.stem } : entry; };
     let isDefinite = followsThe === "the"; // whether a "the" came before, perhaps with an adjective between
     let clausePlace = -1; // where the answer for a "when" or "after" stands
@@ -2786,9 +2810,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         continue;
       }
       // "I told my father that he came" tells what "I told him that he came" does.
-      if (teller && (all[at] === "that" || grammar.english.told.reported.asks.includes(all[at])) && nounEnd === at && nounFrom >= teller.end && grammar.english.told.reported.toSomeone.includes(teller.stem) && all.slice(teller.end, nounFrom).every((word) => beforeThing.includes(word))) teller = { ...teller, end: at };
+      if (teller && !isAnything(at - 1) && (all[at] === "that" || grammar.english.told.reported.asks.includes(all[at])) && nounEnd === at && nounFrom >= teller.end && grammar.english.told.reported.toSomeone.includes(teller.stem) && all.slice(teller.end, nounFrom).every((word) => beforeThing.includes(word))) teller = { ...teller, end: at };
       const { words: links, notAfter: tellers } = grammar.english.relative;
-      if (["noun", "name", "pronoun"].includes(answers.at(-1)?.pos) && !all.slice(0, at).some((word) => tellers.includes(word))) {
+      if (["noun", "name", "pronoun"].includes(answers.at(-1)?.pos) && (isAnything(at - 1) || !all.slice(0, at).some((word) => tellers.includes(word)))) {
         const isLink = links.includes(all[at]) && at + 1 < all.length && !skip.includes(all[at - 1]);
         // "The book I bought", but not "the day he came".
         const isBare = !isLink && nounEnd === at && isPerson(at) && !spans.includes(all[at - 1]) && ((followsThe === "the" && nounFrom === 0) || all[nounFrom] === "the" || all[nounFrom - 1] === "the" || (answers.at(-2)?.pos === "adjective" && (nounFrom > 1 ? all[nounFrom - 2] === "the" : nounFrom === 1 && followsThe === "the")));
@@ -3124,7 +3148,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
       // "What to do" is نېمە قىلىش, and "I know what to do" نېمە قىلىشنى بىلىمەن.
       if (!next && !need && !saying && !isOrder && found?.pos === "verb") found = askedHow(found, all, at, size, teller) ?? led(found, all, at, size, answers, Boolean(teller) || began === "to", words.includes("too")) ?? found;
-      const phrase = all.slice(at, at + size).join(" "), isSomeone = people.includes(phrase);
+      const phrase = all.slice(at, at + size).join(" "), isSomeone = people.includes(phrase) || ["everything", "everything=", "something="].includes(phrase);
       // "The children" are بالىلار, but "apples", any apples, just ئالما.
       if (definite.includes(all[at])) isDefinite = true;
       const start = definite.includes(all[at]) ? at + 1 : at, many = isDefinite && found?.pos === "noun" && nounAt(all, start, true);

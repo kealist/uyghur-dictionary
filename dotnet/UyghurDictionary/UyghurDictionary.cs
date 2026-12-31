@@ -1766,6 +1766,7 @@ public sealed partial class UyghurDictionary
         SaidToBe(parts, wanted.Split(' '));
         ThoughtOfMe(parts, wanted.Split(' '));
         SeenDoing(parts);
+        EachOther(parts, wanted.Split(' '));
         // An unknown word or two is left out, but most of the sentence must be known.
         if (parts.Count(part => part is not null) * 2 <= parts.Count) return [];
         foreach (var answer in parts.OfType<Entry>())
@@ -2417,12 +2418,42 @@ public sealed partial class UyghurDictionary
     /// <summary>"Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him sing".</summary>
     private void Sensing(List<string> all)
     {
+        bool IsTime(string word) => _dayNames.Contains(word) || word is "morning" or "noon" or "evening" or "night" or "midnight" or "today" or "tomorrow";
+        for (var i = 0; i < all.Count; i++)
+        {
+            // "An hour late" is "late one hour", and "sick for a week" ill.
+            if (all[i] == "late" && i > 2 && Regex.IsMatch(all[i - 1], "^(second|minute|hour|day|week|month|year)s?$") && all[i - 3] is "am" or "m" or "is" or "s" or "are" or "re" or "was" or "were" or "be" or "been")
+            {
+                (all[i - 2], all[i - 1], all[i]) = ("late", all[i - 2] is "a" or "an" ? "one" : all[i - 2], all[i - 1]);
+            }
+            if (all[i] == "late" && i > 1 && all[i - 2] is "a" or "an" && all[i - 1] is "minute" or "hour" or "day" or "week") all[i - 2] = "one";
+            if (all[i] == "sick" && i > 0 && all[i - 1] == "been" && i + 1 < all.Count && all[i + 1] is "for" or "since") all[i] = "ill";
+            // "From morning to night" is ئەتىگەندىن كەچكىچە.
+            if (all[i] == "from" && i + 3 < all.Count && all[i + 2] == "to" && IsTime(all[i + 1]) && IsTime(all[i + 3]))
+            {
+                all[i + 2] = "until";
+                if (all[i + 1] == "morning" && all[i + 3] == "night") all[i + 3] = "evening";
+            }
+        }
         for (var i = 1; i < all.Count; i++)
         {
             if (all[i] == "dark" && all[i - 1] == "the" && i > 1 && (i + 1 == all.Count || (all[i + 1] is "and" or "or" or "but" or "with" or "when" or "because"))) all[i] = "darkness";
             if (i + 1 >= all.Count || !(all[i - 1] is "saw" or "see" or "heard" or "hear") || !(all[i] is "me" or "you" or "him" or "us" or "them") || !Regex.IsMatch(all[i + 1], "^[a-z]{2,}ing$")) continue;
             if (FormsOf(all[i + 1]).Skip(1).FirstOrDefault(form => SearchPhrase("to " + form, form).FirstOrDefault()?.Pos == "verb") is { } plain) all[i + 1] = plain;
         }
+    }
+
+    /// <summary>"We know each other" is بىر-بىرىمىزنى.</summary>
+    private void EachOther(List<Entry?> parts, string[] words)
+    {
+        var at = parts.FindIndex(part => part?.Lemma is "بىر-بىرى" or "بىر-بىرىگە");
+        var verb = parts.Find(part => part?.Pos == "verb");
+        if (at < 0 || verb is null || !words.Contains("each")) return;
+        var other = parts[at]!;
+        var isObject = other.Lemma == "بىر-بىرى";
+        if (isObject && !_objectVerbs.Contains(verb.Stem)) return;
+        var own = words[0] == "we" || (words.Contains("we") && !words.Contains("they")) ? "مىز" : "";
+        parts[at] = InWords($"بىر-بىرى{own}{(isObject ? "نى" : "گە")}", other.Meanings[0]) with { Pos = other.Pos, Stem = other.Stem };
     }
 
     /// <summary>"I saw the children playing" is بالىلارنىڭ ئوينىغىنىنى, and "I helped my mother cook" ئانامغا پىشۇرۇشقا.</summary>
@@ -3776,8 +3807,10 @@ public sealed partial class UyghurDictionary
                 || (takes == "accusative" && answers.LastOrDefault()?.Pos == "verb" && all[at].EndsWith('s') && !all[at].EndsWith("ss", StringComparison.Ordinal));
         }
         // Something more is given in "give the man that book", but not in "the car that my father bought".
-        bool OpensClause(int at) => all[at] == "that" && at + 1 < all.Length && !all[..at].Any(word => word.StartsWith("show", StringComparison.Ordinal) || _tellers.Contains(word)) && (_persons.ContainsKey(all[at + 1]) || _ownerTags.ContainsKey(all[at + 1]));
-        bool IsGiven(int at) => at < all.Length && !OpensClause(at) && (all[at] is "a" or "an" or "the" or "some" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
+        bool OpensClause(int at) => all[at] == "that" && at + 1 < all.Length && (IsAnything(at - 1) || !all[..at].Any(word => word.StartsWith("show", StringComparison.Ordinal) || _tellers.Contains(word))) && (_persons.ContainsKey(all[at + 1]) || _ownerTags.ContainsKey(all[at + 1]));
+        // "Everything" that a clause describes, in "tell me everything he said".
+        bool IsAnything(int at) => at >= 0 && all[at] is "everything=" or "something=" or "anything=";
+        bool IsGiven(int at) => at < all.Length && !OpensClause(at) && (all[at] is "a" or "an" or "the" or "some" or "everything" or "everything=" or "something=" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
         Entry AsObject(Entry entry, int end) => WithEnding(entry, IsGiven(end) && takes != "ablative" ? "dative" : takes!) is { } lemma
             ? InWords(lemma, entry.Meanings[0]) with { Meanings = entry.Meanings, Pos = entry.Pos, Stem = entry.Stem } : entry;
         Ruler? ruler = null;
@@ -3857,8 +3890,8 @@ public sealed partial class UyghurDictionary
                 continue;
             }
             // "I told my father that he came" tells what "I told him that he came" does.
-            if (lastVerb is { } telling && (all[at] == "that" || _reportedAsks.Contains(all[at])) && nounEnd == at && nounFrom >= telling.End && _tellsSomeone.Contains(telling.Stem) && all[telling.End..nounFrom].All(_beforeThing.Contains)) lastVerb = (telling.Stem, at);
-            if (answers.Count > 0 && answers[^1]?.Pos is "noun" or "name" or "pronoun" && !all[..at].Any(_tellers.Contains))
+            if (lastVerb is { } telling && !IsAnything(at - 1) && (all[at] == "that" || _reportedAsks.Contains(all[at])) && nounEnd == at && nounFrom >= telling.End && _tellsSomeone.Contains(telling.Stem) && all[telling.End..nounFrom].All(_beforeThing.Contains)) lastVerb = (telling.Stem, at);
+            if (answers.Count > 0 && answers[^1]?.Pos is "noun" or "name" or "pronoun" && (IsAnything(at - 1) || !all[..at].Any(_tellers.Contains)))
             {
                 var isLink = _links.Contains(all[at]) && at + 1 < all.Length && !_smallWords.Contains(all[at - 1]);
                 // "The book I bought", but not "the day he came".
@@ -4251,7 +4284,7 @@ public sealed partial class UyghurDictionary
             var isObject = false;
             var given = IsGiven(at + size);
             var whole = string.Join(' ', all[at..(at + size)]);
-            if (found is not null && (takes is not null || (gives && given)) && (((isPointed || (takes is not null && takes != "accusative")) && found.Pos == "noun") || found.Pos == "name" || _people.Contains(whole)) && EndsHere(at + size)) (found, isObject) = (AsObject(found, at + size), true);
+            if (found is not null && (takes is not null || (gives && given)) && (((isPointed || (takes is not null && takes != "accusative")) && found.Pos == "noun") || found.Pos == "name" || whole is "everything" or "everything=" or "something=" || _people.Contains(whole)) && EndsHere(at + size)) (found, isObject) = (AsObject(found, at + size), true);
             if (found is not null && found.Pos != "adjective")
             {
                 // "Killed the" may have been found as one.

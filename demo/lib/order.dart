@@ -4,9 +4,9 @@ final _infinitive = RegExp(r'م(اق|ەك|اسلىق|ەسلىك)$');
 
 /// "To read" in "I want to read", ئوقۇشنى, "seeing" in "glad to see", كۆرۈپ, and
 /// "that he is ill", ending in دەپ.
-final _tied =
-    RegExp(r'ش(نى|قا|كە|تىن)$|[قكغگ]ىن[ىۇ](م|ڭىز|مىز)?نى$|ش[ىۇۈ](م|ڭىز|مىز)?نى$|لى[قك]ى(م|ڭىز|مىز)?نى$|'
-        r'[ۇۈ]دەك$|[ىۇۈاە][شپ]$|(^| )دەپ$');
+final _tied = RegExp(
+    r'ش(نى|قا|كە|تىن)$|[قكغگ]ىن[ىۇ](م|ڭىز|مىز)?نى$|ش[ىۇۈ](م|ڭىز|مىز)?نى$|لى[قك]ى(م|ڭىز|مىز)?نى$|'
+    r'[ۇۈ]دەك$|[ىۇۈاە][شپ]$|(^| )دەپ$');
 
 final _participle = RegExp(r'(غان|قان|گەن|كەن)$');
 
@@ -15,6 +15,7 @@ const _person = '(I|you|he|she|it|we|they)';
 /// The meaning of a word that says something of the subject: "is tall", "I am a teacher".
 final _says = RegExp(
     r"^(and )?(I am|I'm|I was|(you|we|they) (are|were|have|had)|"
+    r"((I|you|he|she|it|we|they) )?will be|"
     r"(he|she|it) (is|was|has|had)|I (have|had)|there (is|are|was|were)|"
     r"is|are|was|were|am|do|does|did|can|has|have|isn't|aren't)\b",
     caseSensitive: false);
@@ -798,6 +799,17 @@ String? _sentence(String text, List<Entry> answers) {
   final than = rest.indexWhere((e) => _meaning(e).startsWith('than '));
   if (than > 0 && const ['adjective', 'adverb'].contains(rest[than - 1].pos)) {
     rest.insert(than - 1, rest.removeAt(than));
+  }
+  // "Too expensive for me" is مەن ئۈچۈن بەك قىممەت.
+  if (main.isEmpty && last.length == 1 && last.single.pos == 'adjective') {
+    final before = answers.indexOf(last.single) - 1;
+    if (before >= 0 &&
+        rest.contains(answers[before]) &&
+        RegExp(r'^(too|very|so|quite|really|extremely)(,|$)')
+            .hasMatch(_meaning(answers[before]))) {
+      rest.remove(answers[before]);
+      rest.add(answers[before]);
+    }
   }
   final asks = rest.indexWhere((e) => _asks.hasMatch(_meaning(e)));
   if (asks >= 0) {

@@ -2776,6 +2776,7 @@ class UyghurDictionary {
     _saidToBe(parts, wanted.split(' '));
     _thoughtOfMe(parts, wanted.split(' '));
     _seenDoing(parts);
+    _eachOther(parts, wanted.split(' '));
     // An unknown word or two is left out, but most of the sentence must be known.
     if (parts.nonNulls.length * 2 <= parts.length) return [];
     for (final answer in parts.nonNulls) {
@@ -3014,6 +3015,57 @@ class UyghurDictionary {
   /// "Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him
   /// sing".
   void _sensing(List<String> all) {
+    final until = [
+      ...(_english['days'] as Map)['names'] as List,
+      ...const [
+        'morning',
+        'noon',
+        'evening',
+        'night',
+        'midnight',
+        'today',
+        'tomorrow'
+      ]
+    ];
+    for (var i = 0; i < all.length; i++) {
+      // "An hour late" is "late one hour", and "sick for a week" ill.
+      if (all[i] == 'late' &&
+          i > 2 &&
+          RegExp(r'^(second|minute|hour|day|week|month|year)s?$')
+              .hasMatch(all[i - 1]) &&
+          const ['am', 'm', 'is', 's', 'are', 're', 'was', 'were', 'be', 'been']
+              .contains(all[i - 3])) {
+        all.replaceRange(i - 2, i + 1, [
+          'late',
+          const ['a', 'an'].contains(all[i - 2]) ? 'one' : all[i - 2],
+          all[i - 1]
+        ]);
+      }
+      if (all[i] == 'late' &&
+          i > 1 &&
+          const ['a', 'an'].contains(all[i - 2]) &&
+          const ['minute', 'hour', 'day', 'week'].contains(all[i - 1])) {
+        all[i - 2] = 'one';
+      }
+      if (all[i] == 'sick' &&
+          i > 0 &&
+          all[i - 1] == 'been' &&
+          i + 1 < all.length &&
+          const ['for', 'since'].contains(all[i + 1])) {
+        all[i] = 'ill';
+      }
+      // "From morning to night" is ئەتىگەندىن كەچكىچە.
+      if (all[i] == 'from' &&
+          i + 3 < all.length &&
+          all[i + 2] == 'to' &&
+          until.contains(all[i + 1]) &&
+          until.contains(all[i + 3])) {
+        all[i + 2] = 'until';
+        if (all[i + 1] == 'morning' && all[i + 3] == 'night') {
+          all[i + 3] = 'evening';
+        }
+      }
+    }
     for (var i = 1; i < all.length; i++) {
       if (all[i] == 'dark' &&
           all[i - 1] == 'the' &&
@@ -3036,6 +3088,22 @@ class UyghurDictionary {
           .firstOrNull;
       if (plain != null) all[i + 1] = plain;
     }
+  }
+
+  /// "We know each other" is بىر-بىرىمىزنى.
+  void _eachOther(List<Entry?> parts, List<String> words) {
+    final at = parts.indexWhere(
+        (part) => const ['بىر-بىرى', 'بىر-بىرىگە'].contains(part?.lemma));
+    final verb = parts.where((part) => part?.pos == 'verb').firstOrNull;
+    if (at < 0 || verb == null || !words.contains('each')) return;
+    final other = parts[at]!, isObject = other.lemma == 'بىر-بىرى';
+    if (isObject && !_objectVerbs.contains(verb.stem)) return;
+    final own =
+        words[0] == 'we' || words.contains('we') && !words.contains('they')
+            ? 'مىز'
+            : '';
+    parts[at] = _inWords('بىر-بىرى$own${isObject ? 'نى' : 'گە'}',
+        other.meanings[0], other.pos, other.stem);
   }
 
   /// "I saw the children playing" is بالىلارنىڭ ئوينىغىنىنى, and "I helped my mother
@@ -7600,20 +7668,32 @@ class UyghurDictionary {
     // "Show me the book" and "I gave my brother a book" name first who gets it.
     // Something more is given in "give the man that book", but not in "the car that my
     // father bought".
+    // "Everything" that a clause describes, in "tell me everything he said".
+    bool isAnything(int at) =>
+        at >= 0 && RegExp(r'^(every|some|any)thing=$').hasMatch(all[at]);
     bool opensClause(int at) =>
         all[at] == 'that' &&
         at + 1 < all.length &&
-        !all.take(at).any((word) =>
-            word.startsWith('show') ||
-            ((_english['relative'] as Map)['notAfter'] as List)
-                .contains(word)) &&
+        (isAnything(at - 1) ||
+            !all.take(at).any((word) =>
+                word.startsWith('show') ||
+                ((_english['relative'] as Map)['notAfter'] as List)
+                    .contains(word))) &&
         (((_english['told'] as Map)['persons'] as Map)
                 .containsKey(all[at + 1]) ||
             (_english['owners'] as Map).containsKey(all[at + 1]));
     bool isGiven(int at) =>
         at < all.length &&
         !opensClause(at) &&
-        (const ['a', 'an', 'the', 'some'].contains(all[at]) ||
+        (const [
+              'a',
+              'an',
+              'the',
+              'some',
+              'everything',
+              'everything=',
+              'something='
+            ].contains(all[at]) ||
             objectPointers.contains(all[at]) ||
             (_english['owners'] as Map).containsKey(all[at]));
     // The same entry, written with an ending.
@@ -7831,7 +7911,8 @@ class UyghurDictionary {
       }
       // "I told my father that he came" tells what "I told him that he came" does.
       if (teller case (final stem, final end)
-          when (all[at] == 'that' ||
+          when !isAnything(at - 1) &&
+              (all[at] == 'that' ||
                   (((_english['told'] as Map)['reported'] as Map)['asks']
                           as List)
                       .contains(all[at])) &&
@@ -7846,7 +7927,8 @@ class UyghurDictionary {
         teller = (stem, at);
       }
       if (const ['noun', 'name', 'pronoun'].contains(answers.lastOrNull?.pos) &&
-          !all.take(at).any((links['notAfter'] as List).contains)) {
+          (isAnything(at - 1) ||
+              !all.take(at).any((links['notAfter'] as List).contains))) {
         final isLink = (links['words'] as List).contains(all[at]) &&
             at + 1 < all.length &&
             !skip.contains(all[at - 1]);
@@ -8892,6 +8974,8 @@ class UyghurDictionary {
           ((isPointed || takes != null && takes != 'accusative') &&
                   found.pos == 'noun' ||
               found.pos == 'name' ||
+              const ['everything', 'everything=', 'something=']
+                  .contains(whole) ||
               (none['people'] as List).contains(whole)) &&
           endsHere(at + size)) {
         found = asObject(found, at + size);
