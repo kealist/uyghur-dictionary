@@ -1128,6 +1128,28 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return answersTo(`${pills[1] ?? ""}${{ take: "drink", takes: "drinks", took: "drank", taking: "drinking" }[pills[2]]} ${said.slice((pills[1] ?? "").length + pills[2].length + 1)}`);
   }
 
+  /** "Two cups of tea please" is asking to be given them, "a table for two" ئىككى كىشىلىك, and "it fits me" ماڭا ماس كېلىدۇ. */
+  function ordered(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "").replace(/, please$/, " please").replace(/^(i|we)['’]ll /, "$1 will ");
+    const table = /^(.*\b)?a table for ([a-z]+|[0-9]+)(?: people)?( please)?$/.exec(said);
+    if (table) {
+      const parts = answersTo(`${table[1] ?? ""}a table${table[3] ?? ""}`), many = answersTo(table[2])[0], at = parts.findIndex((part) => part.lemma.startsWith("ئۈستەل"));
+      if (at < 0 || !(count(table[2]) > 0)) return undefined;
+      const lemma = `${many.lemma} كىشىلىك ${parts[at].lemma}`;
+      return parts.slice(0, (table[1] || table[3]) ? undefined : 1).map((part, i) => (i === at ? { ...inWords(lemma, `table for ${table[2]}`), pos: "noun", stem: part.stem } : part));
+    }
+    const suits = /^(.+) (fits?|suits?) (me|you|him|her|us|them)$/.exec(said);
+    if (suits) {
+      const [found, who] = [answersTo(`${suits[1]} ${suits[2].replace("fit", "suit")}`), answersTo(`to ${suits[3]}`)[0]];
+      return found.some((part) => part.lemma.startsWith("ماس ")) ? [...found, who] : undefined;
+    }
+    if (/^how much is (?:it|this|that|everything) (?:altogether|in total|in all|all together)$/.test(said)) return [{ ...inWords("جەمئىي قانچە پۇل", said), pos: "interjection" }];
+    if (/^how much are (these|those)$/.test(said)) return [{ ...inWords(said.endsWith("these") ? "بۇلار قانچە پۇل" : "ئۇلار قانچە پۇل", said), pos: "interjection" }];
+    const other = said.replace(/^((?:(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+|some|another|the|without|with) (?!(?:minute|moment|second|hour)s?\b).+)|this one|that one|this|that) please$/, "please give me $1").replace(/^(?:can|could|may) (i|we) (?:please )?have ((?:an?|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+|some|another) .* of .+?)(?: please)?$/, (_, who, thing) => `can you give ${who === "i" ? "me" : "us"} ${thing}`)
+      .replace(/^(i|we) (?:will|[’']ll) have (?=(?:the|this|that|(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+|some|another) [a-z]+ of) (?!(?:baby|time|chance|money|results?|opportunity)\b))/, "$1 will take ").replace(/^(is|was) ((?:this|that|the) (?:table|room|chair|bed)) free$/, "$1 $2 empty").replace(/\b(too|very) big (?=for )/, "$1 large ").replace(/\b(do you have|is there) (a [a-z]+er) size$/, "$1 $2 one");
+    return other === said ? undefined : answersTo(other);
+  }
+
   /** "Take a taxi to the airport" is going there by taxi, "walk to school" going on foot, and "you can eat anything" ھەرقانداق نەرسىنى. */
   function travelled(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1219,7 +1241,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

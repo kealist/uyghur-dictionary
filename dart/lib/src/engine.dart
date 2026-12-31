@@ -2679,6 +2679,76 @@ class UyghurDictionary {
     'taking': 'getting'
   };
 
+  /// "Two cups of tea please" is asking to be given them, "a table for two" ئىككى كىشىلىك,
+  /// and "it fits me" ماڭا ماس كېلىدۇ.
+  List<Entry>? _ordered(String english) {
+    final said = english
+        .trim()
+        .toLowerCase()
+        .replaceFirst(RegExp(r'[.?!]+$'), '')
+        .replaceFirst(RegExp(r', please$'), ' please')
+        .replaceFirstMapped(RegExp("^(i|we)['’]ll "), (m) => '${m[1]} will ');
+    final table =
+        RegExp(r'^(.*\b)?a table for ([a-z]+|[0-9]+)(?: people)?( please)?$')
+            .firstMatch(said);
+    if (table != null) {
+      final parts = _answersTo('${table[1] ?? ''}a table${table[3] ?? ''}');
+      final at = parts.indexWhere((part) => part.lemma.startsWith('ئۈستەل'));
+      if (at < 0 || _count(table[2]!) <= 0) return null;
+      final many = _answersTo(table[2]!).first.lemma;
+      final whole =
+          table[1] != null || table[3] != null ? parts : parts.take(1);
+      return [
+        for (final (i, part) in whole.indexed)
+          i == at
+              ? _inWords('$many كىشىلىك ${part.lemma}', 'table for ${table[2]}',
+                  'noun', part.stem)
+              : part
+      ];
+    }
+    final suits = RegExp(r'^(.+) (fits?|suits?) (me|you|him|her|us|them)$')
+        .firstMatch(said);
+    if (suits != null) {
+      final found =
+          _answersTo('${suits[1]} ${suits[2]!.replaceFirst('fit', 'suit')}');
+      return found.any((part) => part.lemma.startsWith('ماس '))
+          ? [...found, _answersTo('to ${suits[3]}').first]
+          : null;
+    }
+    if (RegExp(
+            r'^how much is (?:it|this|that|everything) (?:altogether|in total|in all|all together)$')
+        .hasMatch(said)) {
+      return [_inWords('جەمئىي قانچە پۇل', said, 'interjection')];
+    }
+    if (RegExp(r'^how much are (these|those)$').hasMatch(said)) {
+      final which = said.endsWith('these') ? 'بۇلار' : 'ئۇلار';
+      return [_inWords('$which قانچە پۇل', said, 'interjection')];
+    }
+    final other = said
+        .replaceFirstMapped(
+            RegExp(
+                r'^((?:(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+|some|another|the|without|with) (?!(?:minute|moment|second|hour)s?\b).+)|this one|that one|this|that) please$'),
+            (m) => 'please give me ${m[1]}')
+        .replaceFirstMapped(
+            RegExp(
+                r'^(?:can|could|may) (i|we) (?:please )?have ((?:an?|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+|some|another) .* of .+?)(?: please)?$'),
+            (m) => 'can you give ${m[1] == 'i' ? 'me' : 'us'} ${m[2]}')
+        .replaceFirstMapped(
+            RegExp(
+                r"^(i|we) (?:will|[’']ll) have (?=(?:the|this|that|(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+|some|another) [a-z]+ of) (?!(?:baby|time|chance|money|results?|opportunity)\b))"),
+            (m) => '${m[1]} will take ')
+        .replaceFirstMapped(
+            RegExp(
+                r'^(is|was) ((?:this|that|the) (?:table|room|chair|bed)) free$'),
+            (m) => '${m[1]} ${m[2]} empty')
+        .replaceFirstMapped(
+            RegExp(r'\b(too|very) big (?=for )'), (m) => '${m[1]} large ')
+        .replaceFirstMapped(
+            RegExp(r'\b(do you have|is there) (a [a-z]+er) size$'),
+            (m) => '${m[1]} ${m[2]} one');
+    return other == said ? null : _answersTo(other);
+  }
+
   /// "Take a taxi to the airport" is going there by taxi, "walk to school" going on
   /// foot, and "you can eat anything" ھەرقانداق نەرسىنى.
   List<Entry>? _travelled(String english) {
@@ -2991,7 +3061,8 @@ class UyghurDictionary {
             _unwell(english) ??
             _holding(english) ??
             _handed(english) ??
-            _travelled(english))
+            _travelled(english) ??
+            _ordered(english))
         case final short?) {
       return short;
     }

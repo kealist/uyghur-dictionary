@@ -147,6 +147,36 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       parts[1].pos == 'noun') {
     return _lemmas([parts[1], parts[0]]);
   }
+  // "Here is your book", and "it fits me"
+  if (parts.length > 1 &&
+      parts[0].lemma == 'مانا' &&
+      text.toLowerCase().startsWith('here ') &&
+      parts.skip(1).every((e) => const {
+            'noun',
+            'numeral',
+            'determiner',
+            'adjective'
+          }.contains(e.pos))) {
+    return _lemmas(parts);
+  }
+  if (parts.length == 2 &&
+      parts[0].lemma.startsWith('ماس ') &&
+      parts[1].pos == 'pronoun') {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  // "Give me two tickets to Kashgar"
+  final ticket = parts.indexWhere((e) => e.lemma.endsWith('بېلەت'));
+  if (ticket > 0 &&
+      ticket + 2 == parts.length &&
+      parts[0].pos == 'verb' &&
+      RegExp(' (tickets? to |tickets? .* please)').hasMatch(' $text')) {
+    return _lemmas([
+      ...parts.sublist(1, ticket),
+      parts[ticket + 1],
+      parts[ticket],
+      parts[0]
+    ]);
+  }
   // "Two tickets to Kashgar"
   if (parts.length == 2 &&
       parts[0].lemma.endsWith('بېلەت') &&

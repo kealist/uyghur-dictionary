@@ -1735,6 +1735,34 @@ public sealed partial class UyghurDictionary
         return AnswersTo($"{before}{drinks} {said[(before.Length + pills.Groups[2].Length + 1)..]}");
     }
 
+    /// <summary>"Two cups of tea please" is asking to be given them, "a table for two" ئىككى كىشىلىك, and "it fits me" ماڭا ماس كېلىدۇ.</summary>
+    private IReadOnlyList<Entry>? Ordered(string english)
+    {
+        var said = Regex.Replace(Regex.Replace(english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!'), ", please$", " please"), "^(i|we)['’]ll ", "$1 will ");
+        if (Regex.Match(said, @"^(.*\b)?a table for ([a-z]+|[0-9]+)(?: people)?( please)?$") is { Success: true } table)
+        {
+            var parts = AnswersTo($"{table.Groups[1].Value}a table{table.Groups[3].Value}").ToList();
+            var at = parts.FindIndex(part => part.Lemma.StartsWith("ئۈستەل", StringComparison.Ordinal));
+            if (at < 0 || CountOf(table.Groups[2].Value) <= 0) return null;
+            parts[at] = InWords($"{AnswersTo(table.Groups[2].Value)[0].Lemma} كىشىلىك {parts[at].Lemma}", "table for " + table.Groups[2].Value) with { Pos = "noun", Stem = parts[at].Stem };
+            return table.Groups[1].Success || table.Groups[3].Success ? parts : [parts[0]];
+        }
+        if (Regex.Match(said, @"^(.+) (fits?|suits?) (me|you|him|her|us|them)$") is { Success: true } suits)
+        {
+            var found = AnswersTo($"{suits.Groups[1].Value} {suits.Groups[2].Value.Replace("fit", "suit")}");
+            return found.Any(part => part.Lemma.StartsWith("ماس ", StringComparison.Ordinal)) ? [.. found, AnswersTo("to " + suits.Groups[3].Value)[0]] : null;
+        }
+        if (Regex.IsMatch(said, @"^how much is (?:it|this|that|everything) (?:altogether|in total|in all|all together)$")) return [InWords("جەمئىي قانچە پۇل", said) with { Pos = "interjection" }];
+        if (Regex.IsMatch(said, "^how much are (these|those)$")) return [InWords(said.EndsWith("these", StringComparison.Ordinal) ? "بۇلار قانچە پۇل" : "ئۇلار قانچە پۇل", said) with { Pos = "interjection" }];
+        var other = Regex.Replace(said, @"^((?:(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+|some|another|the|without|with) (?!(?:minute|moment|second|hour)s?\b).+)|this one|that one|this|that) please$", "please give me $1");
+        other = Regex.Replace(other, @"^(?:can|could|may) (i|we) (?:please )?have ((?:an?|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+|some|another) .* of .+?)(?: please)?$", found => $"can you give {(found.Groups[1].Value == "i" ? "me" : "us")} {found.Groups[2].Value}");
+        other = Regex.Replace(other, @"^(i|we) (?:will|[’']ll) have (?=(?:the|this|that|(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+|some|another) [a-z]+ of) (?!(?:baby|time|chance|money|results?|opportunity)\b))", "$1 will take ");
+        other = Regex.Replace(other, @"^(is|was) ((?:this|that|the) (?:table|room|chair|bed)) free$", "$1 $2 empty");
+        other = Regex.Replace(other, @"\b(too|very) big (?=for )", "$1 large ");
+        other = Regex.Replace(other, @"\b(do you have|is there) (a [a-z]+er) size$", "$1 $2 one");
+        return other == said ? null : AnswersTo(other);
+    }
+
     /// <summary>"Take a taxi to the airport" is going there by taxi, "walk to school" going on foot, and "you can eat anything" ھەرقانداق نەرسىنى.</summary>
     private IReadOnlyList<Entry>? Travelled(string english)
     {
@@ -1865,7 +1893,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english)) is { } early) return early;
+        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".
