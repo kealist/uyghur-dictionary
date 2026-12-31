@@ -75,7 +75,7 @@
 {"stem":"ئاۋارى","pos":"noun","harmony":"back","lemma":"ئاۋاز","tags":["old-spelling","his-her-its-their"],"start":"case","meanings":["sound, noise","voice"]},
 {"stem":"ئاۋال","pos":"adverb","harmony":"back","meanings":["first","earlier"],"lemma":"ئاۋۋال","tags":["old-spelling"]},
 {"stem":"ئاۋۇ","pos":"pronoun","harmony":"back","start":"demonstrative","meanings":["that one"],"common":5},
-{"stem":"ئاۋۋال","pos":"adverb","harmony":"back","meanings":["first","earlier"],"common":4},
+{"stem":"ئاۋۋال","pos":"adverb","harmony":"back","meanings":["first","earlier","ago"],"common":4},
 {"stem":"ئوتتۇز","pos":"numeral","harmony":"back","meanings":["thirty"],"common":5},
 {"stem":"ئوخشاش","pos":"postposition","harmony":"back","meanings":["like","same"],"common":6},
 {"stem":"ئورنىغا","pos":"adverb","harmony":"back","meanings":["instead"],"common":5},
