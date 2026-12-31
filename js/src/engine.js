@@ -1114,7 +1114,25 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return said === meaning ? answer : { ...answer, meanings: [said] };
   }
 
+  /** "In an hour", "an hour ago" and "after a few days" as the whole of what is asked. */
+  function shortTime(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    const [, when, many, span] = /^(in|after|within|for) (an?|one|half an|a few) ((?:minute|hour|day|week|month|year)s?)$/.exec(said) ?? [];
+    if (many === "a few") {
+      const thing = searchPhrase(span, span)[0], parts = [inWords("بىر نەچچە", "a few"), thing && { ...thing, meanings: [span] }];
+      inTime(parts, said);
+      return parts.length === 1 ? parts : undefined;
+    }
+    if (when && when !== "for" && many !== "half an") return answersTo(`${when === "within" ? when : "after"} 1 ${span}`);
+    if (when === "in") return answersTo(`after half an ${span}`);
+    if (said === "since last year") return [{ ...inWords("بۇلتۇردىن بېرى", said), pos: "adverb", stem: "بۇلتۇر" }];
+    const past = /^an? (minute|hour|day|week|month|year) (ago|later)$/.exec(said);
+    return past ? answersTo(`1 ${past[1]} ${past[2]}`) : undefined;
+  }
+
   function answersTo(english) {
+    const short = shortTime(english);
+    if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".
     // "Find it" is about finding, though "stop it" has a phrase, and "the man's name" is no name.
@@ -1178,6 +1196,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     seenDoing(parts);
     whatFor(parts);
     besides(parts, wanted);
+    inTime(parts, wanted);
     eachOther(parts, wanted.split(" "));
     whichFrom(parts, wanted.split(" "));
     notOnly(parts, wanted);
@@ -1336,6 +1355,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (all[0] === "congratulations" && all[1] === "on") all[1] = "to";
     // "Which door did he come from" asks where he came from.
     if (["which", "what"].includes(all[0]) && all.at(-1) === "from" && all.length > 4 && ["do", "does", "did"].includes(all[2])) all.splice(0, 2, "where");
+    timing(all);
     pairing(all);
     describing(all);
     sensing(all);
@@ -2394,6 +2414,37 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (!lemma) continue;
       parts[i + 2] = { ...inWords(lemma, doing.meanings[0]), pos: "verb", stem: doing.stem };
       if (isSeen) parts[i + 1] = { ...inWords(`${who.lemma.slice(0, -2)}نىڭ`, who.meanings[0]), pos: who.pos, stem: who.stem };
+    }
+  }
+  /** "In an hour" is after one, but "I finished it in an hour" within one, and "by Friday" until then. */
+  function timing(all) {
+    const span = /^(minute|hour|day|week|month|year)$/, spans = /^(minute|hour|day|week|month|year)s$/, isOne = (word) => ["a", "an", "one"].includes(word);
+    const until = [...grammar.english.days.names, "noon", "evening", "midnight", "tomorrow", "then"];
+    // "There are seven days in a week" and "twice in a day" say how many.
+    const isMany = all.some((word) => ["are", "is", "there", "many", "much", "once", "twice", "times"].includes(word));
+    for (let i = 0; i + 1 < all.length; i++) {
+      const isPast = all.slice(0, i).some((word) => word === "read" || isPastForm(word)) && !all.includes("will"), after = isPast ? "within" : "after";
+      if (["in", "within", "after"].includes(all[i]) && isOne(all[i + 1]) && span.test(all[i + 2] ?? "") && all[i + 3] !== "of" && !(all[i] === "in" && isMany)) {
+        all[i + 1] = "one";
+        if (all[i] === "in") all[i] = after;
+      } else if (all[i] === "in" && all[i + 1] === "half" && isOne(all[i + 2]) && span.test(all[i + 3] ?? "")) all[i] = after;
+      else if (all[i] === "in" && isPast && count(all[i + 1]) > 1 && spans.test(all[i + 2] ?? "")) all[i] = "within";
+      else if (["in", "after", "within", "for"].includes(all[i]) && all[i + 1] === "a" && all[i + 2] === "few" && spans.test(all[i + 3] ?? "")) all.splice(i, 1);
+      else if (isOne(all[i]) && span.test(all[i + 1]) && ["ago", "later"].includes(all[i + 2])) all[i] = "one";
+      else if (all[i] === "by" && i + 2 === all.length && until.includes(all[i + 1])) all[i] = "until";
+    }
+  }
+  /** "After a few days" is بىر نەچچە كۈندىن كېيىن, and "within half an hour" يېرىم سائەت ئىچىدە. */
+  function inTime(parts, wanted) {
+    const [, before, doing] = /^(.*?)\b(in|after|within|for) a few (?:minute|hour|day|week|month|year)s\b/.exec(wanted) ?? [];
+    for (let i = 0; i + 1 < parts.length; i++) {
+      const [one, two] = [parts[i], parts[i + 1]];
+      if (doing && one?.lemma === "بىر نەچچە" && two?.pos === "noun") {
+        const isWithin = doing === "within" || (doing === "in" && !before.includes("will ") && before.split(" ").some((word) => word === "read" || isPastForm(word)));
+        const lemma = doing === "for" ? two.stem : isWithin ? `${two.stem} ئىچىدە` : `${decline(two.stem, ["ablative"])[0]} كېيىن`;
+        parts.splice(i, 2, { ...inWords(`بىر نەچچە ${lemma}`, `${doing} a few ${two.meanings[0]}`), pos: "adverb", stem: two.stem });
+      } else if (one?.lemma === "ئىچ" && two?.pos === "noun" && /\b(within|in half) /.test(wanted)) parts.splice(i, 2, { ...inWords(`${two.lemma} ئىچىدە`, `within ${two.meanings[0]}`), pos: "noun", stem: two.stem });
+      else if (one?.lemma === "ئاخىرقى" && two?.lemma === "يىلدىن بېرى") parts.splice(i, 2, { ...inWords("بۇلتۇردىن بېرى", "since last year"), pos: "adverb", stem: "بۇلتۇر" });
     }
   }
   /** "Both you and I" is "you and I", "I do not have money or time" "I have neither", and "he neither eats nor drinks" "he does not eat and does not drink". */

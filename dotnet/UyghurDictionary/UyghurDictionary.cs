@@ -1711,8 +1711,30 @@ public sealed partial class UyghurDictionary
     /// <summary>Whether someone or something stands here, as after "covering" in "she is covering it".</summary>
     private bool IsObjectAt(string[] words, int at) => at < words.Length && (_objectPronouns.ContainsKey(words[at]) || _beforeThing.Contains(words[at]));
 
+    /// <summary>"In an hour", "an hour ago" and "after a few days" as the whole of what is asked.</summary>
+    private IReadOnlyList<Entry>? ShortTime(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (Regex.Match(said, "^(in|after|within|for) (an?|one|half an|a few) ((?:minute|hour|day|week|month|year)s?)$") is { Success: true } asked)
+        {
+            var (when, many, span) = (asked.Groups[1].Value, asked.Groups[2].Value, asked.Groups[3].Value);
+            if (many == "a few")
+            {
+                if (SearchPhrase(span, span).FirstOrDefault() is not { } thing) return null;
+                List<Entry?> parts = [InWords("بىر نەچچە", "a few"), thing with { Meanings = [span] }];
+                InTime(parts, said);
+                return parts.Count == 1 ? [parts[0]!] : null;
+            }
+            if (when != "for" && many != "half an") return AnswersTo($"{(when == "within" ? when : "after")} 1 {span}");
+            if (when == "in") return AnswersTo("after half an " + span);
+        }
+        if (said == "since last year") return [InWords("بۇلتۇردىن بېرى", said) with { Pos = "adverb", Stem = "بۇلتۇر" }];
+        return Regex.Match(said, "^an? (minute|hour|day|week|month|year) (ago|later)$") is { Success: true } past ? AnswersTo($"1 {past.Groups[1].Value} {past.Groups[2].Value}") : null;
+    }
+
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
+        if (ShortTime(english) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".
@@ -1770,6 +1792,7 @@ public sealed partial class UyghurDictionary
         SeenDoing(parts);
         WhatFor(parts);
         Besides(parts, wanted);
+        InTime(parts, wanted);
         EachOther(parts, wanted.Split(' '));
         WhichFrom(parts, wanted.Split(' '));
         NotOnly(parts, wanted);
@@ -2017,6 +2040,7 @@ public sealed partial class UyghurDictionary
             all.RemoveAt(0);
             all[0] = "where";
         }
+        Timing(all);
         Pairing(all);
         Describing(all);
         Sensing(all);
@@ -2595,6 +2619,61 @@ public sealed partial class UyghurDictionary
             {
                 all[i + 1] = "went";
                 all.Add("away");
+            }
+        }
+    }
+
+    /// <summary>"In an hour" is after one, but "I finished it in an hour" within one, and "by Friday" until then.</summary>
+    private void Timing(List<string> all)
+    {
+        static bool IsOne(string word) => word is "a" or "an" or "one";
+        static bool IsSpan(string word) => word is "minute" or "hour" or "day" or "week" or "month" or "year";
+        static bool IsSpans(string word) => word.EndsWith('s') && IsSpan(word[..^1]);
+        string At(int i) => i < all.Count ? all[i] : "";
+        // "There are seven days in a week" and "twice in a day" say how many.
+        var isMany = all.Exists(word => word is "are" or "is" or "there" or "many" or "much" or "once" or "twice" or "times");
+        for (var i = 0; i + 1 < all.Count; i++)
+        {
+            var isPast = !all.Contains("will") && all.Take(i).Any(word => word == "read" || IsPastForm(word));
+            var after = isPast ? "within" : "after";
+            if (all[i] is "in" or "within" or "after" && IsOne(all[i + 1]) && IsSpan(At(i + 2)) && At(i + 3) != "of" && !(all[i] == "in" && isMany))
+            {
+                all[i + 1] = "one";
+                if (all[i] == "in") all[i] = after;
+            }
+            else if (all[i] == "in" && all[i + 1] == "half" && IsOne(At(i + 2)) && IsSpan(At(i + 3))) all[i] = after;
+            else if (all[i] == "in" && isPast && CountOf(all[i + 1]) > 1 && IsSpans(At(i + 2))) all[i] = "within";
+            else if (all[i] is "in" or "after" or "within" or "for" && all[i + 1] == "a" && At(i + 2) == "few" && IsSpans(At(i + 3))) all.RemoveAt(i);
+            else if (IsOne(all[i]) && IsSpan(all[i + 1]) && At(i + 2) is "ago" or "later") all[i] = "one";
+            else if (all[i] == "by" && i + 2 == all.Count && (_dayNames.Contains(all[i + 1]) || all[i + 1] is "noon" or "evening" or "midnight" or "tomorrow" or "then")) all[i] = "until";
+        }
+    }
+
+    /// <summary>"After a few days" is بىر نەچچە كۈندىن كېيىن, and "within half an hour" يېرىم سائەت ئىچىدە.</summary>
+    private void InTime(List<Entry?> parts, string wanted)
+    {
+        var few = Regex.Match(wanted, @"^(.*?)\b(in|after|within|for) a few (?:minute|hour|day|week|month|year)s\b");
+        for (var i = 0; i + 1 < parts.Count; i++)
+        {
+            if (parts[i]?.Lemma == "ئاخىرقى" && parts[i + 1]?.Lemma == "يىلدىن بېرى")
+            {
+                parts[i] = InWords("بۇلتۇردىن بېرى", "since last year") with { Pos = "adverb", Stem = "بۇلتۇر" };
+                parts.RemoveAt(i + 1);
+                continue;
+            }
+            if (parts[i + 1] is not { Pos: "noun" } two) continue;
+            if (few.Success && parts[i]?.Lemma == "بىر نەچچە")
+            {
+                var doing = few.Groups[2].Value;
+                var isWithin = doing == "within" || (doing == "in" && !few.Groups[1].Value.Contains("will ") && few.Groups[1].Value.Split(' ').Any(word => word == "read" || IsPastForm(word)));
+                var lemma = doing == "for" ? two.Stem : isWithin ? two.Stem + " ئىچىدە" : Decline(two.Stem, "ablative").FirstOrDefault() + " كېيىن";
+                parts[i] = InWords("بىر نەچچە " + lemma, $"{doing} a few {two.Meanings[0]}") with { Pos = "adverb", Stem = two.Stem };
+                parts.RemoveAt(i + 1);
+            }
+            else if (parts[i]?.Lemma == "ئىچ" && Regex.IsMatch(wanted, @"\b(within|in half) "))
+            {
+                parts[i] = InWords(two.Lemma + " ئىچىدە", "within " + two.Meanings[0]) with { Pos = "noun", Stem = two.Stem };
+                parts.RemoveAt(i + 1);
             }
         }
     }

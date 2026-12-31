@@ -2622,7 +2622,40 @@ class UyghurDictionary {
             uncertain: answer.uncertain);
   }
 
+  /// "In an hour", "an hour ago" and "after a few days" as the whole of what is asked.
+  List<Entry>? _shortTime(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    final asked = RegExp(
+            r'^(in|after|within|for) (an?|one|half an|a few) ((?:minute|hour|day|week|month|year)s?)$')
+        .firstMatch(said);
+    if (asked != null) {
+      final when = asked[1]!, many = asked[2]!, span = asked[3]!;
+      if (many == 'a few') {
+        final thing = _searchPhrase(span, span).firstOrNull;
+        if (thing == null) return null;
+        final parts = <Entry?>[
+          _inWords('بىر نەچچە', 'a few'),
+          _inWords(thing.lemma, span, thing.pos, thing.stem)
+        ];
+        _inTime(parts, said);
+        return parts.length == 1 ? [parts[0]!] : null;
+      }
+      if (when != 'for' && many != 'half an') {
+        return _answersTo('${when == 'within' ? when : 'after'} 1 $span');
+      }
+      if (when == 'in') return _answersTo('after half an $span');
+    }
+    if (said == 'since last year') {
+      return [_inWords('بۇلتۇردىن بېرى', said, 'adverb', 'بۇلتۇر')];
+    }
+    final past = RegExp(r'^an? (minute|hour|day|week|month|year) (ago|later)$')
+        .firstMatch(said);
+    return past == null ? null : _answersTo('1 ${past[1]} ${past[2]}');
+  }
+
   List<Entry> _answersTo(String english) {
+    if (_shortTime(english) case final short?) return short;
     final wanted = _bare(english);
     final isUndone = _isUndoing(wanted.split(' ')) ||
         RegExp(r'^it is [a-z]+er$').hasMatch(wanted);
@@ -2779,6 +2812,7 @@ class UyghurDictionary {
     _seenDoing(parts);
     _whatFor(parts);
     _besides(parts, wanted);
+    _inTime(parts, wanted);
     _eachOther(parts, wanted.split(' '));
     _whichFrom(parts, wanted.split(' '));
     _notOnly(parts, wanted);
@@ -3348,6 +3382,109 @@ class UyghurDictionary {
       // "The man who left" went away.
       if (i + 2 == all.length && all[i + 1] == 'left' && all[i] == 'who') {
         all.replaceRange(i + 1, i + 2, ['went', 'away']);
+      }
+    }
+  }
+
+  static final _span = RegExp(r'^(minute|hour|day|week|month|year)$');
+  static final _spans = RegExp(r'^(minute|hour|day|week|month|year)s$');
+
+  /// "In an hour" is after one, but "I finished it in an hour" within one, and "by
+  /// Friday" until then.
+  void _timing(List<String> all) {
+    bool isOne(String word) => const ['a', 'an', 'one'].contains(word);
+    String at(int i) => i < all.length ? all[i] : '';
+    final until = [
+      ...(_english['days'] as Map)['names'] as List,
+      ...const ['noon', 'evening', 'midnight', 'tomorrow', 'then']
+    ];
+    // "There are seven days in a week" and "twice in a day" say how many.
+    final isMany = all.any(const [
+      'are',
+      'is',
+      'there',
+      'many',
+      'much',
+      'once',
+      'twice',
+      'times'
+    ].contains);
+    for (var i = 0; i + 1 < all.length; i++) {
+      final isPast = !all.contains('will') &&
+          all.take(i).any((word) => word == 'read' || _isPastForm(word));
+      final after = isPast ? 'within' : 'after';
+      if (const ['in', 'within', 'after'].contains(all[i]) &&
+          isOne(all[i + 1]) &&
+          _span.hasMatch(at(i + 2)) &&
+          at(i + 3) != 'of' &&
+          !(all[i] == 'in' && isMany)) {
+        all[i + 1] = 'one';
+        if (all[i] == 'in') all[i] = after;
+      } else if (all[i] == 'in' &&
+          all[i + 1] == 'half' &&
+          isOne(at(i + 2)) &&
+          _span.hasMatch(at(i + 3))) {
+        all[i] = after;
+      } else if (all[i] == 'in' &&
+          isPast &&
+          _count(all[i + 1]) > 1 &&
+          _spans.hasMatch(at(i + 2))) {
+        all[i] = 'within';
+      } else if (const ['in', 'after', 'within', 'for'].contains(all[i]) &&
+          all[i + 1] == 'a' &&
+          at(i + 2) == 'few' &&
+          _spans.hasMatch(at(i + 3))) {
+        all.removeAt(i);
+      } else if (isOne(all[i]) &&
+          _span.hasMatch(all[i + 1]) &&
+          const ['ago', 'later'].contains(at(i + 2))) {
+        all[i] = 'one';
+      } else if (all[i] == 'by' &&
+          i + 2 == all.length &&
+          until.contains(all[i + 1])) {
+        all[i] = 'until';
+      }
+    }
+  }
+
+  /// "After a few days" is بىر نەچچە كۈندىن كېيىن, and "within half an hour" يېرىم سائەت
+  /// ئىچىدە.
+  void _inTime(List<Entry?> parts, String wanted) {
+    final few = RegExp(
+            r'^(.*?)\b(in|after|within|for) a few (?:minute|hour|day|week|month|year)s\b')
+        .firstMatch(wanted);
+    for (var i = 0; i + 1 < parts.length; i++) {
+      final one = parts[i], two = parts[i + 1];
+      if (one?.lemma == 'ئاخىرقى' && two?.lemma == 'يىلدىن بېرى') {
+        parts.replaceRange(i, i + 2, [
+          _inWords('بۇلتۇردىن بېرى', 'since last year', 'adverb', 'بۇلتۇر')
+        ]);
+        continue;
+      }
+      if (two?.pos != 'noun') continue;
+      if (few != null && one?.lemma == 'بىر نەچچە') {
+        final doing = few[2]!;
+        final isWithin = doing == 'within' ||
+            doing == 'in' &&
+                !few[1]!.contains('will ') &&
+                few[1]!
+                    .split(' ')
+                    .any((word) => word == 'read' || _isPastForm(word));
+        final lemma = doing == 'for'
+            ? two!.stem
+            : isWithin
+                ? '${two!.stem} ئىچىدە'
+                : '${decline(two!.stem, const ['ablative']).firstOrNull} كېيىن';
+        parts.replaceRange(i, i + 2, [
+          _inWords('بىر نەچچە $lemma', '$doing a few ${two.meanings[0]}',
+              'adverb', two.stem)
+        ]);
+      } else if (one?.lemma == 'ئىچ' &&
+          RegExp(r'\b(within|in half) ').hasMatch(wanted)) {
+        parts.replaceRange(i, i + 2, [
+          _inWords('${two!.lemma} ئىچىدە', 'within ${two.meanings[0]}', 'noun',
+              two.stem)
+        ]);
       }
     }
   }
@@ -4204,6 +4341,7 @@ class UyghurDictionary {
         const ['do', 'does', 'did'].contains(all[2])) {
       all.replaceRange(0, 2, const ['where']);
     }
+    _timing(all);
     _pairing(all);
     _describing(all);
     _sensing(all);
