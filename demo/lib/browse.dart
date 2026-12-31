@@ -29,7 +29,7 @@ class _BrowsePageState extends State<BrowsePage> {
   /// The first letters typed, in any script. A letter tapped takes their place.
   final _start = TextEditingController();
   final _pages = <int, List<Entry>>{};
-  var _kind = '', _letter = '', _explained = true, _common = false;
+  var _kind = '', _letter = '', _explained = true, _common = true;
   late int _total = _fetch(0, 0).total;
 
   String get _letters =>
@@ -39,9 +39,18 @@ class _BrowsePageState extends State<BrowsePage> {
       pos: _kind.isEmpty ? null : _kind,
       start: _letters,
       explained: _explained,
-      common: _common ? commonEnough : 0,
+      common: _common ? mostUsed : 0,
       from: from,
       count: count);
+
+  /// How many there are of the words now listed when rare ones count too.
+  int get _everyWord => uyghur
+      .browse(
+          pos: _kind.isEmpty ? null : _kind,
+          start: _letters,
+          explained: _explained,
+          count: 0)
+      .total;
 
   Entry _entry(int at) => (_pages[at ~/ _pageSize] ??=
       _fetch(at - at % _pageSize, _pageSize).entries)[at % _pageSize];
@@ -118,14 +127,14 @@ class _BrowsePageState extends State<BrowsePage> {
               onPressed: () => showPhrases(context, widget.script),
             ),
             FilterChip(
+              label: const Text('Most used'),
+              selected: _common,
+              onSelected: (value) => _choose(() => _common = value),
+            ),
+            FilterChip(
               label: const Text('With a meaning'),
               selected: _explained,
               onSelected: (value) => _choose(() => _explained = value),
-            ),
-            FilterChip(
-              label: const Text('Common'),
-              selected: _common,
-              onSelected: (value) => _choose(() => _common = value),
             ),
           ]),
       const SizedBox(height: 12),
@@ -144,7 +153,11 @@ class _BrowsePageState extends State<BrowsePage> {
         controller: _start,
         textDirection: directionOf(_start.text),
         autocorrect: false,
-        onChanged: (_) => _choose(() => _letter = ''),
+        // What is typed is looked for among all the words.
+        onChanged: (_) => _choose(() {
+          _letter = '';
+          _common = false;
+        }),
         decoration: InputDecoration(
           labelText: 'Begins with, in any script',
           border: const OutlineInputBorder(),
@@ -158,8 +171,19 @@ class _BrowsePageState extends State<BrowsePage> {
         ),
       ),
       const SizedBox(height: 12),
-      Text(_total == 1 ? '1 word' : '${_grouped(_total)} words',
-          style: theme.textTheme.titleSmall),
+      Wrap(
+          spacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+                '${_grouped(_total)} ${_common ? 'most used ' : ''}${_total == 1 ? 'word' : 'words'}',
+                style: theme.textTheme.titleSmall),
+            if (_common)
+              TextButton(
+                onPressed: () => _choose(() => _common = false),
+                child: Text('Show all ${_grouped(_everyWord)}'),
+              ),
+          ]),
     ]);
   }
 

@@ -134,6 +134,7 @@ public sealed partial class UyghurDictionary
     private readonly int _besideWithin;
     private readonly List<string> _besideOrders, _besideStates, _besideWhose, _besideAfter;
     private readonly string _besideNamed;
+    private readonly (string Told, string Meant, string Building, List<string> Places) _besideGoing;
     private readonly Dictionary<string, string[]> _needSaid;
     private readonly Dictionary<string, Dictionary<string, string>> _guesses;
     private readonly HashSet<string> _none, _nots, _stops, _someone, _people;
@@ -228,6 +229,8 @@ public sealed partial class UyghurDictionary
         (_withObject, _besideWithin) = (Pairs(beside.GetProperty("withObject")), beside.GetProperty("within").GetInt32());
         (_besideOrders, _besideStates, _besideWhose, _besideAfter) = ([.. ListIn(beside, "orders")], [.. ListIn(beside, "states")], [.. ListIn(beside, "whose")], [.. ListIn(beside, "after")]);
         _besideNamed = beside.GetProperty("named").GetString()!;
+        var going = beside.GetProperty("going");
+        _besideGoing = (going.GetProperty("told").GetString()!, going.GetProperty("meant").GetString()!, going.GetProperty("building").GetString()!, [.. ListIn(going, "places")]);
         (_besidePersons, _besideOwners) = (ListIn(beside, "persons"), ListIn(beside, "owners"));
         _owned = new Regex(grammar.GetProperty("idioms").GetProperty("find").GetString()!, RegexOptions.CultureInvariant);
         _particles = [("", ""), .. grammar.GetProperty("idioms").GetProperty("particles").EnumerateObject().Select(p => (p.Name, p.Value.GetString()!))];
@@ -819,6 +822,9 @@ public sealed partial class UyghurDictionary
                 && (isOwned || before?.Entry.Pos is "adverb" or "postposition" || (before?.Entry.Stem == "ۋە" && i > 1 && found[i - 2].Readings.FirstOrDefault()?.Entry.Pos == "adjective") || (before is { Entry.Pos: "pronoun", Tags.Count: 0 } && _besideWhose.Contains(before.Entry.Stem)))
                 && (ends || (i + 1 < found.Count && IsPlainGap(i) && found[i + 1].Readings.FirstOrDefault() is { } then && _besideAfter.Contains(then.Entry.Stem)))) First(one => one.Entry.Pos == "adjective" && one.Entry.Stem == top.Entry.Stem);
             if (((isOwned && before!.Entry.Stem == _besideNamed) || before?.Entry.Stem.EndsWith(" ئىسمىم", StringComparison.Ordinal) == true) && top.Entry.Pos == "noun") First(one => one.Entry.Pos == "name" && one.Tags.Count == 0);
+            // بازارغا بېرىۋاتىمەن is "going", though it may as well be "giving".
+            if (top.Entry.Stem == _besideGoing.Told && top.Tags.FirstOrDefault() == "progressive" && EndsIn(before, "dative")
+                && (_besideGoing.Places.Contains(before!.Entry.Stem) || before.Entry.Stem.EndsWith(_besideGoing.Building, StringComparison.Ordinal))) First(one => one.Entry.Stem == _besideGoing.Meant);
             var now = found[i].Readings[0].Entry;
             if (now.Pos != "verb" || !_withObject.TryGetValue(now.Stem, out var other)) continue;
             for (var k = i - 1; k >= Math.Max(0, i - _besideWithin) && IsPlainGap(k); k--)

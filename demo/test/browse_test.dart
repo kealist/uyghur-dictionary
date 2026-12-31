@@ -7,6 +7,30 @@ import 'package:uyghur_dictionary_demo/main.dart';
 import 'package:uyghur_dictionary_demo/random.dart';
 
 void main() {
+  test('the verb found for a question with "what" is a statement', () {
+    String said(String text) => [
+          for (final entry in searchFor(text))
+            asStatement(entry, entry.meanings.first)
+        ].join(', ');
+    expect(said('what is he doing'), contains('he is doing'));
+    expect(said('is he sleeping'), contains('is he sleeping'));
+  });
+
+  testWidgets(
+      'Browse opens on the most used words, and shows all of them when asked',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+    final used = uyghur.browse(explained: true, common: mostUsed);
+    expect(used.total, inInclusiveRange(800, 2000));
+    expect(find.text(used.entries.first.lemma), findsOneWidget);
+    await tester.tap(find.textContaining('Show all'));
+    await tester.pumpAndSettle();
+    expect(find.text('ئابابەكرى'), findsOneWidget);
+    expect(find.textContaining('Show all'), findsNothing);
+  });
+
   // Each widget test must load the proverbs afresh.
   setUp(rootBundle.clear);
 
@@ -14,6 +38,8 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Most used'));
     await tester.pumpAndSettle();
     final total = uyghur.browse(explained: true, count: 0).total;
     expect(total, greaterThan(10000));
@@ -40,6 +66,8 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Browse'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Most used'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ي'));
     await tester.pumpAndSettle();
     final found = uyghur.browse(start: 'مەكت', explained: true);
@@ -61,6 +89,8 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Browse'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Most used'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ئابابەكرى'));
     await tester.pumpAndSettle();
     expect(
@@ -73,14 +103,17 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Browse'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Most used'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ي'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Common'));
+    expect(find.textContaining('Show all'), findsNothing);
+    await tester.tap(find.text('Most used'));
     await tester.pumpAndSettle();
-    final common = uyghur.browse(start: 'ي', explained: true, common: 3);
+    final common = uyghur.browse(start: 'ي', explained: true, common: mostUsed);
     expect(common.total,
         lessThan(uyghur.browse(start: 'ي', explained: true).total * 2 ~/ 3));
-    expect(find.text('${common.total} words'), findsOneWidget);
+    expect(find.text('${common.total} most used words'), findsOneWidget);
     expect(find.text(common.entries.first.lemma), findsOneWidget);
   });
 
@@ -121,6 +154,8 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Browse'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Most used'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('All words'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Verbs').last);
@@ -146,6 +181,8 @@ void main() {
   testWidgets('jumps to the end of the whole list', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Most used'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('With a meaning'));
     await tester.pumpAndSettle();

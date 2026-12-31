@@ -505,7 +505,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** The words of a text with the reading first that the words around ask for: ماڭا كىتابنى بېرىپ is about giving, not going. */
   function besideOthers(text, found) {
-    const { withObject, within, persons, owners, orders, states, whose, after, named } = grammar.beside, out = [...found];
+    const { withObject, within, persons, owners, orders, states, whose, after, named, going } = grammar.beside, out = [...found];
     const isPlainGap = (i) => !text.slice(out[i].start + out[i].text.length, out[i + 1].start).trim();
     const endsIn = (reading, tag) => reading?.tags.at(-1) === tag;
     for (let i = 1; i < out.length; i++) {
@@ -522,6 +522,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (ends && top.pos === "noun" && before?.pos === "noun" && !before.tags.length) first(readings.find((one) => orders.includes(one.stem) && one.pos === "verb" && one.tags.join() === "imperative,2sg-polite"));
       if (top.pos === "noun" && states.includes(top.stem) && !top.tags.length && (isOwned || ["adverb", "postposition"].includes(before?.pos) || (before?.stem === "ۋە" && out[i - 2]?.readings[0]?.pos === "adjective") || (before?.pos === "pronoun" && whose.includes(before.stem) && !before.tags.length)) && (ends || (i + 1 < out.length && isPlainGap(i) && after.includes(out[i + 1].readings[0]?.stem)))) first(readings.find((one) => one.pos === "adjective" && one.stem === top.stem));
       if (((isOwned && before.stem === named) || before?.stem.endsWith(" ئىسمىم")) && top.pos === "noun") first(readings.find((one) => one.pos === "name" && !one.tags.length));
+      // بازارغا بېرىۋاتىمەن is "going", though it may as well be "giving".
+      if (top.stem === going.told && top.tags[0] === "progressive" && endsIn(before, "dative") && (going.places.includes(before.stem) || before.stem.endsWith(going.building))) first(readings.find((one) => one.stem === going.meant));
       const now = out[i].readings[0], other = now.pos === "verb" && Object.hasOwn(withObject, now.stem) ? withObject[now.stem] : undefined;
       for (let k = i - 1; other && k >= Math.max(0, i - within) && isPlainGap(k); k--) {
         const earlier = out[k].readings[0];

@@ -1075,6 +1075,15 @@ class UyghurDictionary {
           top.entry.pos == 'noun') {
         first((one) => one.entry.pos == 'name' && one.tags.isEmpty);
       }
+      // بازارغا بېرىۋاتىمەن is "going", though it may as well be "giving".
+      final going = _beside['going'] as Map;
+      if (top.entry.stem == going['told'] &&
+          top.tags.firstOrNull == 'progressive' &&
+          endsIn(before, 'dative') &&
+          ((going['places'] as List).contains(before!.entry.stem) ||
+              before.entry.stem.endsWith(going['building'] as String))) {
+        first((one) => one.entry.stem == going['meant']);
+      }
       final now = out[i].readings.first.entry;
       final other = now.pos == 'verb' ? withObject[now.stem] : null;
       if (other == null) continue;

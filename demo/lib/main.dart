@@ -1289,9 +1289,27 @@ class _Headword extends StatelessWidget {
   }
 
   static String _meaning(Entry entry) {
-    if (entry.meanings.isNotEmpty) return entry.meanings.take(4).join('; ');
+    if (entry.meanings.isNotEmpty) {
+      return entry.meanings
+          .take(4)
+          .map((meaning) => asStatement(entry, meaning))
+          .join('; ');
+    }
     return 'No English meaning yet.';
   }
+}
+
+/// The verb found for "what is he doing" says "he is doing": only a verb with an
+/// ending such as مۇ asks.
+String asStatement(Entry entry, String meaning) {
+  if (entry.pos != 'verb' ||
+      RegExp(r'مۇ$|ام(دۇ|سىز|سەن|سىلەر)$|ەم(دۇ|سىز|سەن|سىلەر)$')
+          .hasMatch(entry.lemma)) return meaning;
+  final asked = RegExp(
+          r'^(is|are|am|was|were|will|can) (i|I|you|he|she|it|we|they) (.+)$')
+      .firstMatch(meaning);
+  if (asked == null) return meaning;
+  return '${asked[2] == 'i' ? 'I' : asked[2]} ${asked[1]} ${asked[3]}';
 }
 
 class _MatchTile extends StatefulWidget {

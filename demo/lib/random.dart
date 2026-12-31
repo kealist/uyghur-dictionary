@@ -8,6 +8,9 @@ import 'main.dart';
 /// How common a word must be to be worth learning first, of 8 grades.
 const commonEnough = 3;
 
+/// How common the thousand or so words are that come first to a learner.
+const mostUsed = 5;
+
 /// A common word by chance, with a meaning, but no names, which would mostly say
 /// "a personal name".
 Entry anyWord([Random? random]) {
