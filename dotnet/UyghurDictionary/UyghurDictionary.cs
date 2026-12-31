@@ -2257,7 +2257,7 @@ public sealed partial class UyghurDictionary
 
     /// <summary>More everyday sentences: "it is on the left", "he is angry with me", "he said he would come", "I drink tea in the morning", and "I would like to have a dog".</summary>
     /// <summary>What says the same in plainer words, by the table "plainer" of the grammar. " | " stands between pieces
-    /// asked one by one; of one after "=" only the first answer counts.</summary>
+    /// asked one by one; of one after "=" only the first answer counts; what follows "#" is the Uyghur itself.</summary>
     private IReadOnlyList<Entry>? Smoothed(string english)
     {
         var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
@@ -2265,7 +2265,7 @@ public sealed partial class UyghurDictionary
         foreach (var (pattern, asSaid, back, drop) in _smoother)
         {
             if (pattern.Match(said) is not { Success: true } match) continue;
-            var parts = match.Result(asSaid).Split(" | ").Select(piece => piece.StartsWith('=') ? [.. AnswersTo(piece[1..]).Take(1)] : AnswersTo(piece.Trim())).ToList();
+            var parts = match.Result(asSaid).Split(" | ").Select(piece => piece.StartsWith('#') ? [InWords(piece[1..], english.Trim().TrimEnd('.', '?', '!')) with { Pos = "interjection" }] : piece.StartsWith('=') ? [.. AnswersTo(piece[1..]).Take(1)] : AnswersTo(piece.Trim())).ToList();
             if (parts.Any(part => part.Count == 0)) continue;
             return [.. parts.SelectMany(part => part).Where(part => part.Lemma != drop).Select(part =>
             {

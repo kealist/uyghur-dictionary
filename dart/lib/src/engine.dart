@@ -4002,7 +4002,7 @@ class UyghurDictionary {
 
   /// What says the same in plainer words, by the table "plainer" of the grammar.
   /// " | " stands between pieces asked one by one; of one after "=" only the
-  /// first answer counts.
+  /// first answer counts; what follows "#" is the Uyghur itself.
   List<Entry>? _smoothed(String english) {
     final said =
         english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
@@ -4015,9 +4015,16 @@ class UyghurDictionary {
             .replaceAllMapped(
                 RegExp(r'\$(\d)'), (m) => match[int.parse(m[1]!)] ?? '')
             .split(' | '))
-          piece.startsWith('=')
-              ? _answersTo(piece.substring(1)).take(1).toList()
-              : _answersTo(piece.trim())
+          piece.startsWith('#')
+              ? [
+                  _inWords(
+                      piece.substring(1),
+                      english.trim().replaceFirst(RegExp(r'[.?!]+$'), ''),
+                      'interjection')
+                ]
+              : piece.startsWith('=')
+                  ? _answersTo(piece.substring(1)).take(1).toList()
+                  : _answersTo(piece.trim())
       ];
       if (parts.any((part) => part.isEmpty)) continue;
       return [
