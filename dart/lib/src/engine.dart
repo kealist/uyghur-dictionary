@@ -4957,7 +4957,7 @@ class UyghurDictionary {
             (m) => '${m[1]} off at ${m[2]} station')
         .replaceFirstMapped(
             RegExp(
-                r'\b(?<!\b(?:the|a) )(walk|walks|walked|walking) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that) )?[a-z]+)\b'),
+                r'\b(?<!\b(?:the|a) )(walk|walks|walked|walking) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that|these|those|every|another|some|both) )?(?:(?:[a-z]+(?:\x27s)? ){0,3}?[a-z]+(?= (?:with|yesterday|today|tomorrow|every|in|on|at|from|and|because|when|alone|together|again)\b|$)|[a-z]+))\b'),
             (m) => '${_goes[m[1]]} ${m[2]} on foot');
     if (other == said) return null;
     final isOrder =
@@ -12062,6 +12062,16 @@ class UyghurDictionary {
         if (!isPlain && at > 0 && clauseEnd == at) {
           at += words;
           nounEnd = clauseEnd = at;
+          continue;
+        }
+        // "The man in the car laughed": the man did.
+        if (!isPlain &&
+            at > 0 &&
+            nounEnd == at &&
+            nounFrom < 2 &&
+            !answers.any((answer) => answer?.pos == 'verb')) {
+          at += words;
+          nounEnd = at;
           continue;
         }
         nounFrom = at;

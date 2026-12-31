@@ -942,6 +942,16 @@ void main() {
       ("he lives in my father's new house", 'ئاتامنىڭ يېڭى ئۆيىدە ياشايدۇ'),
       ('the door of every house is open', 'ھەر ئۆينىڭ ئىشىكى ئوچۇق'),
       ('i went to all the villages', 'ھەممە يېزىلارغا باردىم'),
+      ('the man in the car left', 'ماشىنىدىكى ئادەم كەتتى'),
+      ('the man in the shop gave me bread', 'دۇكاندىكى ئادەم ماڭا نان بەردى'),
+      ('the letter from my brother arrived', 'ئاكامدىن كەلگەن خەت يېتىپ كەلدى'),
+      (
+        'the people in the city left yesterday',
+        'شەھەردىكى كىشىلەر تۈنۈگۈن كەتتى'
+      ),
+      ('he walked to every house with me', 'ھەر ئۆيگە مەن بىلەن پىيادە باردى'),
+      ('we walked to the river yesterday', 'دەرياغا تۈنۈگۈن پىيادە باردۇق'),
+      ('he walked to the red house', 'قىزىل ئۆيگە پىيادە باردى'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

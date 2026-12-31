@@ -2610,7 +2610,7 @@ public sealed partial class UyghurDictionary
         other = Regex.Replace(other, @"\b(take|takes|took|taken|taking) (?!the bus\b)((?:the|an?|this|that|the next|the last|the first) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat))\b", found => $"{Gets(found.Groups[1].Value)} on {found.Groups[2].Value}");
         other = Regex.Replace(other, @"\b((?:get|gets|got|getting) off) (?=(?:the|a|an|my|your|his|her|our|their|this|that) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat)\b)", "$1 from ");
         other = Regex.Replace(other, @"\b(get|got|getting) off at (the next|this|that|the last) stop\b", "$1 off at $2 station");
-        other = Regex.Replace(other, @"\b(?<!\b(?:the|a) )(walk|walks|walked|walking) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that) )?[a-z]+)\b", found => $"{Goes(found.Groups[1].Value)} {found.Groups[2].Value} on foot");
+        other = Regex.Replace(other, @"\b(?<!\b(?:the|a) )(walk|walks|walked|walking) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that|these|those|every|another|some|both) )?(?:(?:[a-z]+(?:'s)? ){0,3}?[a-z]+(?= (?:with|yesterday|today|tomorrow|every|in|on|at|from|and|because|when|alone|together|again)\b|$)|[a-z]+))\b", found => $"{Goes(found.Groups[1].Value)} {found.Groups[2].Value} on foot");
         return other == said ? null : AnswersTo(Regex.IsMatch(said, "^(take|walk) ") && other.StartsWith("go ", StringComparison.Ordinal) ? "please " + other : other);
     }
 
@@ -5642,6 +5642,8 @@ public sealed partial class UyghurDictionary
                 answers.AddRange(things.Entries);
                 // "The man who works in the city knows": the man does.
                 if (!things.IsPlain && at > 0 && clauseEnd == at) nounEnd = clauseEnd = at + size;
+                // "The man in the car laughed": the man did.
+                else if (!things.IsPlain && at > 0 && nounEnd == at && nounFrom < 2 && !answers.Any(answer => answer?.Pos == "verb")) nounEnd = at + size;
                 else (nounFrom, nounEnd) = (at, things.IsPlain ? at + size : -1);
                 continue;
             }

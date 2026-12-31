@@ -259,6 +259,18 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       _as(parts[foot - 1], parts[foot - 1].lemma.replaceFirst(' ', ' پىيادە '))
     ]).toList());
   }
+  // "He walked to the red house with me": پىيادە stands right before the verb.
+  if (foot > 0) {
+    final going = parts.indexWhere((part) => part.pos == 'verb');
+    if (going >= 0 &&
+        going < foot &&
+        RegExp(r'^(بار|كەت|كەل)[^ ]*$').hasMatch(parts[going].lemma)) {
+      final verb = parts[going].lemma;
+      final rest = inUyghurOrder(text, [...parts]..removeAt(foot));
+      final at = rest?.indexOf(verb) ?? -1;
+      if (at >= 0) return rest!.replaceRange(at, at, 'پىيادە ');
+    }
+  }
   // "I got up late this morning": كەچ stands right before the verb.
   final late = parts.indexWhere((e) => e.lemma == 'كەچ');
   if (late > 0 &&
@@ -1456,6 +1468,37 @@ List<Entry> _described(String text, List<Entry> answers) {
       all[i] = _as(all[i], '${lemma.substring(0, lemma.length - 1)}ىكى');
       all.insert(i - 1, all.removeAt(i));
       break;
+    }
+  }
+  // "The man in the car laughed" is ماشىنىدىكى ئادەم كۈلدى, and "the letter from my
+  // brother arrived" ئاكامدىن كەلگەن خەت.
+  if (RegExp(r'^(the|a|an|my|your|his|her|our|their) [a-z]+ '
+              r'(in|on|at|near|under|behind|next to|in front of|from) ')
+          .hasMatch(text) &&
+      all.isNotEmpty &&
+      all.first.pos == 'noun') {
+    final place = all.indexWhere(
+        (e) =>
+            const {'noun', 'name'}.contains(e.pos) &&
+            RegExp(r'[دت](ى?ن|[اە])$').hasMatch(e.lemma),
+        1);
+    if (place > 0 &&
+        place + 1 < all.length &&
+        all[place + 1].pos == 'verb' &&
+        all.sublist(1, place).every((e) =>
+            const {'adjective', 'determiner', 'pronoun', 'numeral'}
+                .contains(e.pos) ||
+            e.lemma.endsWith('نىڭ'))) {
+      final lemma = all[place].lemma;
+      final words = [
+        ...all.sublist(1, place).map((e) => e.lemma),
+        lemma.endsWith('ن')
+            ? '$lemma كەلگەن'
+            : '${lemma.substring(0, lemma.length - 1)}ىكى',
+        all.first.lemma
+      ];
+      all.replaceRange(0, place + 1, [_as(all.first, words.join(' '))]);
+      return all;
     }
   }
   final thing = RegExp(r'^(the|my|your|his|her|our|their) [a-z]+ '

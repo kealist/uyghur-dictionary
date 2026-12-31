@@ -1775,7 +1775,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     const go = { take: "go", takes: "goes", took: "went", taken: "gone", taking: "going", walk: "go", walks: "goes", walked: "went", walking: "going" }, get = { take: "get", takes: "gets", took: "got", taken: "got", taking: "getting" };
     const other = said.replace(/\b(take|takes|took|taken|taking) (?:the |an? )(taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that) )?[a-z]+)\b/, (_, take, by, to) => `${go[take]} ${to} by ${by}`).replace(/\b(take|takes|took|taken|taking) (?!the bus\b)((?:the|an?|this|that|the next|the last|the first) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat))\b/, (_, take, thing) => `${get[take]} on ${thing}`)
-      .replace(/\b((?:get|gets|got|getting) off) (?=(?:the|a|an|my|your|his|her|our|their|this|that) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat)\b)/, "$1 from ").replace(/\b(get|got|getting) off at (the next|this|that|the last) stop\b/, "$1 off at $2 station").replace(/\b(?<!\b(?:the|a) )(walk|walks|walked|walking) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that) )?[a-z]+)\b/, (_, walk, to) => `${go[walk]} ${to} on foot`);
+      .replace(/\b((?:get|gets|got|getting) off) (?=(?:the|a|an|my|your|his|her|our|their|this|that) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat)\b)/, "$1 from ").replace(/\b(get|got|getting) off at (the next|this|that|the last) stop\b/, "$1 off at $2 station").replace(/\b(?<!\b(?:the|a) )(walk|walks|walked|walking) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that|these|those|every|another|some|both) )?(?:(?:[a-z]+(?:'s)? ){0,3}?[a-z]+(?= (?:with|yesterday|today|tomorrow|every|in|on|at|from|and|because|when|alone|together|again)\b|$)|[a-z]+))\b/, (_, walk, to) => `${go[walk]} ${to} on foot`);
     if (/^which (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat) (.* )?(?:take|get on)$/.test(said)) {
       const parts = answersTo(said.replace(/(take|get on)$/, "get  on")), at = parts.findIndex((part) => part.pos === "noun");
       return at < 0 ? parts : parts.map((part, i) => (i === at ? { ...part, lemma: decline(part.stem, ["dative"])[0] } : part));
@@ -4063,6 +4063,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         answers.push(...things.entries);
         // "The man who works in the city knows": the man does.
         if (!things.isPlain && at && clauseEnd === at) nounEnd = clauseEnd = at + size;
+        // "The man in the car laughed": the man did.
+        else if (!things.isPlain && at && nounEnd === at && nounFrom < 2 && !answers.some((answer) => answer?.pos === "verb")) nounEnd = at + size;
         else [nounFrom, nounEnd] = [at, things.isPlain ? at + size : -1];
         continue;
       }
