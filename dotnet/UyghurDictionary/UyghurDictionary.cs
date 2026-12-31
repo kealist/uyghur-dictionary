@@ -132,6 +132,8 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _needOwners, _withObject;
     private readonly HashSet<string> _besidePersons, _besideOwners;
     private readonly int _besideWithin;
+    private readonly List<string> _besideOrders, _besideStates, _besideWhose, _besideAfter;
+    private readonly string _besideNamed;
     private readonly Dictionary<string, string[]> _needSaid;
     private readonly Dictionary<string, Dictionary<string, string>> _guesses;
     private readonly HashSet<string> _none, _nots, _stops, _someone, _people;
@@ -224,6 +226,8 @@ public sealed partial class UyghurDictionary
         // By code, so that it does not matter which ى or ك a word was typed with.
         var beside = grammar.GetProperty("beside");
         (_withObject, _besideWithin) = (Pairs(beside.GetProperty("withObject")), beside.GetProperty("within").GetInt32());
+        (_besideOrders, _besideStates, _besideWhose, _besideAfter) = ([.. ListIn(beside, "orders")], [.. ListIn(beside, "states")], [.. ListIn(beside, "whose")], [.. ListIn(beside, "after")]);
+        _besideNamed = beside.GetProperty("named").GetString()!;
         (_besidePersons, _besideOwners) = (ListIn(beside, "persons"), ListIn(beside, "owners"));
         _owned = new Regex(grammar.GetProperty("idioms").GetProperty("find").GetString()!, RegexOptions.CultureInvariant);
         _particles = [("", ""), .. grammar.GetProperty("idioms").GetProperty("particles").EnumerateObject().Select(p => (p.Name, p.Value.GetString()!))];
@@ -807,6 +811,14 @@ public sealed partial class UyghurDictionary
                 bool IsLikely(Reading one) => IsSaid(one) && _withObject.ContainsValue(one.Entry.Stem);
                 First(readings.Any(IsLikely) ? IsLikely : IsSaid);
             }
+            var ends = SentenceEnd().IsMatch(text[(start + word.Length)..]);
+            var isOwned = before?.Entry.Pos == "noun" && before.Tags.Count > 0 && _besideOwners.Contains(before.Tags[^1]);
+            // "Drink water", not "the inside of water"; "he is sick", not "that illness"; "my name is Alim".
+            if (ends && top.Entry.Pos == "noun" && before is { Entry.Pos: "noun", Tags.Count: 0 }) First(one => _besideOrders.Contains(one.Entry.Stem) && one.Entry.Pos == "verb" && string.Join(",", one.Tags) == "imperative,2sg-polite");
+            if (top.Entry.Pos == "noun" && _besideStates.Contains(top.Entry.Stem) && top.Tags.Count == 0
+                && (isOwned || before?.Entry.Pos is "adverb" or "postposition" || (before?.Entry.Stem == "ۋە" && i > 1 && found[i - 2].Readings.FirstOrDefault()?.Entry.Pos == "adjective") || (before is { Entry.Pos: "pronoun", Tags.Count: 0 } && _besideWhose.Contains(before.Entry.Stem)))
+                && (ends || (i + 1 < found.Count && IsPlainGap(i) && found[i + 1].Readings.FirstOrDefault() is { } then && _besideAfter.Contains(then.Entry.Stem)))) First(one => one.Entry.Pos == "adjective" && one.Entry.Stem == top.Entry.Stem);
+            if (((isOwned && before!.Entry.Stem == _besideNamed) || before?.Entry.Stem.EndsWith(" ئىسمىم", StringComparison.Ordinal) == true) && top.Entry.Pos == "noun") First(one => one.Entry.Pos == "name" && one.Tags.Count == 0);
             var now = found[i].Readings[0].Entry;
             if (now.Pos != "verb" || !_withObject.TryGetValue(now.Stem, out var other)) continue;
             for (var k = i - 1; k >= Math.Max(0, i - _besideWithin) && IsPlainGap(k); k--)
@@ -2253,7 +2265,7 @@ public sealed partial class UyghurDictionary
         var makesDo = AnswersTo($"{makes.Groups[1].Value} {makes.Groups[2].Value} {makes.Groups[3].Value}");
         var whom = AnswersTo($"give {makes.Groups[2].Value} bread").ElementAtOrDefault(1);
         var what = AnswersTo($"he saw {makes.Groups[4].Value}").Skip(1).ToList();
-        return makesDo.Count == 2 && makesDo[0].Meanings[0].Contains("made") && whom is not null && Regex.IsMatch(whom.Lemma, "[غقك][اە]$") && what.Count > 0 ? [makesDo[0], whom, .. what] : null;
+        return makesDo.Count == 2 && makesDo[0].Meanings[0].Contains("made") && whom is not null && Regex.IsMatch(whom.Lemma, "[غقكگڭ][اە]$") && what.Count > 0 ? [makesDo[0], whom, .. what] : null;
     }
 
     /// <summary>"Where is he living" is about staying, not being alive; "which book did your brother buy" is as "which book did he buy", with who; and "who cooked it" as "he cooked it".</summary>

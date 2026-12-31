@@ -206,6 +206,15 @@ public class CasesTests
                 Dictionary.AnalyzeText(c[0].GetString()!).Select(w => (w.Text, w.Start, w.Readings.FirstOrDefault()?.Entry.Lemma)));
     }
 
+    [Fact]
+    public void ReadsTheRightWordsInTexts()
+    {
+        foreach (var c in Shared.GetProperty("firstReadings").EnumerateArray())
+            Assert.Equal(
+                c[1].EnumerateArray().Select(w => w.GetString()!),
+                Dictionary.AnalyzeText(c[0].GetString()!).Select(w => $"{w.Readings[0].Entry.Pos}|{w.Readings[0].Entry.Stem}"));
+    }
+
     [Theory, MemberData(nameof(Searches))]
     public void FindsWordsByMeaning(string english, string lemmas) =>
         Assert.Equal(lemmas, string.Join('|', Dictionary.Search(english).Take(lemmas.Split('|').Length).Select(e => e.Lemma)));

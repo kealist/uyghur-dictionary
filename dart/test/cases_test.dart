@@ -86,6 +86,15 @@ void main() {
     });
   }
 
+  for (final [String text, List words] in shared['firstReadings']) {
+    test('reads the right words in "$text"', () {
+      expect([
+        for (final w in uyghur.analyzeText(text))
+          '${w.readings.firstOrNull?.entry.pos}|${w.readings.firstOrNull?.entry.stem}',
+      ], words);
+    });
+  }
+
   for (final [String word, String lemma, List tags] in shared['guess']) {
     test('guesses "$lemma" in "$word"', () {
       final found = uyghur.guess(word);

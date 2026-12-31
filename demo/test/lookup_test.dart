@@ -709,6 +709,7 @@ void main() {
       ('he has been here for an hour', 'بىر سائەتتىن بېرى بۇ يەردە'),
       ('come here and sit down', 'بۇياققا كېلىپ ئولتۇرۇڭ'),
       ('do your homework', 'تاپشۇرۇقىڭىزنى ئىشلەڭ'),
+      ('he made me eat the bread', 'ماڭا ناننى يېگۈزدى'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

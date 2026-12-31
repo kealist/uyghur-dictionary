@@ -505,7 +505,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** The words of a text with the reading first that the words around ask for: ماڭا كىتابنى بېرىپ is about giving, not going. */
   function besideOthers(text, found) {
-    const { withObject, within, persons, owners } = grammar.beside, out = [...found];
+    const { withObject, within, persons, owners, orders, states, whose, after, named } = grammar.beside, out = [...found];
     const isPlainGap = (i) => !text.slice(out[i].start + out[i].text.length, out[i + 1].start).trim();
     const endsIn = (reading, tag) => reading?.tags.at(-1) === tag;
     for (let i = 1; i < out.length; i++) {
@@ -517,6 +517,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (endsIn(before, "genitive") && isSaid(top)) first(readings.find((one) => one.pos !== "verb" && one.tags.some((tag) => owners.includes(tag))));
       // What ends a sentence after its object, or after "washed and", is a verb.
       if ((endsIn(before, "accusative") || (before?.pos === "verb" && endsIn(before, "and-then"))) && top.pos !== "verb" && /^\s*([.!?؟…\n]|$)/.test(text.slice(start + word.length))) first(readings.find((one) => isSaid(one) && Object.values(withObject).includes(one.stem)) ?? readings.find(isSaid));
+      const ends = /^\s*([.!?؟…\n]|$)/.test(text.slice(start + word.length)), isOwned = before?.pos === "noun" && owners.includes(before.tags.at(-1));
+      // "Drink water", not "the inside of water"; "he is sick", not "that illness"; "my name is Alim".
+      if (ends && top.pos === "noun" && before?.pos === "noun" && !before.tags.length) first(readings.find((one) => orders.includes(one.stem) && one.pos === "verb" && one.tags.join() === "imperative,2sg-polite"));
+      if (top.pos === "noun" && states.includes(top.stem) && !top.tags.length && (isOwned || ["adverb", "postposition"].includes(before?.pos) || (before?.stem === "ۋە" && out[i - 2]?.readings[0]?.pos === "adjective") || (before?.pos === "pronoun" && whose.includes(before.stem) && !before.tags.length)) && (ends || (i + 1 < out.length && isPlainGap(i) && after.includes(out[i + 1].readings[0]?.stem)))) first(readings.find((one) => one.pos === "adjective" && one.stem === top.stem));
+      if (((isOwned && before.stem === named) || before?.stem.endsWith(" ئىسمىم")) && top.pos === "noun") first(readings.find((one) => one.pos === "name" && !one.tags.length));
       const now = out[i].readings[0], other = now.pos === "verb" && Object.hasOwn(withObject, now.stem) ? withObject[now.stem] : undefined;
       for (let k = i - 1; other && k >= Math.max(0, i - within) && isPlainGap(k); k--) {
         const earlier = out[k].readings[0];
@@ -1514,7 +1519,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const makes = /^((?:i|you|he|she|we|they) made) (me|him|her|us|them|(?:the|my|your|his|her|our|their) [a-z]+) ([a-z]+) ((?:the|my|your|his|her|our|their|a|an|some) .+)$/.exec(said);
     if (!makes) return undefined;
     const does = answersTo(`${makes[1]} ${makes[2]} ${makes[3]}`), to = answersTo(`give ${makes[2]} bread`)[1], what = answersTo(`he saw ${makes[4]}`).slice(1);
-    return does.length === 2 && does[0].meanings[0].includes("made") && /[غقك][اە]$/.test(to?.lemma) && what.length ? [does[0], to, ...what] : undefined;
+    return does.length === 2 && does[0].meanings[0].includes("made") && /[غقكگڭ][اە]$/.test(to?.lemma) && what.length ? [does[0], to, ...what] : undefined;
   }
 
   /** "Where is he living" is about staying, not being alive; "which book did your brother buy" is as "which book did he buy", with who; and "who cooked it" as "he cooked it". */

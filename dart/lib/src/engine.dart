@@ -1036,6 +1036,45 @@ class UyghurDictionary {
             ? (one) => isSaid(one) && likely.contains(one.entry.stem)
             : isSaid);
       }
+      final ends = _sentenceEnd.hasMatch(text.substring(start + word.length));
+      final isOwned = before?.entry.pos == 'noun' &&
+          owners.contains(before?.tags.lastOrNull);
+      List<dynamic> listed(String name) => _beside[name] as List;
+      // "Drink water", not "the inside of water"; "he is sick", not "that
+      // illness"; "my name is Alim".
+      if (ends &&
+          top.entry.pos == 'noun' &&
+          before?.entry.pos == 'noun' &&
+          before!.tags.isEmpty) {
+        first((one) =>
+            listed('orders').contains(one.entry.stem) &&
+            one.entry.pos == 'verb' &&
+            one.tags.join(',') == 'imperative,2sg-polite');
+      }
+      if (top.entry.pos == 'noun' &&
+          listed('states').contains(top.entry.stem) &&
+          top.tags.isEmpty &&
+          (isOwned ||
+              const ['adverb', 'postposition'].contains(before?.entry.pos) ||
+              before?.entry.stem == 'ۋە' &&
+                  i > 1 &&
+                  out[i - 2].readings.firstOrNull?.entry.pos == 'adjective' ||
+              before?.entry.pos == 'pronoun' &&
+                  listed('whose').contains(before!.entry.stem) &&
+                  before.tags.isEmpty) &&
+          (ends ||
+              i + 1 < out.length &&
+                  isPlainGap(i) &&
+                  listed('after')
+                      .contains(out[i + 1].readings.firstOrNull?.entry.stem))) {
+        first((one) =>
+            one.entry.pos == 'adjective' && one.entry.stem == top.entry.stem);
+      }
+      if ((isOwned && before!.entry.stem == _beside['named'] ||
+              (before?.entry.stem.endsWith(' ئىسمىم') ?? false)) &&
+          top.entry.pos == 'noun') {
+        first((one) => one.entry.pos == 'name' && one.tags.isEmpty);
+      }
       final now = out[i].readings.first.entry;
       final other = now.pos == 'verb' ? withObject[now.stem] : null;
       if (other == null) continue;
@@ -4049,7 +4088,7 @@ class UyghurDictionary {
     return does.length == 2 &&
             does[0].meanings[0].contains('made') &&
             to != null &&
-            RegExp(r'[غقك][اە]$').hasMatch(to.lemma) &&
+            RegExp(r'[غقكگڭ][اە]$').hasMatch(to.lemma) &&
             what.isNotEmpty
         ? [does[0], to, ...what]
         : null;
