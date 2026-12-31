@@ -12470,6 +12470,18 @@ class UyghurDictionary {
                 .firstOrNull ??
             found;
       }
+      // "Please dance" asks for it to be done, and "he is worrying" is no worrying thing.
+      if (size == 1 &&
+          at + 1 == all.length &&
+          const ['noun', 'adjective'].contains(found?.pos) &&
+          (at == 1 && all[0] == 'please' ||
+              at > 1 &&
+                  (_english['justDoing'] as List).contains(all[at]) &&
+                  (all[at - 1] == 's' || being.contains(all[at - 1])) &&
+                  const ['i', 'you', 'he', 'she', 'we', 'they']
+                      .contains(all[at - 2]))) {
+        found = _doneVerb(all[at]) ?? found;
+      }
       if (size == 1 && found?.pos == 'verb') found = turned(found!, at);
       // "I know him" is about being acquainted.
       if ((whom['know'] as Map)[found?.stem] case final String known

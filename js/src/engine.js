@@ -4196,6 +4196,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (size === 1 && at < all.length && (isActed === "had" || (found?.pos !== "verb" && (isActed || (isDoing && isObjectAt(all, at + 1)))))) found = doneVerb(all[at]) ?? found;
       // "Dry your hands" is what to do with them.
       if ((at === 0 ? !followsThe : (wasOrder && all[at - 1] === "and") || all[at - 1] === "please") && size === 1 && found?.pos === "adjective" && afterAction.includes(all[at + 1])) found = searchPhrase(`to ${all[at]}`, all[at]).find((entry) => entry.pos === "verb" && objects.verbs.includes(entry.stem)) ?? found;
+      // "Please dance" asks for it to be done, and "he is worrying" is no worrying thing.
+      if (size === 1 && at + 1 === all.length && ["noun", "adjective"].includes(found?.pos) && ((at === 1 && all[0] === "please") || (grammar.english.justDoing.includes(all[at]) && (all[at - 1] === "s" || being.includes(all[at - 1])) && ["i", "you", "he", "she", "we", "they"].includes(all[at - 2])))) found = doneVerb(all[at]) ?? found;
       if (size === 1 && found?.pos === "verb") found = turned(found, at);
       // "I know him" is about being acquainted.
       const { whom } = grammar.english;

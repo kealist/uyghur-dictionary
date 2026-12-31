@@ -2850,6 +2850,7 @@
 {"stem":"خېرىدار كۈت","harmony":"front","meanings":["to wait for a buyer"],"start":"verb-guz","common":4},
 {"stem":"خېمىر يۇغۇر","harmony":"back","meanings":["to knead dough"],"start":"verb-guz","common":4},
 {"stem":"خەت ئەۋەت","harmony":"front","fixed":true,"meanings":["to send a letter"],"start":"verb-guz","common":4},
+{"stem":"خەت باس","harmony":"back","meanings":["to type"],"common":4},
 {"stem":"خەت تارت","harmony":"back","meanings":["to draw a line"],"start":"verb-guz","common":4},
 {"stem":"خەت ياز","harmony":"back","meanings":["to write a letter"],"common":4},
 {"stem":"خەتلە","harmony":"front","meanings":["to register","to list"]},
