@@ -670,6 +670,12 @@ void main() {
         'if you go to the market, buy bread',
         'ئەگەر بازارغا بارسىڭىز، نان سېتىۋېلىڭ'
       ),
+      ('which book did you read', 'قايسى كىتابنى ئوقۇدىڭىز'),
+      ('which book did your brother buy', 'ئاكىڭىز قايسى كىتابنى سېتىۋالدى'),
+      ('which city do you live in', 'قايسى شەھەردە ياشايسىز'),
+      ('who paid the bill', 'ھېساباتنى كىم تۆلىدى'),
+      ('where are you living', 'قەيەردە تۇرۇۋاتىسىز'),
+      ('who will work', 'كىم ئىشلەيدۇ'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

@@ -3863,6 +3863,125 @@ class UyghurDictionary {
         : null;
   }
 
+  /// "Where is he living" is about staying, not being alive; "which book did your
+  /// brother buy" is as "which book did he buy", with who; and "who cooked it" as
+  /// "he cooked it".
+  List<Entry>? _questioned(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ') ||
+        !RegExp(r'^(?:what|where|when|why|how|who|which|whose) ')
+            .hasMatch(said)) return null;
+    bool isSaid(Entry part) =>
+        part.pos == 'verb' && !part.meanings[0].startsWith('to ');
+    bool isBroken(List<Entry> parts) =>
+        !parts.any((part) => isSaid(part) || part.pos == 'interjection') ||
+        parts.any((part) => part.pos == 'verb' && !isSaid(part));
+    List<Entry> reworded(List<Entry> parts, Pattern from, String to) => [
+          for (final part in parts)
+            _meaning(part, [
+              for (final meaning in part.meanings)
+                meaning.replaceFirst(from, to)
+            ])
+        ];
+    final living = RegExp(
+            r'^((?:where|when|why|how|who) (?:is|are|was|were|am) (?:i |you |he |she |it |we |they |(?:(?:the|my|your|his|her|our|their) [a-z]+) )?)living( .+)?$')
+        .firstMatch(said);
+    if (living != null)
+      return reworded(_answersTo('${living[1]}staying${living[2] ?? ''}'),
+          'staying', 'living');
+    if (RegExp(
+            r'^how (?=(?:are|is|were|was) (?:you|he|she|we|they|(?:(?:the|my|your|his|her|our|their) [a-z]+)) (?!doing$)[a-z]+ing\b)')
+        .hasMatch(said)) {
+      return [
+        _inWords('قانداق', 'how', 'determiner'),
+        ..._answersTo(said.replaceFirst('how ', 'why ')).skip(1)
+      ];
+    }
+    List<Entry> usual() => _answersTo(said.replaceFirst(' ', '  '));
+    final sub = RegExp(
+            r'^((?:what|where|when|why|how|who|which|whose) (?:[a-z]+ ){0,3}?(?:do|does|did|will|can) )((?:(?:the|my|your|his|her|our|their) [a-z]+)) (.+)$')
+        .firstMatch(said);
+    if (sub != null && isBroken(usual())) {
+      final parts = _answersTo(
+          '${sub[1]!.replaceFirst(RegExp(r'\bdo $'), 'does ')}he ${sub[3]}');
+      final at = parts.indexWhere(isSaid), came = _answersTo('${sub[2]} came');
+      if (at < 1 || came.length < 2) return null;
+      final subject = came.take(came.length - 1);
+      return RegExp(r'^(?:which|whose) ').hasMatch(said)
+          ? [...subject, ...parts]
+          : [...parts.take(at), ...subject, ...parts.skip(at)];
+    }
+    // What "which book" was read is قايسى كىتابنى, and where one lives قايسى شەھەردە.
+    if (RegExp(
+            r'^(?:which|whose) (?!.*\b(?:take|taking|catch|ride)\b)[a-z]+ (?:[a-z]+ )?(?:do|does|did|are|is|was|were|will|can|should|have|has) (?:i|you|he|she|we|they)\b')
+        .hasMatch(said)) {
+      final inIt = RegExp(
+              r'^(which [a-z]+ .+ (?:live|living|work|working|stay|staying|sleep|sleeping|study|studying|born)) (?:in|at)$')
+          .firstMatch(said);
+      final parts = (inIt != null
+              ? _answersTo(inIt[1]!.replaceFirst(' ', '  '))
+              : usual())
+          .toList();
+      final at = parts.firstOrNull?.meanings[0] == 'which one' ? 0 : 1;
+      final last = parts.lastIndexWhere(isSaid);
+      if (last != at + 1) return null;
+      final thing = parts[at];
+      final isBare = at == 0
+          ? thing.lemma == 'قايسىسى'
+          : thing.pos == 'noun' &&
+              (said.startsWith('whose')
+                  ? thing.lemma.endsWith('ى')
+                  : thing.lemma == thing.stem);
+      if (!isBare ||
+          parts.skip(last + 1).any((part) => part.lemma.endsWith('نى'))) {
+        return null;
+      }
+      final lemma = inIt != null
+          ? (at == 0 ? null : decline(thing.stem, ['locative']).firstOrNull)
+          : _objectVerbs.contains(parts[last].stem)
+              ? '${thing.lemma}نى'
+              : null;
+      if (lemma == null) return null;
+      parts[at] = _meaning(
+          _inWords(lemma, thing.meanings[0], thing.pos, thing.stem),
+          thing.meanings);
+      return parts;
+    }
+    final who =
+        RegExp(r'^who ((?:will |can |has |did not |does not )?)([a-z]+)( .+)?$')
+            .firstMatch(said);
+    if (who == null ||
+        said == 'who left' ||
+        const [
+          'is',
+          'are',
+          'was',
+          'were',
+          'am',
+          'do',
+          'does',
+          'did',
+          'will',
+          'can',
+          'has',
+          'have',
+          'else',
+          'would',
+          'should'
+        ].contains(who[2]) ||
+        !isBroken(usual())) {
+      return null;
+    }
+    final does = _answersTo('he ${who[1]}${who[2]}${who[3] ?? ''}');
+    return does.any(isSaid)
+        ? [
+            _inWords('كىم', 'who', 'pronoun'),
+            ...reworded(does, RegExp('^he '), '')
+          ]
+        : null;
+  }
+
   /// "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە
   /// قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.
   List<Entry>? _visiting(String english) {
@@ -4331,7 +4450,8 @@ class UyghurDictionary {
   }
 
   List<Entry> _answersTo(String english) {
-    if ((_inHalves(english) ??
+    if ((_questioned(english) ??
+            _inHalves(english) ??
             _shortTime(english) ??
             _unwell(english) ??
             _holding(english) ??

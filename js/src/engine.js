@@ -1464,6 +1464,33 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return under && under[1].includes(" ") && !isWhole(usual()) ? both(under[1], under[2]) : undefined;
   }
 
+  /** "Where is he living" is about staying, not being alive; "which book did your brother buy" is as "which book did he buy", with who; and "who cooked it" as "he cooked it". */
+  function questioned(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ") || !/^(?:what|where|when|why|how|who|which|whose) /.test(said)) return undefined;
+    const isSaid = (part) => part.pos === "verb" && !part.meanings[0].startsWith("to "), isBroken = (parts) => !parts.some((part) => isSaid(part) || part.pos === "interjection") || parts.some((part) => part.pos === "verb" && !isSaid(part));
+    const reworded = (parts, from, to) => parts.map((part) => ({ ...part, meanings: part.meanings.map((meaning) => meaning.replace(from, to)) }));
+    const living = /^((?:where|when|why|how|who) (?:is|are|was|were|am) (?:i |you |he |she |it |we |they |(?:(?:the|my|your|his|her|our|their) [a-z]+) )?)living( .+)?$/.exec(said);
+    if (living) return reworded(answersTo(`${living[1]}staying${living[2] ?? ""}`), "staying", "living");
+    if (/^how (?=(?:are|is|were|was) (?:you|he|she|we|they|(?:(?:the|my|your|his|her|our|their) [a-z]+)) (?!doing$)[a-z]+ing\b)/.test(said)) return [{ ...inWords("قانداق", "how"), pos: "determiner" }, ...answersTo(said.replace(/^how /, "why ")).slice(1)];
+    const sub = /^((?:what|where|when|why|how|who|which|whose) (?:[a-z]+ ){0,3}?(?:do|does|did|will|can) )((?:(?:the|my|your|his|her|our|their) [a-z]+)) (.+)$/.exec(said), usual = () => answersTo(said.replace(" ", "  "));
+    if (sub && isBroken(usual())) {
+      const parts = answersTo(`${sub[1].replace(/\bdo $/, "does ")}he ${sub[3]}`), at = parts.findIndex(isSaid), who = answersTo(`${sub[2]} came`).slice(0, -1);
+      return at > 0 && who.length ? (/^(?:which|whose) /.test(said) ? [...who, ...parts] : [...parts.slice(0, at), ...who, ...parts.slice(at)]) : undefined;
+    }
+    // What "which book" was read is قايسى كىتابنى, and where one lives قايسى شەھەردە.
+    if (/^(?:which|whose) (?!.*\b(?:take|taking|catch|ride)\b)[a-z]+ (?:[a-z]+ )?(?:do|does|did|are|is|was|were|will|can|should|have|has) (?:i|you|he|she|we|they)\b/.test(said)) {
+      const inIt = /^(which [a-z]+ .+ (?:live|living|work|working|stay|staying|sleep|sleeping|study|studying|born)) (?:in|at)$/.exec(said), parts = inIt ? answersTo(inIt[1].replace(" ", "  ")) : usual(), last = parts.findLastIndex(isSaid), verb = parts[last], at = parts[0]?.meanings[0] === "which one" ? 0 : 1, thing = parts[at];
+      if (last !== at + 1 || !(at ? thing.pos === "noun" && (said.startsWith("whose") ? /ى$/.test(thing.lemma) : thing.lemma === thing.stem) : thing.lemma === "قايسىسى") || parts.slice(last + 1).some((part) => part.lemma.endsWith("نى"))) return undefined;
+      const lemma = inIt ? at && decline(thing.stem, ["locative"])[0] : grammar.english.objects.verbs.includes(verb.stem) && `${thing.lemma}نى`;
+      return lemma ? parts.map((part, i) => (i === at ? { ...part, ...inWords(lemma, part.meanings[0]), meanings: part.meanings, pos: part.pos, stem: part.stem } : part)) : undefined;
+    }
+    const who = /^who ((?:will |can |has |did not |does not )?)([a-z]+)( .+)?$/.exec(said);
+    if (!who || said === "who left" || ["is", "are", "was", "were", "am", "do", "does", "did", "will", "can", "has", "have", "else", "would", "should"].includes(who[2]) || !isBroken(usual())) return undefined;
+    const does = answersTo(`he ${who[1]}${who[2]}${who[3] ?? ""}`);
+    return does.some(isSaid) ? [{ ...inWords("كىم", "who"), pos: "pronoun" }, ...reworded(does, /^he /, "")] : undefined;
+  }
+
   /** "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق. */
   function visiting(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1608,7 +1635,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
+    const short = questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

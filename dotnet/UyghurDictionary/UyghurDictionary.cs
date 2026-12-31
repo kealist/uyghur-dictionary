@@ -2191,6 +2191,45 @@ public sealed partial class UyghurDictionary
         return Regex.Match(said, @"^(?!(?:if|when|because|after|before|while|until|since|although|even if|even though) )(.+?)(?<! that),? ((?:if|when|because|after|before|while|until|since|although|even if|even though) (?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+)$") is { Success: true } under && under.Groups[1].Value.Contains(' ') && !IsWhole(Usual()) ? Both(under.Groups[1].Value, under.Groups[2].Value) : null;
     }
 
+    /// <summary>"Where is he living" is about staying, not being alive; "which book did your brother buy" is as "which book did he buy", with who; and "who cooked it" as "he cooked it".</summary>
+    private IReadOnlyList<Entry>? Questioned(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ") || !Regex.IsMatch(said, "^(?:what|where|when|why|how|who|which|whose) ")) return null;
+        static bool IsSaid(Entry part) => part.Pos == "verb" && !part.Meanings[0].StartsWith("to ", StringComparison.Ordinal);
+        static bool IsBroken(IReadOnlyList<Entry> parts) => !parts.Any(part => IsSaid(part) || part.Pos == "interjection") || parts.Any(part => part.Pos == "verb" && !IsSaid(part));
+        static IEnumerable<Entry> Reworded(IEnumerable<Entry> parts, string from, string to) => parts.Select(part => part with { Meanings = [.. part.Meanings.Select(meaning => new Regex(from).Replace(meaning, to, 1))] });
+        if (Regex.Match(said, @"^((?:where|when|why|how|who) (?:is|are|was|were|am) (?:i |you |he |she |it |we |they |(?:(?:the|my|your|his|her|our|their) [a-z]+) )?)living( .+)?$") is { Success: true } living) return [.. Reworded(AnswersTo($"{living.Groups[1].Value}staying{living.Groups[2].Value}"), "staying", "living")];
+        if (Regex.IsMatch(said, @"^how (?=(?:are|is|were|was) (?:you|he|she|we|they|(?:(?:the|my|your|his|her|our|their) [a-z]+)) (?!doing$)[a-z]+ing\b)")) return [InWords("قانداق", "how") with { Pos = "determiner" }, .. AnswersTo("why " + said[4..]).Skip(1)];
+        IReadOnlyList<Entry> Usual() => AnswersTo(new Regex(" ").Replace(said, "  ", 1));
+        if (Regex.Match(said, @"^((?:what|where|when|why|how|who|which|whose) (?:[a-z]+ ){0,3}?(?:do|does|did|will|can) )((?:(?:the|my|your|his|her|our|their) [a-z]+)) (.+)$") is { Success: true } sub && IsBroken(Usual()))
+        {
+            var parts = AnswersTo($"{Regex.Replace(sub.Groups[1].Value, @"\bdo $", "does ")}he {sub.Groups[3].Value}").ToList();
+            var at = parts.FindIndex(IsSaid);
+            var subject = AnswersTo(sub.Groups[2].Value + " came").SkipLast(1).ToList();
+            return at < 1 || subject.Count == 0 ? null : Regex.IsMatch(said, "^(?:which|whose) ") ? [.. subject, .. parts] : [.. parts.Take(at), .. subject, .. parts.Skip(at)];
+        }
+        // What "which book" was read is قايسى كىتابنى, and where one lives قايسى شەھەردە.
+        if (Regex.IsMatch(said, @"^(?:which|whose) (?!.*\b(?:take|taking|catch|ride)\b)[a-z]+ (?:[a-z]+ )?(?:do|does|did|are|is|was|were|will|can|should|have|has) (?:i|you|he|she|we|they)\b"))
+        {
+            var inIt = Regex.Match(said, "^(which [a-z]+ .+ (?:live|living|work|working|stay|staying|sleep|sleeping|study|studying|born)) (?:in|at)$");
+            var asks = (inIt.Success ? AnswersTo(new Regex(" ").Replace(inIt.Groups[1].Value, "  ", 1)) : Usual()).ToList();
+            var place = asks.FirstOrDefault()?.Meanings[0] == "which one" ? 0 : 1;
+            var last = asks.FindLastIndex(IsSaid);
+            if (last != place + 1) return null;
+            var thing = asks[place];
+            if (!(place == 0 ? thing.Lemma == "قايسىسى" : thing.Pos == "noun" && (said.StartsWith("whose", StringComparison.Ordinal) ? thing.Lemma.EndsWith('ى') : thing.Lemma == thing.Stem))
+                || asks.Skip(last + 1).Any(part => part.Lemma.EndsWith("نى", StringComparison.Ordinal))) return null;
+            var lemma = inIt.Success ? (place == 0 ? null : Decline(thing.Stem, "locative").FirstOrDefault()) : _objectVerbs.Contains(asks[last].Stem) ? thing.Lemma + "نى" : null;
+            if (lemma is null) return null;
+            asks[place] = InWords(lemma, thing.Meanings[0]) with { Meanings = thing.Meanings, Pos = thing.Pos, Stem = thing.Stem };
+            return asks;
+        }
+        if (Regex.Match(said, @"^who ((?:will |can |has |did not |does not )?)([a-z]+)( .+)?$") is not { Success: true } who || said == "who left" || who.Groups[2].Value is "is" or "are" or "was" or "were" or "am" or "do" or "does" or "did" or "will" or "can" or "has" or "have" or "else" or "would" or "should" || !IsBroken(Usual())) return null;
+        var does = AnswersTo($"he {who.Groups[1].Value}{who.Groups[2].Value}{who.Groups[3].Value}");
+        return does.Any(IsSaid) ? [InWords("كىم", "who") with { Pos = "pronoun" }, .. Reworded(does, "^he ", "")] : null;
+    }
+
     /// <summary>"My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.</summary>
     private IReadOnlyList<Entry>? Visiting(string english)
     {
@@ -2386,7 +2425,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
+        if ((Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".
