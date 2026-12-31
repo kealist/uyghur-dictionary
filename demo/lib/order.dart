@@ -667,6 +667,14 @@ String? _inOrder(String text, List<Entry> parts) {
         then.length == 1 ? then.single.lemma : inUyghurOrder(often[2]!, then);
     return said == null ? null : '$whom${parts[0].lemma}، $said';
   }
+  // "My favorite food is bread"
+  if (parts.length == 3 &&
+      RegExp(r'^(?:my|your|his|her|our|their) favou?rite [a-z]+ is ')
+          .hasMatch(plain) &&
+      parts[0].pos == 'adjective' &&
+      parts[1].pos == 'noun') {
+    return _lemmas(parts);
+  }
   // "I have not eaten since he left"
   if (parts.length > 1 &&
       parts.length < 5 &&
