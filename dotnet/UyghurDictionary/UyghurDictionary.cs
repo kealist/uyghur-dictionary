@@ -105,7 +105,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Amount> _amountWords;
     private readonly Dictionary<string, string> _singular;
     private readonly HashSet<string> _mass;
-    private readonly HashSet<string> _states, _sourceVerbs, _tiredOf, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
+    private readonly HashSet<string> _states, _sourceVerbs, _ownerVerbs, _tiredOf, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
     private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany, _notWhole, _rightWords, _rightBetween, _rightModes, _rightAfter, _howAsks, _howObject, _whomAsk, _whomAsks, _whomAfter, _oppositeHelpers, _requests, _cost, _costNot;
@@ -331,6 +331,7 @@ public sealed partial class UyghurDictionary
         (_objectPointers, _objectVerbs, _goalVerbs, _givers) = (Objects("pointers"), Objects("verbs"), Objects("goalVerbs"), Objects("givers"));
         _objectPronouns = objects.GetProperty("pronouns").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _sourceVerbs = Objects("sourceVerbs");
+        _ownerVerbs = Objects("ownerVerbs");
         _tiredOf = Objects("tiredOf");
         _sources = objects.GetProperty("sources").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _states = english.GetProperty("told").GetProperty("states").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -5886,7 +5887,9 @@ public sealed partial class UyghurDictionary
                 var isTired = isOf && _tiredOf.Contains(found.Stem);
                 var isMoved = isTired || (isOf && _sourceVerbs.Contains(found.Stem));
                 var acts = (found.Pos == "verb" || (found.Pos == "interjection" && _objectVerbs.Contains(found.Stem))) && (saying?.IsDone != true || isMoved);
-                takes = !acts ? ((takes is not null || gives) && given ? "accusative" : null) : _objectVerbs.Contains(WithoutBefore(found.Stem)) ? "accusative" : _goalVerbs.Contains(found.Stem) ? "dative" : _sourceVerbs.Contains(found.Stem) ? "ablative" : null;
+                takes = !acts ? ((takes is not null || gives) && given ? "accusative" : null) : _objectVerbs.Contains(WithoutBefore(found.Stem)) ? "accusative" : _goalVerbs.Contains(found.Stem) ? "dative" : _sourceVerbs.Contains(found.Stem) ? "ablative"
+                    // "They prevented the war" is ئۇرۇشنىڭ ئالدىنى ئالدى.
+                    : _ownerVerbs.Contains(found.Stem) && !(at + size < all.Length && all[at + size] is "me" or "you" or "us") ? "genitive" : null;
                 if (acts && isTired) takes = "ablative";
                 gives = acts && _givers.Contains(found.Stem);
                 if (acts && _whomAsk.Contains(found.Stem)) takes = IsSomeoneAt(at + size) || HasWho(at) ? "ablative" : "accusative";

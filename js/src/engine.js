@@ -4282,7 +4282,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         // "She was afraid of the dog" is ئىتتىن قورقتى.
         const isTired = all[at + size] === "of" && objects.tiredOf.includes(found.stem), isMoved = isTired || (all[at + size] === "of" && objects.sourceVerbs.includes(found.stem));
         const acts = (found.pos === "verb" || (found.pos === "interjection" && objects.verbs.includes(found.stem))) && (!saying?.isDone || isMoved);
-        takes = !acts ? ((takes || gives) && isGiven(at + size) ? "accusative" : undefined) : objects.verbs.includes(withoutBefore(found.stem)) ? "accusative" : objects.goalVerbs.includes(found.stem) ? "dative" : objects.sourceVerbs.includes(found.stem) ? "ablative" : undefined;
+        takes = !acts ? ((takes || gives) && isGiven(at + size) ? "accusative" : undefined) : objects.verbs.includes(withoutBefore(found.stem)) ? "accusative" : objects.goalVerbs.includes(found.stem) ? "dative" : objects.sourceVerbs.includes(found.stem) ? "ablative"
+          // "They prevented the war" is ئۇرۇشنىڭ ئالدىنى ئالدى.
+          : objects.ownerVerbs.includes(found.stem) && !["me", "you", "us"].includes(all[at + size]) ? "genitive" : undefined;
         gives = acts && objects.givers.includes(found.stem);
         if (acts && isTired) takes = "ablative";
         if (acts && whom.ask.includes(found.stem)) takes = isSomeoneAt(at + size) || hasWho(at) ? "ablative" : "accusative";

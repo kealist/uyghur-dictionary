@@ -12699,7 +12699,14 @@ class UyghurDictionary {
                     ? 'dative'
                     : (objects['sourceVerbs'] as List).contains(found.stem)
                         ? 'ablative'
-                        : null;
+                        // "They prevented the war" is ئۇرۇشنىڭ ئالدىنى ئالدى.
+                        : (objects['ownerVerbs'] as List)
+                                    .contains(found.stem) &&
+                                !(at + size < all.length &&
+                                    const ['me', 'you', 'us']
+                                        .contains(all[at + size]))
+                            ? 'genitive'
+                            : null;
         if (acts && isTired) takes = 'ablative';
         gives = acts && (objects['givers'] as List).contains(found.stem);
         if (acts && (whom['ask'] as List).contains(found.stem)) {
