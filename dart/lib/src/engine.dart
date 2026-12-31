@@ -7957,6 +7957,43 @@ class UyghurDictionary {
       _formsOf(part[0]).any(
           (form) => _searchPhrase('to $form', form).firstOrNull?.pos == 'verb');
 
+  /// Whether the last small word of a verb belongs to what comes next: "he came in
+  /// winter", "I went on Monday", "we waited for a long time", "I went with my sister".
+  bool _belongsToNext(List<String> all, int at, int size) {
+    if (size < 2 || at + size >= all.length) return false;
+    final apart = _english['smallWord'] as Map,
+        spans = _english['spans'] as List;
+    final last = all[at + size - 1], next = all[at + size];
+    final then = at + size + 1 < all.length ? all[at + size + 1] : '';
+    if ((apart['in'] as List).contains(last)) {
+      return (_saysWhat['seasons'] as List).contains(next) ||
+          ((_english['days'] as Map)['names'] as List).contains(next) ||
+          ((_english['timed'] as Map)['months'] as Map).containsKey(next) ||
+          RegExp(r'^[12][0-9]{3}$').hasMatch(next);
+    }
+    if (last == 'for') {
+      return const ['a', 'an'].contains(next) &&
+              (spans.contains(then) ||
+                  then == 'long' &&
+                      at + size + 2 < all.length &&
+                      all[at + size + 2] == 'time') ||
+          _count(next) > 1 && spans.contains(then);
+    }
+    if (last == 'after') return (apart['after'] as List).contains(next);
+    if (size != 2) return false;
+    if (last == 'near') return (apart['comes'] as List).contains(all[at]);
+    final people = (_english['aged'] as Map)['people'] as List;
+    return last == 'with' &&
+        (apart['goes'] as List).contains(all[at]) &&
+        (((_english['objects'] as Map)['pronouns'] as Map).containsKey(next) &&
+                !const ['it', 'this', 'that'].contains(next) &&
+                !people.contains(then) ||
+            ((_english['owners'] as Map).containsKey(next) ||
+                    const ['the', 'a', 'an'].contains(next)) &&
+                (people.contains(then) ||
+                    const ['friend', 'friends', 'family'].contains(then)));
+  }
+
   /// Whether this begins as "I wish I could", "I wish you were" and "if only I had" do.
   bool _isWish(List<String> words) {
     final wish = _english['wish'] as Map;
@@ -11222,8 +11259,14 @@ class UyghurDictionary {
     }
 
     // "I saw the man" is about him; in "I know the man came", he came.
+    // "I bought a car this year" says when.
+    bool isThisYear(int at) =>
+        at + 1 < all.length &&
+        all[at] == 'this' &&
+        (_english['spans'] as List).contains(all[at + 1]);
     bool endsHere(int at) =>
         at >= all.length ||
+        isThisYear(at) ||
         !(being.contains(all[at]) ||
             all[at] != 'to' &&
                 !(all[at] == 'not' &&
@@ -11255,6 +11298,7 @@ class UyghurDictionary {
     bool isGiven(int at) =>
         at < all.length &&
         !opensClause(at) &&
+        !isThisYear(at) &&
         (const [
               'a',
               'an',
@@ -11979,6 +12023,7 @@ class UyghurDictionary {
         }
         // "She opened the letter" is about opening it, no "open letter".
         if (found != null && _isVerbTheThing(part, found)) found = null;
+        if (found?.pos == 'verb' && _belongsToNext(all, at, size)) found = null;
         if (found != null) break;
       }
       // "In my house" is one answer, but "in the morning" and "at last" have their
@@ -12553,7 +12598,9 @@ class UyghurDictionary {
         }
         isOwned = false;
       }
-      if (objectPointers.contains(all[at])) isPointed = true;
+      final isWhen =
+          isThisYear(at) && answers.isNotEmpty && answers.last?.pos != 'verb';
+      if (objectPointers.contains(all[at]) && !isWhen) isPointed = true;
       final whoever = found?.pos == 'name' ||
               found?.pos == 'noun' && at > 0 && all[at - 1] == 'the'
           ? ownerOf(found, at, at + size)

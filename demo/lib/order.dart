@@ -112,8 +112,11 @@ String? inUyghurOrder(String text, List<Entry> parts) {
 }
 
 final _times = RegExp(
-    r'^(yesterday|today|tomorrow|tonight|now|[a-z0-9 ]+ ago|in the (morning|evening|afternoon)|at night|every day|(last|next|this|every) (night|week|month|year|'
-    r'morning|evening|summer|winter|spring|autumn|[a-z]+day))$');
+    r'^(during .+|on [a-z]+day( (morning|evening|afternoon|night))?|in [12][0-9]{3}|'
+    r'in (january|february|march|april|may|june|july|august|september|october|november|december|'
+    r'spring|summer|autumn|winter)|yesterday|today|tomorrow|tonight|now|[a-z0-9 ]+ ago|in the (morning|evening|afternoon)|at night|every day|(last|next|this|every) (night|week|month|year|'
+    r'morning|evening|summer|winter|spring|autumn|[a-z]+day))$',
+    caseSensitive: false);
 
 final _joinsOrAsks = RegExp(
     r"^(who|whom|whose|what|where|when|why|how|which|do|does|did|is|are|am|was|were|can|"
@@ -206,7 +209,10 @@ String _besideVerb(String said, List<Entry> parts) {
   // "He is very tired today" is بۈگۈن بەك ھارغىن.
   if (verb < 0) {
     final last = parts.last;
-    return _times.hasMatch(_meaning(last)) && said.endsWith(' ${last.lemma}')
+    return _times.hasMatch(_meaning(last)) &&
+            // "My birthday is in May" says just that.
+            !RegExp('^(in|on|during) ').hasMatch(_meaning(last)) &&
+            said.endsWith(' ${last.lemma}')
         ? '${last.lemma} ${said.substring(0, said.length - last.lemma.length - 1)}'
         : said;
   }

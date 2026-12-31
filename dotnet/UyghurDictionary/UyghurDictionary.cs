@@ -442,6 +442,7 @@ public sealed partial class UyghurDictionary
         _whichOnes = english.GetProperty("whichOnes").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _wholeOnes = Listed("wholeOnes");
         _thenWhen = Listed("thenWhen");
+        _smallWord = new[] { "in", "after", "goes", "comes" }.ToDictionary(name => name, name => ListIn(english.GetProperty("smallWord"), name));
         _nounToo = Listed("nounToo");
         _pointed = english.GetProperty("pointed").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _whose = english.GetProperty("whose").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -3491,6 +3492,22 @@ public sealed partial class UyghurDictionary
             && (from == start || SearchPhrase(all[start], all[start]).FirstOrDefault()?.Pos == "adjective"));
     }
 
+    private readonly Dictionary<string, HashSet<string>> _smallWord;
+
+    /// <summary>Whether the last small word of a verb belongs to what comes next: "he came in winter", "I went on Monday", "we waited for a long time", "I went with my sister".</summary>
+    private bool BelongsToNext(string[] all, int at, int size)
+    {
+        if (size < 2 || at + size >= all.Length) return false;
+        var (last, next, then) = (all[at + size - 1], all[at + size], at + size + 1 < all.Length ? all[at + size + 1] : "");
+        if (_smallWord["in"].Contains(last)) return _seasons.Contains(next) || _dayNames.Contains(next) || _months.ContainsKey(next) || Regex.IsMatch(next, "^[12][0-9]{3}$");
+        if (last == "for") return (next is "a" or "an" && (_spans.Contains(then) || (then == "long" && at + size + 2 < all.Length && all[at + size + 2] == "time"))) || (CountOf(next) > 1 && _spans.Contains(then));
+        if (last == "after") return _smallWord["after"].Contains(next);
+        if (size != 2) return false;
+        if (last == "near") return _smallWord["comes"].Contains(all[at]);
+        return last == "with" && _smallWord["goes"].Contains(all[at]) && ((_objectPronouns.ContainsKey(next) && next is not ("it" or "this" or "that") && !_agedPeople.Contains(then))
+            || ((_ownerTags.ContainsKey(next) || next is "the" or "a" or "an") && (_agedPeople.Contains(then) || then is "friend" or "friends" or "family")));
+    }
+
     /// <summary>Whether these three words do something to a thing: "opened the letter" is no "open letter".</summary>
     private bool IsVerbTheThing(string[] part, Entry found) =>
         part.Length == 3 && (part[1] is "the" or "a" or "an") && found.Pos == "noun" && !found.Meanings.Any(meaning => meaning.Contains($" {part[1]} ", StringComparison.Ordinal))
@@ -5343,7 +5360,9 @@ public sealed partial class UyghurDictionary
             if (_modes[mode!].Alone is { } alone) answers.Insert(place, alone == "" ? null : SearchPhrase(alone, alone).FirstOrDefault());
         }
         // "I saw the man" is about him; in "I know the man came", he came.
-        bool EndsHere(int at) => at >= all.Length || !(_being.Contains(all[at]) || (all[at] != "to" && !(all[at] == "not" && at + 1 < all.Length && all[at + 1] == "to") && _helping.Contains(all[at])) || _irregular.ContainsKey(all[at])
+        // "I bought a car this year" says when.
+        bool IsThisYear(int at) => at + 1 < all.Length && all[at] == "this" && _spans.Contains(all[at + 1]);
+        bool EndsHere(int at) => at >= all.Length || IsThisYear(at) || !(_being.Contains(all[at]) || (all[at] != "to" && !(all[at] == "not" && at + 1 < all.Length && all[at + 1] == "to") && _helping.Contains(all[at])) || _irregular.ContainsKey(all[at])
             || all[at].EndsWith("ed", StringComparison.Ordinal) || all[at].EndsWith('s'));
         // "Show me the book" and "I gave my brother a book" name first who gets it.
         // Whether a word that is also a verb is a thing here: "every watch", "this saw", "a big fly" and "I like watches".
@@ -5360,7 +5379,7 @@ public sealed partial class UyghurDictionary
         bool OpensClause(int at) => all[at] == "that" && at + 1 < all.Length && (IsAnything(at - 1) || !all[..at].Any(word => word.StartsWith("show", StringComparison.Ordinal) || _tellers.Contains(word))) && (_persons.ContainsKey(all[at + 1]) || _ownerTags.ContainsKey(all[at + 1]));
         // "Everything" that a clause describes, in "tell me everything he said".
         bool IsAnything(int at) => at >= 0 && all[at] is "everything=" or "something=" or "anything=";
-        bool IsGiven(int at) => at < all.Length && !OpensClause(at) && (all[at] is "a" or "an" or "the" or "some" or "everything" or "everything=" or "something=" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
+        bool IsGiven(int at) => at < all.Length && !OpensClause(at) && !IsThisYear(at) && (all[at] is "a" or "an" or "the" or "some" or "everything" or "everything=" or "something=" || _objectPointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]));
         Entry AsObject(Entry entry, int end) => WithEnding(entry, IsGiven(end) && takes != "ablative" ? "dative" : takes!) is { } lemma
             ? InWords(lemma, entry.Meanings[0]) with { Meanings = entry.Meanings, Pos = entry.Pos, Stem = entry.Stem } : entry;
         Ruler? ruler = null;
@@ -5614,6 +5633,7 @@ public sealed partial class UyghurDictionary
                 if (found is not null && IsHaving(found) && IsActedOn(all, at + 1) == "had") found = null;
                 // "She opened the letter" is about opening it, no "open letter".
                 if (found is not null && IsVerbTheThing(part, found)) found = null;
+                if (found?.Pos == "verb" && BelongsToNext(all, at, size)) found = null;
                 if (found is not null) break;
             }
             // "Go to the city" leaves its "to" to the city: شەھەرگە.
@@ -5834,7 +5854,8 @@ public sealed partial class UyghurDictionary
                 if (Decline(found.Stem, "his-her-its-their").FirstOrDefault() is { } owned) found = InWords(owned, AsSaid(all[at..(at + size)])) with { Pos = "noun", Stem = found.Stem };
                 isOwned = false;
             }
-            if (_objectPointers.Contains(all[at])) isPointed = true;
+            var isWhen = IsThisYear(at) && answers.Count > 0 && answers[^1]?.Pos != "verb";
+            if (_objectPointers.Contains(all[at]) && !isWhen) isPointed = true;
             var whoever = found?.Pos == "name" || (found?.Pos == "noun" && before == "the") ? OwnerOf(found, at, at + size) : null;
             ruler = whoever is not null ? new Ruler(ruler!.Stem, at + size, "him", answers.Count, whoever)
                 : found?.Pos is "verb" or "interjection" && !Regex.IsMatch(found.Lemma, "م[اە][قك]$") ? new Ruler(found.Stem, at + size) : null;

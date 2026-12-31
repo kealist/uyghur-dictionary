@@ -1097,6 +1097,16 @@ void main() {
         'he learned Uyghur in Kashgar two years ago',
         'ئىككى يىل بۇرۇن قەشقەردە ئۇيغۇرچە ئۆگەندى'
       ),
+      ('he came in winter', 'قىشتا كەلدى'),
+      ('I went to Kashgar on Monday', 'دۈشەنبە كۈنى قەشقەرگە باردىم'),
+      ('I went with him', 'ئۇنىڭ بىلەن كەتتىم'),
+      (
+        'they lived in the city during the war',
+        'ئۇرۇش جەريانىدا شەھەردە ياشىدى'
+      ),
+      ('I bought a car this year', 'بۇ يىل ماشىنا سېتىۋالدىم'),
+      ('I saw this film this week', 'بۇ ھەپتە بۇ فىلىمنى كۆردۈم'),
+      ('I saw my friend this week', 'بۇ ھەپتە دوستۇمنى كۆردۈم'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

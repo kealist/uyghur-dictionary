@@ -2996,6 +2996,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return part.length === 3 && ["the", "a", "an"].includes(part[1]) && found.pos === "noun" && !found.meanings.some((meaning) => meaning.includes(` ${part[1]} `))
       && formsOf(part[0]).some((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb");
   }
+  /** Whether the last small word of a verb belongs to what comes next: "he came in winter", "I went on Monday", "we waited for a long time", "I went with my sister". */
+  function belongsToNext(all, at, size) {
+    const { smallWord: apart, spans, days, timed, saysWhat, objects, owners, aged } = grammar.english, last = all[at + size - 1], next = all[at + size], then = all[at + size + 1] ?? "";
+    if (size < 2 || !next) return false;
+    if (apart.in.includes(last)) return saysWhat.seasons.includes(next) || days.names.includes(next) || Object.hasOwn(timed.months, next) || /^[12][0-9]{3}$/.test(next);
+    if (last === "for") return (["a", "an"].includes(next) && (spans.includes(then) || (then === "long" && all[at + size + 2] === "time"))) || (count(next) > 1 && spans.includes(then));
+    if (last === "after") return apart.after.includes(next);
+    if (size !== 2) return false;
+    if (last === "near") return apart.comes.includes(all[at]);
+    return last === "with" && apart.goes.includes(all[at]) && ((Object.hasOwn(objects.pronouns, next) && !["it", "this", "that"].includes(next) && !aged.people.includes(then)) || ((Object.hasOwn(owners, next) || ["the", "a", "an"].includes(next)) && (aged.people.includes(then) || ["friend", "friends", "family"].includes(then))));
+  }
   /** Whether the rest is only a thing or a person, as after "I know" in "I know him" and "I know the man", but not in "I know he came". */
   function isObjectOnly(all, at) {
     const { objects, owners, pointers, none } = grammar.english, left = all.length - at;
@@ -3808,13 +3819,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     let helpFrom = 0, helpTo = 0; // where the last helper stands
     let takes, gives = false, isPointed = false; // the ending that the verb before this gives its object, whether it can give, and whether a "the" came after it
     /** "I saw the man" is about him; in "I know the man came", he came. */
-    const endsHere = (at) => at >= all.length || !(being.includes(all[at]) || (all[at] !== "to" && !(all[at] === "not" && all[at + 1] === "to") && grammar.english.told.between.includes(all[at])) || Object.hasOwn(grammar.english.irregular, all[at]) || /(ed|s)$/.test(all[at]));
+    // "I bought a car this year" says when.
+    const isThisYear = (at) => all[at] === "this" && grammar.english.spans.includes(all[at + 1]);
+    const endsHere = (at) => at >= all.length || isThisYear(at) || !(being.includes(all[at]) || (all[at] !== "to" && !(all[at] === "not" && all[at + 1] === "to") && grammar.english.told.between.includes(all[at])) || Object.hasOwn(grammar.english.irregular, all[at]) || /(ed|s)$/.test(all[at]));
     /** "Show me the book" and "I gave my brother a book" name first who gets it. */
     // Something more is given in "give the man that book", but not in "the car that my father bought".
     /** "Everything" that a clause describes, in "tell me everything he said". */
     const isAnything = (at) => /^(every|some|any)thing=$/.test(all[at] ?? "");
     const opensClause = (at) => all[at] === "that" && at + 1 < all.length && (isAnything(at - 1) || !all.slice(0, at).some((word) => word.startsWith("show") || grammar.english.relative.notAfter.includes(word))) && (Object.hasOwn(grammar.english.told.persons, all[at + 1]) || Object.hasOwn(grammar.english.owners, all[at + 1]));
-    const isGiven = (at) => at < all.length && !opensClause(at) && (articles.includes(all[at]) || ["some", "everything", "everything=", "something="].includes(all[at]) || objects.pointers.includes(all[at]) || Object.hasOwn(grammar.english.owners, all[at]));
+    const isGiven = (at) => at < all.length && !opensClause(at) && !isThisYear(at) && (articles.includes(all[at]) || ["some", "everything", "everything=", "something="].includes(all[at]) || objects.pointers.includes(all[at]) || Object.hasOwn(grammar.english.owners, all[at]));
     const asObject = (entry, end) => { const lemma = withEnding(entry, isGiven(end) && takes !== "ablative" ? "dative" : takes); return lemma ? { ...inWords(lemma, entry.meanings[0]), meanings: entry.meanings, pos: entry.pos, stem: entry.stem } : entry; };
     let isDefinite = followsThe === "the"; // whether a "the" came before, perhaps with an adjective between
     let clausePlace = -1; // where the answer for a "when" or "after" stands
@@ -4028,6 +4041,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (found && isActedOn(all, at + 1) === "had" && found.meanings.some((meaning) => /\bto have\b/.test(meaning))) found = undefined;
         // "She opened the letter" is about opening it, no "open letter".
         if (found && isVerbTheThing(part, found)) found = undefined;
+        if (found?.pos === "verb" && belongsToNext(all, at, size)) found = undefined;
         if (found) break;
       }
       // "In my house" is one answer, but "in the morning" and "at last" have their own.
@@ -4237,7 +4251,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (lemma) found = { ...inWords(lemma, asSaid(all.slice(at, at + size))), pos: "noun", stem: found.stem };
         isOwned = false;
       }
-      if (objects.pointers.includes(all[at])) isPointed = true;
+      const isWhen = isThisYear(at) && answers.length > 0 && answers.at(-1)?.pos !== "verb";
+      if (objects.pointers.includes(all[at]) && !isWhen) isPointed = true;
       const whoever = found?.pos === "name" || (found?.pos === "noun" && all[at - 1] === "the") ? ownerOf(found, at, at + size) : undefined;
       ruler = whoever ? { ...whoever, place: answers.length } : ["verb", "interjection"].includes(found?.pos) && !/م[اە][قك]$/.test(found.lemma) ? { stem: found.stem, end: at + size } : undefined;
       if (found?.pos === "verb" || (found && ruler)) teller = { stem: found.stem, end: at + size };
