@@ -1505,6 +1505,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
     if (said.includes("  ")) return undefined;
     const usual = () => answersTo(said.replace(" ", "  ")), made = (lemma, meaning, pos, stem) => ({ ...inWords(lemma, meaning), pos, stem });
+    // "I lie on the bed" tells no lies.
+    const lying = /^(?!to )(.*\b)(lies?|lying|lay) (?:down ?)?((?:in|on|under|there|here|beside|next to|by)\b.*|(?<=down))$/.exec(said), forms = { lie: "recline", lies: "reclines", lying: "reclining", lay: "reclined" };
+    if (lying) return answersTo(`${lying[1]}${forms[lying[2]]} ${lying[3]}`).map((part) => (part.stem === "يات" ? made(part.lemma, part.meanings[0].replace(forms[lying[2]], lying[2]), part.pos, part.stem) : part));
     const both = /^(?!.* and )both (?:of )?((?:my|your|his|her|our|their) [a-z]+) ((are|were) ([a-z]+)s|.+)$/.exec(said);
     if (both) {
       const parts = both[4] ? answersTo(`one of ${both[1]} ${both[3] === "are" ? "is" : "was"} a ${both[4]}`) : answersTo(said.replace(/^both (?:of )?/, "both  of ")), one = parts.findIndex((part) => part.lemma === "بىرى");

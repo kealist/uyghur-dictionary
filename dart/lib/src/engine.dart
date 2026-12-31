@@ -3999,6 +3999,28 @@ class UyghurDictionary {
     final said =
         english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
     if (said.contains('  ')) return null;
+    // "I lie on the bed" tells no lies.
+    final lying = RegExp(
+            r'^(?!to )(.*\b)(lies?|lying|lay) (?:down ?)?((?:in|on|under|there|here|beside|next to|by)\b.*|(?<=down))$')
+        .firstMatch(said);
+    if (lying != null) {
+      final form = const {
+        'lie': 'recline',
+        'lies': 'reclines',
+        'lying': 'reclining',
+        'lay': 'reclined'
+      }[lying[2]]!;
+      return [
+        for (final part in _answersTo('${lying[1]}$form ${lying[3]}'))
+          part.stem == 'يات'
+              ? _inWords(
+                  part.lemma,
+                  part.meanings.first.replaceFirst(form, lying[2]!),
+                  part.pos,
+                  part.stem)
+              : part
+      ];
+    }
     final both = RegExp(
             r'^(?!.* and )both (?:of )?((?:my|your|his|her|our|their) [a-z]+) ((are|were) ([a-z]+)s|.+)$')
         .firstMatch(said);

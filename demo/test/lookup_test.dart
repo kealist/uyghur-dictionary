@@ -750,6 +750,12 @@ void main() {
       ),
       ('my alarm clock is broken', 'قوڭغۇراقلىق سائىتىم بۇزۇلدى'),
       ('one day he went to the forest', 'بىر كۈنى ئورمانغا باردى'),
+      ('I lie on the bed', 'كارىۋاتتا ياتىمەن'),
+      (
+        'the cat is lying under the table',
+        'مۈشۈك ئۈستەلنىڭ ئاستىدا يېتىۋاتىدۇ'
+      ),
+      ('I get off work at six', 'سائەت ئالتىدە ئىشتىن چۈشىمەن'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
@@ -854,7 +860,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('did suddenly'), findsWidgets);
     expect(find.textContaining('a helper for the verb'), findsNothing);
-    await tester.enterText(find.byType(TextField).first, 'ئۇ يېزىپ چىقتى');
+    await tester.enterText(find.byType(TextField).first, 'ئۇ بۆسۈپ چىقتى');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.textContaining('done right through'), findsOneWidget);

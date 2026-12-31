@@ -2255,6 +2255,12 @@ public sealed partial class UyghurDictionary
         var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
         if (said.Contains("  ")) return null;
         Entry Made(string lemma, string meaning, string pos, string stem) => InWords(lemma, meaning) with { Pos = pos, Stem = stem };
+        // "I lie on the bed" tells no lies.
+        if (Regex.Match(said, @"^(?!to )(.*\b)(lies?|lying|lay) (?:down ?)?((?:in|on|under|there|here|beside|next to|by)\b.*|(?<=down))$") is { Success: true } lying)
+        {
+            var (saidSo, form) = (lying.Groups[2].Value, lying.Groups[2].Value switch { "lie" => "recline", "lies" => "reclines", "lying" => "reclining", _ => "reclined" });
+            return [.. AnswersTo($"{lying.Groups[1].Value}{form} {lying.Groups[3].Value}").Select(part => part.Stem == "يات" ? Made(part.Lemma, part.Meanings[0].Replace(form, saidSo), part.Pos, part.Stem) : part)];
+        }
         if (Regex.Match(said, @"^(?!.* and )both (?:of )?((?:my|your|his|her|our|their) [a-z]+) ((are|were) ([a-z]+)s|.+)$") is { Success: true } both)
         {
             var isKind = both.Groups[4].Success;
