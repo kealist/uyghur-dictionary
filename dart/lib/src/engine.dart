@@ -3984,6 +3984,113 @@ class UyghurDictionary {
         : null;
   }
 
+  /// More everyday sentences: "it is on the left", "he is angry with me", "he
+  /// said he would come", "I drink tea in the morning", and "I would like to
+  /// have a dog".
+  List<Entry>? _plainer(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ')) return null;
+    final which = RegExp(
+            r'^(the|my|a|an) ([a-z]+) on the (left|right)((?: (?!side\b).+)?)$')
+        .firstMatch(said);
+    if (which != null) {
+      return [
+        _inWords(which[3] == 'left' ? 'سول تەرەپتىكى' : 'ئوڭ تەرەپتىكى',
+            'on the ${which[3]}', 'adjective', 'تەرەپ'),
+        ..._answersTo('${which[1]} ${which[2]}${which[4]}')
+            .take(which[4]!.isEmpty ? 1 : 99)
+      ];
+    }
+    final when = RegExp(
+            r'^(in the (?:morning|evening|afternoon)|at night),? ((?:i|you|he|she|it|we|they|(?:the|my|your|his|her|our|their) [a-z]+) .+)$')
+        .firstMatch(said);
+    if (when != null)
+      return [..._answersTo(when[1]!).take(1), ..._answersTo(when[2]!)];
+    if (RegExp(r'\bon the (?:left|right)$').hasMatch(said))
+      return _answersTo('$said side');
+    if (said.endsWith(' to have children')) {
+      return _answersTo(said.replaceFirst(RegExp(r'children$'), 'a child'));
+    }
+    final angry = RegExp(
+            r'^(.*\bangry) (?:with|at) (me|you|him|her|us|them|(?:the|my|your|his|her|our|their) [a-z]+)$')
+        .firstMatch(said);
+    if (angry != null) {
+      final parts = _answersTo(angry[1]!),
+          whom = _answersTo('from ${angry[2]}');
+      return parts.isNotEmpty && whom.length == 1
+          ? [
+              ...parts,
+              _inWords(
+                  whom[0].lemma, 'with ${angry[2]}', whom[0].pos, whom[0].stem)
+            ]
+          : null;
+    }
+    final told = RegExp(
+            r'^((i|you|he|she|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) said (?:that )?(i|you|he|she|it|we|they|(?:the|my|your|his|her|our|their) [a-z]+) (?:would|will) (.+)$')
+        .firstMatch(said);
+    if (told != null) {
+      final parts = _answersTo('he knows that ${told[3]} will ${told[4]}')
+          .skip(1)
+          .toList();
+      final who = _answersTo('${told[1]} told');
+      if (!parts.any(
+              (part) => RegExp(r'(?:لىق|لىك)[^ ]*نى$').hasMatch(part.lemma)) ||
+          who.isEmpty) return null;
+      final same = told[1] == told[3] ||
+          told[2] == null && const ['he', 'she'].contains(told[3]);
+      final first = parts.first;
+      return [
+        ...who.take(who.length - 1),
+        _inWords(
+            who.last.lemma,
+            told[2] == null ? 'said' : '${told[2] == 'i' ? 'I' : told[2]} said',
+            'verb',
+            who.last.stem),
+        same
+            ? _meaning(
+                _inWords(
+                    first.lemma.replaceFirst(
+                        RegExp(r'^(?:مېنىڭ|سىزنىڭ|ئۇنىڭ|بىزنىڭ|ئۇلارنىڭ) '),
+                        ''),
+                    first.meanings[0],
+                    first.pos,
+                    first.stem),
+                [first.meanings[0]])
+            : first,
+        ...parts.skip(1)
+      ];
+    }
+    final time =
+        RegExp(r"^(?!.*\b(?:early|late|at|o'clock)\b)(?:(.+) )?in the morning$")
+            .firstMatch(said);
+    if (time != null) {
+      return [
+        if (time[1] != null) ..._answersTo(time[1]!),
+        _inWords('ئەتىگەندە', 'in the morning', 'adverb', 'ئەتىگەن'),
+        if (time[1] == null) ..._answersTo(said.replaceFirst(' ', '  '))
+      ];
+    }
+    final come = RegExp(
+            r'^(.*\b(?:come|comes|came|coming)) (in the (?:evening|afternoon))$')
+        .firstMatch(said);
+    if (come != null)
+      return [..._answersTo(come[1]!), ..._answersTo(come[2]!).take(1)];
+    final own = RegExp(
+            r'^(i|we) (?:want|would like) to have (?:an? )?((?:big |small |new |good )?(?:dog|cat|horse|cow|sheep|car|house|garden|bicycle|bike|son|daughter|family|shop))$')
+        .firstMatch(said);
+    if (own == null) return null;
+    final isOne = own[1] == 'i';
+    final parts = _answersTo('${isOne ? 'my' : 'our'} ${own[2]} came');
+    return parts.length < 2
+        ? null
+        : [
+            ...parts.take(parts.length - 1),
+            _inWords(isOne ? 'بولسا دەيمەن' : 'بولسا دەيمىز',
+                '${isOne ? 'I' : 'we'} would like to have', 'verb', 'بولسا دە')
+          ];
+  }
+
   /// Short everyday sentences: "I am still learning Uyghur", "I will be back
   /// soon", "is it cold outside", "I love you very much", "I love you more than
   /// him", "where can I find a taxi", and "close the window, it is
@@ -4909,6 +5016,7 @@ class UyghurDictionary {
 
   List<Entry> _answersTo(String english) {
     if ((_everyday(english) ??
+            _plainer(english) ??
             _weighed(english) ??
             _questioned(english) ??
             _inHalves(english) ??

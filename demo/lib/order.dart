@@ -223,6 +223,42 @@ String? inUyghurOrder(String text, List<Entry> parts) {
                   .hasMatch(meaning.toLowerCase()))))) {
     return _lemmas([...parts.skip(1), parts[0]]);
   }
+  // "The shop is open every day except Sunday" leaves Sunday out before "every day".
+  final except = parts.indexWhere((part) => part.lemma.endsWith('ىن باشقا'));
+  if (except > 1 && parts[except - 1].lemma == 'ھەر كۈنى') {
+    return inUyghurOrder(text, [
+      ...parts.take(except - 1),
+      _as(parts[except - 1], '${parts[except].lemma} ھەر كۈنى'),
+      ...parts.skip(except + 1)
+    ]);
+  }
+  // "I walk to school" is مەكتەپكە پىيادە بارىمەن.
+  final foot = parts.indexWhere((part) => part.lemma == 'پىيادە');
+  if (foot > 0 &&
+      RegExp(r'^[^ ]+[غقكگ][اە] ').hasMatch(parts[foot - 1].lemma) &&
+      parts.where((part) => part.pos == 'verb').length == 1) {
+    return _lemmas([...parts.take(foot - 1), ...parts.skip(foot + 1)]
+        .followedBy([
+      _as(parts[foot - 1], parts[foot - 1].lemma.replaceFirst(' ', ' پىيادە '))
+    ]).toList());
+  }
+  // "The man on the left is my uncle".
+  if (parts.length > 1 &&
+      parts[0].lemma.endsWith(' تەرەپتىكى') &&
+      parts[1].pos == 'noun') {
+    if (parts.length < 4) return _lemmas(parts);
+    final rest = inUyghurOrder(
+        text.replaceFirst(RegExp(' on the (left|right)'), ''),
+        parts.sublist(1));
+    if (rest != null) return '${parts[0].lemma} $rest';
+  }
+  // "How much are these apples", and "I would like to have a dog".
+  if (parts.length > 1 &&
+      (RegExp(r'^how much (is|are) ').hasMatch(plain) &&
+              parts.last.lemma == 'قانچە پۇل' ||
+          parts.last.lemma.startsWith('بولسا دەيم'))) {
+    return _lemmas(parts);
+  }
   // "It takes two hours to get there" is ئۇ يەرگە بېرىشقا ئىككى سائەت كېتىدۇ.
   if (RegExp(r'^it (takes|took|will take) ').hasMatch(plain) &&
       parts.length > 2 &&

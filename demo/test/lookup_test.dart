@@ -333,7 +333,7 @@ void main() {
       ('I will go if you come', 'ئەگەر كەلسىڭىز، كېتىمەن'),
       ("he didn't come because he was sick", 'كەلمىدى، چۈنكى كېسەل بولدى'),
       ("you speak Uyghur, don't you", 'ئۇيغۇرچە سۆزلەيسىز، شۇنداقمۇ'),
-      ('she said she would come', 'كېلەتتى دېدى'),
+      ('she said she would come', 'كېلىدىغانلىقىنى ئېيتتى'),
       ('this is my wife', 'بۇ ئايالىم'),
       (
         'my father and my mother live in Kashgar',
@@ -583,7 +583,7 @@ void main() {
         'ئۇيغۇرچە ئۆگەنگىلى قانچە ئۇزۇن كېتىدۇ'
       ),
       ('two tickets to Kashgar', 'قەشقەرگە ئىككى بېلەت'),
-      ('I walk to school', 'پىيادە مەكتەپكە بارىمەن'),
+      ('I walk to school', 'مەكتەپكە پىيادە بارىمەن'),
       ('a ticket to Kashgar please', 'ماڭا قەشقەرگە بېلەت بېرىڭ'),
       ('two cups of tea please', 'ماڭا ئىككى پىيالە چاي بېرىڭ'),
       ('can I have a cup of tea', 'ماڭا بىر پىيالە چاي بېرەلەمسىز'),
@@ -728,6 +728,21 @@ void main() {
       ('good night, sleep well', 'خەيرلىك كېچە، ياخشى ئۇخلاڭ'),
       ('wait here, I will come back', 'بۇ يەردە كۈتۈڭ، قايتىمەن'),
       ('where did you find the key', 'ئاچقۇچنى قەيەردىن تاپتىڭىز'),
+      ('how much are these apples', 'بۇ ئالمىلار قانچە پۇل'),
+      ('he is angry with me', 'مەندىن خاپا'),
+      ('he said he would come', 'كېلىدىغانلىقىنى ئېيتتى'),
+      ('I will come in the morning', 'ئەتىگەندە كېلىمەن'),
+      ('I would like to have a dog', 'ئىتىم بولسا دەيمەن'),
+      ('I walk to school every day', 'ھەر كۈنى مەكتەپكە پىيادە بارىمەن'),
+      (
+        'the shop is open every day except Sunday',
+        'دۇكان يەكشەنبىدىن باشقا ھەر كۈنى ئوچۇق'
+      ),
+      ('the man on the left is my uncle', 'سول تەرەپتىكى ئادەم تاغام'),
+      (
+        'the man on the left gave me a book',
+        'سول تەرەپتىكى ئادەم ماڭا كىتاب بەردى'
+      ),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

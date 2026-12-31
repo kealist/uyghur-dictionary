@@ -2247,6 +2247,43 @@ public sealed partial class UyghurDictionary
         return Regex.Match(said, @"^(?!(?:if|when|because|after|before|while|until|since|although|even if|even though) )(.+?)(?<! that),? ((?:if|when|because|after|before|while|until|since|although|even if|even though) (?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+)$") is { Success: true } under && under.Groups[1].Value.Contains(' ') && !IsWhole(Usual()) ? Both(under.Groups[1].Value, under.Groups[2].Value) : null;
     }
 
+    /// <summary>More everyday sentences: "it is on the left", "he is angry with me", "he said he would come", "I drink tea in the morning", and "I would like to have a dog".</summary>
+    private IReadOnlyList<Entry>? Plainer(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ")) return null;
+        Entry Made(string lemma, string meaning, string pos, string stem) => InWords(lemma, meaning) with { Pos = pos, Stem = stem };
+        if (Regex.Match(said, @"^(the|my|a|an) ([a-z]+) on the (left|right)((?: (?!side\b).+)?)$") is { Success: true } which)
+            return [Made(which.Groups[3].Value == "left" ? "سول تەرەپتىكى" : "ئوڭ تەرەپتىكى", "on the " + which.Groups[3].Value, "adjective", "تەرەپ"), .. AnswersTo($"{which.Groups[1].Value} {which.Groups[2].Value}{which.Groups[4].Value}").Take(which.Groups[4].Length > 0 ? 99 : 1)];
+        if (Regex.Match(said, @"^(in the (?:morning|evening|afternoon)|at night),? ((?:i|you|he|she|it|we|they|(?:the|my|your|his|her|our|their) [a-z]+) .+)$") is { Success: true } when) return [.. AnswersTo(when.Groups[1].Value).Take(1), .. AnswersTo(when.Groups[2].Value)];
+        if (Regex.IsMatch(said, @"\bon the (?:left|right)$")) return AnswersTo(said + " side");
+        if (said.EndsWith(" to have children", StringComparison.Ordinal)) return AnswersTo(said[..^8] + "a child");
+        if (Regex.Match(said, @"^(.*\bangry) (?:with|at) (me|you|him|her|us|them|(?:the|my|your|his|her|our|their) [a-z]+)$") is { Success: true } angry)
+        {
+            var (isAngry, whom) = (AnswersTo(angry.Groups[1].Value), AnswersTo("from " + angry.Groups[2].Value));
+            return isAngry.Count > 0 && whom.Count == 1 ? [.. isAngry, Made(whom[0].Lemma, "with " + angry.Groups[2].Value, whom[0].Pos, whom[0].Stem)] : null;
+        }
+        if (Regex.Match(said, @"^((i|you|he|she|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) said (?:that )?(i|you|he|she|it|we|they|(?:the|my|your|his|her|our|their) [a-z]+) (?:would|will) (.+)$") is { Success: true } told)
+        {
+            var (teller, person, about) = (told.Groups[1].Value, told.Groups[2].Value, told.Groups[3].Value);
+            var what = AnswersTo($"he knows that {about} will {told.Groups[4].Value}").Skip(1).ToList();
+            var who = AnswersTo(teller + " told");
+            if (!what.Any(part => Regex.IsMatch(part.Lemma, "(?:لىق|لىك)[^ ]*نى$")) || who.Count == 0) return null;
+            var first = teller == about || (person == "" && (about is "he" or "she")) ? Made(Regex.Replace(what[0].Lemma, @"^(?:مېنىڭ|سىزنىڭ|ئۇنىڭ|بىزنىڭ|ئۇلارنىڭ) ", ""), what[0].Meanings[0], what[0].Pos, what[0].Stem) : what[0];
+            return [.. who.SkipLast(1), Made(who[^1].Lemma, person == "" ? "said" : (person == "i" ? "I" : person) + " said", "verb", who[^1].Stem), first, .. what.Skip(1)];
+        }
+        if (Regex.Match(said, @"^(?!.*\b(?:early|late|at|o'clock)\b)(?:(.+) )?in the morning$") is { Success: true } time)
+        {
+            var morning = Made("ئەتىگەندە", "in the morning", "adverb", "ئەتىگەن");
+            return time.Groups[1].Success ? [.. AnswersTo(time.Groups[1].Value), morning] : [morning, .. AnswersTo(new Regex(" ").Replace(said, "  ", 1))];
+        }
+        if (Regex.Match(said, @"^(.*\b(?:come|comes|came|coming)) (in the (?:evening|afternoon))$") is { Success: true } come) return [.. AnswersTo(come.Groups[1].Value), .. AnswersTo(come.Groups[2].Value).Take(1)];
+        if (Regex.Match(said, @"^(i|we) (?:want|would like) to have (?:an? )?((?:big |small |new |good )?(?:dog|cat|horse|cow|sheep|car|house|garden|bicycle|bike|son|daughter|family|shop))$") is not { Success: true } own) return null;
+        var isOne = own.Groups[1].Value == "i";
+        var mine = AnswersTo($"{(isOne ? "my" : "our")} {own.Groups[2].Value} came");
+        return mine.Count < 2 ? null : [.. mine.SkipLast(1), Made(isOne ? "بولسا دەيمەن" : "بولسا دەيمىز", (isOne ? "I" : "we") + " would like to have", "verb", "بولسا دە")];
+    }
+
     /// <summary>Short everyday sentences: "I am still learning Uyghur", "I will be back soon", "is it cold outside", "I love you very much", "I love you more than him", "where can I find a taxi", and "close the window, it is cold".</summary>
     private IReadOnlyList<Entry>? Everyday(string english)
     {
@@ -2599,7 +2636,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((Everyday(english) ?? Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
+        if ((Everyday(english) ?? Plainer(english) ?? Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".

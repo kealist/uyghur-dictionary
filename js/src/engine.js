@@ -1498,6 +1498,40 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return under && under[1].includes(" ") && !isWhole(usual()) ? both(under[1], under[2]) : undefined;
   }
 
+  /** More everyday sentences: "it is on the left", "he is angry with me", "he said he would come", "I drink tea in the morning", and "I would like to have a dog". */
+  function plainer(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ")) return undefined;
+    const usual = () => answersTo(said.replace(" ", "  ")), made = (lemma, meaning, pos, stem) => ({ ...inWords(lemma, meaning), pos, stem });
+    const which = /^(the|my|a|an) ([a-z]+) on the (left|right)((?: (?!side\b).+)?)$/.exec(said);
+    if (which) return [made(which[3] === "left" ? "سول تەرەپتىكى" : "ئوڭ تەرەپتىكى", `on the ${which[3]}`, "adjective", "تەرەپ"), ...answersTo(`${which[1]} ${which[2]}${which[4]}`).slice(0, which[4] ? undefined : 1)];
+    const first = /^(in the (?:morning|evening|afternoon)|at night),? ((?:i|you|he|she|it|we|they|(?:the|my|your|his|her|our|their) [a-z]+) .+)$/.exec(said);
+    if (first) return [...answersTo(first[1]).slice(0, 1), ...answersTo(first[2])];
+    if (/\bon the (?:left|right)$/.test(said)) return answersTo(`${said} side`);
+    if (/ to have children$/.test(said)) return answersTo(said.replace(/children$/, "a child"));
+    const angry = /^(.*\bangry) (?:with|at) (me|you|him|her|us|them|(?:the|my|your|his|her|our|their) [a-z]+)$/.exec(said);
+    if (angry) {
+      const parts = answersTo(angry[1]), whom = answersTo(`from ${angry[2]}`);
+      return parts.length && whom.length === 1 ? [...parts, made(whom[0].lemma, `with ${angry[2]}`, whom[0].pos, whom[0].stem)] : undefined;
+    }
+    const told = /^((i|you|he|she|we|they)|(?:the|my|your|his|her|our|their) [a-z]+) said (?:that )?(i|you|he|she|it|we|they|(?:the|my|your|his|her|our|their) [a-z]+) (?:would|will) (.+)$/.exec(said);
+    if (told) {
+      const [first, ...rest] = answersTo(`he knows that ${told[3]} will ${told[4]}`).slice(1), who = answersTo(`${told[1]} told`);
+      if (![first, ...rest].some((part) => /(?:لىق|لىك)[^ ]*نى$/.test(part?.lemma)) || !who.length) return undefined;
+      const same = told[1] === told[3] || (!told[2] && /^(?:he|she)$/.test(told[3]));
+      return [...who.slice(0, -1), made(who.at(-1).lemma, told[2] ? `${told[2] === "i" ? "I" : told[2]} said` : "said", "verb", who.at(-1).stem),
+        same ? { ...first, ...inWords(first.lemma.replace(/^(?:مېنىڭ|سىزنىڭ|ئۇنىڭ|بىزنىڭ|ئۇلارنىڭ) /, ""), first.meanings[0]), pos: first.pos, stem: first.stem } : first, ...rest];
+    }
+    const time = /^(?!.*\b(?:early|late|at|o'clock)\b)(?:(.+) )?in the morning$/.exec(said);
+    if (time) return [...(time[1] ? answersTo(time[1]) : []), made("ئەتىگەندە", "in the morning", "adverb", "ئەتىگەن"), ...(time[1] ? [] : usual())];
+    const come = /^(.*\b(?:come|comes|came|coming)) (in the (?:evening|afternoon))$/.exec(said);
+    if (come) return [...answersTo(come[1]), ...answersTo(come[2]).slice(0, 1)];
+    const own = /^(i|we) (?:want|would like) to have (?:an? )?((?:big |small |new |good )?(?:dog|cat|horse|cow|sheep|car|house|garden|bicycle|bike|son|daughter|family|shop))$/.exec(said);
+    if (!own) return undefined;
+    const parts = answersTo(`${own[1] === "i" ? "my" : "our"} ${own[2]} came`).slice(0, -1);
+    return parts.length ? [...parts, made(own[1] === "i" ? "بولسا دەيمەن" : "بولسا دەيمىز", `${own[1] === "i" ? "I" : "we"} would like to have`, "verb", "بولسا دە")] : undefined;
+  }
+
   /** Short everyday sentences: "I am still learning Uyghur", "I will be back soon", "is it cold outside", "I love you very much", "I love you more than him", "where can I find a taxi", and "close the window, it is cold". */
   function everyday(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1763,7 +1797,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = everyday(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
+    const short = everyday(english) ?? plainer(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".
