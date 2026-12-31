@@ -9,6 +9,19 @@ import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 import 'package:uyghur_dictionary_demo/main.dart';
 
 void main() {
+  testWidgets(
+      'the pop-up of a word in a sentence keeps the sense of the sentence',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Interlinear(
+                null, uyghur.analyzeText('ئۈچ ئايدىن كېيىن'), 'arabic'))));
+    await tester.tap(find.text('ئايدىن'));
+    await tester.pumpAndSettle();
+    expect(
+        find.textContaining('month; moon', findRichText: true), findsOneWidget);
+  });
+
   // Each widget test must load the proverbs afresh.
   setUp(rootBundle.clear);
 

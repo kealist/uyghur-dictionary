@@ -592,7 +592,7 @@ class _TappableTextState extends State<TappableText> {
   late final List<TextWord> _words = uyghur.analyzeText(widget.text);
   late final List<TapGestureRecognizer> _taps = [
     for (final word in _words)
-      TapGestureRecognizer()..onTap = () => _explain(word.text),
+      TapGestureRecognizer()..onTap = () => _explain(word),
   ];
 
   @override
@@ -603,8 +603,8 @@ class _TappableTextState extends State<TappableText> {
     super.dispose();
   }
 
-  void _explain(String word) =>
-      showWord(context, word, widget.script, meant: widget.words[word]);
+  void _explain(TextWord word) => showWord(context, word.text, widget.script,
+      meant: widget.words[word.text], readings: word.readings);
 
   @override
   Widget build(BuildContext context) {
@@ -636,9 +636,11 @@ class _TappableTextState extends State<TappableText> {
 
 /// Opens a pop-up that explains a word, with its forms if [forms] is set.
 void showWord(BuildContext context, String word, String script,
-        {String? meant, bool forms = false}) =>
+        {String? meant, bool forms = false, List<Reading>? readings}) =>
     showWordSheet(
-        context, (_) => WordDetails(word, script, meant: meant, forms: forms));
+        context,
+        (_) => WordDetails(word, script,
+            meant: meant, forms: forms, readings: readings));
 
 void showWordSheet(BuildContext context, WidgetBuilder builder) =>
     showModalBottomSheet<void>(
@@ -653,10 +655,13 @@ void showWordSheet(BuildContext context, WidgetBuilder builder) =>
 /// All there is to say about a word, as the scrolling contents of a pop-up.
 class WordDetails extends StatelessWidget {
   const WordDetails(this.word, this.script,
-      {super.key, this.meant, this.forms = false});
+      {super.key, this.meant, this.forms = false, this.readings});
 
   final String word, script;
   final String? meant;
+
+  /// Those the whole text gave, which know the words beside this one.
+  final List<Reading>? readings;
   final bool forms;
 
   @override
@@ -675,7 +680,11 @@ class WordDetails extends StatelessWidget {
                 const SizedBox(height: 12),
               ],
               Readings(
-                  word: word, script: script, meant: meant, linked: !forms),
+                  word: word,
+                  script: script,
+                  meant: meant,
+                  linked: !forms,
+                  readings: readings),
               if (forms) ...[
                 const SizedBox(height: 28),
                 ...formTables(context, word, script, entry: true),
@@ -821,9 +830,11 @@ class Readings extends StatelessWidget {
       required this.word,
       required this.script,
       this.meant,
-      this.linked = true});
+      this.linked = true,
+      this.readings});
 
   final String word, script;
+  final List<Reading>? readings;
 
   /// Whether each word leads to its table of forms.
   final bool linked;
@@ -833,7 +844,8 @@ class Readings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var matches = matchesFor(word);
+    var matches =
+        matchesFor(word, (readings?.isEmpty ?? true) ? null : readings);
     if (meant != null) {
       matches = [
         ...matches.where((match) => match.lemma == meant),
@@ -1055,7 +1067,7 @@ class Interlinear extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: () => showWord(context, word.text, script,
-          meant: meant[word.text] ?? match?.lemma),
+          meant: meant[word.text] ?? match?.lemma, readings: word.readings),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 48, maxWidth: 150),
         child: Padding(
