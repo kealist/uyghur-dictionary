@@ -320,7 +320,7 @@ void main() {
       () {
     String kinds(String text) => searchFor(text).map(classOf).join(', ');
     expect(kinds('I have nothing to say'), 'phrase');
-    expect(kinds('I know that he is ill'), 'phrase, phrase');
+    expect(kinds('I know that he is ill'), 'verb, phrase');
     expect(
         searchFor('I know that he is ill').last.meanings, ['that he is ill']);
     expect(kinds('are you sure'), 'phrase');
@@ -954,7 +954,7 @@ void main() {
       ('he walked to the red house', 'قىزىل ئۆيگە پىيادە باردى'),
       (
         'the students in this school study hard',
-        'بۇ مەكتەپتىكى ئوقۇغۇچىلار قاتتىق ئۆگىنىدۇ'
+        'بۇ مەكتەپتىكى ئوقۇغۇچىلار تىرىشىپ ئۆگىنىدۇ'
       ),
       ('the man in the shop works here', 'دۇكاندىكى ئادەم بۇ يەردە ئىشلەيدۇ'),
       (
@@ -1157,6 +1157,32 @@ void main() {
       ('students must study', 'ئوقۇغۇچىلار ئۆگىنىشى كېرەك'),
       ('wild animals live in the forest', 'ياۋايى ھايۋانلار ئورماندا ياشايدۇ'),
       ('are dogs animals', 'ئىتلار ھايۋانلارمۇ'),
+      (
+        'wherever you go I will go with you',
+        'قەيەرگە بارسىڭىزمۇ، سىز بىلەن كېتىمەن'
+      ),
+      ('whoever comes do not open the door', 'كىم كەلسىمۇ، ئىشىكنى ئاچماڭ'),
+      (
+        'he studied hard to pass the test',
+        'سىناقتىن ئۆتۈش ئۈچۈن تىرىشىپ ئۆگەندى'
+      ),
+      (
+        'when my father came home we ate dinner',
+        'ئاتام ئۆيگە كەلگەندە، كەچلىك تاماق يېدۇق'
+      ),
+      ('since you are sick stay home', 'كېسەلسىز، شۇڭا ئۆيدە تۇرۇڭ'),
+      (
+        'since it is raining we will stay home',
+        'يامغۇر يېغىۋاتىدۇ، شۇڭا ئۆيدە تۇرىمىز'
+      ),
+      ('I have not seen him since he left', 'ئۇ كەتكەندىن بېرى ئۇنى كۆرمىدىم'),
+      ('I am glad that you came', 'سىزنىڭ كەلگىنىڭىزدىن خۇشالمەن'),
+      ('I know that he is a doctor', 'ئۇنىڭ دوختۇر ئىكەنلىكىنى بىلىمەن'),
+      ('although he is old he is strong', 'گەرچە قېرى بولسىمۇ، كۈچلۈك'),
+      (
+        'every time he comes he brings bread',
+        'ھەر قېتىم ئۇ كەلگەندە، نان ئەكېلىدۇ'
+      ),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

@@ -2045,6 +2045,7 @@
 {"stem":"تىرمىلا","harmony":"back"},
 {"stem":"تىرنىلا","harmony":"back"},
 {"stem":"تىرىش","harmony":"back","meanings":["to try hard","to strive"],"common":6},
+{"stem":"تىرىشىپ ئۆگەن","harmony":"front","meanings":["to study hard"],"common":4},
 {"stem":"تىرىشچانلىق كۆرسەت","harmony":"front","meanings":["to make an effort"],"start":"verb-guz","common":4},
 {"stem":"تىرىقلا","harmony":"back","meanings":["to click, to rattle"]},
 {"stem":"تىرىك قال","harmony":"back","meanings":["to stay alive, to survive"],"common":4},

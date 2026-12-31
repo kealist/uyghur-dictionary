@@ -618,6 +618,96 @@ String? _inOrder(String text, List<Entry> parts) {
     final where = parts.length == 4 ? '${parts[2].lemma} ' : '';
     return '$where${parts[0].lemma}$many ھەممىسى ${parts.last.lemma}';
   }
+  // "When my father came home we ate dinner" is asked the other way round.
+  if (RegExp(r'^when (.+ came home),? ((?:i|you|he|she|we|they) .+)$')
+          .firstMatch(plain)
+      case final home? when parts.last.lemma.endsWith('كەلگەندە')) {
+    return _inOrder('${home[2]} when ${home[1]}', parts);
+  }
+  // "Since it is raining we will stay home"
+  final hence = parts.indexWhere((e) => e.lemma == 'شۇڭا');
+  if (RegExp(r"^since ((?:i|you|he|she|we|they|it) (?:am|is|are) .+?),? "
+              r"((?:i|you|he|she|we|they|let.s|please|stay|go|come|do not|don.t) .+)$")
+          .firstMatch(plain)
+      case final since? when hence > 0 && hence + 1 < parts.length) {
+    String? side(String text, List<Entry> these) =>
+        these.length == 1 ? these.single.lemma : inUyghurOrder(text, these);
+    final why = side(since[1]!, parts.sublist(0, hence)),
+        what = side(since[2]!, parts.sublist(hence + 1));
+    return why == null || what == null ? null : '$why، شۇڭا $what';
+  }
+  // "He studied hard to pass the test"
+  if (parts.length > 1 &&
+      parts.length < 4 &&
+      parts[0].pos == 'verb' &&
+      parts[1].pos == 'verb' &&
+      parts[1].lemma.endsWith('ش ئۈچۈن') &&
+      parts.skip(2).every((e) => e.pos == 'noun')) {
+    return _lemmas([...parts.skip(2), parts[1], parts[0]]);
+  }
+  // "Although he is old he is strong"
+  if (parts.length == 3 &&
+      parts[0].lemma == 'گەرچە' &&
+      parts[1].lemma.endsWith('سىمۇ') &&
+      const ['adjective', 'verb'].contains(parts[2].pos)) {
+    return 'گەرچە ${parts[1].lemma}، ${parts[2].lemma}';
+  }
+  // "Every time I see him he is reading"
+  if (RegExp('^(?:every time|whenever) (?:i|you|he|she|we|they) [a-z]+'
+              '(?: (me|you|him|her|us|them))?(?: home)?,? '
+              r'((?:i|you|he|she|we|they) .+)$')
+          .firstMatch(plain)
+      case final often?
+      when parts.length > (often[1] == null ? 1 : 2) &&
+          parts[0].lemma.startsWith('ھەر قېتىم ') &&
+          (often[1] == null || parts[1].pos == 'pronoun')) {
+    final whom = often[1] == null ? '' : '${parts[1].lemma} ';
+    final then = parts.sublist(often[1] == null ? 1 : 2);
+    final said =
+        then.length == 1 ? then.single.lemma : inUyghurOrder(often[2]!, then);
+    return said == null ? null : '$whom${parts[0].lemma}، $said';
+  }
+  // "I have not eaten since he left"
+  if (parts.length > 1 &&
+      parts.length < 5 &&
+      plain.contains(' since ') &&
+      parts[0].pos == 'verb' &&
+      parts.last.pos == 'verb' &&
+      parts.last.lemma.endsWith(' بېرى')) {
+    return _lemmas([
+      parts.last,
+      ...parts.sublist(1, parts.length - 1),
+      parts[0],
+    ]);
+  }
+  // "I am glad that you came"
+  if (parts.length == 2 &&
+      plain.contains(' that ') &&
+      parts[0].pos == 'adjective' &&
+      parts[1].pos == 'verb' &&
+      RegExp(r'[دت]ىن$').hasMatch(parts[1].lemma)) {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  // "Wherever you go I will go with you"
+  if (parts.length > 1 &&
+      RegExp('^(?:wherever|whatever|whoever|no matter wh)').hasMatch(plain) &&
+      parts[0].pos == 'pronoun' &&
+      parts[1].pos == 'verb' &&
+      parts[1].lemma.endsWith('مۇ')) {
+    final then = parts.sublist(2);
+    if (then.isEmpty) return _lemmas(parts);
+    final rest = RegExp(
+            r'^.*?[a-z]+,? ((?:i|you|he|she|we|they|it|please|do not) .+)$')
+        .firstMatch(plain.replaceFirst(
+            RegExp(r'^(?:no matter )?[a-z]+ (?:(?:i|you|he|she|we|they) )?'),
+            ''));
+    final said = then.length == 1
+        ? then.single.lemma
+        : rest == null
+            ? null
+            : _inOrder(rest[1]!, then);
+    return said == null ? null : '${parts[0].lemma} ${parts[1].lemma}، $said';
+  }
   // "Since he left I have been alone"
   if (parts.length == 2 &&
       plain.startsWith('since ') &&
