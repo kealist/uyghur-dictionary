@@ -5705,6 +5705,7 @@
 {"stem":"بۇرۇن تۆشۈكى","pos":"noun","harmony":"front","meanings":["nostril"],"common":4},
 {"stem":"بۇرۇندى","pos":"name","harmony":"back","meanings":["Burundi"]},
 {"stem":"بۇرۇندۇق","pos":"noun","harmony":"back","meanings":["nose peg or nose rope (of a camel)"]},
+{"stem":"بۇرۇنراق","pos":"adverb","harmony":"back","fixedGuessed":true,"meanings":["earlier"],"common":1},
 {"stem":"بۇرۇنقى","pos":"adjective","harmony":"back","meanings":["former, earlier, previous"],"common":5},
 {"stem":"بۇرۇنقى زاماندا","pos":"adverb","harmony":"back","meanings":["in olden times, once upon a time"],"common":4},
 {"stem":"بۇرۇنلاردا","pos":"adverb","harmony":"back","fixedGuessed":true,"meanings":["in former times, in the old days"]},

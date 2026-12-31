@@ -401,7 +401,7 @@ void main() {
         'my father is a doctor and works here',
         'ئاتام دوختۇر، بۇ يەردە ئىشلەيدۇ'
       ),
-      ('she opened the door and went in', 'ئىشىك ئېچىپ كىردى'),
+      ('she opened the door and went in', 'ئىشىكنى ئېچىپ كىردى'),
       (
         'I got up, washed my face and ate breakfast',
         'ئورنۇمدىن تۇرۇپ، يۈزۈمنى يۇيۇپ، ناشتا يېدىم'
@@ -822,6 +822,30 @@ void main() {
       ('I got up late this morning', 'بۈگۈن ئەتىگەن كەچ ئورنۇمدىن تۇردۇم'),
       ('I feel sorry for him', 'ئۇنىڭغا ئىچىم ئاغرىيدۇ'),
       ('are you allergic to milk', 'سۈتكە ئاللېرگىيىڭىز بارمۇ'),
+      (
+        'this is the most beautiful city I have ever seen',
+        'بۇ مەن كۆرگەن ئەڭ گۈزەل شەھەر'
+      ),
+      ('my house is not as big as yours', 'ئۆيۈم ئۆيىڭىزدەك چوڭ ئەمەس'),
+      ('the letter written by my father', 'ئاتام يازغان خەت'),
+      ('he walked for three days and three nights', 'ئۈچ كۈن ئۈچ كېچە يۈردى'),
+      ('as soon as he saw me he ran away', 'ئۇ مېنى كۆرگەن ھامان، قاچتى'),
+      (
+        'although he is old he still works',
+        'گەرچە قېرى بولسىمۇ، تېخى ئىشلەيدۇ'
+      ),
+      (
+        'instead of working he sleeps all day',
+        'ئىشلەشنىڭ ئورنىغا كۈن بويى ئۇخلايدۇ'
+      ),
+      (
+        'it took me two hours to get here',
+        'بۇ يەرگە كېلىشكە ئىككى سائەت كەتتى'
+      ),
+      (
+        'the girl sitting by the window is my sister',
+        'دېرىزىنىڭ يېنىدا ئولتۇرۇۋاتقان قىز ئاچام'
+      ),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

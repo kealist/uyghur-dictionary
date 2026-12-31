@@ -258,6 +258,46 @@ String? inUyghurOrder(String text, List<Entry> parts) {
             'كەچ ${verb.first.lemma}')
         : null;
   }
+  // "He walked for three days and three nights" is ئۈچ كۈن ئۈچ كېچە يۈردى.
+  if (parts.length == 3 &&
+      parts[0].pos == 'verb' &&
+      parts.skip(1).every((e) => e.pos == 'numeral') &&
+      RegExp(' days and [a-z0-9]+ nights').hasMatch(text)) {
+    return _lemmas([...parts.skip(1), parts[0]]);
+  }
+  // "As soon as he saw me he ran away"
+  if (parts.length == 3 &&
+      parts[0].lemma.endsWith(' ھامان') &&
+      parts[2].pos == 'verb' &&
+      parts[1].lemma.endsWith('نى') &&
+      RegExp(r'^as soon as (i|you|he|she|we|they) [a-z]+ (the |my |your |his |her |our |their )?[a-z]+,? (i|you|he|she|we|they) ')
+          .hasMatch(text)) {
+    final [who, ...rest] = parts[0].lemma.split(' ');
+    return [who, parts[1].lemma, '${rest.join(' ')}،', parts[2].lemma]
+        .join(' ');
+  }
+  // "Although he is old he still works"
+  if (parts.length == 4 &&
+      parts[0].lemma == 'گەرچە' &&
+      parts[1].lemma.endsWith('سىمۇ') &&
+      parts[2].pos == 'adverb' &&
+      parts[3].pos == 'verb') {
+    return 'گەرچە ${parts[1].lemma}، ${parts[2].lemma} ${parts[3].lemma}';
+  }
+  // "Instead of working he sleeps" is ئىشلەشنىڭ ئورنىغا ئۇخلايدۇ.
+  if (parts.length > 2 &&
+      text.startsWith('instead of ') &&
+      parts[0].lemma == 'ئورنىغا' &&
+      parts[1].lemma.endsWith('شتىن') &&
+      parts[2].pos == 'verb' &&
+      parts.skip(3).every((e) => e.pos == 'adverb')) {
+    final doing = parts[1].lemma;
+    return [
+      '${doing.substring(0, doing.length - 3)}نىڭ ئورنىغا',
+      for (final e in parts.skip(3)) e.lemma,
+      parts[2].lemma
+    ].join(' ');
+  }
   // "The soup needs salt" is شورپىغا تۇز كېرەك.
   if (parts.length == 2 &&
       RegExp(r'^needs? ').hasMatch(_meaning(parts[1])) &&
@@ -266,7 +306,7 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   }
   // "The best food I have ever eaten" is مەن يېگەن ئەڭ ياخشى تاماق.
   if (parts.length == 4 &&
-      parts[0].pos == 'determiner' &&
+      const ['determiner', 'pronoun'].contains(parts[0].pos) &&
       parts[1].lemma.startsWith('ئەڭ ') &&
       parts[2].pos == 'adjective' &&
       _meaning(parts[2]).contains(' have ') &&
