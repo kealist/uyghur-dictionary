@@ -10154,6 +10154,7 @@
 {"stem":"دېرىزە تەكچىلىرى","pos":"noun","harmony":"front","meanings":["windowsill"],"lemma":"دېرىزە تەكچىسى","tags":["plural"]},
 {"stem":"دېرىزە قاپقاقلىرى","pos":"noun","harmony":"back","meanings":["window shutter"],"lemma":"دېرىزە قاپقىقى","tags":["plural"]},
 {"stem":"دېرىزە قاپقىقى","pos":"noun","harmony":"back","meanings":["window shutter"],"common":4},
+{"stem":"دېرىزە يېنىدىكى ئورۇن","pos":"noun","harmony":"back","short":"دېرىزە يېنىدىكى ئورن","meanings":["window seat"],"common":4},
 {"stem":"دېرىزە پەردىسى","pos":"noun","harmony":"front","meanings":["window curtain"],"common":4},
 {"stem":"دېرىزە پەردىلىرى","pos":"noun","harmony":"front","meanings":["window curtain"],"lemma":"دېرىزە پەردىسى","tags":["plural"]},
 {"stem":"دېرەك","pos":"noun","harmony":"front","meanings":["news","sign"],"common":3},

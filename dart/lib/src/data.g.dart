@@ -71,6 +71,12 @@ const grammarJson = r'''
   },
   "english": {
     "plainer": [
+      {"said":"^(take|bring) (an? (?:umbrella|jacket|coat|sweater|pen|pencil|book|bag|map|torch|blanket|towel|hat|camera|knife|chair|cup|plate))$","as":"please $1 $2"},
+      {"said":"^(.*\\b(?:phone|telephone|tv|television|fridge|radio|lift|elevator|clock|camera|printer|engine))((?: (?:in|on) the [a-z]+)?) (?:is|was) broken$","as":"$1$2 broke down"},
+      {"said":"^(.*)\\bthe lights? in the (kitchen|room|bathroom|hall|bedroom|house|office)(.*)$","as":"$1the lamp in the $2$3"},
+      {"said":"^i did(?:n t| not) mean to ((?!.*on purpose)[a-z]+ .+)$","as":"i did not $1 on purpose"},
+      {"said":"^do you have (?:this|it|that) in an? (bigger|smaller|larger) size$","as":"#بۇنىڭ=of this | do you have a $1 one"},
+      {"said":"^(?:can|could|will|would) you (?:please )?write (?:it|this|that) down for me(?: please)?$","as":"#ماڭا يېزىپ بېرەلەمسىز=can you write it down for me"},
       {"said":"^(.*)\\b(keys?) to (the|my|your|his|her|our|their|this|that) (house|door|room|car|box|gate|office|flat|apartment|shop|safe)(.*)$","as":"$1$2 of $3 $4$5"},
       {"said":"^(is|are|was|were) ((?:the|my|your|his|her|our|their) [a-z]+ (?:in|on|at|near|behind|under) (?:the|this|that|my|your|his|her|our|their) [a-z]+) (cold|hot|warm|open|closed|ill|sick|good|bad|big|small|new|old|clean|dirty|free|full|empty|expensive|cheap|ready|happy|safe|deep|busy|mine|yours|working|broken|tall|young|beautiful|kind|fresh|long|short|married|hungry|tired|dead|alive)$","as":"$2 | $1 it $3"},
       {"said":"^(is|are|was|were) ((?:the|my|your|his|her|our|their) [a-z]+ (?:in|on|at|near|behind|under) (?:the|this|that|my|your|his|her|our|their) [a-z]+) (cold|hot|warm|open|closed|ill|sick|good|clean|free|full|ready|safe|busy|working) (today|now|tomorrow|tonight|yesterday)$","as":"$2 | $1 it $3 | =$4"},
@@ -18961,6 +18967,7 @@ const nounsJson = r'''
 {"stem":"دېرىزە تەكچىلىرى","pos":"noun","harmony":"front","meanings":["windowsill"],"lemma":"دېرىزە تەكچىسى","tags":["plural"]},
 {"stem":"دېرىزە قاپقاقلىرى","pos":"noun","harmony":"back","meanings":["window shutter"],"lemma":"دېرىزە قاپقىقى","tags":["plural"]},
 {"stem":"دېرىزە قاپقىقى","pos":"noun","harmony":"back","meanings":["window shutter"],"common":4},
+{"stem":"دېرىزە يېنىدىكى ئورۇن","pos":"noun","harmony":"back","short":"دېرىزە يېنىدىكى ئورن","meanings":["window seat"],"common":4},
 {"stem":"دېرىزە پەردىسى","pos":"noun","harmony":"front","meanings":["window curtain"],"common":4},
 {"stem":"دېرىزە پەردىلىرى","pos":"noun","harmony":"front","meanings":["window curtain"],"lemma":"دېرىزە پەردىسى","tags":["plural"]},
 {"stem":"دېرەك","pos":"noun","harmony":"front","meanings":["news","sign"],"common":3},

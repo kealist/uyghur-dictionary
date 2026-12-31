@@ -998,6 +998,25 @@ void main() {
       ),
       ('they fired the engineer', 'ئىنژېنېرنى ئىشتىن بوشاتتى'),
       ('I got a gift from my friend', 'دوستۇمدىن كەلگەن سوۋغا ئالدىم'),
+      ('how much does this shirt cost', 'بۇ كۆينەك قانچە پۇل'),
+      (
+        'please close the window because it is cold',
+        'دېرىزىنى يېپىڭ، چۈنكى سوغۇق'
+      ),
+      ('the baby is sleeping so be quiet', 'بوۋاق ئۇخلاۋاتىدۇ، شۇڭا جىم بولۇڭ'),
+      (
+        'my parents are coming to visit us next week',
+        'ئاتا-ئانام كېلەر ھەپتە بىزنى زىيارەت قىلغىلى كېلىۋاتىدۇ'
+      ),
+      ('do you have this in a bigger size', 'بۇنىڭ چوڭرىقى بارمۇ'),
+      ('I am just looking thank you', 'پەقەت قاراۋاتىمەن، رەھمەت سىزگە'),
+      (
+        'sorry I do not speak Uyghur well',
+        'كەچۈرۈڭ، ئۇيغۇرچە ياخشى سۆزلىمەيمەن'
+      ),
+      ('the phone in the office is broken', 'ئىدارىدىكى تېلېفون بۇزۇلدى'),
+      ('he always comes home late', 'دائىم ئۆيگە كەچ كېلىدۇ'),
+      ('thank you for your help', 'ياردىمىڭىز ئۈچۈن رەھمەت سىزگە'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

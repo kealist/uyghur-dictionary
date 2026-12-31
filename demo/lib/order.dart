@@ -63,6 +63,11 @@ final _joins =
     RegExp(r'^(who|that|which|if|while|when)\b.* |^(both|instead)\b');
 
 /// Words that stand between two sentences: "but" and "because".
+/// "Comes home late" is ئۆيگە كەچ كېلىدۇ.
+String _lately(String verb) => RegExp(r'^[^ ]+[گغقك][اە] [^ ]+$').hasMatch(verb)
+    ? verb.replaceFirst(' ', ' كەچ ')
+    : 'كەچ $verb';
+
 const _between = {'ئەمما', 'لېكىن', 'بىراق', 'چۈنكى'};
 
 /// "And" and "or" between two things, which stay together.
@@ -157,6 +162,12 @@ String? inUyghurOrder(String text, List<Entry> parts) {
           parts.length == 2 &&
           parts[1].lemma == 'بۇزۇلدى') {
     return _lemmas(parts);
+  }
+  if (RegExp(r' (is|was) broken$').hasMatch(plain) &&
+      parts.length > 2 &&
+      parts.last.lemma == 'بۇزۇلدى') {
+    return inUyghurOrder(
+        plain.replaceFirst(RegExp(r' (is|was) broken$'), ' broke down'), parts);
   }
   // "Wait until I come back" ends in "wait", and "I have been here for an hour" in "here".
   if (RegExp('^(please )?wait (until|till) ').hasMatch(plain) &&
@@ -284,7 +295,7 @@ String? inUyghurOrder(String text, List<Entry> parts) {
         : null;
     return rest != null && rest.endsWith(' ${verb.first.lemma}')
         ? rest.replaceRange(rest.length - verb.first.lemma.length, null,
-            'كەچ ${verb.first.lemma}')
+            _lately(verb.first.lemma))
         : null;
   }
   // "He walked for three days and three nights" is ئۈچ كۈن ئۈچ كېچە يۈردى.
@@ -490,6 +501,80 @@ String? inUyghurOrder(String text, List<Entry> parts) {
         parts);
     if (now != null) return '$now ئىدى';
   }
+  // "Thank you for your help" is ياردىمىڭىز ئۈچۈن رەھمەت.
+  if (parts.length == 2 &&
+      parts[0].lemma.startsWith('رەھمەت') &&
+      parts[1].lemma.endsWith(' ئۈچۈن')) {
+    return '${parts[1].lemma} ${parts[0].lemma}';
+  }
+  // "Sorry, I do not speak Uyghur"
+  if (parts.length > 1 &&
+      parts[0].lemma == 'كەچۈرۈڭ' &&
+      plain.startsWith('sorry')) {
+    final said = parts.length == 2
+        ? (parts[1].pos == 'verb' ? parts[1].lemma : null)
+        : inUyghurOrder(
+            plain.replaceFirst(RegExp('^sorry,? '), ''), parts.sublist(1));
+    if (said != null) return 'كەچۈرۈڭ، $said';
+  }
+  // "I am just looking, thank you"
+  if (parts.length > 1 &&
+      parts.last.lemma.startsWith('رەھمەت') &&
+      RegExp(r'[a-z],? (thank you|thanks)( very much)?$').hasMatch(plain)) {
+    final before =
+        plain.replaceFirst(RegExp(r',? (thank you|thanks)( very much)?$'), '');
+    final said = parts.length == 2
+        ? parts[0].lemma
+        : inUyghurOrder(before, parts.sublist(0, parts.length - 1));
+    if (said != null) return '$said، ${parts.last.lemma}';
+  }
+  // "The baby is sleeping so be quiet" is بوۋاق ئۇخلاۋاتىدۇ، شۇڭا جىم بولۇڭ.
+  if (parts.length > 1 &&
+      parts.last.lemma.endsWith('ڭ') &&
+      RegExp(r'^[^,]+,? so (please )?[a-z]+').hasMatch(plain) &&
+      !RegExp(r'\bso (that|much|many)\b').hasMatch(plain)) {
+    final then = parts.last, before = parts.sublist(0, parts.length - 1);
+    final [first, last] = plain.split(RegExp(',? so (?!.*,? so )'));
+    if (last.split(' ').length < 4 &&
+        before.last.pos != 'conjunction' &&
+        _meaning(then).split(' ').any(last.split(' ').contains)) {
+      final said =
+          before.length == 1 ? before[0].lemma : inUyghurOrder(first, before);
+      if (said != null) return '$said، شۇڭا ${then.lemma}';
+    }
+  }
+  // "Do you have this in a bigger size" is بۇنىڭ چوڭرىقى بارمۇ.
+  if (parts.length == 2 &&
+      parts[0].lemma == 'بۇنىڭ' &&
+      parts[1].lemma.endsWith(' بارمۇ')) {
+    return _lemmas(parts);
+  }
+  // "My parents are coming to visit us next week": who, when, whom, what for.
+  final comes = parts.indexWhere((e) => e.pos == 'verb');
+  if (comes >= 0 &&
+      comes < 2 &&
+      comes + 2 < parts.length &&
+      _meaning(parts[comes + 1]).startsWith('to ') &&
+      RegExp(r'[غقگك]ىلى$').hasMatch(parts[comes + 1].lemma) &&
+      (comes == 0 || parts[0].pos == 'noun' || parts[0].pos == 'name')) {
+    final rest = parts.sublist(comes + 2);
+    final when = RegExp(
+        r'^(((next|this|last) [a-z]+)|today|tomorrow|yesterday|tonight)$');
+    final times = [...rest.where((e) => when.hasMatch(_meaning(e)))];
+    final whom = [...rest.where((e) => !times.contains(e))];
+    if (whom.isNotEmpty &&
+        whom.last.lemma.endsWith('نى') &&
+        whom.every((e) =>
+            const {'noun', 'name', 'pronoun', 'adjective'}.contains(e.pos))) {
+      return _lemmas([
+        ...parts.take(comes),
+        ...times,
+        ...whom,
+        parts[comes + 1],
+        parts[comes]
+      ]);
+    }
+  }
   // "What is this called in English"
   if (parts.length == 2 && parts[0].lemma == 'بۇ نېمە دەپ ئاتىلىدۇ') {
     return 'بۇ ${parts[1].lemma} نېمە دەپ ئاتىلىدۇ';
@@ -550,7 +635,7 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   }
   // "How much are these apples", and "I would like to have a dog".
   if (parts.length > 1 &&
-      (RegExp(r'^how much (is|are) ').hasMatch(plain) &&
+      (RegExp(r'^how much (is|are|do|does|did) ').hasMatch(plain) &&
               parts.last.lemma == 'قانچە پۇل' ||
           parts.last.lemma.startsWith('بولسا دەيم'))) {
     return _lemmas(parts);
@@ -914,7 +999,7 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       parts.indexWhere((e) => const {'چۈنكى', 'ئەگەر'}.contains(e.lemma));
   if (why > 0 &&
       parts.length == why + 2 &&
-      RegExp(r'^(let me know|[a-z]+ (the|a|my|your|me|home|it|here|[a-z]+) ([a-z]+ )?)(because|if) ')
+      RegExp(r'^(please )?(let me know|[a-z]+ (the|a|my|your|me|home|it|here|[a-z]+) ([a-z]+ )?)(because|if) ')
           .hasMatch('${text.toLowerCase()} ') &&
       RegExp(r'ڭ$').hasMatch(parts[0].lemma) &&
       !_infinitive.hasMatch(parts.last.lemma) &&
