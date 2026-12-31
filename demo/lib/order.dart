@@ -242,6 +242,45 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       _as(parts[foot - 1], parts[foot - 1].lemma.replaceFirst(' ', ' پىيادە '))
     ]).toList());
   }
+  // "I got up late this morning": كەچ stands right before the verb.
+  final late = parts.indexWhere((e) => e.lemma == 'كەچ');
+  if (late > 0 &&
+      parts.length > 2 &&
+      RegExp(r'\blate( (last|this|yesterday|today|tonight|at|on|in|for)\b|[.!?]*$)')
+          .hasMatch(text)) {
+    final verb = parts.where((e) => e.pos == 'verb').toList();
+    final rest = verb.length == 1
+        ? inUyghurOrder(text.replaceFirst(RegExp(' late'), ''),
+            [...parts.take(late), ...parts.skip(late + 1)])
+        : null;
+    return rest != null && rest.endsWith(' ${verb.first.lemma}')
+        ? rest.replaceRange(rest.length - verb.first.lemma.length, null,
+            'كەچ ${verb.first.lemma}')
+        : null;
+  }
+  // "The soup needs salt" is شورپىغا تۇز كېرەك.
+  if (parts.length == 2 &&
+      RegExp(r'^needs? ').hasMatch(_meaning(parts[1])) &&
+      parts[1].lemma.endsWith(' كېرەك')) {
+    return _lemmas(parts);
+  }
+  // "The best food I have ever eaten" is مەن يېگەن ئەڭ ياخشى تاماق.
+  if (parts.length == 4 &&
+      parts[0].pos == 'determiner' &&
+      parts[1].lemma.startsWith('ئەڭ ') &&
+      parts[2].pos == 'adjective' &&
+      _meaning(parts[2]).contains(' have ') &&
+      parts[3].pos == 'noun') {
+    final said = _lemmas([parts[0], parts[2], parts[1], parts[3]]);
+    return text.contains(' was the ') ? '$said ئىدى' : said;
+  }
+  // "I feel sorry for the children", "are you allergic to milk"
+  if (parts.length == 2 &&
+      RegExp('[غقگك][اە]\$').hasMatch(parts[0].lemma) &&
+      (parts[1].lemma == 'ئىچىم ئاغرىيدۇ' ||
+          parts[1].lemma == 'ئاللېرگىيىڭىز بارمۇ')) {
+    return _lemmas(parts);
+  }
   // "I know that you are busy": the verb goes last.
   if (parts.length == 2 &&
       parts[0].lemma == 'مەن بىلىمەن' &&

@@ -66,6 +66,18 @@
   },
   "english": {
     "plainer": [
+      {"said":"^(this|that|it) was (the [a-z]+(?: [a-z]+)? [a-z]+ (?:that )?i have ever [a-z]+)$","as":"$1 is $2"},
+      {"said":"^(.+) (?:fell|fall|falls) asleep ((?:in|on|at|beside|behind|under|near|next to) (?:the |my |your |his |her |our |their )?[a-z]+(?: of (?:the |my |your |his |her |our |their )?[a-z]+)?)$","as":"$1 fell asleep | =$2"},
+      {"said":"^it looks like (?:it is going to |it will |it's going to )?rain$","as":"#يامغۇر ياغىدىغاندەك تۇرىدۇ"},
+      {"said":"^(?:the )?days are getting longer$","as":"#كۈن ئۇزىراۋاتىدۇ"},
+      {"said":"^the (?:light|lights|lamp|candle) (?:went|has gone|have gone) out$","as":"#چىراغ ئۆچۈپ قالدى"},
+      {"said":"^the fire (?:went|has gone) out$","as":"#ئوت ئۆچۈپ قالدى"},
+      {"said":"^would you like some more$","as":"#يەنە ئالامسىز"},
+      {"said":"^i hope (?:that )?you (?:will )?get (?:well|better) soon$","as":"#تېزرەك ساقىيىپ كېتىشىڭىزنى ئۈمىد قىلىمەن"},
+      {"said":"^i feel sorry for (.+)$","as":"=to $1 | #ئىچىم ئاغرىيدۇ=I feel sorry","back":[["to","for"]]},
+      {"said":"^are you allergic to anything$","as":"#بىرەر نەرسىگە ئاللېرگىيىڭىز بارمۇ"},
+      {"said":"^are you allergic to (?:the )?(.+)$","as":"=to the $1 | do you have an allergy"},
+      {"said":"^((?:could|can|will) you (?:please )?help me) carry (.+)$","as":"$1 lift $2","back":[["lift","carry"]]},
       {"said":"^(.+) (?:stopped|quit) smoking$","as":"$1 gave up smoking"},
       {"said":"^((?:the|my|your|his|her|our|their|this|that) [a-z]+ (?:is|are|was|were)) (?:full of|filled with) ([a-z ]+)$","as":"$1 full | =to the $2","back":[["to the","of"]]},
       {"said":"^(.*\\b(?:first|second|third|fourth|fifth|sixth|seventh|top|ground|last)) floor\\b(.*)$","as":"$1 storey$2","back":[["storey","floor"]]},

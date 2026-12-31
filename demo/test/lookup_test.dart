@@ -639,7 +639,7 @@ void main() {
       ('I know everyone here', 'بۇ يەردىكى ھەممە ئادەمنى تونۇيمەن'),
       ('everyone here is kind', 'بۇ يەردىكى ھەممە ئادەم مېھرىبان'),
       ('she helped me cook', 'ماڭا پىشۇرۇشۇمغا ياردەم بەردى'),
-      ('can you help me carry this', 'بۇنى ئاپىرىشىمغا ياردەم قىلالامسىز'),
+      ('can you help me carry this', 'بۇنى كۆتۈرۈشۈمگە ياردەم قىلالامسىز'),
       ('he is used to working at night', 'كېچىدە ئىشلەشكە كۆندى'),
       ('from Monday to Friday', 'دۈشەنبىدىن جۈمەگە قەدەر'),
       ('I will read her book', 'كىتابىنى ئوقۇيمەن'),
@@ -806,6 +806,22 @@ void main() {
       ('the weather is getting colder', 'ھاۋا سوۋۇۋاتىدۇ'),
       ('if I were you I would not go', 'ئورنىڭىزدا بولسام، كەتمەيتتىم'),
       ('I should have called you', 'سىزگە تېلېفون قىلىشىم كېرەك ئىدى'),
+      (
+        'he fell asleep in front of the television',
+        'تېلېۋىزورنىڭ ئالدىدا ئۇخلاپ قالدى'
+      ),
+      ('the soup needs salt', 'شورپىغا تۇز كېرەك'),
+      (
+        'this is the best food I have ever eaten',
+        'بۇ مەن يېگەن ئەڭ ياخشى تاماق'
+      ),
+      (
+        'that was the worst film I have ever seen',
+        'ئۇ مەن كۆرگەن ئەڭ يامان فىلىم ئىدى'
+      ),
+      ('I got up late this morning', 'بۈگۈن ئەتىگەن كەچ ئورنۇمدىن تۇردۇم'),
+      ('I feel sorry for him', 'ئۇنىڭغا ئىچىم ئاغرىيدۇ'),
+      ('are you allergic to milk', 'سۈتكە ئاللېرگىيىڭىز بارمۇ'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
