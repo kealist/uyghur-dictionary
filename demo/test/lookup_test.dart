@@ -849,6 +849,16 @@ void main() {
       ('throw the paper away', 'قەغەزنى تاشلىۋېتىڭ'),
       ('give me my book back', 'كىتابىمنى ماڭا قايتۇرۇڭ'),
       ('i will go home, eat and sleep', 'ئۆيگە قايتىپ، يەپ، ئۇخلايمەن'),
+      ('he forced me to eat', 'مېنى يېيىشكە زورلىدى'),
+      ('i like these two books', 'بۇ ئىككى كىتابنى ياقتۇرىمەن'),
+      (
+        'i persuaded my father to buy a car',
+        'ئاتامنى ماشىنا سېتىۋېلىشقا كۆندۈردۈم'
+      ),
+      ('she told the boy to wait', 'ئوغۇلغا كۈتۈشىنى ئېيتتى'),
+      ('he warned me not to go', 'مېنى كەتمەسلىككە ئاگاھلاندۇردى'),
+      ('i asked my father not to come', 'ئاتامدىن كەلمەسلىكىنى ئۆتۈندۈم'),
+      ('he told my mother to sit', 'ئانامغا ئولتۇرۇشىنى ئېيتتى'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

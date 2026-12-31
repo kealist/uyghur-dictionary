@@ -1496,6 +1496,14 @@ class UyghurDictionary {
   static final _onlyDigits = RegExp(r'^[0-9]+$');
   static final _yearDigits = RegExp(r'^(1[0-9]|20)[0-9][0-9]$');
 
+  /// "These two books" is بۇ ئىككى كىتاب.
+  Entry _pointed(Entry entry, String? word) {
+    final said = (_numbers['pointing'] as Map)[word];
+    return said == null || !entry.lemma.contains(' ')
+        ? entry
+        : _inWords('$said ${entry.lemma}', '$word ${entry.meanings.first}');
+  }
+
   /// Some words with an ending on the last.
   String _endedLast(String said, String tag) {
     final names = said.split(' ');
@@ -5259,7 +5267,11 @@ class UyghurDictionary {
     }
     if (found.isNotEmpty) return found;
     final counted = _searchCounted(wanted);
-    if (counted != null) return [counted];
+    if (counted != null) {
+      final these =
+          RegExp('^ *(these|those) ', caseSensitive: false).firstMatch(english);
+      return [_pointed(counted, these?[1]!.toLowerCase())];
+    }
     // "I know her" is not only "I know".
     final isMore = (_english['notWhole'] as List).cast<String>().any(
         (opening) =>
@@ -8231,12 +8243,23 @@ class UyghurDictionary {
         // "He taught my son English" is "he taught English to my son".
         all.replaceRange(
             i + 1, i + 4, [all[i + 3], 'to', all[i + 1], all[i + 2]]);
-      } else if (const ['teach', 'teaches', 'taught', 'teaching']
-              .contains(word) &&
+      } else if (const [
+            'teach',
+            'teaches',
+            'taught',
+            'teaching',
+            'tell',
+            'tells',
+            'told'
+          ].contains(word) &&
           whoseWords.contains(next) &&
           i + 2 < all.length &&
           people.contains(all[i + 2]) &&
-          (i + 3 == all.length || all[i + 3] == 'to')) {
+          (i + 3 == all.length ||
+              all[i + 3] == 'to' ||
+              all[i + 3] == 'not' &&
+                  i + 4 < all.length &&
+                  all[i + 4] == 'to')) {
         // "He taught my son" is "he taught to my son", ئوغلۇمغا.
         all.insert(i + 1, 'to');
       } else if (word == 'class' && lessons.contains(next)) {
@@ -8525,12 +8548,14 @@ class UyghurDictionary {
     // سورىدى.
     final asks = rules['asks'] as Map;
     for (var i = 0; i + 3 < all.length; i++) {
-      final to = whom.containsKey(all[i + 1]) ? i + 2 : i + 3;
+      final after = whom.containsKey(all[i + 1]) ? i + 2 : i + 3;
+      final to = all[after] == 'not' ? after + 1 : after;
       if (all[i] == 'about' ||
+          to >= all.length ||
           asks[all[i]] == null ||
           all[to] != 'to' ||
           to + 1 >= all.length ||
-          to == i + 3 && skip.contains(all[i + 2]) ||
+          after == i + 3 && skip.contains(all[i + 2]) ||
           _searchPhrase('to ${all[to + 1]}', all[to + 1]).firstOrNull?.pos !=
               'verb') {
         continue;
@@ -10761,6 +10786,9 @@ class UyghurDictionary {
 
   /// An answer with one more ending: ئاتام, my father, and ئاتامنىڭ.
   String? _withEnding(Entry entry, String tag) {
+    if (entry.pos == 'numeral' && entry.lemma.contains(' ')) {
+      return _endedLast(entry.lemma, tag);
+    }
     // In ئۇلارنىڭ بىرى the last word has it.
     if (entry.pos == 'pronoun' &&
         entry.lemma.contains(' ') &&
@@ -10989,6 +11017,9 @@ class UyghurDictionary {
         at >= all.length ||
         !(being.contains(all[at]) ||
             all[at] != 'to' &&
+                !(all[at] == 'not' &&
+                    at + 1 < all.length &&
+                    all[at + 1] == 'to') &&
                 ((_english['told'] as Map)['between'] as List)
                     .contains(all[at]) ||
             (_english['irregular'] as Map).containsKey(all[at]) ||
@@ -11056,11 +11087,18 @@ class UyghurDictionary {
           ruler.$2 != from &&
               !(ruler.$2 == from - 1 && all[from - 1] == 'the') ||
           end >= all.length ||
-          all[end] != 'to' ||
-          !((_english['ruled'] as Map)['wishes'] as List).contains(ruler.$1)) {
+          (all[end] == 'not' && end + 1 < all.length
+                  ? all[end + 1]
+                  : all[end]) !=
+              'to' ||
+          !['wishes', 'others'].any((kind) =>
+              ((_english['ruled'] as Map)[kind] as List).contains(ruler!.$1))) {
         return null;
       }
-      final lemma = _withEnding(entry, 'genitive');
+      final others = (_english['ruled'] as Map)['others'] as List;
+      final lemma = others.contains(ruler.$1)
+          ? entry.lemma
+          : _withEnding(entry, 'genitive');
       return lemma == null ? null : spelled(entry, lemma);
     }
 
@@ -11445,15 +11483,17 @@ class UyghurDictionary {
           (will > 0 && persons.containsKey(all[will - 1]) ||
               nounEnd == will ||
               nounEnd == at);
+      // Where "to" or "not to" begins.
+      final denied = at > 1 && all[at - 2] == 'not' ? at - 2 : at - 1;
       final isWished = before == 'to' &&
           at > 1 &&
           ((_english['wishes'] as List).contains(all[at - 2]) ||
-              at > 2 &&
+              denied > 1 &&
                   ((_english['objects'] as Map)['pronouns'] as Map)
-                      .containsKey(all[at - 2]) &&
+                      .containsKey(all[denied - 1]) &&
                   ((_english['opposite'] as Map)['asksTo'] as List)
-                      .contains(all[at - 3]) ||
-              ruler?.$2 == at - 1 && ruler?.$5 != null);
+                      .contains(all[denied - 2]) ||
+              ruler?.$2 == denied && ruler?.$5 != null);
       // "The woman left" and "she had already left" are no "left hand".
       final timed = _english['timed'] as Map;
       final isGone = all[at] == timed['gone'] &&
@@ -11846,8 +11886,9 @@ class UyghurDictionary {
                       (size <= over ||
                           !_isKnown(all.sublist(at, at + size).join(' '))))) {
         final given = isGiven(at + words);
-        final whoever =
-            isPlain ? ownerOf(entries.lastOrNull, at, at + words) : null;
+        final whoever = isPlain || all[at] == 'to'
+            ? ownerOf(entries.lastOrNull, at, at + words)
+            : null;
         if (whoever != null) {
           final place = answers.length + entries.length - 1;
           ruler = (ruler!.$1, at + words, 'him', place, whoever);
@@ -12304,12 +12345,20 @@ class UyghurDictionary {
       }
       final had = takes;
       var isObject = false;
+      if (found != null && found.pos == 'numeral' && at > 0) {
+        found = _pointed(found, all[at - 1]);
+      }
       final given = isGiven(at + size);
       final whole = all.sublist(at, at + size).join(' ');
       if (found != null &&
           (takes != null || gives && given) &&
           ((isPointed || takes != null && takes != 'accusative') &&
                   found.pos == 'noun' ||
+              // "Compare the two books" is ئىككى كىتابنى.
+              found.pos == 'numeral' &&
+                  found.lemma.contains(' ') &&
+                  at > 0 &&
+                  (objects['pointers'] as List).contains(all[at - 1]) ||
               found.pos == 'name' ||
               const ['everything', 'everything=', 'something=']
                   .contains(whole) ||
