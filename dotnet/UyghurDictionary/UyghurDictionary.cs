@@ -132,6 +132,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _needOwners, _withObject;
     private readonly HashSet<string> _besidePersons, _besideOwners;
     private readonly int _besideWithin;
+    private readonly List<(Regex Said, string As, List<(string From, string To)> Back, string? Drop)> _smoother;
     private readonly List<(string Word, string Means, bool Bare, List<string>? Before, string? Ending, int Back, List<string>? After, string? Own, bool Any, bool All, bool Owned, List<string>? Unless, string? Without)> _senses;
     private readonly List<string> _besideOrders, _besideStates, _besideWhose, _besideAfter;
     private readonly string _besideNamed;
@@ -478,6 +479,11 @@ public sealed partial class UyghurDictionary
             p.Value.TryGetProperty("tags", out var tags) ? [.. tags.EnumerateArray().Select(tag => tag.GetString()!)] : null,
             Part(p.Value, "after"), Part(p.Value, "english"), Part(p.Value, "alone")));
         _smallWords = english.GetProperty("skip").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        _smoother = [.. english.GetProperty("plainer").EnumerateArray().Select(rule => (
+            new Regex(rule.GetProperty("said").GetString()!, RegexOptions.CultureInvariant),
+            rule.GetProperty("as").GetString()!,
+            rule.TryGetProperty("back", out var back) ? back.EnumerateArray().Select(pair => (pair[0].GetString()!, pair[1].GetString()!)).ToList() : [],
+            rule.TryGetProperty("drop", out var drop) ? drop.GetString() : null))];
         _bestAnswers = english.GetProperty("first").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(word => word.GetString()!).ToList());
         _englishEndings = [.. english.GetProperty("endings").EnumerateArray()
@@ -2250,6 +2256,26 @@ public sealed partial class UyghurDictionary
     }
 
     /// <summary>More everyday sentences: "it is on the left", "he is angry with me", "he said he would come", "I drink tea in the morning", and "I would like to have a dog".</summary>
+    /// <summary>What says the same in plainer words, by the table "plainer" of the grammar. " | " stands between pieces
+    /// asked one by one; of one after "=" only the first answer counts.</summary>
+    private IReadOnlyList<Entry>? Smoothed(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ")) return null;
+        foreach (var (pattern, asSaid, back, drop) in _smoother)
+        {
+            if (pattern.Match(said) is not { Success: true } match) continue;
+            var parts = match.Result(asSaid).Split(" | ").Select(piece => piece.StartsWith('=') ? [.. AnswersTo(piece[1..]).Take(1)] : AnswersTo(piece.Trim())).ToList();
+            if (parts.Any(part => part.Count == 0)) continue;
+            return [.. parts.SelectMany(part => part).Where(part => part.Lemma != drop).Select(part =>
+            {
+                var meaning = back.Aggregate(part.Meanings[0], (text, pair) => new Regex(Regex.Escape(pair.From)).Replace(text, pair.To, 1));
+                return meaning == part.Meanings[0] ? part : InWords(part.Lemma, meaning) with { Pos = part.Pos, Stem = part.Stem };
+            })];
+        }
+        return null;
+    }
+
     private IReadOnlyList<Entry>? Plainer(string english)
     {
         var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
@@ -2650,7 +2676,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((Everyday(english) ?? Plainer(english) ?? Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
+        if ((Smoothed(english) ?? Everyday(english) ?? Plainer(english) ?? Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".

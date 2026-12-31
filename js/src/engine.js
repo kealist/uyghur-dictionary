@@ -1501,6 +1501,25 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   /** More everyday sentences: "it is on the left", "he is angry with me", "he said he would come", "I drink tea in the morning", and "I would like to have a dog". */
+  const smoother = grammar.english.plainer.map((rule) => ({ ...rule, said: new RegExp(rule.said) }));
+
+  /** What says the same in plainer words, by the table "plainer" of the grammar.
+   *  " | " stands between pieces asked one by one; of one after "=" only the first answer counts. */
+  function smoothed(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ")) return undefined;
+    for (const { said: pattern, as, back = [], drop } of smoother) {
+      if (!pattern.test(said)) continue;
+      const parts = said.replace(pattern, as).split(" | ").map((piece) => (piece.startsWith("=") ? answersTo(piece.slice(1)).slice(0, 1) : answersTo(piece.trim())));
+      if (parts.some((part) => part.length === 0)) continue;
+      return parts.flat().filter((part) => part.lemma !== drop).map((part) => {
+        const meaning = back.reduce((text, [from, to]) => text.replace(from, to), part.meanings[0]);
+        return meaning === part.meanings[0] ? part : { ...inWords(part.lemma, meaning), pos: part.pos, stem: part.stem };
+      });
+    }
+    return undefined;
+  }
+
   function plainer(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
     if (said.includes("  ")) return undefined;
@@ -1807,7 +1826,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = everyday(english) ?? plainer(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
+    const short = smoothed(english) ?? everyday(english) ?? plainer(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

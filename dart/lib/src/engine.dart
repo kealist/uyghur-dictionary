@@ -3995,6 +3995,50 @@ class UyghurDictionary {
   /// More everyday sentences: "it is on the left", "he is angry with me", "he
   /// said he would come", "I drink tea in the morning", and "I would like to
   /// have a dog".
+  late final _smoother = [
+    for (final rule in _english['plainer'] as List)
+      (RegExp(rule['said'] as String), rule as Map)
+  ];
+
+  /// What says the same in plainer words, by the table "plainer" of the grammar.
+  /// " | " stands between pieces asked one by one; of one after "=" only the
+  /// first answer counts.
+  List<Entry>? _smoothed(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ')) return null;
+    for (final (pattern, rule) in _smoother) {
+      final match = pattern.firstMatch(said);
+      if (match == null) continue;
+      final parts = [
+        for (final piece in (rule['as'] as String)
+            .replaceAllMapped(
+                RegExp(r'\$(\d)'), (m) => match[int.parse(m[1]!)] ?? '')
+            .split(' | '))
+          piece.startsWith('=')
+              ? _answersTo(piece.substring(1)).take(1).toList()
+              : _answersTo(piece.trim())
+      ];
+      if (parts.any((part) => part.isEmpty)) continue;
+      return [
+        for (final part in parts.expand((part) => part))
+          if (part.lemma != rule['drop'])
+            _saidBack(part, rule['back'] as List? ?? const [])
+      ];
+    }
+    return null;
+  }
+
+  Entry _saidBack(Entry part, List back) {
+    var meaning = part.meanings.first;
+    for (final pair in back) {
+      meaning = meaning.replaceFirst(pair[0] as String, pair[1] as String);
+    }
+    return meaning == part.meanings.first
+        ? part
+        : _inWords(part.lemma, meaning, part.pos, part.stem);
+  }
+
   List<Entry>? _plainer(String english) {
     final said =
         english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
@@ -5066,7 +5110,8 @@ class UyghurDictionary {
   }
 
   List<Entry> _answersTo(String english) {
-    if ((_everyday(english) ??
+    if ((_smoothed(english) ??
+            _everyday(english) ??
             _plainer(english) ??
             _weighed(english) ??
             _questioned(english) ??
