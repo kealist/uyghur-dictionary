@@ -2813,6 +2813,11 @@ class UyghurDictionary {
     _whatFor(parts);
     _besides(parts, wanted);
     _inTime(parts, wanted);
+    // "How long have you lived here" asks since when.
+    if (RegExp(r'^how long (have|has) ').hasMatch(wanted) &&
+        parts.firstOrNull?.lemma == 'قانچە ئۇزۇن') {
+      parts[0] = _inWords('قاچاندىن بېرى', 'how long, since when', 'adverb');
+    }
     _eachOther(parts, wanted.split(' '));
     _whichFrom(parts, wanted.split(' '));
     _notOnly(parts, wanted);
@@ -3384,6 +3389,69 @@ class UyghurDictionary {
         all.replaceRange(i + 1, i + 2, ['went', 'away']);
       }
     }
+  }
+
+  /// "I have worked here since May" goes on, "I will have to go" is "I have to go", and
+  /// "have you eaten yet" "have you eaten".
+  void _stillSo(List<String> all) {
+    bool isWho(String word) =>
+        const ['i', 'you', 'he', 'she', 'it', 'we', 'they'].contains(word);
+    bool isOne(String word) => const ['he', 'she', 'it'].contains(word);
+    final still = _english['stillSo'] as Map;
+    if (all.length > 2 &&
+        const ['have', 'has', 'did', 'is', 'are'].contains(all[0]) &&
+        isWho(all[1]) &&
+        all.last == 'yet' &&
+        !all.contains('not')) {
+      all.removeLast();
+    }
+    for (var i = 1; i + 3 < all.length; i++) {
+      if (!isWho(all[i - 1])) continue;
+      if (all[i] == 'will' && all[i + 1] == 'have' && all[i + 2] == 'to') {
+        all.replaceRange(i, i + 2, [isOne(all[i - 1]) ? 'has' : 'have']);
+      }
+    }
+    if (all.length > 5 &&
+        all[0] == 'how' &&
+        all[1] == 'long' &&
+        const ['have', 'has'].contains(all[2]) &&
+        isWho(all[3])) {
+      final who = all[3], plain = still[all[4]] as String?;
+      if (plain != null) {
+        all.replaceRange(2, 5, [isOne(who) ? 'does' : 'do', who, plain]);
+      } else if (all[4] == 'been') {
+        all.replaceRange(2, 5, [
+          who,
+          who == 'i'
+              ? 'am'
+              : isOne(who)
+                  ? 'is'
+                  : 'are'
+        ]);
+      }
+      return;
+    }
+    if (all.length < 3 ||
+        !isWho(all[0]) ||
+        !const ['have', 'has', 've'].contains(all[1]) ||
+        !still.containsKey(all[2])) {
+      return;
+    }
+    final long = all.length - 3;
+    final isLong =
+        all.join(' ').endsWith(' for a long time') || all.indexOf('since') > 2;
+    final isSpan = long > 2 &&
+        all[long] == 'for' &&
+        (const ['a', 'an'].contains(all[long + 1]) ||
+            _count(all[long + 1]) > 0) &&
+        (_english['spans'] as List).contains(all[long + 2]);
+    if (!isLong && !isSpan) return;
+    if (isSpan && !isLong) {
+      all.replaceRange(long, long + 2,
+          ['since', _count(all[long + 1]) > 0 ? all[long + 1] : 'one']);
+    }
+    final plain = still[all[2]] as String;
+    all.replaceRange(1, 3, [isOne(all[0]) ? '${plain}s' : plain]);
   }
 
   static final _span = RegExp(r'^(minute|hour|day|week|month|year)$');
@@ -4116,6 +4184,7 @@ class UyghurDictionary {
         all[i] = drinks;
       }
     }
+    _stillSo(all);
     // "I have lived here for two years" goes on: ئىككى يىلدىن بېرى ياشايمەن.
     final long = all.length - 3;
     if (long > 2 &&
@@ -5771,7 +5840,11 @@ class UyghurDictionary {
                 .contains(all.sublist(going - 2, going).join(' '))) {
           all.replaceRange(going - 2, going + 1, ['did', 'not', 'intend']);
         } else if (going > 1 && was.contains(all[going - 1])) {
-          all.replaceRange(going - 1, going + 1, ['intended']);
+          if (const ['be', 'have'].contains(next)) {
+            all.replaceRange(going - 1, going + 1, ['intended']);
+          } else {
+            all[going] = 'about';
+          }
         } else if (going == 2 &&
             was.contains(all[0]) &&
             persons.containsKey(all[1])) {

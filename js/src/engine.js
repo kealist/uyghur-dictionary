@@ -1197,6 +1197,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     whatFor(parts);
     besides(parts, wanted);
     inTime(parts, wanted);
+    // "How long have you lived here" asks since when.
+    if (/^how long (have|has) /.test(wanted) && parts[0]?.lemma === "قانچە ئۇزۇن") parts[0] = { ...inWords("قاچاندىن بېرى", "how long, since when"), pos: "adverb" };
     eachOther(parts, wanted.split(" "));
     whichFrom(parts, wanted.split(" "));
     notOnly(parts, wanted);
@@ -1295,6 +1297,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       else if (/^(pay(s|ing)?|paid)$/.test(all[i]) && all.at(-2) === "by" && ["card", "check", "cheque"].includes(all.at(-1))) all[all.length - 2] = "with";
       else if (/^(take|takes|took|taking)$/.test(all[i]) && (["this", "that", "these", "those"].includes(all[i + 1]) || split.whose.includes(all[i + 1])) && ["medicine", "medicines", "pill", "pills"].includes(all[i + 2])) all[i] = { take: "drink", takes: "drinks", took: "drank", taking: "drinking" }[all[i]];
     }
+    stillSo(all);
     // "I have lived here for two years" goes on: ئىككى يىلدىن بېرى ياشايمەن.
     const long = all.length - 3;
     if (long > 2 && ["have", "has", "ve"].includes(all[1]) && ["been", "lived", "known"].includes(all[2]) && all[3] !== "to" && all[long] === "for" && count(all[long + 1]) > 0 && grammar.english.spans.includes(all[long + 2])) {
@@ -2416,6 +2419,27 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (isSeen) parts[i + 1] = { ...inWords(`${who.lemma.slice(0, -2)}نىڭ`, who.meanings[0]), pos: who.pos, stem: who.stem };
     }
   }
+  /** "I have worked here since May" goes on, "I will have to go" is "I have to go", and "have you eaten yet" "have you eaten". */
+  function stillSo(all) {
+    const isWho = (word) => ["i", "you", "he", "she", "it", "we", "they"].includes(word), isOne = (word) => ["he", "she", "it"].includes(word), still = grammar.english.stillSo;
+    if (["have", "has", "did", "is", "are"].includes(all[0]) && isWho(all[1]) && all.at(-1) === "yet" && !all.includes("not")) all.pop();
+    for (let i = 1; i + 3 < all.length; i++) {
+      if (isWho(all[i - 1]) && all[i] === "will" && all[i + 1] === "have" && all[i + 2] === "to") all.splice(i, 2, isOne(all[i - 1]) ? "has" : "have");
+    }
+    if (all[0] === "how" && all[1] === "long" && ["have", "has"].includes(all[2]) && isWho(all[3]) && all.length > 5) {
+      const who = all[3], plain = Object.hasOwn(still, all[4]) ? still[all[4]] : undefined;
+      if (plain) all.splice(2, 3, isOne(who) ? "does" : "do", who, plain);
+      else if (all[4] === "been") all.splice(2, 3, who, who === "i" ? "am" : isOne(who) ? "is" : "are");
+      return;
+    }
+    if (!isWho(all[0]) || !["have", "has", "ve"].includes(all[1]) || !Object.hasOwn(still, all[2] ?? "")) return;
+    const long = all.length - 3, isLong = all.slice(-4).join(" ") === "for a long time" || all.indexOf("since") > 2;
+    const isSpan = long > 2 && all[long] === "for" && (["a", "an"].includes(all[long + 1]) || count(all[long + 1]) > 0) && grammar.english.spans.includes(all[long + 2]);
+    if (!isLong && !isSpan) return;
+    if (isSpan && !isLong) all.splice(long, 2, "since", count(all[long + 1]) > 0 ? all[long + 1] : "one");
+    const plain = still[all[2]];
+    all.splice(1, 2, isOne(all[0]) ? `${plain}s` : plain);
+  }
   /** "In an hour" is after one, but "I finished it in an hour" within one, and "by Friday" until then. */
   function timing(all) {
     const span = /^(minute|hour|day|week|month|year)$/, spans = /^(minute|hour|day|week|month|year)s$/, isOne = (word) => ["a", "an", "one"].includes(word);
@@ -2726,7 +2750,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "I was going to eat" is about meaning to, but "I was going to school" about the way there.
     const isMeant = next && all[going + 1] === "to" && (["be", "have", "sleep"].includes(next) || (!skip.includes(next) && !isKnown(`go to ${next}`) && searchPhrase(`to ${next}`, next)[0]?.pos === "verb"));
     if (isMeant && going > 2 && goings.wasNot.includes(all.slice(going - 2, going).join(" "))) all.splice(going - 2, 3, "did", "not", "intend");
-    else if (isMeant && going > 1 && goings.was.includes(all[going - 1])) all.splice(going - 1, 2, "intended");
+    else if (isMeant && going > 1 && goings.was.includes(all[going - 1])) ["be", "have"].includes(next) ? all.splice(going - 1, 2, "intended") : (all[going] = "about");
     else if (isMeant && going === 2 && goings.was.includes(all[0]) && Object.hasOwn(persons, all[1])) all.splice(0, 3, "did", all[1], "intend");
     for (let i = 0; i < all.length; i++) {
       // "He got me a book" is ئېلىپ بەردى, got it for me.

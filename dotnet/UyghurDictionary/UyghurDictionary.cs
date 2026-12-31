@@ -72,6 +72,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
     private readonly Dictionary<string, HashSet<string>> _plainly;
+    private readonly Dictionary<string, string> _stillSo;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
     private readonly Dictionary<string, List<string>> _whomDone;
     private readonly Dictionary<string, string> _whomWith, _tongues, _takes, _moves, _asksThat, _gets, _breaks;
@@ -253,6 +254,7 @@ public sealed partial class UyghurDictionary
         _beforeThing = english.GetProperty("beforeThing").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _alsoThings = english.GetProperty("alsoThings").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _plainly = english.GetProperty("plainly").EnumerateObject().Where(list => list.Value.ValueKind == JsonValueKind.Array).ToDictionary(list => list.Name, list => list.Value.EnumerateArray().Select(w => w.GetString()!).ToHashSet());
+        _stillSo = english.GetProperty("stillSo").EnumerateObject().ToDictionary(verb => verb.Name, verb => verb.Value.GetString()!);
         _afterAction = english.GetProperty("afterAction").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _degrees = english.GetProperty("degrees").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _most = english.GetProperty("compared").GetProperty("most").GetString()!;
@@ -1793,6 +1795,8 @@ public sealed partial class UyghurDictionary
         WhatFor(parts);
         Besides(parts, wanted);
         InTime(parts, wanted);
+        // "How long have you lived here" asks since when.
+        if (parts.Count > 0 && Regex.IsMatch(wanted, "^how long (have|has) ") && parts[0]?.Lemma == "قانچە ئۇزۇن") parts[0] = InWords("قاچاندىن بېرى", "how long, since when") with { Pos = "adverb" };
         EachOther(parts, wanted.Split(' '));
         WhichFrom(parts, wanted.Split(' '));
         NotOnly(parts, wanted);
@@ -1920,6 +1924,7 @@ public sealed partial class UyghurDictionary
             else if ((all[i] is "take" or "takes" or "took" or "taking") && (all[i + 1] is "this" or "that" or "these" or "those" || _splitWhose.Contains(all[i + 1])) && (all[i + 2] is "medicine" or "medicines" or "pill" or "pills"))
                 all[i] = all[i] switch { "take" => "drink", "takes" => "drinks", "took" => "drank", _ => "drinking" };
         }
+        StillSo(all);
         // "I have lived here for two years" goes on: ئىككى يىلدىن بېرى ياشايمەن.
         var goesOn = all.Count - 3;
         if (goesOn > 2 && (all[1] is "have" or "has" or "ve") && (all[2] is "been" or "lived" or "known") && all[3] != "to" && all[goesOn] == "for" && CountOf(all[goesOn + 1]) > 0 && _spans.Contains(all[goesOn + 2]))
@@ -2623,6 +2628,40 @@ public sealed partial class UyghurDictionary
         }
     }
 
+    /// <summary>"I have worked here since May" goes on, "I will have to go" is "I have to go", and "have you eaten yet" "have you eaten".</summary>
+    private void StillSo(List<string> all)
+    {
+        static bool IsWho(string word) => word is "i" or "you" or "he" or "she" or "it" or "we" or "they";
+        static bool IsOne(string word) => word is "he" or "she" or "it";
+        if (all.Count > 2 && all[0] is "have" or "has" or "did" or "is" or "are" && IsWho(all[1]) && all[^1] == "yet" && !all.Contains("not")) all.RemoveAt(all.Count - 1);
+        for (var i = 1; i + 3 < all.Count; i++)
+        {
+            if (!IsWho(all[i - 1])) continue;
+            if (all[i] == "will" && all[i + 1] == "have" && all[i + 2] == "to")
+            {
+                all[i] = IsOne(all[i - 1]) ? "has" : "have";
+                all.RemoveAt(i + 1);
+            }
+        }
+        if (all.Count > 5 && all[0] == "how" && all[1] == "long" && all[2] is "have" or "has" && IsWho(all[3]))
+        {
+            var who = all[3];
+            string[] now = _stillSo.TryGetValue(all[4], out var goes) ? [IsOne(who) ? "does" : "do", who, goes] : all[4] == "been" ? [who, who == "i" ? "am" : IsOne(who) ? "is" : "are"] : [];
+            if (now.Length == 0) return;
+            all.RemoveRange(2, 3);
+            all.InsertRange(2, now);
+            return;
+        }
+        if (all.Count < 3 || !IsWho(all[0]) || !(all[1] is "have" or "has" or "ve") || !_stillSo.TryGetValue(all[2], out var plain)) return;
+        var from = all.Count - 3;
+        var isLong = string.Join(' ', all).EndsWith(" for a long time", StringComparison.Ordinal) || all.IndexOf("since") > 2;
+        var isSpan = from > 2 && all[from] == "for" && (all[from + 1] is "a" or "an" || CountOf(all[from + 1]) > 0) && _spans.Contains(all[from + 2]);
+        if (!isLong && !isSpan) return;
+        if (isSpan && !isLong) (all[from], all[from + 1]) = ("since", CountOf(all[from + 1]) > 0 ? all[from + 1] : "one");
+        all[1] = IsOne(all[0]) ? plain + "s" : plain;
+        all.RemoveAt(2);
+    }
+
     /// <summary>"In an hour" is after one, but "I finished it in an hour" within one, and "by Friday" until then.</summary>
     private void Timing(List<string> all)
     {
@@ -3209,7 +3248,8 @@ public sealed partial class UyghurDictionary
         if (going >= 0 && going + 2 < all.Count && all[going + 1] == "to" && (all[going + 2] is "be" or "have" or "sleep" || (!_smallWords.Contains(all[going + 2]) && !IsKnown("go to " + all[going + 2]) && SearchPhrase("to " + all[going + 2], all[going + 2]).FirstOrDefault()?.Pos == "verb")))
         {
             if (going > 2 && _goingsWasNot.Contains(all[going - 2] + " " + all[going - 1])) Put(going - 2, 3, ["did", "not", "intend"]);
-            else if (going > 1 && _goingsWas.Contains(all[going - 1])) Put(going - 1, 2, ["intended"]);
+            else if (going > 1 && _goingsWas.Contains(all[going - 1]) && all[going + 2] is "be" or "have") Put(going - 1, 2, ["intended"]);
+            else if (going > 1 && _goingsWas.Contains(all[going - 1])) all[going] = "about";
             else if (going == 2 && _goingsWas.Contains(all[0]) && _persons.ContainsKey(all[1])) Put(0, 3, ["did", all[1], "intend"]);
         }
         string? WordAt(int i) => i < all.Count ? all[i] : null;

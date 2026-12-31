@@ -533,6 +533,15 @@ void main() {
       ('he came after a few days', 'بىر نەچچە كۈندىن كېيىن كەلدى'),
       ('he came an hour later', 'بىر سائەتتىن كېيىن كەلدى'),
       ('I will finish it by tomorrow', 'ئۇنى ئەتىگە قەدەر تۈگىتىمەن'),
+      ('I have lived here since last year', 'بۇ يەردە بۇلتۇردىن بېرى ياشايمەن'),
+      ('I have worked here for a year', 'بۇ يەردە بىر يىلدىن بېرى ئىشلەيمەن'),
+      ('how long have you known him', 'قاچاندىن بېرى ئۇنى تونۇيسىز'),
+      (
+        'how long have you been learning Uyghur',
+        'قاچاندىن بېرى ئۇيغۇرچە ئۆگىنىۋاتىسىز'
+      ),
+      ('he was going to buy a car', 'ماشىنا سېتىۋالماقچىدى'),
+      ('I will have to work tomorrow', 'ئەتە ئىشلىشىم كېرەك'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
