@@ -3223,6 +3223,15 @@ class UyghurDictionary {
     _whatFor(parts);
     _besides(parts, wanted);
     _inTime(parts, wanted);
+    // "Give me two of these" is بۇلارنىڭ ئىككىسىنى.
+    if (parts.length > 1 &&
+        parts.any((part) => part?.stem == 'بەر') &&
+        RegExp(r'^(بۇلارنىڭ|ئۇلارنىڭ) .*ى$')
+            .hasMatch(parts.last?.lemma ?? '')) {
+      final some = parts.last!;
+      parts.last =
+          _inWords('${some.lemma}نى', some.meanings[0], 'pronoun', some.stem);
+    }
     // "How long have you lived here" asks since when.
     if (RegExp(r'^how long (have|has) ').hasMatch(wanted) &&
         parts.firstOrNull?.lemma == 'قانچە ئۇزۇن') {

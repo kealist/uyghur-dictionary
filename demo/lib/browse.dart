@@ -5,6 +5,7 @@ import 'package:uyghur_dictionary/uyghur_dictionary.dart';
 
 import 'labels.dart';
 import 'main.dart';
+import 'phrases.dart';
 import 'random.dart';
 
 /// All the words in alphabetical order, by kind of word and first letters.
@@ -110,6 +111,11 @@ class _BrowsePageState extends State<BrowsePage> {
               avatar: const Icon(Icons.casino_outlined, size: 18),
               label: const Text('Random word'),
               onPressed: _total == 0 ? null : _anyWord,
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.forum_outlined, size: 18),
+              label: const Text('Phrases'),
+              onPressed: () => showPhrases(context, widget.script),
             ),
             FilterChip(
               label: const Text('With a meaning'),

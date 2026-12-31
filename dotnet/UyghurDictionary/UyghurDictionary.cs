@@ -1952,6 +1952,8 @@ public sealed partial class UyghurDictionary
         WhatFor(parts);
         Besides(parts, wanted);
         InTime(parts, wanted);
+        // "Give me two of these" is بۇلارنىڭ ئىككىسىنى.
+        if (parts.Count > 1 && parts.Exists(part => part?.Stem == "بەر") && parts[^1] is { } some && Regex.IsMatch(some.Lemma, "^(بۇلارنىڭ|ئۇلارنىڭ) .*ى$")) parts[^1] = InWords(some.Lemma + "نى", some.Meanings[0]) with { Pos = "pronoun", Stem = some.Stem };
         // "How long have you lived here" asks since when.
         if (parts.Count > 0 && Regex.IsMatch(wanted, "^how long (have|has) ") && parts[0]?.Lemma == "قانچە ئۇزۇن") parts[0] = InWords("قاچاندىن بېرى", "how long, since when") with { Pos = "adverb" };
         EachOther(parts, wanted.Split(' '));

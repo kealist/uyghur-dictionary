@@ -16,6 +16,7 @@ import 'english.dart';
 import 'gloss.dart';
 import 'labels.dart';
 import 'order.dart';
+import 'phrases.dart';
 import 'practice.dart';
 import 'random.dart';
 import 'selectable.dart';
@@ -42,6 +43,13 @@ String? wordInLink(Uri link) => switch (link.pathSegments) {
       ['word', final word] when word.trim().isNotEmpty => word.trim(),
       _ => null,
     };
+
+/// Shows the answers for [text] on the Look up page.
+void lookUp(String text) {
+  // Set anew, so that the same text works twice.
+  linkedWord.value = null;
+  linkedWord.value = text;
+}
 
 /// Puts the word looked up in the address of the page, so it can be shared or
 /// kept as a bookmark. Without a word, the address is that of the app.
@@ -1601,6 +1609,18 @@ class _WordFieldState extends State<_WordField> {
       ),
       if (!_typed) ...[
         const SizedBox(height: 12),
+        if (recents)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ActionChip(
+                avatar: const Icon(Icons.forum_outlined, size: 18),
+                label: const Text('Phrases for travelling'),
+                onPressed: () => showPhrases(context, chosenScript.value),
+              ),
+            ),
+          ),
         // With words of one's own to tap, the examples are only in the way.
         ValueListenableBuilder(
           valueListenable: recent,

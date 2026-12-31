@@ -1308,6 +1308,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     besides(parts, wanted);
     inTime(parts, wanted);
     // "How long have you lived here" asks since when.
+    // "Give me two of these" is بۇلارنىڭ ئىككىسىنى.
+    if (parts.length > 1 && parts.some((part) => part?.stem === "بەر") && /^(بۇلارنىڭ|ئۇلارنىڭ) .*ى$/.test(parts.at(-1)?.lemma ?? "")) parts[parts.length - 1] = { ...inWords(`${parts.at(-1).lemma}نى`, parts.at(-1).meanings[0]), pos: "pronoun", stem: parts.at(-1).stem };
     if (/^how long (have|has) /.test(wanted) && parts[0]?.lemma === "قانچە ئۇزۇن") parts[0] = { ...inWords("قاچاندىن بېرى", "how long, since when"), pos: "adverb" };
     eachOther(parts, wanted.split(" "));
     whichFrom(parts, wanted.split(" "));

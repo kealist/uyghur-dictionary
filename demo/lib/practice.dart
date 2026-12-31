@@ -16,6 +16,24 @@ void showPractice(BuildContext context, List<String> words, String script) =>
         (_) => Practice(
             [for (final word in words) _wordCard(word, script)], 'word'));
 
+/// Opens cards for [phrases], in English and Uyghur: each shows the English, and the
+/// Uyghur when asked.
+void showPhrasePractice(
+        BuildContext context, List<(String, String)> phrases, String script) =>
+    showWordSheet(
+        context,
+        (_) => Practice([
+              for (final (english, said) in phrases)
+                (
+                  asks: (theme) => [
+                        Text(english,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineSmall),
+                      ],
+                  answers: (theme) => _shown(said, script, theme, size: 26),
+                ),
+            ], 'phrase'));
+
 /// Opens cards for the forms of a word: each shows the English, with what it is about,
 /// and the Uyghur when asked.
 void showFormPractice(BuildContext context,
@@ -40,8 +58,10 @@ void showFormPractice(BuildContext context,
             ], 'form'));
 
 /// A word large, with how it is said.
-List<Widget> _shown(String word, String script, ThemeData theme) => [
-      Center(child: Uyghur(word, script, size: 34, weight: FontWeight.w700)),
+List<Widget> _shown(String word, String script, ThemeData theme,
+        {double size = 34}) =>
+    [
+      Center(child: Uyghur(word, script, size: size, weight: FontWeight.w700)),
       if (script != 'ipa')
         Text('[${uyghur.convert(word, 'ipa', from: 'arabic')}]',
             textAlign: TextAlign.center,
@@ -66,7 +86,7 @@ PracticeCard _wordCard(String word, String script) => (
     );
 
 /// Goes through the cards in a new order. One not known yet comes back later. [kind] is
-/// what a card has: a "word" or a "form".
+/// what a card has: a "word", a "form" or a "phrase".
 class Practice extends StatefulWidget {
   const Practice(this.cards, this.kind, {super.key});
 
@@ -111,7 +131,7 @@ class _PracticeState extends State<Practice> {
       if (!_open)
         FilledButton(
           onPressed: () => setState(() => _open = true),
-          child: Text(kind == 'form' ? 'Show the Uyghur' : 'Show the meaning'),
+          child: Text(kind == 'word' ? 'Show the meaning' : 'Show the Uyghur'),
         )
       else ...[
         ...card.answers(theme),
@@ -139,9 +159,9 @@ class _PracticeState extends State<Practice> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
         child: SizedText(
           child: ConstrainedBox(
-            // The forms stand on the page behind, so their cards hide it.
+            // Forms and phrases stand on the page behind, so their cards hide it.
             constraints: BoxConstraints(
-                minHeight: widget.kind == 'form'
+                minHeight: widget.kind != 'word'
                     ? MediaQuery.sizeOf(context).height * 0.75
                     : 0),
             child: Column(
