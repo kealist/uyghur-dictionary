@@ -1277,6 +1277,34 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return how.length > 1 && how[0].pos === "verb" ? [...base, ...how.slice(1)] : undefined;
   }
 
+  /** "Two men came" goes on as "the men came" does; "keep it clean" is پاكىز تۇتۇڭ, "paint it red" قىزىل رەڭدە بوياڭ, and "leave it clean" پاكىز قالدۇرۇڭ. */
+  function countedOnes(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ")) return undefined;
+    const counted = /^((?:did|do|are|were|will|have) )?((?:the )?(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|[0-9]+)) (?!of\b|days?\b|weeks?\b|months?\b|years?\b|times\b)([a-z]+ .+)$/.exec(said);
+    if (counted) {
+      const [ones] = answersTo(`${counted[2]}  ${counted[3]}`), rest = answersTo(`${counted[1] ?? ""}the ${counted[3]}`), last = ones?.meanings[0].split(" ").at(-1);
+      const at = ones?.pos === "numeral" ? rest.findIndex((part) => part.pos === "noun" && part.meanings[0] === last) : -1;
+      return at >= 0 && rest.some((part) => part.pos === "verb" && !part.meanings[0].startsWith("to ")) ? [...rest.slice(0, at), ones, ...rest.slice(at + 1)].filter((part, i) => i >= at || part.pos !== "adjective") : undefined;
+    }
+    const many = /^((?:(?:the|my|your|his|her|our|their|these|those) (?:[a-z]+ )?)?(?:[a-z]+s|children|people|men|women)) (work|play|love|dance|talk|sleep|fight|cook|drink|walk|study|rest|visit|travel|smoke|shop|swim|hope|farm|cry|laugh|need|run|help|like|live)( .+)?$/.exec(said), isSaid = (part) => part.pos === "verb" && !part.meanings[0].startsWith("to ");
+    if (many) {
+      // "Work" is a noun and what teachers do.
+      if (answersTo(`${many[1]}  ${many[2]}${many[3] ?? ""}`).some(isSaid)) return undefined;
+      const who = answersTo(`${many[1]} came`), does = answersTo(`they ${many[2]}${many[3] ?? ""}`).filter((part) => part.lemma !== "ئۇلار");
+      return who.length > 1 && isSaid(who.at(-1)) && who.at(-2).pos === "noun" && does.some(isSaid) ? [...who.slice(0, -1), ...does] : undefined;
+    }
+    const so = /^(.*\b)?(?:(keep|keeps|kept|keeping|paint|paints|painted|painting|leave) ((?:the|my|your|his|her|our|their|this|that|these|those) [a-z]+|it|this|that|these|those|him|her|them|me|you|us)|(make|makes|made|making) (it|this|that|these|those|the room)) ((?:very |too )?(?!open\b|alone\b|still\b|waiting\b|up\b|down\b)[a-z]+)$/.exec(said);
+    if (!so) return undefined;
+    const doing = so[2] ?? so[4], what = so[3] ?? so[5], how = answersTo(so[6]).slice(0, so[6].split(" ").length), object = answersTo(`i saw ${what}`).slice(1);
+    if (how.at(-1)?.pos !== "adjective" || !object.length) return undefined;
+    const does = doing === "leave" ? "leave it open" : `${{"keep":"hold","keeps":"holds","kept":"held","keeping":"holding"}[doing] ?? doing} it`, parts = answersTo(`${so[1] ?? ""}${does}`), at = parts.findIndex((part) => part.lemma === "ئۇنى");
+    if (at < 1 || parts[at - 1].pos !== "verb") return undefined;
+    const verb = parts[at - 1], lemma = how.map((part) => part.lemma).join(" ");
+    if (doing === "leave") return verb.lemma.startsWith("ئوچۇق ") ? [...parts.slice(0, at - 1), { ...inWords(verb.lemma.replace("ئوچۇق", lemma), `leave ${so[6]}`), pos: "verb", stem: verb.stem.replace("ئوچۇق", lemma) }, ...object] : undefined;
+    return [...parts.slice(0, at), ...object, ...parts.slice(at + 1), doing.startsWith("paint") ? { ...inWords(`${lemma} رەڭدە`, so[6]), pos: "adverb" } : { ...inWords(lemma, so[6]), pos: "adjective", stem: how.at(-1).stem }];
+  }
+
   /** "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق. */
   function visiting(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1421,7 +1449,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? keptObject(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? keptObject(english) ?? countedOnes(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

@@ -3185,6 +3185,91 @@ class UyghurDictionary {
         : null;
   }
 
+  /// "Two men came" goes on as "the men came" does; "keep it clean" is پاكىز
+  /// تۇتۇڭ, "paint it red" قىزىل رەڭدە بوياڭ, and "leave it clean" پاكىز قالدۇرۇڭ.
+  List<Entry>? _countedOnes(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ')) return null;
+    final counted = RegExp(
+            r'^((?:did|do|are|were|will|have) )?((?:the )?(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|[0-9]+)) (?!of\b|days?\b|weeks?\b|months?\b|years?\b|times\b)([a-z]+ .+)$')
+        .firstMatch(said);
+    if (counted != null) {
+      final ones = _answersTo('${counted[2]}  ${counted[3]}').firstOrNull;
+      if (ones?.pos != 'numeral') return null;
+      final rest = _answersTo('${counted[1] ?? ''}the ${counted[3]}'),
+          last = ones!.meanings[0].split(' ').last;
+      final at = rest
+          .indexWhere((part) => part.pos == 'noun' && part.meanings[0] == last);
+      return at >= 0 &&
+              rest.any((part) =>
+                  part.pos == 'verb' && !part.meanings[0].startsWith('to '))
+          ? [
+              ...rest.take(at).where((part) => part.pos != 'adjective'),
+              ones,
+              ...rest.skip(at + 1)
+            ]
+          : null;
+    }
+    bool isSaid(Entry part) =>
+        part.pos == 'verb' && !part.meanings[0].startsWith('to ');
+    final many = RegExp(
+            r'^((?:(?:the|my|your|his|her|our|their|these|those) (?:[a-z]+ )?)?(?:[a-z]+s|children|people|men|women)) (work|play|love|dance|talk|sleep|fight|cook|drink|walk|study|rest|visit|travel|smoke|shop|swim|hope|farm|cry|laugh|need|run|help|like|live)( .+)?$')
+        .firstMatch(said);
+    if (many != null) {
+      // "Work" is a noun and what teachers do.
+      final doing = '${many[2]}${many[3] ?? ''}';
+      if (_answersTo('${many[1]}  $doing').any(isSaid)) return null;
+      final who = _answersTo('${many[1]} came');
+      final does = [
+        ..._answersTo('they $doing').where((part) => part.lemma != 'ئۇلار')
+      ];
+      return who.length > 1 &&
+              isSaid(who.last) &&
+              who[who.length - 2].pos == 'noun' &&
+              does.any(isSaid)
+          ? [...who.take(who.length - 1), ...does]
+          : null;
+    }
+    final so = RegExp(
+            r'^(.*\b)?(?:(keep|keeps|kept|keeping|paint|paints|painted|painting|leave) ((?:the|my|your|his|her|our|their|this|that|these|those) [a-z]+|it|this|that|these|those|him|her|them|me|you|us)|(make|makes|made|making) (it|this|that|these|those|the room)) ((?:very |too )?(?!open\b|alone\b|still\b|waiting\b|up\b|down\b)[a-z]+)$')
+        .firstMatch(said);
+    if (so == null) return null;
+    final doing = (so[2] ?? so[4])!, asked = so[6]!;
+    final how = _answersTo(asked).take(asked.split(' ').length).toList();
+    final object = _answersTo('i saw ${so[3] ?? so[5]}').skip(1).toList();
+    if (how.lastOrNull?.pos != 'adjective' || object.isEmpty) return null;
+    const held = {
+      'keep': 'hold',
+      'keeps': 'holds',
+      'kept': 'held',
+      'keeping': 'holding'
+    };
+    final parts = _answersTo(
+        '${so[1] ?? ''}${doing == 'leave' ? 'leave it open' : '${held[doing] ?? doing} it'}');
+    final at = parts.indexWhere((part) => part.lemma == 'ئۇنى');
+    if (at < 1 || parts[at - 1].pos != 'verb') return null;
+    final verb = parts[at - 1], lemma = how.map((part) => part.lemma).join(' ');
+    if (doing == 'leave') {
+      return verb.lemma.startsWith('ئوچۇق ')
+          ? [
+              ...parts.take(at - 1),
+              _inWords(verb.lemma.replaceFirst('ئوچۇق', lemma), 'leave $asked',
+                  'verb', verb.stem.replaceFirst('ئوچۇق', lemma)),
+              ...object
+            ]
+          : null;
+    }
+    return [
+      ...parts.take(at),
+      ...object,
+      ...parts.skip(at + 1),
+      doing.startsWith('paint')
+          ? _inWords('$lemma رەڭدە', asked, 'adverb')
+          : _inWords(lemma, asked, 'adjective', how.last.stem)
+    ];
+  }
+
   /// "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە
   /// قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.
   List<Entry>? _visiting(String english) {
@@ -3663,7 +3748,8 @@ class UyghurDictionary {
             _aboutWhom(english) ??
             _helpedTo(english) ??
             _allowedTo(english) ??
-            _keptObject(english))
+            _keptObject(english) ??
+            _countedOnes(english))
         case final short?) {
       return short;
     }

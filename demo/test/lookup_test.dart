@@ -623,6 +623,15 @@ void main() {
       ('can you say it slowly', 'ئۇنى ئاستا دېيەلەمسىز'),
       ('do it yourself', 'ئۇنى ئۆزىڭىز قىلىڭ'),
       ('I spoke with her yesterday', 'ئۇنىڭ بىلەن تۈنۈگۈن سۆزلىدىم'),
+      ('two men came', 'ئىككى ئەر كەلدى'),
+      ('are two men coming', 'ئىككى ئەر كېلىۋاتامدۇ'),
+      (
+        'two children are playing in the garden',
+        'ئىككى بالا باغدا ئويناۋاتىدۇ'
+      ),
+      ('the teachers work here', 'ئوقۇتقۇچىلار بۇ يەردە ئىشلەيدۇ'),
+      ('he painted the door white', 'ئىشىكنى ئاق رەڭدە بويىدى'),
+      ('make it hot', 'ئۇنى ئىسسىق قىلىڭ'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

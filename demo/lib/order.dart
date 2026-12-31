@@ -268,6 +268,13 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       parts[1].lemma.endsWith(' ئۈچۈن')) {
     return _lemmas([...parts.skip(2), parts[1], parts[0]]);
   }
+  // "Are two men coming"
+  if (parts.length == 2 &&
+      parts[0].pos == 'numeral' &&
+      parts[1].pos == 'verb' &&
+      !parts[1].meanings.first.startsWith('to ')) {
+    return _lemmas(parts);
+  }
   // "My name is Alim"
   if (parts.length == 2 &&
       parts[0].lemma == 'مېنىڭ ئىسمىم' &&

@@ -1935,6 +1935,44 @@ public sealed partial class UyghurDictionary
         return slept.Count > 1 && slept[0].Pos == "verb" ? [.. plain, .. slept.Skip(1)] : null;
     }
 
+    /// <summary>"Two men came" goes on as "the men came" does; "keep it clean" is پاكىز تۇتۇڭ, "paint it red" قىزىل رەڭدە بوياڭ, and "leave it clean" پاكىز قالدۇرۇڭ.</summary>
+    private IReadOnlyList<Entry>? CountedOnes(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ")) return null;
+        if (Regex.Match(said, @"^((?:did|do|are|were|will|have) )?((?:the )?(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|[0-9]+)) (?!of\b|days?\b|weeks?\b|months?\b|years?\b|times\b)([a-z]+ .+)$") is { Success: true } counted)
+        {
+            if (AnswersTo($"{counted.Groups[2].Value}  {counted.Groups[3].Value}").FirstOrDefault() is not { Pos: "numeral" } ones) return null;
+            var rest = AnswersTo($"{counted.Groups[1].Value}the {counted.Groups[3].Value}").ToList();
+            var named = rest.FindIndex(part => part.Pos == "noun" && part.Meanings[0] == ones.Meanings[0].Split(' ')[^1]);
+            return named >= 0 && rest.Any(part => part.Pos == "verb" && !part.Meanings[0].StartsWith("to ", StringComparison.Ordinal)) ? [.. rest.Take(named).Where(part => part.Pos != "adjective"), ones, .. rest.Skip(named + 1)] : null;
+        }
+        static bool IsSaid(Entry part) => part.Pos == "verb" && !part.Meanings[0].StartsWith("to ", StringComparison.Ordinal);
+        if (Regex.Match(said, @"^((?:(?:the|my|your|his|her|our|their|these|those) (?:[a-z]+ )?)?(?:[a-z]+s|children|people|men|women)) (work|play|love|dance|talk|sleep|fight|cook|drink|walk|study|rest|visit|travel|smoke|shop|swim|hope|farm|cry|laugh|need|run|help|like|live)( .+)?$") is { Success: true } many)
+        {
+            // "Work" is a noun and what teachers do.
+            var action = many.Groups[2].Value + many.Groups[3].Value;
+            if (AnswersTo($"{many.Groups[1].Value}  {action}").Any(IsSaid)) return null;
+            var who = AnswersTo(many.Groups[1].Value + " came");
+            var acts = AnswersTo("they " + action).Where(part => part.Lemma != "ئۇلار").ToList();
+            return who.Count > 1 && IsSaid(who[^1]) && who[^2].Pos == "noun" && acts.Any(IsSaid) ? [.. who.SkipLast(1), .. acts] : null;
+        }
+        if (Regex.Match(said, @"^(.*\b)?(?:(keep|keeps|kept|keeping|paint|paints|painted|painting|leave) ((?:the|my|your|his|her|our|their|this|that|these|those) [a-z]+|it|this|that|these|those|him|her|them|me|you|us)|(make|makes|made|making) (it|this|that|these|those|the room)) ((?:very |too )?(?!open\b|alone\b|still\b|waiting\b|up\b|down\b)[a-z]+)$") is not { Success: true } so) return null;
+        var (doing, asked) = (so.Groups[2].Value + so.Groups[4].Value, so.Groups[6].Value);
+        var how = AnswersTo(asked).Take(asked.Split(' ').Length).ToList();
+        var thing = AnswersTo("i saw " + so.Groups[3].Value + so.Groups[5].Value).Skip(1).ToList();
+        if (how.LastOrDefault()?.Pos != "adjective" || thing.Count == 0) return null;
+        var does = doing switch { "leave" => "leave it open", "keep" => "hold it", "keeps" => "holds it", "kept" => "held it", "keeping" => "holding it", _ => doing + " it" };
+        var parts = AnswersTo(so.Groups[1].Value + does).ToList();
+        var at = parts.FindIndex(part => part.Lemma == "ئۇنى");
+        if (at < 1 || parts[at - 1].Pos != "verb") return null;
+        var (verb, lemma) = (parts[at - 1], string.Join(' ', how.Select(part => part.Lemma)));
+        if (doing == "leave")
+            return verb.Lemma.StartsWith("ئوچۇق ", StringComparison.Ordinal)
+                ? [.. parts.Take(at - 1), InWords(verb.Lemma.Replace("ئوچۇق", lemma), "leave " + asked) with { Pos = "verb", Stem = verb.Stem.Replace("ئوچۇق", lemma) }, .. thing] : null;
+        return [.. parts.Take(at), .. thing, .. parts.Skip(at + 1), doing.StartsWith("paint", StringComparison.Ordinal) ? InWords(lemma + " رەڭدە", asked) with { Pos = "adverb" } : InWords(lemma, asked) with { Pos = "adjective", Stem = how[^1].Stem }];
+    }
+
     /// <summary>"My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.</summary>
     private IReadOnlyList<Entry>? Visiting(string english)
     {
@@ -2130,7 +2168,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? KeptObject(english)) is { } early) return early;
+        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? KeptObject(english) ?? CountedOnes(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".

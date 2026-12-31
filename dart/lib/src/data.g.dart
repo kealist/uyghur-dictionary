@@ -14427,7 +14427,7 @@ const nounsJson = r'''
 {"stem":"بېغىرساق","pos":"noun","harmony":"back","fixedGuessed":true},
 {"stem":"بېغىش","pos":"noun","harmony":"back","meanings":["joint, wrist"],"common":2},
 {"stem":"بېغىشلىما","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["dedication"]},
-{"stem":"بېقىش","pos":"noun","harmony":"back","meanings":["looking after","care"],"common":4},
+{"stem":"بېقىش","pos":"noun","harmony":"back","meanings":["care","upkeep"],"common":4},
 {"stem":"بېقىم","pos":"noun","harmony":"back","meanings":["care","support"]},
 {"stem":"بېقىمتۇل","pos":"noun","harmony":"back"},
 {"stem":"بېقىمسىز","pos":"adjective","harmony":"back","meanings":["unattractive, not worth looking at"]},
