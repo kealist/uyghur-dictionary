@@ -1115,8 +1115,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const wanted = bare(english), isUndone = isUndoing(wanted.split(" "));
-    // "Without leaving" is no "without leave".
+    const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
+    // "Without leaving" is no "without leave", and "it is later" no "it is late".
     // "Find it" is about finding, though "stop it" has a phrase, and "the man's name" is no name.
     const words = wanted.split(" "), isOrder = words.length === 2 && isActedOn(words, 0) === "told" && !isExact(wanted), isOwned = words.at(-2) === "s" && /^ *the /i.test(english);
     // "The clean house" is a house, though "to clean house" is to do so.
@@ -1177,6 +1177,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     thoughtOfMe(parts, wanted.split(" "));
     seenDoing(parts);
     whatFor(parts);
+    besides(parts, wanted);
     eachOther(parts, wanted.split(" "));
     whichFrom(parts, wanted.split(" "));
     notOnly(parts, wanted);
@@ -1335,6 +1336,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (all[0] === "congratulations" && all[1] === "on") all[1] = "to";
     // "Which door did he come from" asks where he came from.
     if (["which", "what"].includes(all[0]) && all.at(-1) === "from" && all.length > 4 && ["do", "does", "did"].includes(all[2])) all.splice(0, 2, "where");
+    pairing(all);
     describing(all);
     sensing(all);
     simplerWords(all);
@@ -2394,6 +2396,46 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (isSeen) parts[i + 1] = { ...inWords(`${who.lemma.slice(0, -2)}نىڭ`, who.meanings[0]), pos: who.pos, stem: who.stem };
     }
   }
+  /** "Both you and I" is "you and I", "I do not have money or time" "I have neither", and "he neither eats nor drinks" "he does not eat and does not drink". */
+  function pairing(all) {
+    const isWho = (word) => ["i", "you", "he", "she", "we", "they"].includes(word), isVerb = (form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb";
+    if (all[0] === "both" && isWho(all[1]) && all[2] === "and") all.shift();
+    if (all[0] === "we" && all[1] === "both" && all.length > 2) all.splice(1, 1);
+    for (let i = 1; i + 1 < all.length; i++) if (all[i - 1] === "and" && all[i] === "i" && all[i + 1] === "know") all[i + 1] = "know=";
+    if (!isWho(all[0])) return;
+    const isNot = ["do", "does", "did"].includes(all[1]) && all[2] === "not", or = all.lastIndexOf("or");
+    if (isNot && all[1] !== "did" && all[3] === "have" && or > 4 && or + 1 < all.length && all.length < 10) {
+      all[or] = "nor=";
+      all.splice(1, 3, ["he", "she"].includes(all[0]) ? "has" : "have", "neither");
+    } else if (isNot && all.length === 6 && or === 4 && isVerb(all[3]) && isVerb(all[5])) all.splice(4, 1, "and", all[0], all[1], "not");
+    else if (all.length === 5 && all[1] === "neither" && all[3] === "nor=") {
+      const [one, two] = [all[2], all[4]].map((word) => formsOf(word).findLast(isVerb)), help = one === all[2] ? "do" : all[2].endsWith("s") ? "does" : "did";
+      if (one && two) all.splice(1, 4, help, "not", one, "and", all[0], help, "not", two);
+    }
+  }
+  /** "My father and I went" is ئاتام بىلەن مەن, "two and a half hours" ئىككى يېرىم سائەت, and "I have neither money nor time" نە پۇلۇم نە ۋاقتىم يوق. */
+  function besides(parts, wanted) {
+    const me = /^(?:both )?((?:[a-z]+ )?[a-z]+) and i(?: |$)/.exec(wanted)?.[1], who = { you: "سىز", he: "ئۇ", she: "ئۇ", they: "ئۇلار" }[me];
+    const isNoun = !who && /^(my|your|his|her|our|their|the) /.test(me ?? "") && parts[0]?.pos === "noun", from = isNoun ? 1 : 0;
+    const does = me ? parts.findIndex((part, i) => i >= from && /(ۇق|ۈق|مىز)$/.test(part?.lemma ?? "")) : -1;
+    if ((who || isNoun) && (does >= 0 || parts.length === from)) {
+      if (does >= 0) parts[does] = { ...parts[does], meanings: parts[does].meanings.map((one) => one.replace(/^I /, "we ")) };
+      parts.splice(0, from, { ...inWords(`${who ?? parts[0].lemma} بىلەن مەن`, `${who ? me : parts[0].meanings[0]} and I`), pos: "pronoun", stem: isNoun ? parts[0].stem : "مەن" });
+    }
+    if (/^we both /.test(wanted) && parts.length) parts.unshift({ ...inWords("ئىككىمىز", "both of us"), pos: "pronoun" });
+    for (let i = 0; i + 1 < parts.length; i++) {
+      if (parts[i]?.pos !== "numeral" || parts[i].lemma.includes(" ") || parts[i + 1]?.lemma !== "بىر يېرىم") continue;
+      const span = parts[i + 2]?.pos === "noun" ? parts[i + 2] : undefined;
+      parts.splice(i, span ? 3 : 2, { ...inWords([parts[i].lemma, "يېرىم", span?.lemma].filter(Boolean).join(" "), [parts[i].meanings[0], "and a half", span?.meanings[0]].filter(Boolean).join(" ")), pos: "numeral" });
+    }
+    const owner = { i: "my", you: "your-polite", he: "his-her-its-their", she: "his-her-its-their", they: "his-her-its-their", we: "our" }[wanted.split(" ")[0]];
+    const [no] = parts, things = parts.filter((part) => part && part.lemma !== "نە");
+    if (!owner || !/ (have|has|had) /.test(wanted) || things.length !== 2 || no?.lemma !== "نە" || things.some((part) => part.pos !== "noun")) return;
+    const [one, two] = things.map((part) => decline(part.stem, [owner])[0]);
+    if (!one || !two) return;
+    const none = wanted.includes(" had ") ? "يوق ئىدى" : "يوق";
+    parts.splice(0, parts.length, { ...inWords(`نە ${one}`, `neither ${things[0].meanings[0]}`), pos: "noun", stem: things[0].stem }, { ...inWords(`نە ${two} ${none}`, `nor ${things[1].meanings[0]}`), pos: "noun", stem: things[1].stem });
+  }
   /** "In order to learn" is ئۆگىنىش ئۈچۈن, and "I know something you said" سىز دېگەن نەرسىنى. */
   function whatFor(parts) {
     for (let i = 0; i + 1 < parts.length; i++) {
@@ -2567,7 +2609,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "You are tired, aren't you" asks شۇنداقمۇ at its end.
     if (all.length > 4 && all.at(-2) === "t" && Object.hasOwn(persons, all.at(-1)) && Object.hasOwn(asked, all.at(-3))) all.splice(-3, 3, "is_that_so=");
     // "Neither he nor I" is نە ئۇ نە مەن.
-    if (all.includes("neither")) for (let i = 1; i < all.length; i++) if (all[i] === "nor") all[i] = "nor=";
+    if (all.includes("neither")) for (let i = 1; i < all.length; i++) {
+      if (all[i] !== "nor") continue;
+      all[i] = "nor=";
+      // "Neither you nor I know" is what we don't know.
+      const two = [all[i - 1], all[i + 1]];
+      if (i + 2 < all.length && !["or", "nor"].includes(all[i + 2]) && two.every((word) => Object.hasOwn(persons, word))) all.splice(i + 2, 0, two.some((word) => ["i", "we"].includes(word)) ? "we" : "he");
+    }
     // "On the other side of the street" is across it.
     for (let i = 0; i + 5 < all.length; i++) if (all.slice(i, i + 5).join(" ") === "on the other side of") all.splice(i, 5, "across");
     const { homeward, lessons } = grammar.english;
@@ -2950,7 +2998,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         continue;
       }
       // "Neither he nor I" names both.
-      if (at && (isPerson(at) || Object.hasOwn(objects.pronouns, all[at])) && (["neither", "nor=", "either"].includes(all[at - 1]) || (all[at - 1] === "or" && all.includes("either"))) && (at + 1 === all.length || ["or", "nor="].includes(all[at + 1]))) {
+      if (at && (isPerson(at) || Object.hasOwn(objects.pronouns, all[at])) && (["neither", "nor=", "either"].includes(all[at - 1]) || (all[at - 1] === "or" && all.includes("either"))) && (at + 1 === all.length || ["or", "nor="].includes(all[at + 1]) || (all[at - 1] === "nor=" && isPerson(at + 1)))) {
         size = 1;
         answers.push(searchPhrase(all[at], all[at])[0]);
         continue;

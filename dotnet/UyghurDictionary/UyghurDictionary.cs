@@ -1714,8 +1714,8 @@ public sealed partial class UyghurDictionary
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
         var wanted = Bare(english);
-        var isUndone = IsUndoing(wanted.Split(' '));
-        // "Without leaving" is no "without leave".
+        var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
+        // "Without leaving" is no "without leave", and "it is later" no "it is late".
         // "Find it" is about finding, though "stop it" has a phrase, and "the man's name" is no name.
         var said = wanted.Split(' ');
         var isOrder = said.Length == 2 && IsActedOn(said, 0) == "told" && !IsExact(wanted);
@@ -1769,6 +1769,7 @@ public sealed partial class UyghurDictionary
         ThoughtOfMe(parts, wanted.Split(' '));
         SeenDoing(parts);
         WhatFor(parts);
+        Besides(parts, wanted);
         EachOther(parts, wanted.Split(' '));
         WhichFrom(parts, wanted.Split(' '));
         NotOnly(parts, wanted);
@@ -2016,6 +2017,7 @@ public sealed partial class UyghurDictionary
             all.RemoveAt(0);
             all[0] = "where";
         }
+        Pairing(all);
         Describing(all);
         Sensing(all);
         SimplerWords(all);
@@ -2597,6 +2599,71 @@ public sealed partial class UyghurDictionary
         }
     }
 
+    /// <summary>"Both you and I" is "you and I", "I do not have money or time" "I have neither", and "he neither eats nor drinks" "he does not eat and does not drink".</summary>
+    private void Pairing(List<string> all)
+    {
+        static bool IsWho(string word) => word is "i" or "you" or "he" or "she" or "we" or "they";
+        bool IsVerb(string form) => SearchPhrase("to " + form, form).FirstOrDefault()?.Pos == "verb";
+        if (all.Count > 2 && all[0] == "both" && IsWho(all[1]) && all[2] == "and") all.RemoveAt(0);
+        if (all.Count > 2 && all[0] == "we" && all[1] == "both") all.RemoveAt(1);
+        for (var i = 1; i + 1 < all.Count; i++) if (all[i - 1] == "and" && all[i] == "i" && all[i + 1] == "know") all[i + 1] = "know=";
+        if (all.Count == 0 || !IsWho(all[0])) return;
+        var isNot = all.Count > 2 && all[1] is "do" or "does" or "did" && all[2] == "not";
+        var or = all.LastIndexOf("or");
+        if (isNot && all[1] != "did" && or > 4 && all[3] == "have" && or + 1 < all.Count && all.Count < 10)
+        {
+            all[or] = "nor=";
+            (all[1], all[2]) = (all[0] is "he" or "she" ? "has" : "have", "neither");
+            all.RemoveAt(3);
+        }
+        else if (isNot && all.Count == 6 && or == 4 && IsVerb(all[3]) && IsVerb(all[5]))
+        {
+            all[4] = "and";
+            all.InsertRange(5, [all[0], all[1], "not"]);
+        }
+        else if (all.Count == 5 && all[1] == "neither" && all[3] == "nor=" && FormsOf(all[2]).LastOrDefault(IsVerb) is { } one && FormsOf(all[4]).LastOrDefault(IsVerb) is { } two)
+        {
+            var help = one == all[2] ? "do" : all[2].EndsWith('s') ? "does" : "did";
+            all.RemoveRange(1, 4);
+            all.AddRange([help, "not", one, "and", all[0], help, "not", two]);
+        }
+    }
+
+    /// <summary>"My father and I went" is ئاتام بىلەن مەن, "two and a half hours" ئىككى يېرىم سائەت, and "I have neither money nor time" نە پۇلۇم نە ۋاقتىم يوق.</summary>
+    private void Besides(List<Entry?> parts, string wanted)
+    {
+        var me = Regex.Match(wanted, "^(?:both )?((?:[a-z]+ )?[a-z]+) and i(?: |$)").Groups[1].Value;
+        var who = me switch { "you" => "سىز", "he" or "she" => "ئۇ", "they" => "ئۇلار", _ => null };
+        var isNoun = who is null && Regex.IsMatch(me, "^(my|your|his|her|our|their|the) ") && parts.Count > 0 && parts[0]?.Pos == "noun";
+        var from = isNoun ? 1 : 0;
+        var does = me == "" ? -1 : parts.FindIndex(from, part => part is not null && Regex.IsMatch(part.Lemma, "(ۇق|ۈق|مىز)$"));
+        if ((who is not null || isNoun) && (does >= 0 || parts.Count == from))
+        {
+            if (does >= 0) parts[does] = parts[does]! with { Meanings = [.. parts[does]!.Meanings.Select(one => Regex.Replace(one, "^I ", "we "))] };
+            var with = isNoun
+                ? InWords($"{parts[0]!.Lemma} بىلەن مەن", $"{parts[0]!.Meanings[0]} and I") with { Pos = "pronoun", Stem = parts[0]!.Stem }
+                : InWords($"{who} بىلەن مەن", $"{me} and I") with { Pos = "pronoun", Stem = "مەن" };
+            if (isNoun) parts[0] = with;
+            else parts.Insert(0, with);
+        }
+        if (wanted.StartsWith("we both ", StringComparison.Ordinal) && parts.Count > 0) parts.Insert(0, InWords("ئىككىمىز", "both of us") with { Pos = "pronoun" });
+        for (var i = 0; i + 1 < parts.Count; i++)
+        {
+            if (parts[i] is not { Pos: "numeral" } many || many.Lemma.Contains(' ') || parts[i + 1]?.Lemma != "بىر يېرىم") continue;
+            var span = i + 2 < parts.Count && parts[i + 2] is { Pos: "noun" } next ? next : null;
+            parts[i] = InWords(many.Lemma + " يېرىم" + (span is null ? "" : " " + span.Lemma), many.Meanings[0] + " and a half" + (span is null ? "" : " " + span.Meanings[0])) with { Pos = "numeral" };
+            parts.RemoveRange(i + 1, span is null ? 1 : 2);
+        }
+        var owner = wanted.Split(' ')[0] switch { "i" => "my", "you" => "your-polite", "he" or "she" or "they" => "his-her-its-their", "we" => "our", _ => null };
+        var things = parts.OfType<Entry>().Where(part => part.Lemma != "نە").ToList();
+        if (owner is null || things.Count != 2 || !Regex.IsMatch(wanted, " (have|has|had) ") || parts[0]?.Lemma != "نە" || things[0] is not { Pos: "noun" } first || things[1] is not { Pos: "noun" } last) return;
+        if (Decline(first.Stem, owner).FirstOrDefault() is not { } mine || Decline(last.Stem, owner).FirstOrDefault() is not { } other) return;
+        var none = wanted.Contains(" had ") ? "يوق ئىدى" : "يوق";
+        parts.Clear();
+        parts.Add(InWords($"نە {mine}", $"neither {first.Meanings[0]}") with { Pos = "noun", Stem = first.Stem });
+        parts.Add(InWords($"نە {other} {none}", $"nor {last.Meanings[0]}") with { Pos = "noun", Stem = last.Stem });
+    }
+
     /// <summary>"In order to learn" is ئۆگىنىش ئۈچۈن, and "I know something you said" سىز دېگەن نەرسىنى.</summary>
     private void WhatFor(List<Entry?> parts)
     {
@@ -2979,7 +3046,15 @@ public sealed partial class UyghurDictionary
         if (all.Count > 4 && all[^2] == "t" && _persons.ContainsKey(all[^1]) && _oppositeAsked.ContainsKey(all[^3])) Put(all.Count - 3, 3, ["is_that_so="]);
         // "Neither he nor I" is نە ئۇ نە مەن.
         if (all.Contains("neither"))
-            for (var i = 1; i < all.Count; i++) if (all[i] == "nor") all[i] = "nor=";
+            for (var i = 1; i < all.Count; i++)
+            {
+                if (all[i] != "nor") continue;
+                all[i] = "nor=";
+                // "Neither you nor I know" is what we don't know.
+                if (i + 2 >= all.Count || all[i + 2] is "or" or "nor" || !_persons.ContainsKey(all[i - 1]) || !_persons.ContainsKey(all[i + 1])) continue;
+                string[] two = [all[i - 1], all[i + 1]];
+                all.Insert(i + 2, two.Any(word => word is "i" or "we") ? "we" : "he");
+            }
         // "On the other side of the street" is across it.
         for (var i = 0; i + 5 < all.Count; i++) if (string.Join(' ', all.GetRange(i, 5)) == "on the other side of") Put(i, 5, ["across"]);
         for (var i = 0; i + 1 < all.Count; i++)
@@ -4132,7 +4207,7 @@ public sealed partial class UyghurDictionary
                 continue;
             }
             // "Neither he nor I" names both.
-            if (at > 0 && (_persons.ContainsKey(all[at]) || _objectPronouns.ContainsKey(all[at])) && (all[at - 1] is "neither" or "nor=" or "either" || (all[at - 1] == "or" && all.Contains("either"))) && (at + 1 == all.Length || all[at + 1] is "or" or "nor="))
+            if (at > 0 && (_persons.ContainsKey(all[at]) || _objectPronouns.ContainsKey(all[at])) && (all[at - 1] is "neither" or "nor=" or "either" || (all[at - 1] == "or" && all.Contains("either"))) && (at + 1 == all.Length || all[at + 1] is "or" or "nor=" || (all[at - 1] == "nor=" && _persons.ContainsKey(all[at + 1]))))
             {
                 size = 1;
                 answers.Add(SearchPhrase(all[at], all[at]).FirstOrDefault());

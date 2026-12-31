@@ -85,6 +85,35 @@ String? inUyghurOrder(String text, List<Entry> parts) {
           RegExp(r'^(i|he|she|we|they) (remembers?|remembered) [a-z]+ing ',
               caseSensitive: false),
           (m) => '${m[1]} ${m[2]} that ${m[1]} did ');
+  // "My father and I went to the city" is ئاتام بىلەن مەن شەھەرگە باردۇق.
+  final we = RegExp(r'^(both )?([a-z]+ )?[a-z]+ and i |^we both ')
+      .firstMatch(text.toLowerCase());
+  if (we != null &&
+      parts.length > 1 &&
+      (parts[0].lemma.endsWith(' بىلەن مەن') || parts[0].lemma == 'ئىككىمىز')) {
+    final rest = parts.sublist(1);
+    final then = rest.length == 1
+        ? rest[0].lemma
+        : inUyghurOrder('we ${text.substring(we.end)}', rest);
+    return then == null ? null : '${parts[0].lemma} $then';
+  }
+  // "I have neither money nor time" is نە پۇلۇم، نە ۋاقتىم يوق, and "he neither eats nor
+  // drinks" يېمەيدۇ، ئىچمەيدۇ.
+  if (parts.length == 2 &&
+      (parts.every((e) => e.lemma.startsWith('نە ')) ||
+          parts.every(
+                  (e) => e.pos == 'verb' && _starts.hasMatch(_meaning(e))) &&
+              RegExp(' (or|nor) ').hasMatch(text.toLowerCase()))) {
+    return '${parts[0].lemma}، ${parts[1].lemma}';
+  }
+  // "Neither you nor I know" is نە سىز، نە مەن بىلمەيمىز.
+  if (parts.length == 4 &&
+      text.toLowerCase().startsWith('neither ') &&
+      parts[0].lemma == 'نە' &&
+      parts[1].pos == 'pronoun' &&
+      parts[2].pos == 'pronoun') {
+    return 'نە ${parts[1].lemma}، نە ${parts[2].lemma} ${parts[3].lemma}';
+  }
   // "It is used to cut bread" is نان كېسىش ئۈچۈن ئىشلىتىلىدۇ.
   final aim = parts.indexWhere((e) =>
       e.lemma.endsWith(' ئۈچۈن') && _meaning(e).startsWith('in order to '));

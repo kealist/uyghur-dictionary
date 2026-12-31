@@ -2624,8 +2624,9 @@ class UyghurDictionary {
 
   List<Entry> _answersTo(String english) {
     final wanted = _bare(english);
-    final isUndone = _isUndoing(wanted.split(' '));
-    // "Without leaving" is no "without leave".
+    final isUndone = _isUndoing(wanted.split(' ')) ||
+        RegExp(r'^it is [a-z]+er$').hasMatch(wanted);
+    // "Without leaving" is no "without leave", and "it is later" no "it is late".
     // "Find it" is about finding, though "stop it" has a phrase, and "the man's name"
     // is no name.
     final words = wanted.split(' ');
@@ -2777,6 +2778,7 @@ class UyghurDictionary {
     _thoughtOfMe(parts, wanted.split(' '));
     _seenDoing(parts);
     _whatFor(parts);
+    _besides(parts, wanted);
     _eachOther(parts, wanted.split(' '));
     _whichFrom(parts, wanted.split(' '));
     _notOnly(parts, wanted);
@@ -3348,6 +3350,147 @@ class UyghurDictionary {
         all.replaceRange(i + 1, i + 2, ['went', 'away']);
       }
     }
+  }
+
+  /// "Both you and I" is "you and I", "I do not have money or time" "I have neither", and
+  /// "he neither eats nor drinks" "he does not eat and does not drink".
+  void _pairing(List<String> all) {
+    bool isWho(String word) =>
+        const ['i', 'you', 'he', 'she', 'we', 'they'].contains(word);
+    bool isVerb(String form) =>
+        _searchPhrase('to $form', form).firstOrNull?.pos == 'verb';
+    if (all.length > 2 &&
+        all[0] == 'both' &&
+        isWho(all[1]) &&
+        all[2] == 'and') {
+      all.removeAt(0);
+    }
+    if (all.length > 2 && all[0] == 'we' && all[1] == 'both') all.removeAt(1);
+    for (var i = 1; i + 1 < all.length; i++) {
+      if (all[i - 1] == 'and' && all[i] == 'i' && all[i + 1] == 'know') {
+        all[i + 1] = 'know=';
+      }
+    }
+    if (all.isEmpty || !isWho(all[0])) return;
+    final isNot = all.length > 2 &&
+        const ['do', 'does', 'did'].contains(all[1]) &&
+        all[2] == 'not';
+    final or = all.lastIndexOf('or');
+    if (isNot &&
+        all[1] != 'did' &&
+        or > 4 &&
+        all[3] == 'have' &&
+        or + 1 < all.length &&
+        all.length < 10) {
+      all[or] = 'nor=';
+      all.replaceRange(1, 4, [
+        const ['he', 'she'].contains(all[0]) ? 'has' : 'have',
+        'neither',
+      ]);
+    } else if (isNot &&
+        all.length == 6 &&
+        or == 4 &&
+        isVerb(all[3]) &&
+        isVerb(all[5])) {
+      all.replaceRange(4, 5, ['and', all[0], all[1], 'not']);
+    } else if (all.length == 5 && all[1] == 'neither' && all[3] == 'nor=') {
+      final one = _formsOf(all[2]).where(isVerb).lastOrNull;
+      final two = _formsOf(all[4]).where(isVerb).lastOrNull;
+      if (one == null || two == null) return;
+      final help = one == all[2]
+          ? 'do'
+          : all[2].endsWith('s')
+              ? 'does'
+              : 'did';
+      all.replaceRange(
+          1, 5, [help, 'not', one, 'and', all[0], help, 'not', two]);
+    }
+  }
+
+  /// "My father and I went" is ئاتام بىلەن مەن, "two and a half hours" ئىككى يېرىم
+  /// سائەت, and "I have neither money nor time" نە پۇلۇم نە ۋاقتىم يوق.
+  void _besides(List<Entry?> parts, String wanted) {
+    final me = RegExp(r'^(?:both )?((?:[a-z]+ )?[a-z]+) and i(?: |$)')
+        .firstMatch(wanted)?[1];
+    final who =
+        const {'you': 'سىز', 'he': 'ئۇ', 'she': 'ئۇ', 'they': 'ئۇلار'}[me];
+    final isNoun = who == null &&
+        RegExp(r'^(my|your|his|her|our|their|the) ').hasMatch(me ?? '') &&
+        parts.firstOrNull?.pos == 'noun';
+    final from = isNoun ? 1 : 0;
+    final does = me == null
+        ? -1
+        : parts.indexWhere(
+            (part) => RegExp(r'(ۇق|ۈق|مىز)$').hasMatch(part?.lemma ?? ''),
+            from);
+    if ((who != null || isNoun) && (does >= 0 || parts.length == from)) {
+      if (does >= 0) {
+        final did = parts[does]!;
+        parts[does] = Entry(
+            lemma: did.lemma,
+            pos: did.pos,
+            latin: did.latin,
+            ipa: did.ipa,
+            stem: did.stem,
+            meanings: [
+              for (final one in did.meanings)
+                one.replaceFirst(RegExp('^I '), 'we ')
+            ],
+            uncertain: did.uncertain);
+      }
+      parts.replaceRange(0, from, [
+        _inWords(
+            '${who ?? parts[0]!.lemma} بىلەن مەن',
+            '${who == null ? parts[0]!.meanings[0] : me} and I',
+            'pronoun',
+            who == null ? parts[0]!.stem : 'مەن')
+      ]);
+    }
+    if (wanted.startsWith('we both ') && parts.isNotEmpty) {
+      parts.insert(0, _inWords('ئىككىمىز', 'both of us', 'pronoun'));
+    }
+    for (var i = 0; i + 1 < parts.length; i++) {
+      final many = parts[i];
+      if (many?.pos != 'numeral' ||
+          many!.lemma.contains(' ') ||
+          parts[i + 1]?.lemma != 'بىر يېرىم') {
+        continue;
+      }
+      final next = i + 2 < parts.length ? parts[i + 2] : null;
+      final span = next?.pos == 'noun' ? next : null;
+      parts.replaceRange(i, i + (span == null ? 2 : 3), [
+        _inWords(
+            [many.lemma, 'يېرىم', if (span != null) span.lemma].join(' '),
+            [many.meanings[0], 'and a half', if (span != null) span.meanings[0]]
+                .join(' '),
+            'numeral')
+      ]);
+    }
+    final owner = const {
+      'i': 'my',
+      'you': 'your-polite',
+      'he': 'his-her-its-their',
+      'she': 'his-her-its-their',
+      'they': 'his-her-its-their',
+      'we': 'our'
+    }[wanted.split(' ').first];
+    final said = parts.nonNulls.where((e) => e.lemma != 'نە').toList();
+    if (owner == null ||
+        said.length != 2 ||
+        !RegExp(' (have|has|had) ').hasMatch(wanted) ||
+        parts[0]?.lemma != 'نە' ||
+        said.any((e) => e.pos != 'noun')) {
+      return;
+    }
+    final first = said[0], last = said[1];
+    final one = decline(first.stem, [owner]).firstOrNull;
+    final two = decline(last.stem, [owner]).firstOrNull;
+    if (one == null || two == null) return;
+    final none = wanted.contains(' had ') ? 'يوق ئىدى' : 'يوق';
+    parts.replaceRange(0, parts.length, [
+      _inWords('نە $one', 'neither ${first.meanings[0]}', 'noun', first.stem),
+      _inWords('نە $two $none', 'nor ${last.meanings[0]}', 'noun', last.stem),
+    ]);
   }
 
   /// "In order to learn" is ئۆگىنىش ئۈچۈن, and "I know something you said" سىز دېگەن
@@ -4061,6 +4204,7 @@ class UyghurDictionary {
         const ['do', 'does', 'did'].contains(all[2])) {
       all.replaceRange(0, 2, const ['where']);
     }
+    _pairing(all);
     _describing(all);
     _sensing(all);
     _simplerWords(all);
@@ -5284,8 +5428,20 @@ class UyghurDictionary {
     }
     // "Neither he nor I" is نە ئۇ نە مەن.
     if (all.contains('neither')) {
+      final persons = (_english['told'] as Map)['persons'] as Map;
       for (var i = 1; i < all.length; i++) {
-        if (all[i] == 'nor') all[i] = 'nor=';
+        if (all[i] != 'nor') continue;
+        all[i] = 'nor=';
+        // "Neither you nor I know" is what we don't know.
+        if (i + 2 >= all.length ||
+            const ['or', 'nor'].contains(all[i + 2]) ||
+            !persons.containsKey(all[i - 1]) ||
+            !persons.containsKey(all[i + 1])) {
+          continue;
+        }
+        final two = {all[i - 1], all[i + 1]};
+        all.insert(
+            i + 2, two.contains('i') || two.contains('we') ? 'we' : 'he');
       }
     }
     // "On the other side of the street" is across it.
@@ -8336,7 +8492,8 @@ class UyghurDictionary {
           (const ['neither', 'nor=', 'either'].contains(all[at - 1]) ||
               all[at - 1] == 'or' && all.contains('either')) &&
           (at + 1 == all.length ||
-              const ['or', 'nor='].contains(all[at + 1]))) {
+              const ['or', 'nor='].contains(all[at + 1]) ||
+              all[at - 1] == 'nor=' && persons.containsKey(all[at + 1]))) {
         answers.add(_searchPhrase(all[at], all[at]).firstOrNull);
         at++;
         continue;
