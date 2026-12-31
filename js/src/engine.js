@@ -1158,11 +1158,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const parts = answersTo(`${/^(i|you|he|she|we|they) /.test(can[1]) ? "" : "please "}${can[1]}`), how = { much: "كۆپ", many: "كۆپ", soon: "تېز", fast: "تېز", quickly: "تېز", early: "بالدۇر", often: "كۆپ", slowly: "ئاستا", quietly: "جىم", well: "ياخشى", long: "ئۇزۇن" }[can[2]];
       return parts[0]?.pos === "verb" ? [...parts, { ...inWords(`ئىمكانقەدەر ${how}`, said.slice(can[1].length + 1).replace(/\bi\b/, "I")), pos: "adverb" }] : undefined;
     }
-    const used = /^(i|he|she) (?:am|is) used to ([a-z]+ing\b.*)$/.exec(said);
+    const used = /^(i|he|she|we|they) (?:am|is|are|got|have got|has got) used to ([a-z]+ing\b.*)$/.exec(said);
     if (used) {
-      const [got, doing] = [answersTo(`${used[1]} got used to it`)[0], answersTo(`to ${used[2].replace(/^getting up/, "get up")}`)[0]];
+      const [got, [doing, ...rest]] = [answersTo(`${used[1]} got used to it`)[0], worked(used[2].replace(/^getting up/, "get up"))];
       const goal = doing?.pos === "verb" && conjugate(doing.stem, ["verbal-noun", "dative"])[0], early = goal && /\bearly\b/.test(used[2]) && !doing.lemma.includes("بالدۇر") ? "بالدۇر " : "";
-      return goal && /^[a-z]+ing( up)?( early)?$/.test(used[2]) ? [got, { ...inWords(early + goal, `to ${used[2]}`), pos: "verb", stem: doing.stem }] : undefined;
+      return goal ? [got, { ...inWords(early + goal, `to ${used[2].replace(rest.length ? / .+$/ : /$^/, "")}`), pos: "verb", stem: doing.stem }, ...rest.filter((part) => !early || !part.lemma.includes("بالدۇر"))] : undefined;
     }
     const spoken = /^([a-z]+) is spoken (here|there|in [a-z ]+)$/.exec(said);
     if (spoken) {
@@ -1186,6 +1186,49 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (!form) return undefined;
     const lemma = [last === "with" ? rules.by[one] : rules.who[one], ...doing.slice(1).map((part) => part.lemma), form].join(" ");
     return [...whole.slice(0, at), { ...inWords(lemma, `${one === "i" ? "I" : one} ${clause}`), pos: "adjective", stem: doing[0].stem }, ...whole.slice(at)];
+  }
+
+  /** What "work at night" and "working at night" are, the verb first: a bare "work" is a noun. */
+  function worked(said) {
+    const [doing, ...rest] = said.split(" "), bases = [...new Set([doing, ...formsOf(doing)])];
+    for (const base of bases) {
+      const parts = answersTo(["i will", base, ...rest].join(" "));
+      if (parts[0]?.pos === "verb" && parts.length <= rest.length + 1) return parts;
+    }
+    return [];
+  }
+
+  /** "She helped me cook" is ماڭا پىشۇرۇشۇمغا ياردەم بەردى, "everyone here" بۇ يەردىكى ھەممە ئادەم, "as much as you want" خالىغانچە, and "it is raining" يامغۇر يېغىۋاتىدۇ. */
+  function helpedTo(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ")) return undefined;
+    if (/\bit\b.* rain(?:s|ed|ing)?\b/.test(said)) return answersTo(said.replace(" rain", "  rain")).map((part) => (part.pos === "verb" && /^(ياغ|يېغ)/.test(part.lemma) ? { ...inWords(`يامغۇر ${part.lemma}`, part.meanings[0]), pos: part.pos, stem: "يامغۇر ياغ" } : part));
+    const please = /^please (help (?!me\b|us\b|with\b|out\b).+)$/.exec(said);
+    if (please) return answersTo(please[1]);
+    const point = /^(.*\b)?point(s|ed|ing)? (?:at|to) (.+)$/.exec(said);
+    if (point) return answersTo(`${point[1] ?? ""}${{ s: "shows", ed: "showed", ing: "showing" }[point[2]] ?? "show"} ${point[3]}`);
+    const phone = /^(.*\b(?:forget|forgot|remember|remembered) to) call (me|him|her|us|them|you)$/.exec(said);
+    if (phone) return answersTo(`${phone[1]} phone ${phone[2]}`);
+    const want = /^(?:please )?(.+?) as (?:much|many|long|often) as (?:i|you|he|she|we|they) (?:want|wants|wanted|like|likes|liked)$/.exec(said);
+    if (want) {
+      const parts = answersTo(`${/^(i|you|he|she|we|they) /.test(want[1]) ? "" : "please "}${want[1]}`);
+      return parts[0]?.pos === "verb" ? [...parts, { ...inWords("خالىغانچە", said.slice(said.indexOf(want[1]) + want[1].length + 1).replace(/\bi\b/, "I")), pos: "adverb" }] : undefined;
+    }
+    const first = /^(everyone|everybody|everything) (?:here|there) (.+)$/.exec(said), last = first ? null : /^(.+) (?:everyone|everybody|everything) (here|there)$/.exec(said);
+    if (first || last) {
+      // "My father" stands in for "everyone", and "him" for "everyone" too.
+      const isThing = said.includes("everything"), parts = answersTo(first ? `my father ${first[2]}` : `${last[1]} him`), at = parts.findIndex((part) => part.lemma === (first ? "ئاتام" : "ئۇنى"));
+      if (at < 0 || parts.length < 2) return undefined;
+      const where = / there\b/.test(said) ? "there" : "here", lemma = `${where === "here" ? "بۇ" : "ئۇ"} يەردىكى ھەممە ${isThing ? (first ? "نەرسە" : "نەرسىنى") : first ? "ئادەم" : "ئادەمنى"}`;
+      const all = { ...inWords(lemma, `${isThing ? "everything" : "everyone"} ${where}`), pos: "noun", stem: isThing ? "نەرسە" : "ئادەم" }, rest = parts.filter((_, i) => i !== at);
+      return first ? [all, ...rest] : [...rest.slice(0, at), all, ...rest.slice(at)];
+    }
+    const help = /^(.*\b)?(help|helps|helped|helping) (me|him|her|us|them|you) (?:to )?(?!(?:with|in|at|on|now|today|yesterday|tomorrow|again|here|there|please|a|an|the|and|out|from|if|when|because|last|next|every|this|that|more|very|so|by|for|up|too|often|always|but|or|not|after|before|until|while)\b)([a-z]+(?: .+)?)$/.exec(said);
+    if (!help || (!help[1] && help[3] === "you")) return undefined;
+    const helped = answersTo(`${/^please $/.test(help[1] ?? "") ? "" : help[1] ?? ""}${help[2]} ${help[3]}`), [doing, ...rest] = worked(help[4]);
+    if (!doing || !helped[0]?.lemma.startsWith("ياردەم") || helped.length > 3) return undefined;
+    const [goal] = conjugate(doing.stem, ["verbal-noun", {"me":"my","him":"his-her-its-their","her":"his-her-its-their","us":"our","them":"his-her-its-their","you":"your-polite"}[help[3]], "dative"]);
+    return goal ? [...(helped[0].pos === "interjection" ? helped.slice(0, 1) : helped), { ...inWords(goal, doing.meanings[0].replace(/^I will /, "to ")), pos: "verb", stem: doing.stem }, ...rest] : undefined;
   }
 
   /** "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق. */
@@ -1332,7 +1375,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

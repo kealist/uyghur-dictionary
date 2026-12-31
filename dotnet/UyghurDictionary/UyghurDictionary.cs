@@ -1777,15 +1777,16 @@ public sealed partial class UyghurDictionary
             var how = can.Groups[2].Value switch { "much" or "many" or "often" => "كۆپ", "early" => "بالدۇر", "slowly" => "ئاستا", "quietly" => "جىم", "well" => "ياخشى", "long" => "ئۇزۇن", _ => "تېز" };
             return parts.FirstOrDefault()?.Pos == "verb" ? [.. parts, InWords("ئىمكانقەدەر " + how, new Regex(@"\bi\b").Replace(said[(asked.Length + 1)..], "I", 1)) with { Pos = "adverb" }] : null;
         }
-        if (Regex.Match(said, @"^(i|he|she) (?:am|is) used to ([a-z]+ing\b.*)$") is { Success: true } used)
+        if (Regex.Match(said, @"^(i|he|she|we|they) (?:am|is|are|got|have got|has got) used to ([a-z]+ing\b.*)$") is { Success: true } used)
         {
             var what = used.Groups[2].Value;
             var got = AnswersTo(used.Groups[1].Value + " got used to it")[0];
-            var verb = AnswersTo("to " + Regex.Replace(what, "^getting up", "get up")).FirstOrDefault();
+            var worked = Worked(Regex.Replace(what, "^getting up", "get up"));
+            var verb = worked.FirstOrDefault();
             var goal = verb?.Pos == "verb" ? Conjugate(verb.Stem, "verbal-noun", "dative").FirstOrDefault() : null;
-            if (goal is null || !Regex.IsMatch(what, "^[a-z]+ing( up)?( early)?$")) return null;
+            if (goal is null) return null;
             var early = Regex.IsMatch(what, @"\bearly\b") && !verb!.Lemma.Contains("بالدۇر") ? "بالدۇر " : "";
-            return [got, InWords(early + goal, "to " + what) with { Pos = "verb", Stem = verb!.Stem }];
+            return [got, InWords(early + goal, "to " + (worked.Count > 1 ? what.Split(' ')[0] : what)) with { Pos = "verb", Stem = verb!.Stem }, .. worked.Skip(1).Where(part => early == "" || !part.Lemma.Contains("بالدۇر"))];
         }
         if (Regex.Match(said, @"^([a-z]+) is spoken (here|there|in [a-z ]+)$") is { Success: true } spoken)
         {
@@ -1816,6 +1817,61 @@ public sealed partial class UyghurDictionary
         if (Conjugate(doing[0].Stem, tags).FirstOrDefault() is not { } form) return null;
         var lemma = string.Join(' ', [(split.Groups[2].Value == "with" ? _aboutBy : _aboutWho)[one], .. doing.Skip(1).Select(part => part.Lemma), form]);
         return [.. whole.Take(at), InWords(lemma, $"{(one == "i" ? "I" : one)} {clause}") with { Pos = "adjective", Stem = doing[0].Stem }, .. whole.Skip(at)];
+    }
+
+    /// <summary>What "work at night" and "working at night" are, the verb first: a bare "work" is a noun.</summary>
+    private IReadOnlyList<Entry> Worked(string said)
+    {
+        var words = said.Split(' ');
+        foreach (var form in new[] { words[0] }.Concat(FormsOf(words[0])).Distinct())
+        {
+            var parts = AnswersTo(string.Join(' ', ["i will", form, .. words.Skip(1)]));
+            if (parts.FirstOrDefault()?.Pos == "verb" && parts.Count <= words.Length) return parts;
+        }
+        return [];
+    }
+
+    /// <summary>"She helped me cook" is ماڭا پىشۇرۇشۇمغا ياردەم بەردى, "everyone here" بۇ يەردىكى ھەممە ئادەم, "as much as you want" خالىغانچە, and "it is raining" يامغۇر يېغىۋاتىدۇ.</summary>
+    private IReadOnlyList<Entry>? HelpedTo(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ")) return null;
+        if (Regex.IsMatch(said, @"\bit\b.* rain(?:s|ed|ing)?\b"))
+            return [.. AnswersTo(new Regex(" rain").Replace(said, "  rain", 1)).Select(part => part.Pos == "verb" && Regex.IsMatch(part.Lemma, "^(ياغ|يېغ)") ? InWords("يامغۇر " + part.Lemma, part.Meanings[0]) with { Pos = part.Pos, Stem = "يامغۇر ياغ" } : part)];
+        if (Regex.Match(said, @"^please (help (?!me\b|us\b|with\b|out\b).+)$") is { Success: true } please) return AnswersTo(please.Groups[1].Value);
+        if (Regex.Match(said, @"^(.*\b)?point(s|ed|ing)? (?:at|to) (.+)$") is { Success: true } point)
+            return AnswersTo($"{point.Groups[1].Value}{point.Groups[2].Value switch { "s" => "shows", "ed" => "showed", "ing" => "showing", _ => "show" }} {point.Groups[3].Value}");
+        if (Regex.Match(said, @"^(.*\b(?:forget|forgot|remember|remembered) to) call (me|him|her|us|them|you)$") is { Success: true } phone) return AnswersTo($"{phone.Groups[1].Value} phone {phone.Groups[2].Value}");
+        if (Regex.Match(said, @"^(?:please )?(.+?) as (?:much|many|long|often) as (?:i|you|he|she|we|they) (?:want|wants|wanted|like|likes|liked)$") is { Success: true } want)
+        {
+            var does = want.Groups[1].Value;
+            var parts = AnswersTo((Regex.IsMatch(does, "^(i|you|he|she|we|they) ") ? "" : "please ") + does);
+            return parts.FirstOrDefault()?.Pos == "verb" ? [.. parts, InWords("خالىغانچە", new Regex(@"\bi\b").Replace(said[(said.IndexOf(does, StringComparison.Ordinal) + does.Length + 1)..], "I", 1)) with { Pos = "adverb" }] : null;
+        }
+        var first = Regex.Match(said, @"^(everyone|everybody|everything) (?:here|there) (.+)$");
+        var last = Regex.Match(said, @"^(.+) (?:everyone|everybody|everything) (here|there)$");
+        if (first.Success || last.Success)
+        {
+            // "My father" stands in for "everyone", and "him" for "everyone" too.
+            var isThing = said.Contains("everything");
+            var parts = AnswersTo(first.Success ? "my father " + first.Groups[2].Value : last.Groups[1].Value + " him").ToList();
+            var at = parts.FindIndex(part => part.Lemma == (first.Success ? "ئاتام" : "ئۇنى"));
+            if (at < 0 || parts.Count < 2) return null;
+            var where = Regex.IsMatch(said, @" there\b") ? "there" : "here";
+            var what = isThing ? (first.Success ? "نەرسە" : "نەرسىنى") : first.Success ? "ئادەم" : "ئادەمنى";
+            var all = InWords($"{(where == "here" ? "بۇ" : "ئۇ")} يەردىكى ھەممە {what}", $"{(isThing ? "everything" : "everyone")} {where}") with { Pos = "noun", Stem = isThing ? "نەرسە" : "ئادەم" };
+            parts.RemoveAt(at);
+            parts.Insert(first.Success ? 0 : at, all);
+            return parts;
+        }
+        if (Regex.Match(said, @"^(.*\b)?(help|helps|helped|helping) (me|him|her|us|them|you) (?:to )?(?!(?:with|in|at|on|now|today|yesterday|tomorrow|again|here|there|please|a|an|the|and|out|from|if|when|because|last|next|every|this|that|more|very|so|by|for|up|too|often|always|but|or|not|after|before|until|while)\b)([a-z]+(?: .+)?)$") is not { Success: true } help || (help.Groups[1].Value == "" && help.Groups[3].Value == "you")) return null;
+        var before = help.Groups[1].Value;
+        var helped = AnswersTo($"{(before == "please " ? "" : before)}{help.Groups[2].Value} {help.Groups[3].Value}");
+        var doing = Worked(help.Groups[4].Value);
+        if (doing.Count == 0 || helped.Count is 0 or > 3 || !helped[0].Lemma.StartsWith("ياردەم", StringComparison.Ordinal)) return null;
+        var owner = help.Groups[3].Value switch { "me" => "my", "us" => "our", "you" => "your-polite", _ => "his-her-its-their" };
+        if (Conjugate(doing[0].Stem, "verbal-noun", owner, "dative").FirstOrDefault() is not { } goal) return null;
+        return [.. helped[0].Pos == "interjection" ? helped.Take(1) : helped, InWords(goal, Regex.Replace(doing[0].Meanings[0], "^I will ", "to ")) with { Pos = "verb", Stem = doing[0].Stem }, .. doing.Skip(1)];
     }
 
     /// <summary>"My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.</summary>
@@ -2013,7 +2069,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english)) is { } early) return early;
+        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".

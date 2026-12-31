@@ -6,7 +6,8 @@ import 'dart:convert';
 import 'src/data.g.dart';
 import 'src/engine.dart';
 
-export 'src/engine.dart' show UyghurDictionary, Entry, Reading, TextWord, WordPage;
+export 'src/engine.dart'
+    show UyghurDictionary, Entry, Reading, TextWord, WordPage;
 
 /// The built-in dictionary. Loaded on first use.
 final UyghurDictionary uyghur = withMeanings(const {});

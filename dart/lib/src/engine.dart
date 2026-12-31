@@ -2782,26 +2782,33 @@ class UyghurDictionary {
             ]
           : null;
     }
-    final used = RegExp(r'^(i|he|she) (?:am|is) used to ([a-z]+ing\b.*)$')
+    final used = RegExp(
+            r'^(i|he|she|we|they) (?:am|is|are|got|have got|has got) used to ([a-z]+ing\b.*)$')
         .firstMatch(said);
     if (used != null) {
-      final got = _answersTo('${used[1]} got used to it').first;
-      final doing = _answersTo(
-              'to ${used[2]!.replaceFirst(RegExp('^getting up'), 'get up')}')
-          .firstOrNull;
-      final goal = doing?.pos == 'verb'
-          ? conjugate(doing!.stem, ['verbal-noun', 'dative']).firstOrNull
-          : null;
-      if (goal == null ||
-          !RegExp(r'^[a-z]+ing( up)?( early)?$').hasMatch(used[2]!))
-        return null;
-      final early = RegExp(r'\bearly\b').hasMatch(used[2]!) &&
+      final got = _answersTo('${used[1]} got used to it').first,
+          what = used[2]!;
+      final worked =
+          _worked(what.replaceFirst(RegExp('^getting up'), 'get up'));
+      final doing = worked.firstOrNull;
+      final goal = doing == null
+          ? null
+          : conjugate(doing.stem, ['verbal-noun', 'dative']).firstOrNull;
+      if (goal == null) return null;
+      final early = RegExp(r'\bearly\b').hasMatch(what) &&
               !doing!.lemma.contains('بالدۇر')
           ? 'بالدۇر '
           : '';
       return [
         got,
-        _inWords('$early$goal', 'to ${used[2]}', 'verb', doing!.stem)
+        _inWords(
+            '$early$goal',
+            'to ${worked.length > 1 ? what.split(' ').first : what}',
+            'verb',
+            doing!.stem),
+        ...worked
+            .skip(1)
+            .where((part) => early == '' || !part.lemma.contains('بالدۇر'))
       ];
     }
     final spoken = RegExp(r'^([a-z]+) is spoken (here|there|in [a-z ]+)$')
@@ -2894,6 +2901,132 @@ class UyghurDictionary {
       _inWords(lemma, '${one == 'i' ? 'I' : one} $clause', 'adjective',
           doing[0].stem),
       ...whole.skip(at)
+    ];
+  }
+
+  /// What "work at night" and "working at night" are, the verb first: a bare "work"
+  /// is a noun.
+  List<Entry> _worked(String said) {
+    final words = said.split(' ');
+    for (final base in {words[0], ..._formsOf(words[0])}) {
+      final parts = _answersTo(['i will', base, ...words.skip(1)].join(' '));
+      if (parts.firstOrNull?.pos == 'verb' && parts.length <= words.length) {
+        return parts;
+      }
+    }
+    return const [];
+  }
+
+  /// "She helped me cook" is ماڭا پىشۇرۇشۇمغا ياردەم بەردى, "everyone here" بۇ
+  /// يەردىكى ھەممە ئادەم, "as much as you want" خالىغانچە, and "it is raining"
+  /// يامغۇر يېغىۋاتىدۇ.
+  List<Entry>? _helpedTo(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ')) return null;
+    if (RegExp(r'\bit\b.* rain(?:s|ed|ing)?\b').hasMatch(said)) {
+      return [
+        for (final part in _answersTo(said.replaceFirst(' rain', '  rain')))
+          part.pos == 'verb' && RegExp('^(ياغ|يېغ)').hasMatch(part.lemma)
+              ? _inWords('يامغۇر ${part.lemma}', part.meanings[0], part.pos,
+                  'يامغۇر ياغ')
+              : part
+      ];
+    }
+    final please = RegExp(r'^please (help (?!me\b|us\b|with\b|out\b).+)$')
+        .firstMatch(said);
+    if (please != null) return _answersTo(please[1]!);
+    final point =
+        RegExp(r'^(.*\b)?point(s|ed|ing)? (?:at|to) (.+)$').firstMatch(said);
+    if (point != null) {
+      return _answersTo('${point[1] ?? ''}${const {
+            's': 'shows',
+            'ed': 'showed',
+            'ing': 'showing'
+          }[point[2]] ?? 'show'} ${point[3]}');
+    }
+    final phone = RegExp(
+            r'^(.*\b(?:forget|forgot|remember|remembered) to) call (me|him|her|us|them|you)$')
+        .firstMatch(said);
+    if (phone != null) return _answersTo('${phone[1]} phone ${phone[2]}');
+    final want = RegExp(
+            r'^(?:please )?(.+?) as (?:much|many|long|often) as (?:i|you|he|she|we|they) (?:want|wants|wanted|like|likes|liked)$')
+        .firstMatch(said);
+    if (want != null) {
+      final does = want[1]!;
+      final parts = _answersTo(
+          '${RegExp(r'^(i|you|he|she|we|they) ').hasMatch(does) ? '' : 'please '}$does');
+      return parts.firstOrNull?.pos == 'verb'
+          ? [
+              ...parts,
+              _inWords(
+                  'خالىغانچە',
+                  said
+                      .substring(said.indexOf(does) + does.length + 1)
+                      .replaceFirst(RegExp(r'\bi\b'), 'I'),
+                  'adverb')
+            ]
+          : null;
+    }
+    final first =
+        RegExp(r'^(everyone|everybody|everything) (?:here|there) (.+)$')
+            .firstMatch(said);
+    final last = first != null
+        ? null
+        : RegExp(r'^(.+) (?:everyone|everybody|everything) (here|there)$')
+            .firstMatch(said);
+    if (first != null || last != null) {
+      // "My father" stands in for "everyone", and "him" for "everyone" too.
+      final isThing = said.contains('everything');
+      final parts = _answersTo(
+          first != null ? 'my father ${first[2]}' : '${last![1]} him');
+      final at = parts.indexWhere(
+          (part) => part.lemma == (first != null ? 'ئاتام' : 'ئۇنى'));
+      if (at < 0 || parts.length < 2) return null;
+      final where = RegExp(r' there\b').hasMatch(said) ? 'there' : 'here';
+      final what = isThing
+          ? (first != null ? 'نەرسە' : 'نەرسىنى')
+          : (first != null ? 'ئادەم' : 'ئادەمنى');
+      final all = _inWords(
+          '${where == 'here' ? 'بۇ' : 'ئۇ'} يەردىكى ھەممە $what',
+          '${isThing ? 'everything' : 'everyone'} $where',
+          'noun',
+          isThing ? 'نەرسە' : 'ئادەم');
+      return [
+        if (first != null) all,
+        ...parts.take(at),
+        if (first == null) all,
+        ...parts.skip(at + 1)
+      ];
+    }
+    final help = RegExp(
+            r'^(.*\b)?(help|helps|helped|helping) (me|him|her|us|them|you) (?:to )?(?!(?:with|in|at|on|now|today|yesterday|tomorrow|again|here|there|please|a|an|the|and|out|from|if|when|because|last|next|every|this|that|more|very|so|by|for|up|too|often|always|but|or|not|after|before|until|while)\b)([a-z]+(?: .+)?)$')
+        .firstMatch(said);
+    if (help == null || ((help[1] ?? '') == '' && help[3] == 'you'))
+      return null;
+    final before = help[1] ?? '';
+    final helped =
+        _answersTo('${before == 'please ' ? '' : before}${help[2]} ${help[3]}');
+    final doing = _worked(help[4]!);
+    if (doing.isEmpty ||
+        helped.isEmpty ||
+        !helped[0].lemma.startsWith('ياردەم') ||
+        helped.length > 3) return null;
+    final goal = conjugate(doing[0].stem, [
+      'verbal-noun',
+      const {'me': 'my', 'us': 'our', 'you': 'your-polite'}[help[3]] ??
+          'his-her-its-their',
+      'dative'
+    ]).firstOrNull;
+    if (goal == null) return null;
+    return [
+      ...(helped[0].pos == 'interjection' ? helped.take(1) : helped),
+      _inWords(
+          goal,
+          doing[0].meanings[0].replaceFirst(RegExp('^I will '), 'to '),
+          'verb',
+          doing[0].stem),
+      ...doing.skip(1)
     ];
   }
 
@@ -3372,7 +3505,8 @@ class UyghurDictionary {
             _travelled(english) ??
             _ordered(english) ??
             _visiting(english) ??
-            _aboutWhom(english))
+            _aboutWhom(english) ??
+            _helpedTo(english))
         case final short?) {
       return short;
     }

@@ -205,6 +205,45 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       parts[2].lemma.endsWith('نى')) {
     return _lemmas([parts[1], parts[2], parts[0]]);
   }
+  // "She helped me cook" and "help me find my key"
+  if (parts.length > 1 && parts.first.lemma.startsWith('ياردەم ')) {
+    final goal = parts.indexWhere((part) =>
+        part.pos == 'verb' &&
+        part.meanings.first.startsWith('to ') &&
+        RegExp(r'(غا|گە|قا|كە)$').hasMatch(part.lemma));
+    if (goal == 1 || (goal == 2 && parts[1].pos == 'pronoun')) {
+      return _lemmas([
+        ...parts.sublist(1, goal),
+        ...parts.skip(goal + 1),
+        parts[goal],
+        parts[0]
+      ]);
+    }
+  }
+  // "He is used to working at night"
+  if (parts.length > 2 &&
+      RegExp('^كۆن').hasMatch(parts[0].lemma) &&
+      parts[1].pos == 'verb') {
+    return _lemmas([...parts.skip(2), parts[1], parts[0]]);
+  }
+  // "I know everyone here", "everyone here knows me"
+  final everyone = parts.indexWhere(
+      (part) => RegExp('^(بۇ|ئۇ) يەردىكى ھەممە ').hasMatch(part.lemma));
+  if (parts.length < 4 && parts.length > 1) {
+    if (everyone == 0) {
+      return _lemmas([parts[0], ...parts.skip(2), parts[1]]);
+    }
+    if (everyone == 1 && parts.length == 2 && parts[0].pos == 'verb') {
+      return _lemmas([parts[1], parts[0]]);
+    }
+  }
+  // "From Monday to Friday"
+  if (parts.length == 2 &&
+      parts[0].meanings.first.startsWith('from ') &&
+      RegExp('^(to|until) ').hasMatch(parts[1].meanings.first) &&
+      const ['noun', 'name', 'adverb'].contains(parts[1].pos)) {
+    return _lemmas(parts);
+  }
   // "My name is Alim"
   if (parts.length == 2 &&
       parts[0].lemma == 'مېنىڭ ئىسمىم' &&
