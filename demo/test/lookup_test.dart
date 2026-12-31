@@ -600,8 +600,8 @@ void main() {
       ('he sent me money', 'ماڭا پۇل يوللىدى'),
       ('can I ask you a question', 'سىزدىن سوئال سورىيالامدىمەن'),
       ('ask me anything', 'مەندىن ھەرقانداق نەرسىنى سوراڭ'),
-      ('take a taxi to the airport', 'ئايرودرومغا تاكسىدا بېرىڭ'),
-      ('I took the train to Urumqi', 'ئۈرۈمچىگە پويىزدا باردىم'),
+      ('take a taxi to the airport', 'تاكسىدا ئايرودرومغا بېرىڭ'),
+      ('I took the train to Urumqi', 'پويىزدا ئۈرۈمچىگە باردىم'),
       ('which bus should I take', 'قايسى ئاپتوبۇسقا مىنىشىم كېرەك'),
       ('I missed the bus', 'ئاپتوبۇسقا ئۈلگۈرەلمەي قالدىم'),
       (
@@ -654,7 +654,7 @@ void main() {
       ('he got us tickets', 'بىزگە بېلەت ئېلىپ بەردى'),
       ('can you say it slowly', 'ئۇنى ئاستا دېيەلەمسىز'),
       ('do it yourself', 'ئۇنى ئۆزىڭىز قىلىڭ'),
-      ('I spoke with her yesterday', 'ئۇنىڭ بىلەن تۈنۈگۈن سۆزلىدىم'),
+      ('I spoke with her yesterday', 'تۈنۈگۈن ئۇنىڭ بىلەن سۆزلىدىم'),
       ('two men came', 'ئىككى ئەر كەلدى'),
       ('are two men coming', 'ئىككى ئەر كېلىۋاتامدۇ'),
       (
@@ -685,7 +685,7 @@ void main() {
         'the book is so good that I read it again',
         'كىتاب شۇنچىلىك ياخشىكى، ئۇنى يەنە ئوقۇدۇم'
       ),
-      ('he saw himself in the mirror', 'ئۆزىنى ئەينەكتە كۆردى'),
+      ('he saw himself in the mirror', 'ئەينەكتە ئۆزىنى كۆردى'),
       ('take me to see him', 'مېنى ئۇنى كۆرگىلى ئاپىرىڭ'),
       ('after the party was over', 'ئولتۇرۇش تۈگىگەندىن كېيىن'),
       ('I told you not to go', 'سىزگە كەتمەسلىكىڭىزنى ئېيتتىم'),
@@ -950,7 +950,7 @@ void main() {
         'شەھەردىكى كىشىلەر تۈنۈگۈن كەتتى'
       ),
       ('he walked to every house with me', 'ھەر ئۆيگە مەن بىلەن پىيادە باردى'),
-      ('we walked to the river yesterday', 'دەرياغا تۈنۈگۈن پىيادە باردۇق'),
+      ('we walked to the river yesterday', 'تۈنۈگۈن دەرياغا پىيادە باردۇق'),
       ('he walked to the red house', 'قىزىل ئۆيگە پىيادە باردى'),
       (
         'the students in this school study hard',
@@ -1028,7 +1028,7 @@ void main() {
       ('she studied medicine in China', 'جۇڭگودا مېدىتسىنا ئۆگەندى'),
       (
         'she spends too much money on clothes',
-        'بەك كۆپ پۇل كىيىم ئۈچۈن خەجلەيدۇ'
+        'كىيىم ئۈچۈن بەك كۆپ پۇل خەجلەيدۇ'
       ),
       ('I wonder where my keys are', 'ئاچقۇچلىرىم قەيەردىكىن'),
       ('the ice melted under the sun', 'مۇز قۇياشنىڭ ئاستىدا ئېرىدى'),
@@ -1056,6 +1056,47 @@ void main() {
       ('my phone battery is dead', 'تېلېفونۇمنىڭ باتارىسى تۈگىدى'),
       ('the internet is very slow today', 'بۈگۈن ئىنتېرنېت بەك ئاستا'),
       ('he is very tired today', 'بۈگۈن بەك ھارغىن'),
+      (
+        'I bought bread at the market yesterday',
+        'تۈنۈگۈن بازاردا نان سېتىۋالدىم'
+      ),
+      (
+        'I met my friend in the city last week',
+        'ئۆتكەن ھەپتە شەھەردە دوستۇم بىلەن كۆرۈشتۈم'
+      ),
+      (
+        'my brother will buy a new house in the city next year',
+        'ئاكام كېلەر يىلى شەھەردە يېڭى ئۆي سېتىۋالىدۇ'
+      ),
+      (
+        'she wrote a long letter to her mother last night',
+        'ئاخشام ئانىسىغا ئۇزۇن خەت يازدى'
+      ),
+      ('he works in a shop in the city', 'شەھەردىكى دۇكاندا ئىشلەيدۇ'),
+      (
+        'I saw a big dog in the street this morning',
+        'بۈگۈن ئەتىگەن كوچىدا چوڭ ئىت كۆردۈم'
+      ),
+      (
+        'I went to Kashgar with my family last summer',
+        'ئۆتكەن ياز قەشقەرگە ئائىلەم بىلەن باردىم'
+      ),
+      (
+        'he sold his old car to my neighbor last week',
+        'ئۆتكەن ھەپتە كونا ماشىنىسىنى قوشنامغا ساتتى'
+      ),
+      (
+        "we ate meat at my friend's house yesterday",
+        'تۈنۈگۈن دوستۇمنىڭ ئۆيىدە گۆش يېدۇق'
+      ),
+      (
+        'I bought a present for my mother yesterday',
+        'تۈنۈگۈن ئانام ئۈچۈن سوۋغا سېتىۋالدىم'
+      ),
+      (
+        'he learned Uyghur in Kashgar two years ago',
+        'ئىككى يىل بۇرۇن قەشقەردە ئۇيغۇرچە ئۆگەندى'
+      ),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

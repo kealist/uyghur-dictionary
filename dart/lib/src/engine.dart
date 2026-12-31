@@ -7738,7 +7738,10 @@ class UyghurDictionary {
             isMarked &&
                 !isDay &&
                 thing.$2 == 1 &&
-                !(next + 1 < all.length && times.contains(all[next + 1])) &&
+                !(next + 1 < all.length &&
+                    (times.contains(all[next + 1]) ||
+                        (_english['thenWhen'] as List)
+                            .contains(all[next + 1]))) &&
                 goesOn(next + 1))) {
       final itself = thing?.$1 ?? first(all[next]);
       final lead = leading ??

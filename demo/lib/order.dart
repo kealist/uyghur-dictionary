@@ -96,7 +96,8 @@ String? inUyghurOrder(String text, List<Entry> parts) {
           ? _as(part, part.lemma)
           : part
   ]);
-  if (said != null) return _besideVerb(said, parts);
+  if (said != null)
+    return _timeAndPlace(plain, _besideVerb(said, parts), parts);
   // "The internet is very slow today": the day goes first, and the rest is as without it.
   final day = parts.isEmpty ? '' : _meaning(parts.last);
   if (slow &&
@@ -111,8 +112,92 @@ String? inUyghurOrder(String text, List<Entry> parts) {
 }
 
 final _times = RegExp(
-    r'^(yesterday|today|tomorrow|tonight|(last|next|this|every) (night|week|month|year|'
+    r'^(yesterday|today|tomorrow|tonight|now|[a-z0-9 ]+ ago|in the (morning|evening|afternoon)|at night|every day|(last|next|this|every) (night|week|month|year|'
     r'morning|evening|summer|winter|spring|autumn|[a-z]+day))$');
+
+final _joinsOrAsks = RegExp(
+    r"^(who|whom|whose|what|where|when|why|how|which|do|does|did|is|are|am|was|were|can|"
+    r"could|will|would|shall|should|has|have|had|may|must|don't|if|while|after|before)\b|"
+    r'[,;]| (and|or|but|because|if|when|while|that|who|which|until|before|after|so|than) ');
+
+/// [said] with when and where before the rest: "I saw a dog in the street yesterday" is
+/// تۈنۈگۈن كوچىدا ئىت كۆردۈم, and "a shop in the city" شەھەردىكى دۇكان.
+String _timeAndPlace(String plain, String said, List<Entry> parts) {
+  final verb = parts.indexWhere((part) => part.pos == 'verb');
+  if (_joinsOrAsks.hasMatch(plain) ||
+      verb < 0 ||
+      verb != parts.lastIndexWhere((part) => part.pos == 'verb') ||
+      !said.endsWith(' ${parts[verb].lemma}')) {
+    return said;
+  }
+  final left = parts.sublist(verb + 1);
+  var front = said.substring(0, said.length - parts[verb].lemma.length - 1);
+  // The words after the subject, from the last one, each thing with what describes it.
+  final groups = <List<Entry>>[];
+  while (front.isNotEmpty) {
+    final next = left
+        .where(
+            (part) => front == part.lemma || front.endsWith(' ${part.lemma}'))
+        .firstOrNull;
+    if (next == null) break;
+    left.remove(next);
+    front = front.substring(0, front.length - next.lemma.length).trimRight();
+    final describes = next.lemma.endsWith('نىڭ') ||
+        const {'adjective', 'determiner', 'numeral'}.contains(next.pos) ||
+        const {'بۇ', 'شۇ', 'ئۇ'}.contains(next.lemma);
+    if (describes && groups.isNotEmpty && !_times.hasMatch(_meaning(next))) {
+      groups.last.insert(0, next);
+    } else {
+      groups.add([next]);
+    }
+  }
+  // "Almost" and "on foot" have their own places.
+  if (left.isNotEmpty || RegExp(' (دېگۈدەك|پىيادە) ').hasMatch(said))
+    return said;
+  final order = groups.reversed.toList();
+  bool isTime(List<Entry> group) => _times.hasMatch(_meaning(group.last));
+  bool isPlace(List<Entry> group) =>
+      !isTime(group) &&
+      const {'noun', 'name'}.contains(group.last.pos) &&
+      RegExp('^(in|at|on|under|near|behind|by) ').hasMatch(_meaning(
+          group.last.pos == 'noun' &&
+                  group.first.lemma.endsWith('نىڭ') &&
+                  !_placed.hasMatch(_meaning(group.last))
+              ? group.first
+              : group.last)) &&
+      RegExp(r'[دت][اە]$').hasMatch(group.last.lemma);
+  final times = order.where(isTime).toList();
+  final places = order.where(isPlace).toList();
+  bool isBare(List<Entry> group) =>
+      group.last.pos == 'noun' && group.last.lemma == group.last.stem;
+  final others = order.where((group) => !isTime(group) && !isPlace(group));
+  // "A letter to her mother" is ئانىسىغا خەت: whom it is for goes first.
+  final isGiven = others.length == 2 &&
+      isBare(others.first) &&
+      RegExp(r'([غقكگ][اە]| ئۈچۈن)$').hasMatch(others.last.last.lemma) &&
+      !isBare(others.last);
+  if (times.isEmpty && places.isEmpty && !isGiven) return said;
+  final rest = isGiven ? others.toList().reversed : others;
+  var where = [for (final place in places) _lemmas(place)];
+  if (where.length == 2 &&
+      RegExp(r' (in|at) (a|an|the|my|his|her|our|their|your) [a-z]+ (in|at|on|near) (the |my |our )?[a-z]+')
+          .hasMatch(plain) &&
+      parts.indexOf(places[0].last) < parts.indexOf(places[1].last)) {
+    where = ['${where[1].substring(0, where[1].length - 1)}ىكى', where[0]];
+  }
+  // "Always" and "often" stay where they are, in front.
+  final often = rest
+      .takeWhile((group) => group.length == 1 && group.single.pos == 'adverb')
+      .toList();
+  return [
+    if (front.isNotEmpty) front,
+    for (final group in often) _lemmas(group),
+    for (final group in times) _lemmas(group),
+    ...where,
+    for (final group in rest.skip(often.length)) _lemmas(group),
+    parts[verb].lemma
+  ].join(' ');
+}
 
 /// [said] with a thing that is not a certain one right before its verb: "I bought a car
 /// yesterday" is تۈنۈگۈن ماشىنا سېتىۋالدىم, and "a film about dogs" ئىتلار ھەققىدە فىلىم.

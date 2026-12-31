@@ -2362,7 +2362,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       entries.push(...led.entries);
       from = next = led.next;
       thing = led.thing;
-    } else if (next < all.length && !skip.includes(all[next]) && (!thing || (isMarked && !isDay && thing.size === 1 && !times.includes(all[next + 1]) && goesOn(next + 1)))) {
+    } else if (next < all.length && !skip.includes(all[next]) && (!thing || (isMarked && !isDay && thing.size === 1 && !times.includes(all[next + 1]) && !grammar.english.thenWhen.includes(all[next + 1]) && goesOn(next + 1)))) {
       const itself = thing?.entry ?? first(all[next]), lead = leading ?? (thing || isCounted || itself?.pos === "adjective" ? { size: 1, entry: itself } : undefined);
       thing = lead && nounAt(all, next + lead.size, true);
       if (!thing) return undefined;

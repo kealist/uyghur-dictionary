@@ -466,6 +466,7 @@ const grammarJson = r'''
     "pointers": ["this","that","these","those"],
     "aboutWhichOnes": "'In every house' and 'from another big city': words that may stand before a noun and leave its ending to it. After those in wholeOnes the thing is a known one.",
     "whichOnes": {"every":"ھەر","each":"ھەر بىر","another":"باشقا","some":"بەزى","all":"ھەممە","both":"ھەر ئىككى","same":"ئوخشاش","one":"بىر","many":"كۆپ"},
+    "thenWhen": ["last","next","every","each"],
     "wholeOnes": ["every","each","all","both","same"],
     "aboutPointed": "'The name of this village' is بۇ يېزىنىڭ ئىسمى.",
     "pointed": {"this":"بۇ","these":"بۇ","that":"ئۇ","those":"ئۇ"},

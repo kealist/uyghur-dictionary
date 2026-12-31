@@ -441,6 +441,7 @@ public sealed partial class UyghurDictionary
         (_genitiveFirst, _measures, _spans) = (Listed("genitiveFirst"), Listed("measures"), Listed("spans"));
         _whichOnes = english.GetProperty("whichOnes").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _wholeOnes = Listed("wholeOnes");
+        _thenWhen = Listed("thenWhen");
         _nounToo = Listed("nounToo");
         _pointed = english.GetProperty("pointed").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _whose = english.GetProperty("whose").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -3238,7 +3239,7 @@ public sealed partial class UyghurDictionary
     }
 
     private readonly Dictionary<string, string> _whichOnes;
-    private readonly HashSet<string> _wholeOnes;
+    private readonly HashSet<string> _wholeOnes, _thenWhen;
 
     // The words from here that describe a noun, such as "every", "another big", "a very old" and "three small red", where the noun begins, and the noun.
     private (List<Entry> Entries, int Next, (Entry Entry, int Size, bool IsPlural) Thing)? LedUpTo(string[] all, int at)
@@ -3409,7 +3410,7 @@ public sealed partial class UyghurDictionary
             thing = found.Thing;
         }
         else if (next < all.Length && !_smallWords.Contains(all[next])
-            && (thing is null || (isMarked && !isDay && thing.Value.Size == 1 && !(next + 1 < all.Length && _times.Contains(all[next + 1])) && GoesOn(next + 1))))
+            && (thing is null || (isMarked && !isDay && thing.Value.Size == 1 && !(next + 1 < all.Length && (_times.Contains(all[next + 1]) || _thenWhen.Contains(all[next + 1]))) && GoesOn(next + 1))))
         {
             var itself = thing?.Entry ?? First(all[next]);
             var lead = leading ?? (thing is not null || isCounted || itself?.Pos == "adjective" ? (1, itself!) : null);
