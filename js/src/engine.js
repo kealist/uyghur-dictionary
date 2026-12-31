@@ -1516,8 +1516,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** What says the same in plainer words, by the table "plainer" of the grammar.
    *  " | " stands between pieces asked one by one; of one after "=" only the first answer counts;
    *  what follows "#" is the Uyghur itself, with its meaning after "=" if that is not all that was asked. */
+  // "#", "=" and "|" are the table's own marks, so any in what was asked are left out.
+  const withoutMarks = (english) => (/[#=|]/.test(english) ? english.replace(/[#=|\s]+/g, " ") : english);
+
   function smoothed(english) {
-    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    const said = withoutMarks(english).trim().toLowerCase().replace(/[.?!]+$/, "");
     if (said.includes("  ")) return undefined;
     for (const { said: pattern, as, back = [], drop } of smoother) {
       if (!pattern.test(said)) continue;
@@ -1836,8 +1839,22 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return past ? answersTo(`1 ${past[1]} ${past[2]}`) : undefined;
   }
 
+  // How many questions wait for the one being answered. Ordinary sentences need four; past
+  // eight, two rewritings are undoing each other, so the words are then taken as they stand.
+  let waiting = 0;
+
+  function rewritten(english) {
+    if (waiting > 8) return undefined;
+    waiting++;
+    try {
+      return smoothed(english) ?? everyday(english) ?? plainer(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
+    } finally {
+      waiting--;
+    }
+  }
+
   function answersTo(english) {
-    const short = smoothed(english) ?? everyday(english) ?? plainer(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
+    const short = rewritten(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".
@@ -2673,6 +2690,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       return { ...inWords(`${lemma} ${leads.timed}`, asSaid(words.slice(0, at + size))), pos: "verb", stem: entry.stem };
     }
     const instead = (place) => {
+      if (!answers[place]) return;
       const { lemma, stem, pos, meanings } = answers[place], word = Object.keys(leads.instead).find((word) => word === stem);
       if (word) answers[place] = { ...inWords(lemma.replace(word, leads.instead[word]), meanings[0]), pos, stem: leads.instead[word] };
     };

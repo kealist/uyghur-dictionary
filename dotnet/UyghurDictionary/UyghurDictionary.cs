@@ -2266,9 +2266,13 @@ public sealed partial class UyghurDictionary
     /// <summary>More everyday sentences: "it is on the left", "he is angry with me", "he said he would come", "I drink tea in the morning", and "I would like to have a dog".</summary>
     /// <summary>What says the same in plainer words, by the table "plainer" of the grammar. " | " stands between pieces
     /// asked one by one; of one after "=" only the first answer counts; what follows "#" is the Uyghur itself.</summary>
+    // "#", "=" and "|" are the table's own marks, so any in what was asked are left out.
+    private static string WithoutMarks(string english) =>
+        english.IndexOfAny(['#', '=', '|']) < 0 ? english : Regex.Replace(english, @"[#=|\s]+", " ");
+
     private IReadOnlyList<Entry>? Smoothed(string english)
     {
-        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        var said = WithoutMarks(english).Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
         if (said.Contains("  ")) return null;
         foreach (var (pattern, asSaid, back, drop) in _smoother)
         {
@@ -2682,9 +2686,27 @@ public sealed partial class UyghurDictionary
         return Regex.Match(said, "^an? (minute|hour|day|week|month|year) (ago|later)$") is { Success: true } past ? AnswersTo($"1 {past.Groups[1].Value} {past.Groups[2].Value}") : null;
     }
 
+    // How many questions wait for the one being answered. Ordinary sentences need four; past
+    // eight, two rewritings are undoing each other, so the words are then taken as they stand.
+    [ThreadStatic] private static int _waiting;
+
+    private IReadOnlyList<Entry>? Rewritten(string english)
+    {
+        if (_waiting > 8) return null;
+        _waiting++;
+        try
+        {
+            return Smoothed(english) ?? Everyday(english) ?? Plainer(english) ?? Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english);
+        }
+        finally
+        {
+            _waiting--;
+        }
+    }
+
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((Smoothed(english) ?? Everyday(english) ?? Plainer(english) ?? Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english)) is { } early) return early;
+        if (Rewritten(english) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".

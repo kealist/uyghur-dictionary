@@ -1478,9 +1478,11 @@ class UyghurDictionary {
     // 1990-يىلى in digits.
     String written(String script) => lemma
         .split('-')
-        .map((part) => _onlyDigits.hasMatch(part)
-            ? part
-            : _scripts.write(_encode(part)!, script))
+        .map((part) => switch (_encode(part)) {
+              final code? when !_onlyDigits.hasMatch(part) =>
+                _scripts.write(code, script),
+              _ => part,
+            })
         .join('-');
     return Entry(
       pos: pos,
@@ -4033,9 +4035,16 @@ class UyghurDictionary {
   /// What says the same in plainer words, by the table "plainer" of the grammar.
   /// " | " stands between pieces asked one by one; of one after "=" only the
   /// first answer counts; what follows "#" is the Uyghur itself.
+  // "#", "=" and "|" are the table's own marks, so any in what was asked are left out.
+  String _withoutMarks(String english) => english.contains(RegExp('[#=|]'))
+      ? english.replaceAll(RegExp(r'[#=|\s]+'), ' ')
+      : english;
+
   List<Entry>? _smoothed(String english) {
-    final said =
-        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    final said = _withoutMarks(english)
+        .trim()
+        .toLowerCase()
+        .replaceFirst(RegExp(r'[.?!]+$'), '');
     if (said.contains('  ')) return null;
     for (final (pattern, rule) in _smoother) {
       final match = pattern.firstMatch(said);
@@ -5148,29 +5157,42 @@ class UyghurDictionary {
     return past == null ? null : _answersTo('1 ${past[1]} ${past[2]}');
   }
 
+  // How many questions wait for the one being answered. Ordinary sentences need four; past
+  // eight, two rewritings are undoing each other, so the words are then taken as they stand.
+  var _waiting = 0;
+
+  List<Entry>? _rewritten(String english) {
+    if (_waiting > 8) return null;
+    _waiting++;
+    try {
+      return _smoothed(english) ??
+          _everyday(english) ??
+          _plainer(english) ??
+          _weighed(english) ??
+          _questioned(english) ??
+          _inHalves(english) ??
+          _shortTime(english) ??
+          _unwell(english) ??
+          _holding(english) ??
+          _handed(english) ??
+          _travelled(english) ??
+          _ordered(english) ??
+          _visiting(english) ??
+          _aboutWhom(english) ??
+          _helpedTo(english) ??
+          _allowedTo(english) ??
+          _thusSaid(english) ??
+          _keptObject(english) ??
+          _countedOnes(english) ??
+          _saidOtherwise(english) ??
+          _feelsSo(english);
+    } finally {
+      _waiting--;
+    }
+  }
+
   List<Entry> _answersTo(String english) {
-    if ((_smoothed(english) ??
-            _everyday(english) ??
-            _plainer(english) ??
-            _weighed(english) ??
-            _questioned(english) ??
-            _inHalves(english) ??
-            _shortTime(english) ??
-            _unwell(english) ??
-            _holding(english) ??
-            _handed(english) ??
-            _travelled(english) ??
-            _ordered(english) ??
-            _visiting(english) ??
-            _aboutWhom(english) ??
-            _helpedTo(english) ??
-            _allowedTo(english) ??
-            _thusSaid(english) ??
-            _keptObject(english) ??
-            _countedOnes(english) ??
-            _saidOtherwise(english) ??
-            _feelsSo(english))
-        case final short?) {
+    if (_rewritten(english) case final short?) {
       return short;
     }
     final wanted = _bare(english);
