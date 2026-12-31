@@ -83,6 +83,83 @@ String? _half(String text, List<Entry> parts) =>
     parts.length == 1 ? parts[0].lemma : inUyghurOrder(text, parts);
 
 String? inUyghurOrder(String text, List<Entry> parts) {
+  final plain = text.toLowerCase();
+  // "The internet is very slow": ئاستا says what it is like, not how something is done.
+  final slow =
+      RegExp(r' (is|are|was|were) ((very|too|so|really) )?(slow|fast)\b')
+          .hasMatch(plain);
+  final said = _inOrder(text, [
+    for (final part in parts)
+      slow &&
+              part.pos == 'adverb' &&
+              RegExp('^(slow|fast)').hasMatch(_meaning(part))
+          ? _as(part, part.lemma)
+          : part
+  ]);
+  if (said != null) return _besideVerb(said, parts);
+  // "The internet is very slow today": the day goes first, and the rest is as without it.
+  final day = parts.isEmpty ? '' : _meaning(parts.last);
+  if (slow &&
+      parts.length > 2 &&
+      _times.hasMatch(day) &&
+      plain.endsWith(' $day')) {
+    final rest = inUyghurOrder(text.substring(0, text.length - day.length - 1),
+        parts.sublist(0, parts.length - 1));
+    return rest == null ? null : '${parts.last.lemma} $rest';
+  }
+  return null;
+}
+
+final _times = RegExp(
+    r'^(yesterday|today|tomorrow|tonight|(last|next|this|every) (night|week|month|year|'
+    r'morning|evening|summer|winter|spring|autumn|[a-z]+day))$');
+
+/// [said] with a thing that is not a certain one right before its verb: "I bought a car
+/// yesterday" is تۈنۈگۈن ماشىنا سېتىۋالدىم, and "a film about dogs" ئىتلار ھەققىدە فىلىم.
+String _besideVerb(String said, List<Entry> parts) {
+  final verb = parts.indexWhere((part) => part.pos == 'verb');
+  // "He is very tired today" is بۈگۈن بەك ھارغىن.
+  if (verb < 0) {
+    final last = parts.last;
+    return _times.hasMatch(_meaning(last)) && said.endsWith(' ${last.lemma}')
+        ? '${last.lemma} ${said.substring(0, said.length - last.lemma.length - 1)}'
+        : said;
+  }
+  if (!said.endsWith(' ${parts[verb].lemma}')) return said;
+  final after = parts.sublist(verb + 1);
+  final moved = after
+      .where((part) =>
+          _times.hasMatch(_meaning(part)) || part.lemma.endsWith(' ھەققىدە'))
+      .where((part) => said.endsWith(' ${part.lemma} ${parts[verb].lemma}'))
+      .firstOrNull;
+  if (moved == null) return said;
+  final end = ' ${moved.lemma} ${parts[verb].lemma}';
+  var front = said.substring(0, said.length - end.length);
+  final kept = <String>[];
+  while (true) {
+    final next = after
+        .where((part) =>
+            part != moved &&
+            (front == part.lemma || front.endsWith(' ${part.lemma}')))
+        .firstOrNull;
+    if (next == null) break;
+    // Only a bare thing has to stand there, and "about" goes with that thing alone.
+    if (kept.isEmpty && (next.pos != 'noun' || next.lemma != next.stem)) break;
+    if (kept.isNotEmpty &&
+        !_times.hasMatch(_meaning(moved)) &&
+        next.pos != 'adjective') {
+      break;
+    }
+    kept.insert(0, next.lemma);
+    front = front.substring(0, front.length - next.lemma.length).trimRight();
+  }
+  return kept.isEmpty
+      ? said
+      : [if (front.isNotEmpty) front, moved.lemma, ...kept, parts[verb].lemma]
+          .join(' ');
+}
+
+String? _inOrder(String text, List<Entry> parts) {
   // "The last page of the book" is كىتابنىڭ ئاخىرقى بېتى.
   for (var i = 0; i + 2 < parts.length; i++) {
     final [quality, whose, thing] = parts.sublist(i, i + 3);

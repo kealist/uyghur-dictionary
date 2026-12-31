@@ -71,6 +71,18 @@ const grammarJson = r'''
   },
   "english": {
     "plainer": [
+      {"said":"^how much money do (i|you|we|they) (?:earn|make)((?: (?:a|every|per) (?:day|week|month|year))?)$","as":"#قانچە=how much=determiner | $1 earn$2"},
+      {"said":"^how much money does (he|she) (?:earn|make)((?: (?:a|every|per) (?:day|week|month|year))?)$","as":"#قانچە=how much=determiner | $1 earns$2"},
+      {"said":"^how much money did (i|you|he|she|we|they) (?:earn|make)$","as":"#قانچە=how much=determiner | $1 earned"},
+      {"said":"^(.+) ([a-z]+) days (?:a|per|each|every) week$","as":"$1 | #ھەپتىدە=a week=noun | $2 days"},
+      {"said":"^(.*\\b)watched ((?:a|an|the|this|that|some|your|my|his|her)? ?(?:[a-z]+ )?(?:video|videos|match|show|program)\\b.*)$","as":"$1saw $2"},
+      {"said":"^(.*\\b)watch ((?:a|an|the|this|that|some|your|my|his|her)? ?(?:[a-z]+ )?(?:video|videos|match|show|program)\\b.*)$","as":"$1see $2"},
+      {"said":"^(my|your|his|her|our|the) phone(?: battery|'s battery) (?:is dead|died|has died|ran out)$","as":"$1 phone's battery | #تۈگىدى=is dead=verb"},
+      {"said":"^(.+) (lost|won)(?: the (?:game|match))? by one goals?$","as":"$1 $2 the game | #بىر توپ بىلەن=by one goal=noun"},
+      {"said":"^(.+) (lost|won)(?: the (?:game|match))? by two goals?$","as":"$1 $2 the game | #ئىككى توپ بىلەن=by two goals=noun"},
+      {"said":"^(.+) (lost|won)(?: the (?:game|match))? by three goals?$","as":"$1 $2 the game | #ئۈچ توپ بىلەن=by three goals=noun"},
+      {"said":"^(.+) (lost|won)(?: the (?:game|match))? by four goals?$","as":"$1 $2 the game | #تۆت توپ بىلەن=by four goals=noun"},
+      {"said":"^better late than never$","as":"#ھېچ كەلمىگەندىن كېچىكىپ كەلگەن ياخشى=better late than never"},
       {"said":"^the (cat|dog|baby|house|car|garden|door|people|woman|man) next door$","as":"the neighbor's $1"},
       {"said":"^the (cat|dog|baby|house|car|garden) next door (.+)$","as":"the neighbor's $1 $2"},
       {"said":"^(i|you|he|she|we|they)(?: am| are| is) (always|often|usually|sometimes) late (?:for|to) work$","as":"=$2 | #ئىشقا=for work=noun | $1 will be late"},
