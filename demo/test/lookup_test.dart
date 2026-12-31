@@ -1107,6 +1107,15 @@ void main() {
       ('I bought a car this year', 'بۇ يىل ماشىنا سېتىۋالدىم'),
       ('I saw this film this week', 'بۇ ھەپتە بۇ فىلىمنى كۆردۈم'),
       ('I saw my friend this week', 'بۇ ھەپتە دوستۇمنى كۆردۈم'),
+      ("we saw my brother's book", 'ئاكامنىڭ كىتابىنى كۆردۇق'),
+      ("I know the teacher's name", 'ئوقۇتقۇچىنىڭ ئىسمىنى بىلىمەن'),
+      ("I know my brother's friend", 'ئاكامنىڭ دوستىنى تونۇيمەن'),
+      (
+        "I know my brother's book is old",
+        'ئاكامنىڭ كىتابى كونا ئىكەنلىكىنى مەن بىلىمەن'
+      ),
+      ('he came near the river', 'دەريانىڭ يېنىغا كەلدى'),
+      ('we waited for a long time', 'ئۇزۇنغىچە كۈتتۇق'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

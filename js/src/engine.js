@@ -2291,7 +2291,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const isVerb = (at) => at < all.length && !skip.includes(all[at]) && searchPhrase(`to ${all[at]}`, all[at])[0]?.pos === "verb";
     if (isClause && ((all[next]?.endsWith("ing") && isVerb(next)) || (Object.hasOwn(persons, all[next] ?? "") && (between.includes(all[next + 1]) || isVerb(next + 1))))) return undefined;
     if (next === all.length || !(isMarked || Object.hasOwn(owners, small) || all.includes("s") || all.includes("of"))) return undefined;
-    const moves = all.slice(0, at).some((word) => motion.includes(word));
+    // "He came near the river" goes to its side: يېنىغا.
+    const { goes, comes, places } = grammar.english.smallWord;
+    const moves = all.slice(0, at).some((word) => motion.includes(word)) || (at > 0 && places.includes(small) && [...goes, ...comes].includes(all[at - 1]));
     // "Leaves fall in autumn" says when.
     if (ending === "locative" && moves && !(small === "in" && grammar.english.saysWhat.seasons.includes(all[next]))) ending = "dative";
     const following = (owner) => !relation?.word && !relation?.place ? "" : ` ${relation.word ?? decline(relation.place, [owner, moves ? "dative" : relation.placeEnding])[0]}`;
@@ -3016,7 +3018,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (partAt(all, at)) return ended(all, at)?.size === left;
     const start = at + (["a", "an", "the"].includes(all[at]) || pointers.includes(all[at]) || Object.hasOwn(owners, all[at]) ? 1 : 0);
     // "I know the man in the shop" is about him too.
-    const isEnd = (end) => end === all.length || (end > at && ["in", "on", "at", "near", "behind"].includes(all[end]) && ended(all, end)?.size === all.length - end);
+    const isOwned = (end) => end > at && all[end] === "s" && end + 1 < all.length && end + 1 + (nounAt(all, end + 1, true)?.size ?? 0) === all.length;
+    const isEnd = (end) => end === all.length || isOwned(end) || (end > at && ["in", "on", "at", "near", "behind"].includes(all[end]) && ended(all, end)?.size === all.length - end);
     return [start, start + 1].some((from) => from < all.length && isEnd(from + (nounAt(all, from, true)?.size ?? -from)) && (from === start || searchPhrase(all[start], all[start])[0]?.pos === "adjective"));
   }
 
@@ -3402,6 +3405,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (opens < 1 || !(Object.hasOwn(persons, subject ?? "") || beforeThing.includes(subject) || split.whose.includes(subject) || ["this", "that", "these", "those"].includes(subject))) return;
     const is = words.findIndex((word, i) => i > start && rules.is.includes(word)), told = parts.findIndex((part) => part && (reported.facts.includes(part.stem) || reported.thoughts.includes(part.stem)));
     if (is < 0 || is > start + 3 || is + 1 === words.length || told < 0 || told + whom + 1 >= parts.length || parts.slice(told + 1).includes(undefined)) return;
+    // "I saw my brother's book" says whose it is, not what he is.
+    if (words[is] === "s" && !words.slice(is + 1).some((word) => rules.is.includes(word)) && parts.some((part) => part?.lemma.endsWith("نىڭ") && part.meanings[0]?.endsWith("'s"))) return;
     // "That he is not ill" has a word of its own for "not".
     const denied = parts.findIndex((part, i) => i > told + whom && i + 1 < parts.length && part.lemma === rules.not.trim());
     if (denied >= 0) parts.splice(denied, 1);
@@ -3770,7 +3775,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (Object.hasOwn(objects.pronouns, all[at])) return all[at] !== "it" && isLast(at + 1);
       // "We know each other"
       if (all[at] === "each" && all[at + 1] === "other") return true;
-      const from = at + (articles.includes(all[at]) || pointers.includes(all[at]) || Object.hasOwn(owners, all[at]) ? 1 : 0);
+      const first = at + (articles.includes(all[at]) || pointers.includes(all[at]) || Object.hasOwn(owners, all[at]) ? 1 : 0);
+      // "My brother's friend"
+      const from = first + (all[first + 1] === "s" ? 2 : 0);
       return from < all.length && isLast(from + 1) && (people.includes(all[from]) || (!skip.includes(all[from]) && searchPhrase(all[from], all[from])[0]?.pos === "name"));
     };
     /** Whether the verb here has a "who" before it as its object: "who did you see" and "I know who to ask". */

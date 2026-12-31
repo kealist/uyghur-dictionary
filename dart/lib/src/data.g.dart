@@ -71,6 +71,8 @@ const grammarJson = r'''
   },
   "english": {
     "plainer": [
+      {"said":"^((?!.*\\b(?:have|has|had|ve|been|not|t|never)\\b).+) for a (?:very )?long time$","as":"$1 | #ئۇزۇنغىچە=for a long time=adverb"},
+      {"said":"^(.+ (?:waited|slept|stayed|talked|walked|worked|lived|wait|sleep|stay|talk|walk|work|live)) a (?:very )?long time$","as":"$1 for a long time"},
       {"said":"^how much money do (i|you|we|they) (?:earn|make)((?: (?:a|every|per) (?:day|week|month|year))?)$","as":"#قانچە=how much=determiner | $1 earn$2"},
       {"said":"^how much money does (he|she) (?:earn|make)((?: (?:a|every|per) (?:day|week|month|year))?)$","as":"#قانچە=how much=determiner | $1 earns$2"},
       {"said":"^how much money did (i|you|he|she|we|they) (?:earn|make)$","as":"#قانچە=how much=determiner | $1 earned"},
@@ -467,7 +469,7 @@ const grammarJson = r'''
     "aboutWhichOnes": "'In every house' and 'from another big city': words that may stand before a noun and leave its ending to it. After those in wholeOnes the thing is a known one.",
     "whichOnes": {"every":"ھەر","each":"ھەر بىر","another":"باشقا","some":"بەزى","all":"ھەممە","both":"ھەر ئىككى","same":"ئوخشاش","one":"بىر","many":"كۆپ"},
     "thenWhen": ["last","next","every","each","this","during"],
-    "smallWord": {"about":"'He came in winter' is not about coming in, 'I went on Monday' not about going on and 'I went with my sister' not about matching.","in":["in","on"],"after":["dinner","lunch","breakfast","supper","school","work","class","midnight","sunset"],"goes":["go","goes","going","went","gone"],"comes":["come","comes","coming","came"]},
+    "smallWord": {"about":"'He came in winter' is not about coming in, 'I went on Monday' not about going on and 'I went with my sister' not about matching.","in":["in","on"],"after":["dinner","lunch","breakfast","supper","school","work","class","midnight","sunset"],"goes":["go","goes","going","went","gone"],"comes":["come","comes","coming","came"],"places":["near","under","behind"]},
     "wholeOnes": ["every","each","all","both","same"],
     "aboutPointed": "'The name of this village' is بۇ يېزىنىڭ ئىسمى.",
     "pointed": {"this":"بۇ","these":"بۇ","that":"ئۇ","those":"ئۇ"},

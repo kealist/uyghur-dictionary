@@ -1347,7 +1347,12 @@ String? _inOrder(String text, List<Entry> parts) {
   if (_thingSaid(low, answers) case final said?) return said;
   final isWhole = answers.any((e) => _meaning(e).startsWith('that '));
   // "I know the man in the shop" has all its parts, but "I know the man you know" may not.
-  final isKnown = answers.first.lemma == 'تونۇيمەن' &&
+  final isKnown = (answers.first.lemma == 'تونۇيمەن' ||
+          // "I know the teacher's name"
+          answers.length == 3 &&
+              answers.first.lemma == 'بىلىمەن' &&
+              answers[1].lemma.endsWith('نىڭ') &&
+              answers[2].lemma.endsWith('نى')) &&
       answers.skip(1).every((e) => const {'noun', 'name'}.contains(e.pos));
   if (_unsure.hasMatch(low) && !isKnown && !(isWhole && low.contains('thing ')))
     return null;

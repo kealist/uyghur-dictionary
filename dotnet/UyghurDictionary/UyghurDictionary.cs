@@ -442,7 +442,7 @@ public sealed partial class UyghurDictionary
         _whichOnes = english.GetProperty("whichOnes").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _wholeOnes = Listed("wholeOnes");
         _thenWhen = Listed("thenWhen");
-        _smallWord = new[] { "in", "after", "goes", "comes" }.ToDictionary(name => name, name => ListIn(english.GetProperty("smallWord"), name));
+        _smallWord = new[] { "in", "after", "goes", "comes", "places" }.ToDictionary(name => name, name => ListIn(english.GetProperty("smallWord"), name));
         _nounToo = Listed("nounToo");
         _pointed = english.GetProperty("pointed").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _whose = english.GetProperty("whose").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -3324,7 +3324,8 @@ public sealed partial class UyghurDictionary
         if (isClause && next < all.Length && ((all[next].EndsWith("ing", StringComparison.Ordinal) && IsVerb(next))
             || (_persons.ContainsKey(all[next]) && next + 1 < all.Length && (_helping.Contains(all[next + 1]) || IsVerb(next + 1))))) return null;
         if (next == all.Length || (!isMarked && !_ownerTags.ContainsKey(small) && !all.Contains("s") && !all.Contains("of"))) return null;
-        var moves = all[..at].Any(_motion.Contains);
+        // "He came near the river" goes to its side: يېنىغا.
+        var moves = all[..at].Any(_motion.Contains) || (at > 0 && _smallWord["places"].Contains(small) && (_smallWord["goes"].Contains(all[at - 1]) || _smallWord["comes"].Contains(all[at - 1])));
         // "Leaves fall in autumn" says when.
         if (ending == "locative" && moves && !(small == "in" && next < all.Length && _seasons.Contains(all[next]))) ending = "dative";
         string Following(string tag) => relation is null or { Word: null, Place: null } ? "" : " " + (relation.Word ?? Decline(relation.Place!, tag, moves ? "dative" : relation.PlaceEnding!)[0]);
@@ -3487,7 +3488,8 @@ public sealed partial class UyghurDictionary
         if (PartAt(all, at) is not null) return Ended(all, at)?.Size == left;
         var start = at + (all[at] is "a" or "an" or "the" || _pointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]) ? 1 : 0);
         // "I know the man in the shop" is about him too.
-        bool IsEnd(int end) => end == all.Length || (end > at && all[end] is "in" or "on" or "at" or "near" or "behind" && Ended(all, end)?.Size == all.Length - end);
+        bool IsOwned(int end) => end > at && end + 1 < all.Length && all[end] == "s" && end + 1 + (NounAt(all, end + 1, true)?.Size ?? 0) == all.Length;
+        bool IsEnd(int end) => end == all.Length || IsOwned(end) || (end > at && all[end] is "in" or "on" or "at" or "near" or "behind" && Ended(all, end)?.Size == all.Length - end);
         return new[] { start, start + 1 }.Any(from => from < all.Length && IsEnd(from + (NounAt(all, from, true)?.Size ?? -from))
             && (from == start || SearchPhrase(all[start], all[start]).FirstOrDefault()?.Pos == "adjective"));
     }
@@ -4135,6 +4137,8 @@ public sealed partial class UyghurDictionary
         var being = Array.FindIndex(words, start + 1, _saidIs.Contains);
         var at = parts.FindIndex(part => part is not null && _reported.GetValueOrDefault(part.Stem) is "facts" or "thoughts");
         if (being < 0 || being > start + 3 || being + 1 == words.Length || at < 0 || at + whom + 1 >= parts.Count || parts.Skip(at + 1).Contains(null)) return;
+        // "I saw my brother's book" says whose it is, not what he is.
+        if (words[being] == "s" && !words.Skip(being + 1).Any(_saidIs.Contains) && parts.Any(part => part is not null && part.Lemma.EndsWith("نىڭ", StringComparison.Ordinal) && part.Meanings.FirstOrDefault()?.EndsWith("'s", StringComparison.Ordinal) == true)) return;
         string was = _saidSo["was"], not = _saidSo["not"];
         // "That he is not ill" has a word of its own for "not".
         var denied = parts.FindIndex(at + whom + 1, part => part!.Lemma == not.Trim());
@@ -5416,7 +5420,9 @@ public sealed partial class UyghurDictionary
             if (_objectPronouns.ContainsKey(all[at])) return all[at] != "it" && IsLast(at + 1);
             // "We know each other"
             if (all[at] == "each" && at + 1 < all.Length && all[at + 1] == "other") return true;
-            var from = at + (all[at] is "a" or "an" or "the" || _pointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]) ? 1 : 0);
+            var first = at + (all[at] is "a" or "an" or "the" || _pointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]) ? 1 : 0);
+            // "My brother's friend"
+            var from = first + (first + 1 < all.Length && all[first + 1] == "s" ? 2 : 0);
             return from < all.Length && IsLast(from + 1) && (_agedPeople.Contains(all[from]) || (!_smallWords.Contains(all[from]) && SearchPhrase(all[from], all[from]).FirstOrDefault()?.Pos == "name"));
         }
         // Whether the verb here has a "who" before it as its object: "who did you see" and "I know who to ask".

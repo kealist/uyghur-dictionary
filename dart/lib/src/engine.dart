@@ -7521,7 +7521,13 @@ class UyghurDictionary {
             !all.contains('of')) {
       return null;
     }
-    final moves = all.take(at).any((_english['motion'] as List).contains);
+    // "He came near the river" goes to its side: يېنىغا.
+    final smallWord = _english['smallWord'] as Map;
+    final moves = all.take(at).any((_english['motion'] as List).contains) ||
+        at > 0 &&
+            (smallWord['places'] as List).contains(small) &&
+            ((smallWord['goes'] as List).contains(all[at - 1]) ||
+                (smallWord['comes'] as List).contains(all[at - 1]));
     // "Leaves fall in autumn" says when.
     if (ending == 'locative' &&
         moves &&
@@ -7934,8 +7940,14 @@ class UyghurDictionary {
             ? 1
             : 0);
     // "I know the man in the shop" is about him too.
+    bool isOwned(int end) =>
+        end > at &&
+        end + 1 < all.length &&
+        all[end] == 's' &&
+        end + 1 + (_nounAt(all, end + 1, true)?.$2 ?? 0) == all.length;
     bool isEnd(int end) =>
         end == all.length ||
+        isOwned(end) ||
         end > at &&
             const ['in', 'on', 'at', 'near', 'behind'].contains(all[end]) &&
             _ended(all, end)?.$1 == all.length - end;
@@ -8112,6 +8124,15 @@ class UyghurDictionary {
         at < 0 ||
         at + whom + 1 >= parts.length ||
         parts.skip(at + 1).contains(null)) {
+      return;
+    }
+    // "I saw my brother's book" says whose it is, not what he is.
+    if (words[being] == 's' &&
+        !words.skip(being + 1).any((rules['is'] as List).contains) &&
+        parts.any((part) =>
+            part != null &&
+            part.lemma.endsWith('نىڭ') &&
+            (part.meanings.firstOrNull ?? '').endsWith("'s"))) {
       return;
     }
     final was = rules['was'] as String, not = rules['not'] as String;
@@ -11423,12 +11444,15 @@ class UyghurDictionary {
       if (all[at] == 'each' && at + 1 < all.length && all[at + 1] == 'other') {
         return true;
       }
-      final from = at +
+      final first = at +
           (const ['a', 'an', 'the'].contains(all[at]) ||
                   (_english['pointers'] as List).contains(all[at]) ||
                   (_english['owners'] as Map).containsKey(all[at])
               ? 1
               : 0);
+      // "My brother's friend"
+      final from =
+          first + (first + 1 < all.length && all[first + 1] == 's' ? 2 : 0);
       return from < all.length &&
           isLast(from + 1) &&
           (((_english['aged'] as Map)['people'] as List).contains(all[from]) ||
