@@ -1472,32 +1472,38 @@ List<Entry> _described(String text, List<Entry> answers) {
   }
   // "The man in the car laughed" is ماشىنىدىكى ئادەم كۈلدى, and "the letter from my
   // brother arrived" ئاكامدىن كەلگەن خەت.
-  if (RegExp(r'^(the|a|an|my|your|his|her|our|their) [a-z]+ '
+  final head = all.indexWhere((e) => e.pos == 'noun');
+  if (RegExp(r'^(((where|what|when|why|how|who) )?(did|does|do|will|can|could|would) )?'
+              r'(the|a|an|my|your|his|her|our|their) [a-z]+ '
               r'(in|on|at|near|under|behind|next to|in front of|from) ')
           .hasMatch(text) &&
-      all.isNotEmpty &&
-      all.first.pos == 'noun') {
+      head >= 0 &&
+      all.take(head).every((e) => const {'pronoun', 'adverb'}.contains(e.pos))) {
     final place = all.indexWhere(
         (e) =>
             const {'noun', 'name'}.contains(e.pos) &&
             RegExp(r'[دت](ى?ن|[اە])$').hasMatch(e.lemma),
-        1);
+        head + 1);
     if (place > 0 &&
         place + 1 < all.length &&
-        all[place + 1].pos == 'verb' &&
-        all.sublist(1, place).every((e) =>
+        (all[place + 1].pos == 'verb' ||
+            RegExp(r' (بار|يوق)').hasMatch(all[place + 1].lemma)) &&
+        all.sublist(head + 1, place).every((e) =>
             const {'adjective', 'determiner', 'pronoun', 'numeral'}
                 .contains(e.pos) ||
             e.lemma.endsWith('نىڭ'))) {
       final lemma = all[place].lemma;
       final words = [
-        ...all.sublist(1, place).map((e) => e.lemma),
+        ...all.sublist(head + 1, place).map((e) => e.lemma),
         lemma.endsWith('ن')
             ? '$lemma كەلگەن'
             : '${lemma.substring(0, lemma.length - 1)}ىكى',
-        all.first.lemma
+        // "Has a car": the car is the man's.
+        all[place + 1].lemma.contains('ى بار')
+            ? '${all[head].lemma}نىڭ'
+            : all[head].lemma
       ];
-      all.replaceRange(0, place + 1, [_as(all.first, words.join(' '))]);
+      all.replaceRange(head, place + 1, [_as(all[head], words.join(' '))]);
       return all;
     }
   }

@@ -2933,7 +2933,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "I put the book there" is over, but "I put on shoes" may be what I do.
     else if (sameInPast.includes(verb.replace(/^(re|mis)(?=[a-z]{3})/, ""))) tags = (person === "3" && subject !== "they") || (subject !== "you" && pointsTo(words[at + 1] ?? "") && !words.some((word) => ["every", "always", "usually", "often"].includes(word))) ? ["past"] : nowToo.includes(verb) ? ["present-future"] : undefined;
     // "Traitor, rebel" are two nouns: after one thing, a verb has its -s, but not after "my father and my mother".
-    else if (isNoun && !isPast && !words.slice(Math.max(0, nounFrom - 2), nounFrom).includes("and") && !verb.endsWith("s") && !subject.endsWith("s") && !grammar.english.plurals.includes(subject)) return undefined;
+    else if (isNoun && !isPast && !words.slice(Math.max(0, nounFrom - 2), nounFrom).includes("and") && !verb.endsWith("s") && !words.slice(nounFrom, start + 1).some((word) => (word.endsWith("s") && word !== "this") || grammar.english.plurals.includes(word))) return undefined;
     else if (!["am", "is", "are", "be"].includes(verb)) tags = [isPast ? "past" : "present-future"];
     if (isIll && tags?.at(-1) === "present-future" && !/will|ll|going/.test(helper)) tags = [...tags.slice(0, -1), "past"];
     tags = deny(tags);
@@ -2964,6 +2964,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return own && lemma && lemma.split(" ").map((word, i) => (i === at ? own : word)).join(" ");
   }
   /** How far into a question its "do" may stand: "what time does the train leave". */
+  /** The words up to a verb that is a noun too: "in the shop" of "the man in the shop works here". */
+  function upToVerb(all, at, nounFrom) {
+    const { nounToo, skip, plurals, told: { asking } } = grammar.english;
+    const isMany = all.slice(nounFrom, at).some((word) => word.endsWith("s") || plurals.includes(word)) || all.slice(0, nounFrom).some((word) => Object.hasOwn(asking, word));
+    const end = all.findIndex((word, i) => i > at + 1 && nounToo.includes(word.replace(/s$/, "")) && (word.endsWith("s") || isMany) && !skip.includes(all[i - 1]) && !["of", "s", "and"].includes(all[i + 1]));
+    return end < 0 ? all : all.slice(0, end);
+  }
   const askedWithin = (words) => (grammar.english.told.reported.asks.includes(words[0]) ? 6 : 2);
   const isOwnNoun = (entry) => entry.stem.split(" ").slice(0, -1).some((word) => analyze(word)[0]?.tags.includes("his-her-its-their"));
 
@@ -4049,7 +4056,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         [size, takes, gives, nounEnd] = [1, isGiven(at + 1) ? "accusative" : undefined, false, -1];
         continue;
       }
-      const things = ended(all, at, all[at] !== "by" ? undefined : grammar.english.means.includes(all[at + 1]) ? { ending: "locative" } : wasDone ? grammar.english.doneBy : undefined);
+      const isOfNoun = at > 0 && nounEnd === at && nounFrom <= askedWithin(all) && !answers.some((answer) => answer?.pos === "verb");
+      const things = ended(isOfNoun ? upToVerb(all, at, nounFrom) : all, at, all[at] !== "by" ? undefined : grammar.english.means.includes(all[at + 1]) ? { ending: "locative" } : wasDone ? grammar.english.doneBy : undefined);
       // "I want to drink tea" is about drinking, not about a thing one goes to.
       const { accusative: wanted, dative: begun } = grammar.english.ruled;
       const isToDo = all[at] === "to" && ruler?.end === at && (wanted.includes(ruler.stem) || begun.includes(ruler.stem)) && at + 1 < all.length && searchPhrase(`to ${all[at + 1]}`, all[at + 1])[0]?.pos === "verb";
@@ -4064,7 +4072,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         // "The man who works in the city knows": the man does.
         if (!things.isPlain && at && clauseEnd === at) nounEnd = clauseEnd = at + size;
         // "The man in the car laughed": the man did.
-        else if (!things.isPlain && at && nounEnd === at && nounFrom < 2 && !answers.some((answer) => answer?.pos === "verb")) nounEnd = at + size;
+        else if (!things.isPlain && isOfNoun) nounEnd = at + size;
         else [nounFrom, nounEnd] = [at, things.isPlain ? at + size : -1];
         continue;
       }
@@ -4132,7 +4140,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (skip.includes(all[at]) || isBeing) continue;
         found = searchPhrase(asked + all[at], all[at].endsWith("=") ? all[at] : bare(all[at]))[0];
         // In "the train leaves" and "the men help me", the first verb after a noun is no noun.
-        const isMany = nounEnd === at && isObjectAt(all, at + 1) && (all[at - 1]?.endsWith("s") || grammar.english.plurals.includes(all[at - 1]));
+        const isMany = nounEnd === at && isObjectAt(all, at + 1) && all.slice(nounFrom, at).some((word) => (word.endsWith("s") && word !== "this") || grammar.english.plurals.includes(word));
         const isAfterNoun = found?.pos === "noun" && (answers.at(-1)?.pos === "noun" || (nounEnd === at && answers.at(-1)?.pos === "pronoun")) && !answers.some((answer) => answer?.pos === "verb")
           && !skip.includes(all[at - 1]) && (isMany || (!Object.hasOwn(first, all[at]) && formsOf(all[at])[1])) && !being.includes(all[at + 1]);
         // "Feed the cat" and "to book a room" begin with a verb; "the lift" and "my walk" are things.

@@ -440,6 +440,7 @@ public sealed partial class UyghurDictionary
         (_genitiveFirst, _measures, _spans) = (Listed("genitiveFirst"), Listed("measures"), Listed("spans"));
         _whichOnes = english.GetProperty("whichOnes").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _wholeOnes = Listed("wholeOnes");
+        _nounToo = Listed("nounToo");
         _pointed = english.GetProperty("pointed").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _whose = english.GetProperty("whose").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _doneBy = new Relation(null, english.GetProperty("doneBy").GetProperty("word").GetString(), null, null);
@@ -5188,7 +5189,7 @@ public sealed partial class UyghurDictionary
             tags = (person == "3" && subject != "they") || (subject != "you" && (next is "a" or "an" or "it" || _objectPointers.Contains(next) || _ownerTags.ContainsKey(next)) && !words.Any(said => said is "every" or "always" or "usually" or "often")) ? ["past"] : _nowToo.Contains(verb) ? ["present-future"] : null;
         }
         // "Traitor, rebel" are two nouns: after one thing, a verb has its -s.
-        else if (isNoun && !isPast && !words[Math.Max(0, nounFrom - 2)..nounFrom].Contains("and") && !verb.EndsWith('s') && !subject.EndsWith('s') && !_manyWords.Contains(subject)) return null;
+        else if (isNoun && !isPast && !words[Math.Max(0, nounFrom - 2)..nounFrom].Contains("and") && !verb.EndsWith('s') && !words[nounFrom..(start + 1)].Any(word => (word.EndsWith('s') && word != "this") || _manyWords.Contains(word))) return null;
         else if (verb is not ("am" or "is" or "are" or "be")) tags = [isPast ? "past" : "present-future"];
         if (isIll && tags?[^1] == "present-future" && !Regex.IsMatch(helper, "will|ll|going")) tags = [.. tags[..^1], "past"];
         if (tags is null) return null;
@@ -5211,6 +5212,18 @@ public sealed partial class UyghurDictionary
 
     /// <summary>How far into a question its "do" may stand: "what time does the train leave".</summary>
     private int AskedWithin(string[] words) => words.Length > 0 && _reportedAsks.Contains(words[0]) ? 6 : 2;
+
+    private readonly HashSet<string> _nounToo;
+
+    /// <summary>The words up to a verb that is a noun too: "in the shop" of "the man in the shop works here".</summary>
+    private string[] UpToVerb(string[] all, int at, int nounFrom)
+    {
+        var isMany = all[nounFrom..at].Any(word => word.EndsWith('s') || _manyWords.Contains(word)) || all[..nounFrom].Any(_asking.ContainsKey);
+        for (var i = at + 2; i < all.Length; i++)
+            if (_nounToo.Contains(all[i].EndsWith('s') ? all[i][..^1] : all[i]) && (all[i].EndsWith('s') || isMany) && !_smallWords.Contains(all[i - 1]) && !(i + 1 < all.Length && all[i + 1] is "of" or "s" or "and"))
+                return all[..i];
+        return all;
+    }
 
     /// <summary>In بېشى ئاغرىماق, to have a headache, the noun agrees with the person: بېشىم ئاغرىيدۇ.</summary>
     private string? ConjugateAs(Entry entry, string person, Func<string, string[]> tagsFor)
@@ -5631,7 +5644,8 @@ public sealed partial class UyghurDictionary
             // "I want to drink tea" is about drinking, not about a thing one goes to.
             var isToDo = all[at] == "to" && ruler?.End == at && at + 1 < all.Length && _ruled.Any(rule => rule.Tag is "accusative" or "dative" && rule.Verbs.Contains(ruler.Stem))
                 && SearchPhrase("to " + all[at + 1], all[at + 1]).FirstOrDefault()?.Pos == "verb";
-            if (!isToDo && Ended(all, at, all[at] != "by" ? null : at + 1 < all.Length && _means.Contains(all[at + 1]) ? new Relation("locative", null, null, null) : wasDone ? _doneBy : null) is { } things && (found is null || (things.Size >= size && (size <= things.Over || !IsKnown(string.Join(' ', all[at..(at + size)]))))))
+            var isOfNoun = at > 0 && nounEnd == at && nounFrom <= AskedWithin(all) && !answers.Any(answer => answer?.Pos == "verb");
+            if (!isToDo && Ended(isOfNoun ? UpToVerb(all, at, nounFrom) : all, at, all[at] != "by" ? null : at + 1 < all.Length && _means.Contains(all[at + 1]) ? new Relation("locative", null, null, null) : wasDone ? _doneBy : null) is { } things && (found is null || (things.Size >= size && (size <= things.Over || !IsKnown(string.Join(' ', all[at..(at + size)]))))))
             {
                 size = things.Size;
                 var isNext = IsGiven(at + size);
@@ -5643,7 +5657,7 @@ public sealed partial class UyghurDictionary
                 // "The man who works in the city knows": the man does.
                 if (!things.IsPlain && at > 0 && clauseEnd == at) nounEnd = clauseEnd = at + size;
                 // "The man in the car laughed": the man did.
-                else if (!things.IsPlain && at > 0 && nounEnd == at && nounFrom < 2 && !answers.Any(answer => answer?.Pos == "verb")) nounEnd = at + size;
+                else if (!things.IsPlain && isOfNoun) nounEnd = at + size;
                 else (nounFrom, nounEnd) = (at, things.IsPlain ? at + size : -1);
                 continue;
             }
@@ -5719,7 +5733,7 @@ public sealed partial class UyghurDictionary
                 if (_smallWords.Contains(all[at]) || (all[at] == "being" && _being.Contains(before) && at + 1 < all.Length)) continue;
                 found = SearchPhrase(asked + all[at], all[at].EndsWith('=') ? all[at] : Bare(all[at])).FirstOrDefault();
                 // In "the train leaves" and "the men help me", the first verb after a noun is no noun.
-                var isMany = nounEnd == at && IsObjectAt(all, at + 1) && (before.EndsWith('s') || _manyWords.Contains(before));
+                var isMany = nounEnd == at && IsObjectAt(all, at + 1) && all[nounFrom..at].Any(word => (word.EndsWith('s') && word != "this") || _manyWords.Contains(word));
                 var isAfterNoun = found?.Pos == "noun" && answers.Count > 0 && (answers[^1]?.Pos == "noun" || (nounEnd == at && answers[^1]?.Pos == "pronoun")) && !answers.Exists(answer => answer?.Pos == "verb")
                     && !_smallWords.Contains(before) && (isMany || (!_bestAnswers.ContainsKey(all[at]) && FormsOf(all[at]).Count > 1))
                     && !(at + 1 < all.Length && _being.Contains(all[at + 1]));

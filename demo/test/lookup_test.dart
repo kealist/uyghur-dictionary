@@ -952,6 +952,22 @@ void main() {
       ('he walked to every house with me', 'ھەر ئۆيگە مەن بىلەن پىيادە باردى'),
       ('we walked to the river yesterday', 'دەرياغا تۈنۈگۈن پىيادە باردۇق'),
       ('he walked to the red house', 'قىزىل ئۆيگە پىيادە باردى'),
+      (
+        'the students in this school study hard',
+        'بۇ مەكتەپتىكى ئوقۇغۇچىلار قاتتىق ئۆگىنىدۇ'
+      ),
+      ('the man in the shop works here', 'دۇكاندىكى ئادەم بۇ يەردە ئىشلەيدۇ'),
+      (
+        'the people in the village help us',
+        'يېزىدىكى كىشىلەر بىزگە ياردەم بېرىدۇ'
+      ),
+      ('did the man in the shop laugh', 'دۇكاندىكى ئادەم كۈلدىمۇ'),
+      ('where did the man in the shop go', 'دۇكاندىكى ئادەم قەيەرگە كەتتى'),
+      ('the man in the shop has a car', 'دۇكاندىكى ئادەمنىڭ ماشىنىسى بار'),
+      (
+        'does the girl in the shop love him',
+        'دۇكاندىكى قىز ئۇنى ياخشى كۆرەمدۇ'
+      ),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

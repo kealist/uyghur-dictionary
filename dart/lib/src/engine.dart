@@ -10790,8 +10790,9 @@ class UyghurDictionary {
         !isPast &&
         !words.sublist(max(0, nounFrom - 2), nounFrom).contains('and') &&
         !verb.endsWith('s') &&
-        !subject.endsWith('s') &&
-        !(_english['plurals'] as List).contains(subject)) {
+        !words.sublist(nounFrom, start + 1).any((word) =>
+            word.endsWith('s') && word != 'this' ||
+            (_english['plurals'] as List).contains(word))) {
       // "Traitor, rebel" are two nouns: after one thing, a verb has its -s, but not after
       // "my father and my mother".
       return null;
@@ -10898,6 +10899,29 @@ class UyghurDictionary {
               .contains(words.firstOrNull)
           ? 6
           : 2;
+
+  /// The words up to a verb that is a noun too: "in the shop" of "the man in the shop
+  /// works here".
+  List<String> _upToVerb(List<String> all, int at, int nounFrom) {
+    final skip = _english['skip'] as List,
+        nounToo = _english['nounToo'] as List;
+    final asking = (_english['told'] as Map)['asking'] as Map;
+    final isMany = all.sublist(nounFrom, at).any((word) =>
+            word.endsWith('s') ||
+            (_english['plurals'] as List).contains(word)) ||
+        all.take(nounFrom).any(asking.containsKey);
+    for (var i = at + 2; i < all.length; i++) {
+      final word = all[i], isS = word.endsWith('s');
+      if (nounToo.contains(isS ? word.substring(0, word.length - 1) : word) &&
+          (isS || isMany) &&
+          !skip.contains(all[i - 1]) &&
+          !(i + 1 < all.length &&
+              const ['of', 's', 'and'].contains(all[i + 1]))) {
+        return all.sublist(0, i);
+      }
+    }
+    return all;
+  }
 
   /// In بېشى ئاغرىماق, to have a headache, the noun agrees with the person: بېشىم
   /// ئاغرىيدۇ.
@@ -12024,7 +12048,11 @@ class UyghurDictionary {
               ((_english['ruled'] as Map)[name] as List).contains(ruler!.$1)) &&
           _searchPhrase('to ${all[at + 1]}', all[at + 1]).firstOrNull?.pos ==
               'verb';
-      if (_ended(all, at,
+      final isOfNoun = at > 0 &&
+          nounEnd == at &&
+          nounFrom <= _askedWithin(all) &&
+          !answers.any((answer) => answer?.pos == 'verb');
+      if (_ended(isOfNoun ? _upToVerb(all, at, nounFrom) : all, at,
               doneBy: all[at] != 'by'
                   ? null
                   : at + 1 < all.length &&
@@ -12065,11 +12093,7 @@ class UyghurDictionary {
           continue;
         }
         // "The man in the car laughed": the man did.
-        if (!isPlain &&
-            at > 0 &&
-            nounEnd == at &&
-            nounFrom < 2 &&
-            !answers.any((answer) => answer?.pos == 'verb')) {
+        if (!isPlain && isOfNoun) {
           at += words;
           nounEnd = at;
           continue;
@@ -12249,8 +12273,9 @@ class UyghurDictionary {
         // no noun.
         final isMany = nounEnd == at &&
             _isObjectAt(all, at + 1) &&
-            (before.endsWith('s') ||
-                (_english['plurals'] as List).contains(before));
+            all.sublist(nounFrom, at).any((word) =>
+                word.endsWith('s') && word != 'this' ||
+                (_english['plurals'] as List).contains(word));
         final isAfterNoun = found?.pos == 'noun' &&
             (answers.lastOrNull?.pos == 'noun' ||
                 nounEnd == at && answers.lastOrNull?.pos == 'pronoun') &&
