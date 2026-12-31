@@ -1117,7 +1117,13 @@ class UyghurDictionary {
       for (final rule in (_beside['senses'] as List).cast<Map>()) {
         final chosen = readings
             .where((one) =>
-                '${one.entry.pos}|${one.entry.stem}' == rule['word'] &&
+                (rule['word'] == 'name|*'
+                    ? one.entry.pos == 'name' &&
+                        (rule['over'] == null ||
+                            readings.first.entry.pos == rule['over']) &&
+                        !((rule['not'] as List?)?.contains(one.entry.stem) ??
+                            false)
+                    : '${one.entry.pos}|${one.entry.stem}' == rule['word']) &&
                 (one.tags.isEmpty ||
                     rule['bare'] != true &&
                         (rule['any'] == true ||

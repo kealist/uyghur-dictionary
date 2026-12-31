@@ -133,7 +133,7 @@ public sealed partial class UyghurDictionary
     private readonly HashSet<string> _besidePersons, _besideOwners;
     private readonly int _besideWithin;
     private readonly List<(Regex Said, string As, List<(string From, string To)> Back, string? Drop)> _smoother;
-    private readonly List<(string Word, string Means, bool Bare, List<string>? Before, string? Ending, int Back, List<string>? After, string? Own, bool Any, bool All, bool Owned, List<string>? Unless, string? Without)> _senses;
+    private readonly List<(string Word, string Means, bool Bare, List<string>? Before, string? Ending, int Back, List<string>? After, string? Own, bool Any, bool All, bool Owned, List<string>? Unless, string? Without, string? Over, List<string>? Not)> _senses;
     private readonly List<string> _besideOrders, _besideStates, _besideWhose, _besideAfter;
     private readonly string _besideNamed;
     private readonly (string Told, string Meant, string Building, List<string> Places) _besideGoing;
@@ -237,7 +237,7 @@ public sealed partial class UyghurDictionary
         {
             List<string>? Listed(string name) => rule.TryGetProperty(name, out _) ? [.. ListIn(rule, name)] : null;
             string? Said(string name) => rule.TryGetProperty(name, out var said) ? said.GetString() : null;
-            return (Said("word")!, Said("means")!, rule.TryGetProperty("bare", out _), Listed("before"), Said("ending"), rule.TryGetProperty("back", out var back) ? back.GetInt32() : 1, Listed("after"), Said("own"), rule.TryGetProperty("any", out _), rule.TryGetProperty("all", out _), rule.TryGetProperty("owned", out _), Listed("unless"), Said("without"));
+            return (Said("word")!, Said("means")!, rule.TryGetProperty("bare", out _), Listed("before"), Said("ending"), rule.TryGetProperty("back", out var back) ? back.GetInt32() : 1, Listed("after"), Said("own"), rule.TryGetProperty("any", out _), rule.TryGetProperty("all", out _), rule.TryGetProperty("owned", out _), Listed("unless"), Said("without"), Said("over"), Listed("not"));
         })];
         (_besidePersons, _besideOwners) = (ListIn(beside, "persons"), ListIn(beside, "owners"));
         _owned = new Regex(grammar.GetProperty("idioms").GetProperty("find").GetString()!, RegexOptions.CultureInvariant);
@@ -860,7 +860,7 @@ public sealed partial class UyghurDictionary
             var (word, start, readings) = found[i];
             foreach (var rule in _senses)
             {
-                if (readings.FirstOrDefault(one => $"{one.Entry.Pos}|{one.Entry.Stem}" == rule.Word && (one.Tags.Count == 0 || (!rule.Bare && (rule.Any || ReferenceEquals(one, readings[0]))))) is not { } chosen) continue;
+                if (readings.FirstOrDefault(one => (rule.Word == "name|*" ? one.Entry.Pos == "name" && (rule.Over is null || readings[0].Entry.Pos == rule.Over) && rule.Not?.Contains(one.Entry.Stem) != true : $"{one.Entry.Pos}|{one.Entry.Stem}" == rule.Word) && (one.Tags.Count == 0 || (!rule.Bare && (rule.Any || ReferenceEquals(one, readings[0]))))) is not { } chosen) continue;
                 var meanings = chosen.Entry.Meanings.ToList();
                 var at = meanings.FindIndex(meaning => meaning.Contains(rule.Means, StringComparison.Ordinal));
                 if (at < 0) continue;
