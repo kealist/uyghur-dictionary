@@ -914,9 +914,24 @@ class UyghurDictionary {
     }
 
     final out = <TextWord>[];
+    // Whether something is given here, not gone to: پۇلنى مەكتەپكە بېرىۋاتىدۇ is no "going to school".
+    bool isGiving(int last, TextWord several, int at) {
+      final going = _beside['going'] as Map, before = out.lastOrNull;
+      return before?.readings.firstOrNull?.tags.lastOrNull == 'accusative' &&
+          several.readings.first.tags.lastOrNull != 'and-then' &&
+          several.readings.first.entry.stem.endsWith(' ${going['meant']}') &&
+          text
+              .substring(before!.start + before.text.length, found[at].start)
+              .trim()
+              .isEmpty &&
+          read(found[last][0]!).any((one) =>
+              one.entry.stem == going['told'] && one.entry.pos == 'verb');
+    }
+
     for (var i = 0; i < found.length; i++) {
       final word = found[i][0]!, start = found[i].start;
-      if (numberAt(i) ?? phraseAt(i) case (final last, final several)?) {
+      if (numberAt(i) ?? phraseAt(i) case (final last, final several)?
+          when !isGiving(last, several, i)) {
         out.add(several);
         i = last;
         continue;

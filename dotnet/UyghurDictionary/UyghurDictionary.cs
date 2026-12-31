@@ -756,10 +756,16 @@ public sealed partial class UyghurDictionary
             return null;
         }
         var result = new List<TextWord>();
+        // Whether something is given here, not gone to: پۇلنى مەكتەپكە بېرىۋاتىدۇ is no "going to school".
+        bool IsGiving(int last, TextWord several, int at) =>
+            result.LastOrDefault() is { } before && before.Readings.FirstOrDefault()?.Tags.LastOrDefault() == "accusative"
+            && several.Readings[0].Tags.LastOrDefault() != "and-then" && several.Readings[0].Entry.Stem.EndsWith(" " + _besideGoing.Meant, StringComparison.Ordinal)
+            && string.IsNullOrWhiteSpace(text[(before.Start + before.Text.Length)..found[at].Index])
+            && Read(found[last].Value).Any(one => one.Entry.Stem == _besideGoing.Told && one.Entry.Pos == "verb");
         for (var i = 0; i < found.Count; i++)
         {
             var word = found[i];
-            if ((NumberAt(i) ?? PhraseAt(i)) is { } several)
+            if ((NumberAt(i) ?? PhraseAt(i)) is { } several && !IsGiving(several.Last, several.Word, i))
             {
                 result.Add(several.Word);
                 i = several.Last;

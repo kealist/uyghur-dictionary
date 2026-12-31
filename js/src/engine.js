@@ -461,10 +461,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
     };
     const out = [];
+    /** Whether something is given here, not gone to: پۇلنى مەكتەپكە بېرىۋاتىدۇ is no "going to school". */
+    const isGiving = ({ last, readings }, at) => {
+      const { told, meant } = grammar.beside.going, before = out.at(-1);
+      return before?.readings[0]?.tags.at(-1) === "accusative" && readings[0].tags.at(-1) !== "and-then" && readings[0].stem.endsWith(` ${meant}`)
+        && !text.slice(before.start + before.text.length, found[at].start).trim() && read(wordAt(last)).some((one) => one.stem === told && one.pos === "verb");
+    };
     for (let i = 0; i < found.length; i++) {
       const { start, end } = found[i], next = found[i + 1];
       const word = wordAt(i), several = next && (numberAt(i) ?? phraseAt(i));
-      if (several) {
+      if (several && !isGiving(several, i)) {
         out.push({ text: several.text, start, readings: several.readings });
         i = several.last;
         continue;

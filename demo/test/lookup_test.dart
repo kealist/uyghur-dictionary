@@ -846,6 +846,9 @@ void main() {
         'the girl sitting by the window is my sister',
         'دېرىزىنىڭ يېنىدا ئولتۇرۇۋاتقان قىز ئاچام'
       ),
+      ('throw the paper away', 'قەغەزنى تاشلىۋېتىڭ'),
+      ('give me my book back', 'كىتابىمنى ماڭا قايتۇرۇڭ'),
+      ('i will go home, eat and sleep', 'ئۆيگە قايتىپ، يەپ، ئۇخلايمەن'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
