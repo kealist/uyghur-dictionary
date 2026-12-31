@@ -124,6 +124,21 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       return _lemmas([rest[0], one]);
     }
   }
+  // "He knows I am here" and "tell her I am here"
+  if (parts.length > 1 &&
+      parts.length < 4 &&
+      parts[0].pos == 'verb' &&
+      RegExp(r' ئىكەنلىكى[^ ]*نى$').hasMatch(parts.last.lemma) &&
+      (parts.length == 2 || parts[1].pos == 'pronoun')) {
+    return _lemmas([...parts.sublist(1), parts[0]]);
+  }
+  // "Tell me the truth"
+  if (parts.length == 2 &&
+      parts[0].lemma.startsWith('راست') &&
+      parts[0].pos == 'verb' &&
+      parts[1].pos == 'pronoun') {
+    return _lemmas([parts[1], parts[0]]);
+  }
   // "I have neither money nor time" is نە پۇلۇم، نە ۋاقتىم يوق, and "he neither eats nor
   // drinks" يېمەيدۇ، ئىچمەيدۇ.
   if (parts.length == 2 &&

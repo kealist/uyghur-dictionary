@@ -73,7 +73,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Mode> _modes;
     private readonly Dictionary<string, HashSet<string>> _plainly;
     private readonly Dictionary<string, string> _stillSo, _heldWith, _heldWhat;
-    private readonly HashSet<string> _heldNot;
+    private readonly HashSet<string> _heldNot, _handedNot;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
     private readonly Dictionary<string, List<string>> _whomDone;
     private readonly Dictionary<string, string> _whomWith, _tongues, _takes, _moves, _asksThat, _gets, _breaks;
@@ -256,6 +256,7 @@ public sealed partial class UyghurDictionary
         _alsoThings = english.GetProperty("alsoThings").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _plainly = english.GetProperty("plainly").EnumerateObject().Where(list => list.Value.ValueKind == JsonValueKind.Array).ToDictionary(list => list.Name, list => list.Value.EnumerateArray().Select(w => w.GetString()!).ToHashSet());
         var held = english.GetProperty("held");
+        _handedNot = ListIn(english.GetProperty("handed"), "not");
         (_heldWith, _heldWhat, _heldNot) = (Pairs(held.GetProperty("with")), Pairs(held.GetProperty("what")), ListIn(held, "not"));
         _stillSo = english.GetProperty("stillSo").EnumerateObject().ToDictionary(verb => verb.Name, verb => verb.Value.GetString()!);
         _afterAction = english.GetProperty("afterAction").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1734,6 +1735,38 @@ public sealed partial class UyghurDictionary
         return AnswersTo($"{before}{drinks} {said[(before.Length + pills.Groups[2].Length + 1)..]}");
     }
 
+    /// <summary>"Take me home" is ئاپىرىڭ, "ask him his name" ئۇنىڭدىن سوراڭ, "pay me" ماڭا تۆلەڭ and "tell her I am here" بۇ يەردە ئىكەنلىكىمنى ئېيتىڭ.</summary>
+    private IReadOnlyList<Entry>? Handed(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (Regex.Match(said, @"^(.*\b)?(tell|tells|told|telling) (me|you|him|her|us|them) the truth$") is { Success: true } truth)
+        {
+            var found = AnswersTo($"{(said.StartsWith("tell", StringComparison.Ordinal) ? "please " : truth.Groups[1].Value)}{truth.Groups[2].Value} the truth").FirstOrDefault();
+            var who = AnswersTo("to " + truth.Groups[3].Value).FirstOrDefault();
+            return found is not null && who is not null && found.Lemma.StartsWith("راست", StringComparison.Ordinal) ? [found, who] : null;
+        }
+        if (Regex.Match(said, @"^((?:.* )?(?:tell|told) (?:me|you|him|her|us|them)) (?:that )?((?:i|you|he|she|we|they|it|the [a-z]+|my [a-z]+) (?:am|is|are) .+)$") is { Success: true } tell)
+        {
+            var first = AnswersTo(tell.Groups[1].Value);
+            var then = AnswersTo("he knows that " + tell.Groups[2].Value);
+            return first.Count == 2 && first[0].Pos == "verb" && then.Count == 2 && then[1].Lemma.Contains(" ئىكەنلىكى") ? [.. first, then[1]] : null;
+        }
+        var take = Regex.Match(said, @"\b(take|takes|took|taken|taking) ((?:me|you|him|her|it|us|them|(?:my|your|his|her|our|their|the|this|that|these|those) (?:([a-z]+) )?([a-z]+))) (home|there|to (?:(?:the|my|your|his|her|our|their|an?|this|that) )?([a-z]+))\b");
+        var to = take.Groups[6].Value;
+        if (take.Success && !_handedNot.Contains(take.Groups[3].Value) && !_handedNot.Contains(take.Groups[4].Value) && !_handedNot.Contains(to) && (to is "" or "me" or "you" or "him" or "her" or "us" or "them" || SearchPhrase(to, to).FirstOrDefault()?.Pos is "noun" or "name"))
+        {
+            var verb = take.Groups[1].Value;
+            var carry = verb switch { "take" => "carry", "takes" => "carries", "taking" => "carrying", _ => "carried" };
+            var rest = Regex.Replace(said[(take.Index + verb.Length)..], @"^(.*?) there\b", "$1 to there");
+            return [.. AnswersTo(said[..take.Index] + carry + rest).Select(part => part with { Meanings = [.. part.Meanings.Select(meaning => meaning.Replace(carry, verb).Replace("carry", "take"))] })];
+        }
+        var other = Regex.Replace(said, @"\b(take|bring) ((?:him|her|it|them|(?:my|your|his|her|our|their|the|this|that|these|those) [a-z]+)) with you$", "$1 $2 together");
+        other = Regex.Replace(other, @"\b(ask|asks|asked|asking) (me|you|him|her|us|them) (?=(?:an?|some|the|my|your|his|her|our|their|this|that|two|three) )", "$1 from $2 ");
+        other = Regex.Replace(other, @"\b(send|sends|sent|sending) (me|you|him|her|us|them) (?!(?:home|to|back|away|out|there|here|for|off|by|in|on|from|with|and|today|tomorrow|yesterday)\b)", "$1 to $2 ");
+        other = Regex.Replace(other, @"\b(pay|pays|paid|paying) (me|you|him|her|us|them)\b(?! (?:back|off|a visit|attention))", "$1 to $2");
+        return other == said ? null : AnswersTo(other);
+    }
+
     /// <summary>"He has my book" is كىتابىم ئۇنىڭدا بار, "I have had a dog for ten years" ئون يىلدىن بېرى ئىتىم بار and "what do you have" نېمىڭىز بار.</summary>
     private IReadOnlyList<Entry>? Holding(string english)
     {
@@ -1796,7 +1829,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english)) is { } early) return early;
+        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".

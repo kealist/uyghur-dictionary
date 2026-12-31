@@ -2660,6 +2660,96 @@ class UyghurDictionary {
         '$before$drinks ${said.substring(before.length + pills[2]!.length + 1)}');
   }
 
+  static final _takes = RegExp(
+      r'\b(take|takes|took|taken|taking) ((?:me|you|him|her|it|us|them|(?:my|your|his|her|our|their|the|this|that|these|those) (?:([a-z]+) )?([a-z]+))) (home|there|to (?:(?:the|my|your|his|her|our|their|an?|this|that) )?([a-z]+))\b');
+  static final _withYou = RegExp(
+      r'\b(take|bring) ((?:him|her|it|them|(?:my|your|his|her|our|their|the|this|that|these|those) [a-z]+)) with you$');
+  static final _asksWhom = RegExp(
+      r'\b(ask|asks|asked|asking) (me|you|him|her|us|them) (?=(?:an?|some|the|my|your|his|her|our|their|this|that|two|three) )');
+  static final _sendsWhom = RegExp(
+      r'\b(send|sends|sent|sending) (me|you|him|her|us|them) (?!(?:home|to|back|away|out|there|here|for|off|by|in|on|from|with|and|today|tomorrow|yesterday)\b)');
+  static final _paysWhom = RegExp(
+      r'\b(pay|pays|paid|paying) (me|you|him|her|us|them)\b(?! (?:back|off|a visit|attention))');
+
+  /// "Take me home" is ئاپىرىڭ, "ask him his name" ئۇنىڭدىن سوراڭ, "pay me" ماڭا تۆلەڭ and
+  /// "tell her I am here" بۇ يەردە ئىكەنلىكىمنى ئېيتىڭ.
+  List<Entry>? _handed(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    final not = (_english['handed'] as Map)['not'] as List;
+    final truth = RegExp(
+            r'^(.*\b)?(tell|tells|told|telling) (me|you|him|her|us|them) the truth$')
+        .firstMatch(said);
+    if (truth != null) {
+      final found = _answersTo(
+              '${truth[1] ?? (truth[2] == 'tell' ? 'please ' : '')}${truth[2]} the truth')
+          .firstOrNull;
+      final who = _answersTo('to ${truth[3]}').firstOrNull;
+      return found != null && who != null && found.lemma.startsWith('راست')
+          ? [found, who]
+          : null;
+    }
+    final tell = RegExp(
+            r'^((?:.* )?(?:tell|told) (?:me|you|him|her|us|them)) (?:that )?((?:i|you|he|she|we|they|it|the [a-z]+|my [a-z]+) (?:am|is|are) .+)$')
+        .firstMatch(said);
+    if (tell != null) {
+      final first = _answersTo(tell[1]!);
+      final then = _answersTo('he knows that ${tell[2]}');
+      return first.length == 2 &&
+              first[0].pos == 'verb' &&
+              then.length == 2 &&
+              then[1].lemma.contains(' ئىكەنلىكى')
+          ? [...first, then[1]]
+          : null;
+    }
+    final take = _takes.firstMatch(said);
+    if (take != null) {
+      final to = take[6];
+      if (!not.contains(take[3]) &&
+          !not.contains(take[4]) &&
+          !not.contains(to) &&
+          (to == null ||
+              const ['me', 'you', 'him', 'her', 'us', 'them'].contains(to) ||
+              const ['noun', 'name']
+                  .contains(_searchPhrase(to, to).firstOrNull?.pos))) {
+        final other = const {
+          'take': 'carry',
+          'takes': 'carries',
+          'took': 'carried',
+          'taken': 'carried',
+          'taking': 'carrying'
+        }[take[1]]!;
+        final rest = said
+            .substring(take.start + take[1]!.length)
+            .replaceFirstMapped(
+                RegExp(r'^(.*?) there\b'), (m) => '${m[1]} to there');
+        return [
+          for (final part
+              in _answersTo('${said.substring(0, take.start)}$other$rest'))
+            Entry(
+                pos: part.pos,
+                lemma: part.lemma,
+                latin: part.latin,
+                ipa: part.ipa,
+                stem: part.stem,
+                uncertain: part.uncertain,
+                meanings: [
+                  for (final meaning in part.meanings)
+                    meaning
+                        .replaceAll(other, take[1]!)
+                        .replaceAll('carry', 'take')
+                ])
+        ];
+      }
+    }
+    final other = said
+        .replaceFirstMapped(_withYou, (m) => '${m[1]} ${m[2]} together')
+        .replaceFirstMapped(_asksWhom, (m) => '${m[1]} from ${m[2]} ')
+        .replaceFirstMapped(_sendsWhom, (m) => '${m[1]} to ${m[2]} ')
+        .replaceFirstMapped(_paysWhom, (m) => '${m[1]} to ${m[2]}');
+    return other == said ? null : _answersTo(other);
+  }
+
   /// "He has my book" is كىتابىم ئۇنىڭدا بار, "I have had a dog for ten years" ئون يىلدىن
   /// بېرى ئىتىم بار and "what do you have" نېمىڭىز بار.
   List<Entry>? _holding(String english) {
@@ -2782,7 +2872,10 @@ class UyghurDictionary {
   }
 
   List<Entry> _answersTo(String english) {
-    if ((_shortTime(english) ?? _unwell(english) ?? _holding(english))
+    if ((_shortTime(english) ??
+            _unwell(english) ??
+            _holding(english) ??
+            _handed(english))
         case final short?) {
       return short;
     }

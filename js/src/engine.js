@@ -1128,6 +1128,29 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return answersTo(`${pills[1] ?? ""}${{ take: "drink", takes: "drinks", took: "drank", taking: "drinking" }[pills[2]]} ${said.slice((pills[1] ?? "").length + pills[2].length + 1)}`);
   }
 
+  /** "Take me home" is ئاپىرىڭ, "ask him his name" ئۇنىڭدىن سوراڭ, "pay me" ماڭا تۆلەڭ and "tell her I am here" بۇ يەردە ئىكەنلىكىمنى ئېيتىڭ. */
+  function handed(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, ""), { not } = grammar.english.handed;
+    const truth = /^(.*\b)?(tell|tells|told|telling) (me|you|him|her|us|them) the truth$/.exec(said);
+    if (truth) {
+      const [found, who] = [answersTo(`${truth[1] ?? (truth[2] === "tell" ? "please " : "")}${truth[2]} the truth`)[0], answersTo(`to ${truth[3]}`)[0]];
+      return found?.lemma.startsWith("راست") && who ? [found, who] : undefined;
+    }
+    const tell = /^((?:.* )?(?:tell|told) (?:me|you|him|her|us|them)) (?:that )?((?:i|you|he|she|we|they|it|the [a-z]+|my [a-z]+) (?:am|is|are) .+)$/.exec(said);
+    if (tell) {
+      const [first, then] = [answersTo(tell[1]), answersTo(`he knows that ${tell[2]}`)];
+      return first.length === 2 && first[0].pos === "verb" && then.length === 2 && then[1].lemma.includes(" ئىكەنلىكى") ? [...first, then[1]] : undefined;
+    }
+    const take = /\b(take|takes|took|taken|taking) ((?:me|you|him|her|it|us|them|(?:my|your|his|her|our|their|the|this|that|these|those) (?:([a-z]+) )?([a-z]+))) (home|there|to (?:(?:the|my|your|his|her|our|their|an?|this|that) )?([a-z]+))\b/.exec(said);
+    if (take && ![take[3], take[4]].some((word) => not.includes(word)) && !not.includes(take[6]) && (!take[6] || ["me", "you", "him", "her", "us", "them"].includes(take[6]) || ["noun", "name"].includes(searchPhrase(take[6], take[6])[0]?.pos))) {
+      const other = { take: "carry", takes: "carries", took: "carried", taken: "carried", taking: "carrying" }[take[1]], from = take.index + take[1].length;
+      const rest = said.slice(from).replace(/^(.*?) there\b/, "$1 to there");
+      return answersTo(said.slice(0, take.index) + other + rest).map((part) => ({ ...part, meanings: part.meanings.map((meaning) => meaning.replaceAll(other, take[1]).replaceAll("carry", "take")) }));
+    }
+    const other = said.replace(/\b(take|bring) ((?:him|her|it|them|(?:my|your|his|her|our|their|the|this|that|these|those) [a-z]+)) with you$/, "$1 $2 together").replace(/\b(ask|asks|asked|asking) (me|you|him|her|us|them) (?=(?:an?|some|the|my|your|his|her|our|their|this|that|two|three) )/, "$1 from $2 ").replace(/\b(send|sends|sent|sending) (me|you|him|her|us|them) (?!(?:home|to|back|away|out|there|here|for|off|by|in|on|from|with|and|today|tomorrow|yesterday)\b)/, "$1 to $2 ").replace(/\b(pay|pays|paid|paying) (me|you|him|her|us|them)\b(?! (?:back|off|a visit|attention))/, "$1 to $2");
+    return other === said ? undefined : answersTo(other);
+  }
+
   /** "He has my book" is كىتابىم ئۇنىڭدا بار, "I have had a dog for ten years" ئون يىلدىن بېرى ئىتىم بار and "what do you have" نېمىڭىز بار. */
   function holding(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "").replace(/n['’]t\b/g, " not").replace(/['’]ve\b/g, " have"), { held } = grammar.english, has = (who) => (who === "he" || who === "she" ? "has" : "have");
@@ -1172,7 +1195,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".
