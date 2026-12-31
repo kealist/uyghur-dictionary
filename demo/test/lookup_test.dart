@@ -874,6 +874,16 @@ void main() {
       ('the shop near my house', 'ئۆيۈمنىڭ يېنىدىكى دۇكان'),
       ('i left my bag on the bus', 'خالتامنى ئاپتوبۇستا ئۇنتۇپ قالدىم'),
       ('he owes me money', 'ماڭا پۇل قەرزدار بولىدۇ'),
+      ('who knows the answer', 'جاۋابنى كىم بىلىدۇ'),
+      ('i missed the last bus', 'ئاخىرقى ئاپتوبۇسقا ئۈلگۈرەلمەي قالدىم'),
+      ('the shop near my house is closed', 'ئۆيۈمنىڭ يېنىدىكى دۇكان يېپىق'),
+      (
+        'as far as i know they live in kashgar',
+        'مېنىڭ بىلىشىمچە، قەشقەردە ياشايدۇ'
+      ),
+      ('she earns more than her husband', 'ئېرىدىن كۆپ پۇل تاپىدۇ'),
+      ('he is late for school', 'مەكتەپكە كېچىكتى'),
+      ('i was late for class', 'دەرسكە كېچىكتىم'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

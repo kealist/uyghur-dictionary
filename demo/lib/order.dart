@@ -346,6 +346,31 @@ String? inUyghurOrder(String text, List<Entry> parts) {
     return _lemmas(
         [parts.last, ...parts.sublist(1, parts.length - 1), parts.first]);
   }
+  // "As far as I know he is ill"
+  if (parts.length > 1 && parts[0].lemma == 'مېنىڭ بىلىشىمچە') {
+    final rest = parts.sublist(1);
+    final said = inUyghurOrder(
+        plain.replaceFirst(RegExp('^as far as i know,? '), ''), rest);
+    return said == null && rest.length > 1
+        ? null
+        : '${parts[0].lemma}، ${said ?? rest.single.lemma}';
+  }
+  // "The shop near my house is closed"
+  if (parts.length == 3 &&
+      parts[2].lemma == 'يېپىق' &&
+      parts.take(2).every((part) => part.pos == 'noun') &&
+      RegExp(r'[دت][اە]$').hasMatch(parts[1].lemma)) {
+    final place = parts[1].lemma;
+    return '${place.substring(0, place.length - 1)}ىكى '
+        '${parts[0].lemma} يېپىق';
+  }
+  // "She earns more than her husband" is ئېرىدىن كۆپ پۇل تاپىدۇ.
+  if (parts.length > 2 &&
+      parts[0].pos == 'verb' &&
+      parts[1].lemma == 'كۆپ' &&
+      parts.last.lemma.endsWith('ىن')) {
+    return _lemmas([...parts.skip(2), parts[1], parts[0]]);
+  }
   // "What is this called in English"
   if (parts.length == 2 && parts[0].lemma == 'بۇ نېمە دەپ ئاتىلىدۇ') {
     return 'بۇ ${parts[1].lemma} نېمە دەپ ئاتىلىدۇ';

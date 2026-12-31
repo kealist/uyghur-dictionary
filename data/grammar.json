@@ -67,6 +67,17 @@
   },
   "english": {
     "plainer": [
+      {"said":"^as far as i know,? (.+)$","as":"#مېنىڭ بىلىشىمچە=as far as I know | $1"},
+      {"said":"^who knows ((?:the|my|your|his|her|our|their|this|that) .+|him|her|them|me|you|us|it)$","as":"=who | he knows $1","back":[["he knows","knows"]]},
+      {"said":"^(the [a-z]+ (?:near|behind|next to|in|on|at|beside) .+) is closed$","as":"$1 | #يېپىق=is closed"},
+      {"said":"^(.*\\b(?:a|the) (?:good|bad|high|low)) (?:mark|grade)$","as":"$1 score"},
+      {"said":"^(.*\\b(?:earn|earns|earned)) more than ((?:my|your|his|her|our|their|the) .+|me|you|him|her|us|them|i do|he does)$","as":"$1 | #كۆپ=more | than $2"},
+      {"said":"^what are you (?:afraid|scared) of$","as":"#نېمىدىن قورقىسىز=what are you afraid of"},
+      {"said":"^as far as i know$","as":"#مېنىڭ بىلىشىمچە=as far as I know"},
+      {"said":"^i have no idea$","as":"i do not know"},
+      {"said":"^(.*\\blate) (?:for (?:class|the class|the lesson)|to (?:class|the class))$","as":"$1 to the lesson"},
+      {"said":"^((?:i|he|she|we|they|you) .*\\blate) for (?:the )?(work|school)$","as":"$1 to the $2"},
+      {"said":"^(i|he|she|we|they|you) (miss|missed) the last (train|bus|plane|flight)$","as":"=the last | $1 $2 the $3","back":[["the last","last"]]},
       {"said":"^no smoking$","as":"do not smoke"},
       {"said":"^((?:.* )?)(owe|owes|owed) (me|you|him|her|us|them) (.+)$","as":"$1$2 $4 to $3"},
       {"said":"^((?:i|he|she|we|they|you) )(?:left|quit) (?:my|his|her|our|their|your) job$","as":"$1resigned"},
