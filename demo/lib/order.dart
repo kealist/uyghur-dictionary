@@ -85,6 +85,28 @@ String? inUyghurOrder(String text, List<Entry> parts) {
           RegExp(r'^(i|he|she|we|they) (remembers?|remembered) [a-z]+ing ',
               caseSensitive: false),
           (m) => '${m[1]} ${m[2]} that ${m[1]} did ');
+  // "It is used to cut bread" is نان كېسىش ئۈچۈن ئىشلىتىلىدۇ.
+  final aim = parts.indexWhere((e) =>
+      e.lemma.endsWith(' ئۈچۈن') && _meaning(e).startsWith('in order to '));
+  if (aim > 0 && parts.length <= aim + 3) {
+    final does = parts[aim - 1], things = parts.sublist(aim + 1);
+    final before = parts.sublist(0, aim - 1);
+    if (does.pos == 'verb' &&
+        things.every((e) => const {'noun', 'adjective'}.contains(e.pos)) &&
+        before.every(
+            (e) => const {'noun', 'determiner', 'pronoun'}.contains(e.pos))) {
+      return _lemmas([...before, ...things, parts[aim], does]);
+    }
+  }
+  // "He is the only one who came"
+  if (parts.length == 3 &&
+      parts[0].lemma == 'بىردىنبىر' &&
+      _participle.hasMatch(parts[1].lemma) &&
+      parts[2].pos == 'noun' &&
+      RegExp(r'^(he|she|it|this|that) is the only ')
+          .hasMatch(text.toLowerCase())) {
+    return 'ئۇ ${_lemmas([parts[1], parts[0], parts[2]])}';
+  }
   // "Close the door because it is cold", "let me know if you need help"
   final why =
       parts.indexWhere((e) => const {'چۈنكى', 'ئەگەر'}.contains(e.lemma));

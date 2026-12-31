@@ -504,6 +504,21 @@ void main() {
       ('I am not used to the cold', 'سوغۇققا كۆنمىدىم'),
       ('I remember seeing him', 'ئۇنى كۆرگەنلىكىمنى ئەسلەيمەن'),
       ('I feel better today', 'بۈگۈن ياخشىراقمەن'),
+      (
+        'this knife is used to cut meat',
+        'بۇ پىچاق گۆش كېسىش ئۈچۈن ئىشلىتىلىدۇ'
+      ),
+      ('this room is used for sleeping', 'بۇ ئۆي ئۇخلاش ئۈچۈن ئىشلىتىلىدۇ'),
+      ('what is this knife used for', 'بۇ پىچاق نېمىگە ئىشلىتىلىدۇ'),
+      ('go home because it is late', 'ئۆيگە قايتىڭ، چۈنكى كەچ بولدى'),
+      ('he is the only one who came', 'ئۇ كەلگەن بىردىنبىر ئادەم'),
+      ('the last man who left', 'كېتىپ قالغان ئاخىرقى ئادەم'),
+      (
+        'I know something you do not know',
+        'سىز بىلمەيدىغان نەرسىنى مەن بىلىمەن'
+      ),
+      ('I saw someone you know', 'سىز بىلىدىغان كىشىنى كۆردۈم'),
+      ('I work in order to live', 'ياشاش ئۈچۈن ئىشلەيمەن'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),

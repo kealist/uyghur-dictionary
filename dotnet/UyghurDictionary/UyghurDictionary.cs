@@ -1768,6 +1768,7 @@ public sealed partial class UyghurDictionary
         SaidToBe(parts, wanted.Split(' '));
         ThoughtOfMe(parts, wanted.Split(' '));
         SeenDoing(parts);
+        WhatFor(parts);
         EachOther(parts, wanted.Split(' '));
         WhichFrom(parts, wanted.Split(' '));
         NotOnly(parts, wanted);
@@ -2397,13 +2398,27 @@ public sealed partial class UyghurDictionary
         bool IsThe(int at) => at < 0 || all[at] == "the";
         bool IsThing(string? word) => !string.IsNullOrEmpty(word) && !_smallWords.Contains(word);
         bool IsNoun(string word) => IsThing(word) && !_times.Contains(word) && (word.EndsWith('=') || SearchPhrase(word, word).FirstOrDefault()?.Pos == "noun");
+        // "Someone you know" is a person that you know, and "what is it used for" asks نېمىگە.
+        for (var i = 1; i + 2 < all.Count; i++)
+        {
+            if (!(all[i] is "someone" or "somebody") || !IsWho(all[i + 1]) || all[i - 1] is "met" or "meet") continue;
+            all[i] = "the";
+            all.Insert(i + 1, "person");
+        }
+        if (all.Count is > 4 and < 7 && all[0] == "what" && all[1] is "is" or "are" && all[^2] == "used" && all[^1] == "for")
+        {
+            string[] asked = [.. all.Count == 5 && all[2] is "this" or "that" or "these" or "those" ? [all[1] == "is" ? "it" : "they"] : all.Skip(2).Take(all.Count - 4), all[1], "used", "what_to="];
+            all.Clear();
+            all.AddRange(asked);
+        }
         if (all.Count > 2 && all[0] == "all" && IsWho(all[1])) all[0] = "everything";
         for (var i = 0; i + 2 < all.Count; i++)
         {
             // "The only friend" and "the first person" that somebody met.
             var isMet = IsWho(all[i + 2]) || all[i + 2] == "that";
-            if (all[i] == "only" && IsThe(i - 1) && all[i + 1] is not ("one" or "ones") && IsThing(all[i + 1]) && (i > 0 || isMet)) all[i] = "only=";
-            if ((all[i] is "first" or "last" or "only=") && all[i + 1] == "person" && isMet) all[i + 1] = "person=";
+            if (all[i] == "only" && IsThe(i - 1) && all[i + 1] == "one" && all[i + 2] is "who" or "that") all[i + 1] = "person";
+            if (all[i] == "only" && IsThe(i - 1) && all[i + 1] is not ("one" or "ones" or "people") && IsThing(all[i + 1]) && (i > 0 || isMet || all[i + 2] == "who")) all[i] = "only=";
+            if ((all[i] is "first" or "last" or "only=") && all[i + 1] == "person" && (isMet || all[i + 2] == "who")) all[i + 1] = "person=";
             // "The best film I have ever seen"
             if (all[i + 2] == "ever" && (all[i + 1] is "have" or "ve" or "has" or "had") && IsWho(all[i]) && all.Take(i).Any(word => Regex.IsMatch(word, "^(best|worst|most|first|only=)$|est$"))) all.RemoveAt(i + 2);
             // "The food my mother cooks"
@@ -2560,8 +2575,40 @@ public sealed partial class UyghurDictionary
                 all[i + 1] = "that";
                 all.InsertRange(i + 2, [all[i - 1], "did", plain]);
             }
-            if (all[i] == "one" && all[i - 1] == "only" && all[i + 1] is "who" or "that") all[i] = "person";
+            // "It is used to cut bread" and "used for cutting" say what for.
+            if (all[i] == "used" && i + 2 < all.Count && all[i - 1] is "is" or "are" or "was" or "were" or "s" or "be" && !(i > 1 && all[i - 2] is "i" or "you" or "he" or "she" or "we"))
+            {
+                bool IsVerb(string form) => SearchPhrase("to " + form, form).FirstOrDefault()?.Pos == "verb";
+                var doing = all[i + 2];
+                var used = all[i + 1] == "to" ? (!IsPlain("ones", doing) && IsVerb(doing) ? doing : null) : all[i + 1] == "for" && Regex.IsMatch(doing, "^[a-z]{2,}ing$") ? FormsOf(doing).Skip(1).FirstOrDefault(IsVerb) : null;
+                if (used is not null)
+                {
+                    all.RemoveRange(i + 1, 2);
+                    all.InsertRange(i + 1, ["in", "order", "to", used]);
+                }
+            }
+            if (all[i] == "made" && all[i + 1] == "of" && all[i - 1] is "is" or "are" or "was" or "were" or "s") all[i + 1] = "from";
+            // "The man who left" went away.
+            if (i + 2 == all.Count && all[i + 1] == "left" && all[i] == "who")
+            {
+                all[i + 1] = "went";
+                all.Add("away");
+            }
         }
+    }
+
+    /// <summary>"In order to learn" is ئۆگىنىش ئۈچۈن, and "I know something you said" سىز دېگەن نەرسىنى.</summary>
+    private void WhatFor(List<Entry?> parts)
+    {
+        for (var i = 0; i + 1 < parts.Count; i++)
+        {
+            if (parts[i] is not { Lemma: "ئۈچۈن" } link || link.Meanings.FirstOrDefault() != "in order to" || parts[i + 1] is not { Pos: "verb" } does || !Regex.IsMatch(does.Lemma, "م[اە][قك]$")) continue;
+            if (Conjugate(does.Stem, "verbal-noun").FirstOrDefault() is not { } doing) continue;
+            parts[i] = InWords(doing + " ئۈچۈن", "in order " + does.Meanings[0]) with { Pos = "verb", Stem = does.Stem };
+            parts.RemoveAt(i + 1);
+        }
+        if (parts.Count > 2 && parts[0]?.Lemma == "مەن بىلىمەن" && parts[1] is { Pos: "adjective" } said && Regex.IsMatch(said.Lemma, "[غقگك][اە]ن$") && parts[2] is { Lemma: "نەرسە" } thing)
+            parts[2] = InWords("نەرسىنى", thing.Meanings[0]) with { Pos = "noun", Stem = thing.Stem };
     }
 
     /// <summary>"Which door did he come from" is قايسى ئىشىكتىن, and "which city are you from" سىز قايسى شەھەردىن.</summary>

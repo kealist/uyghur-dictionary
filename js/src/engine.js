@@ -1176,6 +1176,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     saidToBe(parts, wanted.split(" "));
     thoughtOfMe(parts, wanted.split(" "));
     seenDoing(parts);
+    whatFor(parts);
     eachOther(parts, wanted.split(" "));
     whichFrom(parts, wanted.split(" "));
     notOnly(parts, wanted);
@@ -2316,7 +2317,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const plain = formsOf(all[i + 1]).slice(1).find((form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb");
         if (plain) all.splice(i + 1, 1, "that", all[i - 1], "did", plain);
       }
-      if (all[i] === "one" && all[i - 1] === "only" && ["who", "that"].includes(all[i + 1])) all[i] = "person";
+      // "It is used to cut bread" and "used for cutting" say what for.
+      if (all[i] === "used" && ["is", "are", "was", "were", "s", "be"].includes(all[i - 1]) && i + 2 < all.length && !["i", "you", "he", "she", "we"].includes(all[i - 2])) {
+        const isVerb = (form) => searchPhrase(`to ${form}`, form)[0]?.pos === "verb", doing = all[i + 2];
+        const plain = all[i + 1] === "to" ? (!ones.includes(doing) && isVerb(doing) ? doing : undefined) : all[i + 1] === "for" && /^[a-z]{2,}ing$/.test(doing) ? formsOf(doing).slice(1).find(isVerb) : undefined;
+        if (plain) all.splice(i + 1, 2, "in", "order", "to", plain);
+      }
+      if (all[i] === "made" && all[i + 1] === "of" && ["is", "are", "was", "were", "s"].includes(all[i - 1])) all[i + 1] = "from";
+      // "The man who left" went away.
+      if (all[i + 1] === "left" && i + 2 === all.length && all[i] === "who") all.splice(i + 1, 1, "went", "away");
     }
   }
   /** "Which door did he come from" is قايسى ئىشىكتىن, and "which city are you from" سىز قايسى شەھەردىن. */
@@ -2385,17 +2394,34 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (isSeen) parts[i + 1] = { ...inWords(`${who.lemma.slice(0, -2)}نىڭ`, who.meanings[0]), pos: who.pos, stem: who.stem };
     }
   }
+  /** "In order to learn" is ئۆگىنىش ئۈچۈن, and "I know something you said" سىز دېگەن نەرسىنى. */
+  function whatFor(parts) {
+    for (let i = 0; i + 1 < parts.length; i++) {
+      const [link, does] = [parts[i], parts[i + 1]];
+      if (link?.lemma !== "ئۈچۈن" || link.meanings[0] !== "in order to" || does?.pos !== "verb" || !/م[اە][قك]$/.test(does.lemma)) continue;
+      const doing = conjugate(does.stem, ["verbal-noun"])[0];
+      if (doing) parts.splice(i, 2, { ...inWords(`${doing} ئۈچۈن`, `in order ${does.meanings[0]}`), pos: "verb", stem: does.stem });
+    }
+    const [knows, said, thing] = parts;
+    if (knows?.lemma !== "مەن بىلىمەن" || said?.pos !== "adjective" || !/[غقگك][اە]ن$/.test(said.lemma) || thing?.lemma !== "نەرسە") return;
+    parts[2] = { ...inWords("نەرسىنى", thing.meanings[0]), pos: "noun", stem: thing.stem };
+  }
   /** "Everything he said", "the food my mother cooks" and "the best film I have ever seen" say of a thing what "that" would open. */
   function describing(all) {
     const isWho = (word) => ["i", "you", "he", "she", "we", "they"].includes(word), { skip, beforeThing, being } = grammar.english;
+    // "Someone you know" is a person that you know, and "what is it used for" asks نېمىگە.
+    for (let i = 1; i + 2 < all.length; i++) if (["someone", "somebody"].includes(all[i]) && isWho(all[i + 1]) && !["met", "meet"].includes(all[i - 1])) all.splice(i, 1, "the", "person");
+    if (all[0] === "what" && ["is", "are"].includes(all[1]) && all.length > 4 && all.length < 7 && all.at(-2) === "used" && all.at(-1) === "for") all.splice(0, all.length, ...(all.length === 5 && ["this", "that", "these", "those"].includes(all[2]) ? [all[1] === "is" ? "it" : "they"] : all.slice(2, -2)), all[1], "used", "what_to=");
     if (all[0] === "all" && isWho(all[1]) && all.length > 2) all[0] = "everything";
     // A "the" that opened the whole has gone by now.
     const isThe = (at) => at < 0 || all[at] === "the", isThing = (word) => Boolean(word) && !skip.includes(word);
     const isNoun = (word) => isThing(word) && !grammar.english.times.includes(word) && (word.endsWith("=") || searchPhrase(word, word)[0]?.pos === "noun");
     for (let i = 0; i + 2 < all.length; i++) {
       // "The only friend" and "the first person" that somebody met.
-      if (all[i] === "only" && isThe(i - 1) && !["one", "ones"].includes(all[i + 1]) && isThing(all[i + 1]) && (i > 0 || isWho(all[i + 2]) || all[i + 2] === "that")) all[i] = "only=";
-      if (["first", "last", "only="].includes(all[i]) && all[i + 1] === "person" && (isWho(all[i + 2]) || all[i + 2] === "that")) all[i + 1] = "person=";
+      const isMet = isWho(all[i + 2]) || ["who", "that"].includes(all[i + 2]);
+      if (all[i] === "only" && isThe(i - 1) && all[i + 1] === "one" && ["who", "that"].includes(all[i + 2])) all[i + 1] = "person";
+      if (all[i] === "only" && isThe(i - 1) && !["one", "ones", "people"].includes(all[i + 1]) && isThing(all[i + 1]) && (i > 0 || isMet)) all[i] = "only=";
+      if (["first", "last", "only="].includes(all[i]) && all[i + 1] === "person" && isMet) all[i + 1] = "person=";
       // "The best film I have ever seen"
       if (all[i + 2] === "ever" && ["have", "ve", "has", "had"].includes(all[i + 1]) && isWho(all[i]) && all.slice(0, i).some((word) => /^(best|worst|most|first|only=)$|est$/.test(word))) all.splice(i + 2, 1);
       // "The food my mother cooks"

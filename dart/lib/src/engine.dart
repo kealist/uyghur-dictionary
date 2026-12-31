@@ -2776,6 +2776,7 @@ class UyghurDictionary {
     _saidToBe(parts, wanted.split(' '));
     _thoughtOfMe(parts, wanted.split(' '));
     _seenDoing(parts);
+    _whatFor(parts);
     _eachOther(parts, wanted.split(' '));
     _whichFrom(parts, wanted.split(' '));
     _notOnly(parts, wanted);
@@ -2936,6 +2937,32 @@ class UyghurDictionary {
     final skip = _english['skip'] as List;
     final beforeThing = _english['beforeThing'] as List;
     final being = _english['being'] as List;
+    // "Someone you know" is a person that you know, and "what is it used for" asks
+    // نېمىگە.
+    for (var i = 1; i + 2 < all.length; i++) {
+      if (const ['someone', 'somebody'].contains(all[i]) &&
+          isWho(all[i + 1]) &&
+          !const ['met', 'meet'].contains(all[i - 1])) {
+        all.replaceRange(i, i + 1, ['the', 'person']);
+      }
+    }
+    if (all.length > 4 &&
+        all.length < 7 &&
+        all[0] == 'what' &&
+        const ['is', 'are'].contains(all[1]) &&
+        all[all.length - 2] == 'used' &&
+        all.last == 'for') {
+      all.replaceRange(0, all.length, [
+        if (all.length == 5 &&
+            const ['this', 'that', 'these', 'those'].contains(all[2]))
+          all[1] == 'is' ? 'it' : 'they'
+        else
+          ...all.sublist(2, all.length - 2),
+        all[1],
+        'used',
+        'what_to=',
+      ]);
+    }
     if (all.length > 2 && all[0] == 'all' && isWho(all[1])) {
       all[0] = 'everything';
     }
@@ -2953,14 +2980,20 @@ class UyghurDictionary {
       final isMet = isWho(all[i + 2]) || all[i + 2] == 'that';
       if (all[i] == 'only' &&
           isThe(i - 1) &&
-          !const ['one', 'ones'].contains(all[i + 1]) &&
+          all[i + 1] == 'one' &&
+          const ['who', 'that'].contains(all[i + 2])) {
+        all[i + 1] = 'person';
+      }
+      if (all[i] == 'only' &&
+          isThe(i - 1) &&
+          !const ['one', 'ones', 'people'].contains(all[i + 1]) &&
           isThing(all[i + 1]) &&
-          (i > 0 || isMet)) {
+          (i > 0 || isMet || all[i + 2] == 'who')) {
         all[i] = 'only=';
       }
       if (const ['first', 'last', 'only='].contains(all[i]) &&
           all[i + 1] == 'person' &&
-          isMet) {
+          (isMet || all[i + 2] == 'who')) {
         all[i + 1] = 'person=';
       }
       // "The best film I have ever seen"
@@ -3287,11 +3320,61 @@ class UyghurDictionary {
           all.replaceRange(i + 1, i + 2, ['that', all[i - 1], 'did', plain]);
         }
       }
-      if (all[i] == 'one' &&
-          all[i - 1] == 'only' &&
-          const ['who', 'that'].contains(all[i + 1])) {
-        all[i] = 'person';
+      // "It is used to cut bread" and "used for cutting" say what for.
+      if (all[i] == 'used' &&
+          i + 2 < all.length &&
+          const ['is', 'are', 'was', 'were', 's', 'be'].contains(all[i - 1]) &&
+          !(i > 1 &&
+              const ['i', 'you', 'he', 'she', 'we'].contains(all[i - 2]))) {
+        bool isVerb(String form) =>
+            _searchPhrase('to $form', form).firstOrNull?.pos == 'verb';
+        final doing = all[i + 2];
+        final plain = all[i + 1] == 'to'
+            ? (!isIn('ones', doing) && isVerb(doing) ? doing : null)
+            : all[i + 1] == 'for' && _isDoing.hasMatch(doing)
+                ? _formsOf(doing).skip(1).where(isVerb).firstOrNull
+                : null;
+        if (plain != null) {
+          all.replaceRange(i + 1, i + 3, ['in', 'order', 'to', plain]);
+        }
       }
+      if (all[i] == 'made' &&
+          all[i + 1] == 'of' &&
+          const ['is', 'are', 'was', 'were', 's'].contains(all[i - 1])) {
+        all[i + 1] = 'from';
+      }
+      // "The man who left" went away.
+      if (i + 2 == all.length && all[i + 1] == 'left' && all[i] == 'who') {
+        all.replaceRange(i + 1, i + 2, ['went', 'away']);
+      }
+    }
+  }
+
+  /// "In order to learn" is ئۆگىنىش ئۈچۈن, and "I know something you said" سىز دېگەن
+  /// نەرسىنى.
+  void _whatFor(List<Entry?> parts) {
+    for (var i = 0; i + 1 < parts.length; i++) {
+      final link = parts[i], does = parts[i + 1];
+      if (link?.lemma != 'ئۈچۈن' ||
+          link!.meanings.firstOrNull != 'in order to' ||
+          does?.pos != 'verb' ||
+          !RegExp(r'م[اە][قك]$').hasMatch(does!.lemma)) {
+        continue;
+      }
+      final doing = conjugate(does.stem, const ['verbal-noun']).firstOrNull;
+      if (doing == null) continue;
+      parts.replaceRange(i, i + 2, [
+        _inWords(
+            '$doing ئۈچۈن', 'in order ${does.meanings[0]}', 'verb', does.stem)
+      ]);
+    }
+    if (parts.length < 3) return;
+    final said = parts[1], thing = parts[2];
+    if (parts[0]?.lemma == 'مەن بىلىمەن' &&
+        said?.pos == 'adjective' &&
+        RegExp(r'[غقگك][اە]ن$').hasMatch(said!.lemma) &&
+        thing?.lemma == 'نەرسە') {
+      parts[2] = _inWords('نەرسىنى', thing!.meanings[0], 'noun', thing.stem);
     }
   }
 
