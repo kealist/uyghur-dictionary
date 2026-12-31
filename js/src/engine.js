@@ -539,13 +539,15 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const isPlainGap = (i) => !text.slice(out[i].start + out[i].text.length, out[i + 1].start).trim();
     const isIn = (stems, one) => one && (stems.includes(one.stem) || (one.pos === "numeral" && stems.includes("#")));
     for (const [i, { text: word, start, readings }] of out.entries()) {
-      for (const { word: meant, means, bare, before, ending, back = 1, after, own } of grammar.beside.senses) {
-        const chosen = readings.find((one) => `${one.pos}|${one.stem}` === meant && (!one.tags.length || (!bare && one === readings[0]))), at = chosen?.meanings.findIndex((meaning) => meaning.includes(means)) ?? -1;
+      for (const { word: meant, means, bare, any, before, ending, back = 1, after, all, own, owned, unless, without } of grammar.beside.senses) {
+        const chosen = readings.find((one) => `${one.pos}|${one.stem}` === meant && (!one.tags.length || (!bare && (any || one === readings[0])))), at = chosen?.meanings.findIndex((meaning) => meaning.includes(means)) ?? -1;
         if (at < 0) continue;
-        let fits = own === chosen.tags.join() || (after && i + 1 < out.length && isPlainGap(i) && isIn(after, out[i + 1].readings[0]));
+        const isBefore = after && i + 1 < out.length && isPlainGap(i) && isIn(after, out[i + 1].readings[0]);
+        if ((all && !isBefore) || chosen.tags.includes(without)) continue;
+        let fits = own === chosen.tags.join() || (owned && chosen.tags.some((tag) => grammar.beside.owners.includes(tag))) || (!all && isBefore);
         for (let k = i - 1; !fits && (before || ending) && k >= Math.max(0, i - back) && isPlainGap(k); k--) {
           const one = out[k].readings[0];
-          fits = one && one.pos !== "verb" && (!before || isIn(before, one)) && (!ending || one.tags.at(-1) === ending);
+          fits = one && (one.pos !== "verb" || ending === "and-then") && !unless?.includes(one.stem) && (!before || isIn(before, one)) && (!ending || one.tags.at(-1) === ending);
         }
         if (!fits) continue;
         const { meanings } = chosen;

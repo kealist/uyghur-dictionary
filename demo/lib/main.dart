@@ -982,7 +982,12 @@ class _WordByWord extends StatelessWidget {
                     key: ValueKey((i, word.text)),
                     open: false,
                     showWritten: true,
-                    helps: helpFrom(words, i))
+                    // The meaning shown may say it already.
+                    helps: word.readings.first.entry.meanings.firstOrNull
+                                ?.contains('(after another verb)') ??
+                            false
+                        ? null
+                        : helpFrom(words, i))
               else if (uyghur.suggest(word.text, most: 1).firstOrNull
                   case final close?)
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

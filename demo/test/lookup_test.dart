@@ -749,6 +749,7 @@ void main() {
         'ئاچا-سىڭلىمنىڭ ئىككىسى قەشقەردە ياشايدۇ'
       ),
       ('my alarm clock is broken', 'قوڭغۇراقلىق سائىتىم بۇزۇلدى'),
+      ('one day he went to the forest', 'بىر كۈنى ئورمانغا باردى'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
@@ -851,11 +852,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'ئۇ يىغلاپ كەتتى');
     await tester.pumpAndSettle();
-    expect(find.textContaining('suddenly or completely'), findsOneWidget);
+    expect(find.textContaining('did suddenly'), findsWidgets);
+    expect(find.textContaining('a helper for the verb'), findsNothing);
+    await tester.enterText(find.byType(TextField).first, 'ئۇ يېزىپ چىقتى');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('done right through'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'ئۇ ئۆيگە كەتتى');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.textContaining('suddenly or completely'), findsNothing);
+    expect(find.textContaining('did suddenly'), findsNothing);
   });
 
   testWidgets('An answer is copied in the script chosen', (tester) async {

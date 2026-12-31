@@ -1119,7 +1119,9 @@ class UyghurDictionary {
             .where((one) =>
                 '${one.entry.pos}|${one.entry.stem}' == rule['word'] &&
                 (one.tags.isEmpty ||
-                    rule['bare'] != true && identical(one, readings.first)))
+                    rule['bare'] != true &&
+                        (rule['any'] == true ||
+                            identical(one, readings.first))))
             .firstOrNull;
         final meanings = chosen?.entry.meanings ?? const <String>[];
         final at = meanings
@@ -1128,11 +1130,16 @@ class UyghurDictionary {
         final before = rule['before'] as List?,
             ending = rule['ending'],
             after = rule['after'] as List?;
+        final isBefore = after != null &&
+            i + 1 < out.length &&
+            isPlainGap(i) &&
+            isIn(after, out[i + 1].readings.firstOrNull);
+        if (rule['all'] == true && !isBefore ||
+            chosen.tags.contains(rule['without'])) continue;
         var fits = rule['own'] == chosen.tags.join(',') ||
-            after != null &&
-                i + 1 < out.length &&
-                isPlainGap(i) &&
-                isIn(after, out[i + 1].readings.firstOrNull);
+            rule['owned'] == true &&
+                chosen.tags.any((_beside['owners'] as List).contains) ||
+            rule['all'] != true && isBefore;
         for (var k = i - 1;
             !fits &&
                 (before != null || ending != null) &&
@@ -1141,7 +1148,8 @@ class UyghurDictionary {
             k--) {
           final one = out[k].readings.firstOrNull;
           fits = one != null &&
-              one.entry.pos != 'verb' &&
+              (one.entry.pos != 'verb' || ending == 'and-then') &&
+              !((rule['unless'] as List?)?.contains(one.entry.stem) ?? false) &&
               (before == null || isIn(before, one)) &&
               (ending == null || one.tags.lastOrNull == ending);
         }
