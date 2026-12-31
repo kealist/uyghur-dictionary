@@ -3755,6 +3755,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const { whom, owners, pointers, aged: { people } } = grammar.english, isLast = (at) => at >= all.length || whom.after.includes(all[at]);
       if (at >= all.length) return false;
       if (Object.hasOwn(objects.pronouns, all[at])) return all[at] !== "it" && isLast(at + 1);
+      // "We know each other"
+      if (all[at] === "each" && all[at + 1] === "other") return true;
       const from = at + (articles.includes(all[at]) || pointers.includes(all[at]) || Object.hasOwn(owners, all[at]) ? 1 : 0);
       return from < all.length && isLast(from + 1) && (people.includes(all[from]) || (!skip.includes(all[from]) && searchPhrase(all[from], all[from])[0]?.pos === "name"));
     };
@@ -3775,7 +3777,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (isStill) return searchPhrase(all[at], all[at]).find((other) => other.pos === "adjective") ?? entry;
       // "The door was opened", and "the door that he opened".
       const isPassive = being.includes(all[at - 1]) && isPast, isOfIt = relative && at > relative.at + 1;
-      const isItself = !isObject && !isPassive && !isOfIt && start >= 0 && (nounEnd === start + 1 || ["it", "="].includes(all[start]) || relative);
+      const isItself = !isObject && !isPassive && !isOfIt && start >= 0 && (nounEnd === start + 1 || ["it", "="].includes(all[start]) || relative || grammar.english.turns.oneself.includes(itself));
       const stem = isObject || isPassive || isOfIt ? done : isItself ? itself : entry.stem;
       return stem === entry.stem ? entry : searchPhrase(`to ${all[at]}`, all[at]).find((other) => other.stem === stem) ?? { ...lookup(conjugate(stem, ["infinitive"])[0]).find((other) => other.stem === stem) };
     };

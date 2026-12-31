@@ -380,6 +380,7 @@ public sealed partial class UyghurDictionary
         (_reportedAsks, _reportedAsked, _tellsSomeone) = (ListIn(reported, "asks"), ListIn(reported, "asked"), ListIn(reported, "toSomeone"));
         var didIt = told.GetProperty("didIt");
         (_didWords, _didBefore, _didAfter, _toDoIt) = (ListIn(didIt, "words"), ListIn(didIt, "before"), ListIn(didIt, "after"), didIt.GetProperty("verb").GetString()!);
+        _turnsOneself = ListIn(english.GetProperty("turns"), "oneself");
         (_turns, _noObject, _still) = (Pairs(english.GetProperty("turns").GetProperty("pairs")), ListIn(english.GetProperty("turns"), "noObject"), ListIn(english.GetProperty("turns"), "being"));
         var parts = english.GetProperty("parts");
         (_partWords, _partMass, _partOwners, _partWhose, _partMany) = (Pairs(parts.GetProperty("words")), Pairs(parts.GetProperty("mass")), Pairs(parts.GetProperty("owners")), Pairs(parts.GetProperty("whose")), ListIn(parts, "many"));
@@ -5220,7 +5221,7 @@ public sealed partial class UyghurDictionary
     /// <summary>How far into a question its "do" may stand: "what time does the train leave".</summary>
     private int AskedWithin(string[] words) => words.Length > 0 && _reportedAsks.Contains(words[0]) ? 6 : 2;
 
-    private readonly HashSet<string> _nounToo;
+    private readonly HashSet<string> _nounToo, _turnsOneself;
 
     /// <summary>The words up to a verb that is a noun too: "in the shop" of "the man in the shop works here".</summary>
     private string[] UpToVerb(string[] all, int at, int nounFrom)
@@ -5389,6 +5390,8 @@ public sealed partial class UyghurDictionary
             bool IsLast(int at) => at >= all.Length || _whomAfter.Contains(all[at]);
             if (at >= all.Length) return false;
             if (_objectPronouns.ContainsKey(all[at])) return all[at] != "it" && IsLast(at + 1);
+            // "We know each other"
+            if (all[at] == "each" && at + 1 < all.Length && all[at + 1] == "other") return true;
             var from = at + (all[at] is "a" or "an" or "the" || _pointers.Contains(all[at]) || _ownerTags.ContainsKey(all[at]) ? 1 : 0);
             return from < all.Length && IsLast(from + 1) && (_agedPeople.Contains(all[from]) || (!_smallWords.Contains(all[from]) && SearchPhrase(all[from], all[from]).FirstOrDefault()?.Pos == "name"));
         }
@@ -5412,7 +5415,7 @@ public sealed partial class UyghurDictionary
             // "The door was opened", and "the door that he opened".
             var isPassive = at > 0 && _being.Contains(all[at - 1]) && isPast;
             var isOfIt = relative is { } link && at > link.At + 1;
-            var isItself = !isObject && !isPassive && !isOfIt && start >= 0 && (nounEnd == start + 1 || all[start] is "it" or "=" || relative is not null);
+            var isItself = !isObject && !isPassive && !isOfIt && start >= 0 && (nounEnd == start + 1 || all[start] is "it" or "=" || relative is not null || _turnsOneself.Contains(pair.Value));
             var stem = isObject || isPassive || isOfIt ? pair.Key : isItself ? pair.Value : entry.Stem;
             return stem == entry.Stem ? entry : SearchPhrase("to " + all[at], all[at]).Concat(Lookup(Conjugate(stem, "infinitive")[0])).FirstOrDefault(other => other.Stem == stem) ?? entry;
         }

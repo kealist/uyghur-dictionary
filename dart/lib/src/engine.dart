@@ -11362,6 +11362,10 @@ class UyghurDictionary {
           .containsKey(all[at])) {
         return all[at] != 'it' && isLast(at + 1);
       }
+      // "We know each other"
+      if (all[at] == 'each' && at + 1 < all.length && all[at + 1] == 'other') {
+        return true;
+      }
       final from = at +
           (const ['a', 'an', 'the'].contains(all[at]) ||
                   (_english['pointers'] as List).contains(all[at]) ||
@@ -11437,7 +11441,8 @@ class UyghurDictionary {
           !isPassive &&
           !isOfIt &&
           start >= 0 &&
-          (nounEnd == start + 1 ||
+          ((turns['oneself'] as List).contains(pair.value) ||
+              nounEnd == start + 1 ||
               all[start] == 'it' ||
               all[start] == '=' ||
               link != null);

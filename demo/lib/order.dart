@@ -543,6 +543,10 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       if (said != null) return '$said، شۇڭا ${then.lemma}';
     }
   }
+  // "I wonder where my keys are" is ئاچقۇچلىرىم قەيەردىكىن.
+  if (parts.length == 2 && parts[1].lemma == 'قەيەردىكىن') {
+    return _lemmas(parts);
+  }
   // "Do you have this in a bigger size" is بۇنىڭ چوڭرىقى بارمۇ.
   if (parts.length == 2 &&
       parts[0].lemma == 'بۇنىڭ' &&

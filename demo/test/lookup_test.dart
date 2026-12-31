@@ -1017,6 +1017,21 @@ void main() {
       ('the phone in the office is broken', 'ئىدارىدىكى تېلېفون بۇزۇلدى'),
       ('he always comes home late', 'دائىم ئۆيگە كەچ كېلىدۇ'),
       ('thank you for your help', 'ياردىمىڭىز ئۈچۈن رەھمەت سىزگە'),
+      ('he fell in love with a poor girl', 'نامرات قىزغا مۇھەببەت باغلىدى'),
+      (
+        'the teacher asked us many questions',
+        'ئوقۇتقۇچى بىزدىن كۆپ سوئال سورىدى'
+      ),
+      ('the sun rises in the east', 'شەرقتە كۈن چىقىدۇ'),
+      ('I would help you if I could', 'قولۇمدىن كەلسە، سىزگە ياردەم بېرەتتىم'),
+      ('he hid under the bed', 'كارىۋاتنىڭ ئاستىدا يوشۇرۇندى'),
+      ('she studied medicine in China', 'جۇڭگودا مېدىتسىنا ئۆگەندى'),
+      (
+        'she spends too much money on clothes',
+        'بەك كۆپ پۇل كىيىم ئۈچۈن خەجلەيدۇ'
+      ),
+      ('I wonder where my keys are', 'ئاچقۇچلىرىم قەيەردىكىن'),
+      ('the ice melted under the sun', 'مۇز قۇياشنىڭ ئاستىدا ئېرىدى'),
       ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
       ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
