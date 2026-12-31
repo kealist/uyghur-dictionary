@@ -3115,6 +3115,76 @@ class UyghurDictionary {
     ];
   }
 
+  /// "Read it slowly" is as much about "it" as "read it" is, and "he got us the
+  /// book" is بىزگە كىتابنى ئېلىپ بەردى.
+  List<Entry>? _keptObject(String english) {
+    final said =
+        english.trim().toLowerCase().replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ')) return null;
+    final self =
+        RegExp(r'^(.+) (myself|yourself|himself|herself|ourselves|themselves)$')
+            .firstMatch(said);
+    if (self != null) {
+      final parts = _answersTo('${self[1]}  ${self[2]}');
+      final base = parts.any((part) => part.lemma == 'ئۆز')
+          ? _answersTo(self[1]!)
+          : const <Entry>[];
+      return base.firstOrNull?.pos == 'verb'
+          ? [
+              ...base,
+              _inWords(
+                  ((_english['owned'] as Map)['selves'] as Map)[self[2]]
+                      as String,
+                  self[2]!,
+                  'pronoun',
+                  'ئۆز')
+            ]
+          : null;
+    }
+    final got = RegExp(
+            r'^(.*\b)?(get|gets|got|getting) (me|you|him|her(?= (?:the|this|that|these|those|my|your|his|our|their) )|us|them) (?!(?:a|an|some|to|in|on|out|off|up|down|back|all|any|no|two|three|four|five|six|ten|[0-9]+|into|from|away|through|there|here|home|ready|wrong|right)\b)([a-z]+(?: [a-z]+){0,3})$')
+        .firstMatch(said);
+    if (got != null) {
+      final parts = _answersTo('${got[1] ?? ''}${got[2]} ${got[3]} a book'),
+          what = got[4]!;
+      final isThe =
+          RegExp(r'^(?:the|this|that|these|those|my|your|his|her|our|their) ')
+              .hasMatch(what);
+      final thing = _answersTo(isThe ? 'i saw $what' : what);
+      final things = [
+        ...isThe ? thing.skip(1) : thing.take(what.split(' ').length)
+      ];
+      return parts.length > 1 &&
+              parts[parts.length - 2].pos == 'pronoun' &&
+              parts.last.lemma == 'كىتاب' &&
+              things.isNotEmpty &&
+              things.last.pos == 'noun'
+          ? [...parts.take(parts.length - 1), ...things]
+          : null;
+    }
+    final kept = RegExp(
+            r'^(?!say (?:it|this|that) again$)(.+) (?<!\b(?:do|does|did|can|could|will|would|shall|should|may|might|must|is|are|was|were|have|has|had|and|or|am|if|when|that|let|than|as) )(it|this|that|these|those|you|me|him|her|them|us) ((?!(?:only|family|early|ugly|lovely|friendly|silly|lonely|fly|july)\b)(?:[a-z]+ly|aloud|loud|fast|well|first|now|today|tomorrow|yesterday|tonight|again|later|together|every|at|in|here|there|once|twice|tight|often|sometimes|outside|inside)\b(?: [a-z]+){0,3}|(?:for|to) (?:me|you|him|her|us|them))$')
+        .firstMatch(said);
+    if (kept == null) return null;
+    final base = _answersTo('${kept[1]} ${kept[2]}');
+    final whom = base
+        .where((part) =>
+            part.pos == 'pronoun' &&
+            RegExp('^(?:ئۇ|بۇ|شۇ|مېن|ما|سى|بىز)').hasMatch(part.lemma) &&
+            part.meanings[0].endsWith(kept[2]!))
+        .firstOrNull;
+    if (whom == null ||
+        base[0].pos != 'verb' ||
+        _answersTo('${kept[1]} ${kept[2]}  ${kept[3]}').any((part) =>
+            part.lemma == whom.lemma ||
+            (part.pos == 'pronoun' && part.meanings[0].endsWith(kept[2]!))))
+      return null;
+    final how = _answersTo('he slept ${kept[3]}');
+    return how.length > 1 && how[0].pos == 'verb'
+        ? [...base, ...how.skip(1)]
+        : null;
+  }
+
   /// "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە
   /// قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.
   List<Entry>? _visiting(String english) {
@@ -3592,7 +3662,8 @@ class UyghurDictionary {
             _visiting(english) ??
             _aboutWhom(english) ??
             _helpedTo(english) ??
-            _allowedTo(english))
+            _allowedTo(english) ??
+            _keptObject(english))
         case final short?) {
       return short;
     }

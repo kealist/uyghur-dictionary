@@ -1254,6 +1254,29 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return goal ? [...kept, { ...inWords({"me":"مېنىڭ","him":"ئۇنىڭ","her":"ئۇنىڭ","us":"بىزنىڭ","them":"ئۇلارنىڭ","you":"سىزنىڭ"}[who], who), pos: "pronoun" }, { ...inWords(goal, doing.meanings[0].replace(/^I will /, "to ")), pos: "verb", stem: doing.stem }, ...rest] : undefined;
   }
 
+  /** "Read it slowly" is as much about "it" as "read it" is, and "he got us the book" is بىزگە كىتابنى ئېلىپ بەردى. */
+  function keptObject(english) {
+    const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ")) return undefined;
+    const self = /^(.+) (myself|yourself|himself|herself|ourselves|themselves)$/.exec(said);
+    if (self) {
+      const parts = answersTo(`${self[1]}  ${self[2]}`), base = parts.some((part) => part.lemma === "ئۆز") ? answersTo(self[1]) : [];
+      return base[0]?.pos === "verb" ? [...base, { ...inWords(grammar.english.owned.selves[self[2]], self[2]), pos: "pronoun", stem: "ئۆز" }] : undefined;
+    }
+    const got = /^(.*\b)?(get|gets|got|getting) (me|you|him|her(?= (?:the|this|that|these|those|my|your|his|our|their) )|us|them) (?!(?:a|an|some|to|in|on|out|off|up|down|back|all|any|no|two|three|four|five|six|ten|[0-9]+|into|from|away|through|there|here|home|ready|wrong|right)\b)([a-z]+(?: [a-z]+){0,3})$/.exec(said);
+    if (got) {
+      const parts = answersTo(`${got[1] ?? ""}${got[2]} ${got[3]} a book`), isThe = /^(?:the|this|that|these|those|my|your|his|her|our|their) /.test(got[4]), thing = answersTo(isThe ? `i saw ${got[4]}` : got[4]);
+      const things = isThe ? thing.slice(1) : thing.slice(0, got[4].split(" ").length);
+      return parts.at(-2)?.pos === "pronoun" && parts.at(-1).lemma === "كىتاب" && things.length && things.at(-1).pos === "noun" ? [...parts.slice(0, -1), ...things] : undefined;
+    }
+    const kept = /^(?!say (?:it|this|that) again$)(.+) (?<!\b(?:do|does|did|can|could|will|would|shall|should|may|might|must|is|are|was|were|have|has|had|and|or|am|if|when|that|let|than|as) )(it|this|that|these|those|you|me|him|her|them|us) ((?!(?:only|family|early|ugly|lovely|friendly|silly|lonely|fly|july)\b)(?:[a-z]+ly|aloud|loud|fast|well|first|now|today|tomorrow|yesterday|tonight|again|later|together|every|at|in|here|there|once|twice|tight|often|sometimes|outside|inside)\b(?: [a-z]+){0,3}|(?:for|to) (?:me|you|him|her|us|them))$/.exec(said);
+    if (!kept) return undefined;
+    const base = answersTo(`${kept[1]} ${kept[2]}`), whom = base.find((part) => part.pos === "pronoun" && /^(?:ئۇ|بۇ|شۇ|مېن|ما|سى|بىز)/.test(part.lemma) && part.meanings[0].endsWith(kept[2]));
+    if (base[0]?.pos !== "verb" || !whom || answersTo(`${kept[1]} ${kept[2]}  ${kept[3]}`).some((part) => part.lemma === whom.lemma || (part.pos === "pronoun" && part.meanings[0].endsWith(kept[2])))) return undefined;
+    const how = answersTo(`he slept ${kept[3]}`);
+    return how.length > 1 && how[0].pos === "verb" ? [...base, ...how.slice(1)] : undefined;
+  }
+
   /** "My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق. */
   function visiting(english) {
     const said = english.trim().toLowerCase().replace(/[.?!]+$/, "");
@@ -1398,7 +1421,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   function answersTo(english) {
-    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english);
+    const short = shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? keptObject(english);
     if (short) return short;
     const wanted = bare(english), isUndone = isUndoing(wanted.split(" ")) || /^it is [a-z]+er$/.test(wanted);
     // "Without leaving" is no "without leave", and "it is later" no "it is late".

@@ -72,7 +72,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _amounts, _counted, _helpers;
     private readonly Dictionary<string, Mode> _modes;
     private readonly Dictionary<string, HashSet<string>> _plainly;
-    private readonly Dictionary<string, string> _stillSo, _heldWith, _heldWhat, _wholly, _aboutWho, _aboutBy, _aboutOwn, _aboutTo, _makesDo;
+    private readonly Dictionary<string, string> _stillSo, _heldWith, _heldWhat, _wholly, _aboutWho, _aboutBy, _aboutOwn, _aboutTo, _makesDo, _selves;
     private readonly HashSet<string> _ownThings;
     private readonly HashSet<string> _heldNot, _handedNot;
     private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
@@ -258,6 +258,7 @@ public sealed partial class UyghurDictionary
         _plainly = english.GetProperty("plainly").EnumerateObject().Where(list => list.Value.ValueKind == JsonValueKind.Array).ToDictionary(list => list.Name, list => list.Value.EnumerateArray().Select(w => w.GetString()!).ToHashSet());
         var held = english.GetProperty("held");
         _ownThings = [.. ListIn(english.GetProperty("owned"), "verbs")];
+        _selves = Pairs(english.GetProperty("owned").GetProperty("selves"));
         _makesDo = Pairs(english.GetProperty("owned").GetProperty("made"));
         var related = english.GetProperty("related");
         (_aboutWho, _aboutBy, _aboutOwn, _aboutTo) = (Pairs(related.GetProperty("who")), Pairs(related.GetProperty("by")), Pairs(related.GetProperty("own")), Pairs(related.GetProperty("to")));
@@ -1905,6 +1906,35 @@ public sealed partial class UyghurDictionary
         return [.. kept, InWords(whose, who) with { Pos = "pronoun" }, InWords(goal, Regex.Replace(doing[0].Meanings[0], "^I will ", "to ")) with { Pos = "verb", Stem = doing[0].Stem }, .. doing.Skip(1)];
     }
 
+    /// <summary>"Read it slowly" is as much about "it" as "read it" is, and "he got us the book" is بىزگە كىتابنى ئېلىپ بەردى.</summary>
+    private IReadOnlyList<Entry>? KeptObject(string english)
+    {
+        var said = english.Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ")) return null;
+        if (Regex.Match(said, @"^(.+) (myself|yourself|himself|herself|ourselves|themselves)$") is { Success: true } self)
+        {
+            var does2 = self.Groups[1].Value;
+            var own = AnswersTo($"{does2}  {self.Groups[2].Value}").Any(part => part.Lemma == "ئۆز") ? AnswersTo(does2) : [];
+            return own.FirstOrDefault()?.Pos == "verb" ? [.. own, InWords(_selves[self.Groups[2].Value], self.Groups[2].Value) with { Pos = "pronoun", Stem = "ئۆز" }] : null;
+        }
+        if (Regex.Match(said, @"^(.*\b)?(get|gets|got|getting) (me|you|him|her(?= (?:the|this|that|these|those|my|your|his|our|their) )|us|them) (?!(?:a|an|some|to|in|on|out|off|up|down|back|all|any|no|two|three|four|five|six|ten|[0-9]+|into|from|away|through|there|here|home|ready|wrong|right)\b)([a-z]+(?: [a-z]+){0,3})$") is { Success: true } got)
+        {
+            var parts = AnswersTo($"{got.Groups[1].Value}{got.Groups[2].Value} {got.Groups[3].Value} a book");
+            var what = got.Groups[4].Value;
+            var isThe = Regex.IsMatch(what, "^(?:the|this|that|these|those|my|your|his|her|our|their) ");
+            var thing = AnswersTo(isThe ? "i saw " + what : what);
+            var things = (isThe ? thing.Skip(1) : thing.Take(what.Split(' ').Length)).ToList();
+            return parts.Count > 1 && parts[^2].Pos == "pronoun" && parts[^1].Lemma == "كىتاب" && things.Count > 0 && things[^1].Pos == "noun" ? [.. parts.SkipLast(1), .. things] : null;
+        }
+        if (Regex.Match(said, @"^(?!say (?:it|this|that) again$)(.+) (?<!\b(?:do|does|did|can|could|will|would|shall|should|may|might|must|is|are|was|were|have|has|had|and|or|am|if|when|that|let|than|as) )(it|this|that|these|those|you|me|him|her|them|us) ((?!(?:only|family|early|ugly|lovely|friendly|silly|lonely|fly|july)\b)(?:[a-z]+ly|aloud|loud|fast|well|first|now|today|tomorrow|yesterday|tonight|again|later|together|every|at|in|here|there|once|twice|tight|often|sometimes|outside|inside)\b(?: [a-z]+){0,3}|(?:for|to) (?:me|you|him|her|us|them))$") is not { Success: true } kept) return null;
+        var (does, whomSaid, how) = (kept.Groups[1].Value, kept.Groups[2].Value, kept.Groups[3].Value);
+        var plain = AnswersTo($"{does} {whomSaid}");
+        var whom = plain.FirstOrDefault(part => part.Pos == "pronoun" && Regex.IsMatch(part.Lemma, "^(?:ئۇ|بۇ|شۇ|مېن|ما|سى|بىز)") && part.Meanings[0].EndsWith(whomSaid, StringComparison.Ordinal));
+        if (whom is null || plain[0].Pos != "verb" || AnswersTo($"{does} {whomSaid}  {how}").Any(part => part.Lemma == whom.Lemma || (part.Pos == "pronoun" && part.Meanings[0].EndsWith(whomSaid, StringComparison.Ordinal)))) return null;
+        var slept = AnswersTo("he slept " + how);
+        return slept.Count > 1 && slept[0].Pos == "verb" ? [.. plain, .. slept.Skip(1)] : null;
+    }
+
     /// <summary>"My name is Joshua" has no Uyghur for Joshua, "how many times a day" is كۈندە قانچە قېتىم, and "a room for three nights" ئۈچ كېچىلىك ياتاق.</summary>
     private IReadOnlyList<Entry>? Visiting(string english)
     {
@@ -2100,7 +2130,7 @@ public sealed partial class UyghurDictionary
 
     private IReadOnlyList<Entry> AnswersTo(string english)
     {
-        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english)) is { } early) return early;
+        if ((ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? KeptObject(english)) is { } early) return early;
         var wanted = Bare(english);
         var isUndone = IsUndoing(wanted.Split(' ')) || Regex.IsMatch(wanted, "^it is [a-z]+er$");
         // "Without leaving" is no "without leave", and "it is later" no "it is late".
