@@ -758,6 +758,21 @@ class WordMatch {
             : brief;
   }
 
+  /// How a form in a loose spelling is usually written: كىتابلارنى for كىتاپلارنى.
+  late final String? usual = _usual();
+
+  String? _usual() {
+    if (!tags.contains('old-spelling')) return null;
+    final endings = [...tags]..remove('old-spelling');
+    if (endings.isEmpty) return null;
+    final Entry(:stem, :pos) = senses.first;
+    final form = (pos == 'verb'
+            ? uyghur.conjugate(stem, endings)
+            : uyghur.decline(stem, endings))
+        .firstOrNull;
+    return form == written ? null : form;
+  }
+
   /// What the whole form means, "he/she/it wrote", when that can be said shortly.
   String? get gloss => [
         for (final e in senses) glossOf(e.pos, e.meanings, tags, lemma: e.lemma)
@@ -1097,15 +1112,19 @@ class Interlinear extends StatelessWidget {
 }
 
 class _NotFound extends StatelessWidget {
-  const _NotFound(this.word, this.script);
+  const _NotFound(this.word, this.script, {this.better});
 
   final String word, script;
+
+  /// The answers for the English word this may be a slip for. They come first
+  /// when no Uyghur word is spelled nearly like this.
+  final Widget? better;
 
   @override
   Widget build(BuildContext context) {
     final close = uyghur.suggest(word), guess = uyghur.guess(word);
     final isLost = close.isEmpty && guess == null;
-    final message = isLost
+    final message = isLost && better == null
         ? '“$word” is not in the dictionary. Check the spelling, '
             'or try the word without its endings.'
         : '“$word” is not in the dictionary.';
@@ -1117,6 +1136,8 @@ class _NotFound extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(message, style: Theme.of(context).textTheme.bodyLarge),
       ),
+      if (isLost)
+        if (better case final better?) ...[better, const SizedBox(height: 28)],
       if (close.isNotEmpty)
         ResultList(
           title: 'Did you mean one of these?',
@@ -1145,7 +1166,9 @@ class _NotFound extends StatelessWidget {
         ),
         const SizedBox(height: 16),
       ],
-      if (isLost && home != null)
+      if (!isLost)
+        if (better case final better?) ...[const SizedBox(height: 28), better],
+      if (isLost && better == null && home != null)
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: OutlinedButton.icon(
@@ -1395,6 +1418,17 @@ class _MatchTileState extends State<_MatchTile> {
                   color: theme.colorScheme.onSurfaceVariant),
             ),
           ]),
+          if (match.usual case final usual?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text('Usually written'),
+                    Uyghur(usual, script, size: 18),
+                  ]),
+            ),
           if (match.gloss case final gloss?)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -1439,10 +1473,10 @@ class _MatchTileState extends State<_MatchTile> {
                 Expanded(
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: Uyghur(match.written, key, size: 17),
+                    child: Uyghur(match.usual ?? match.written, key, size: 17),
                   ),
                 ),
-                CopyButton(match.written, key),
+                CopyButton(match.usual ?? match.written, key),
               ]),
             if (widget.linked && _hasForms(match.senses))
               Align(
@@ -1964,12 +1998,18 @@ class _LookupPageState extends State<LookupPage> {
     // A word spelled just like this comes before the ending.
     final isWord = explained.isNotEmpty &&
         matches.any((match) => match.written == _asEnding(text));
-    final sections = [
-      ...isWord ? [...asWord, ...explained] : [...explained, ...asWord],
-      if (english.isNotEmpty)
-        _english(asked, english,
-            meant: asked != text, isPart: unknown.isNotEmpty),
-    ];
+    final answers = english.isEmpty
+        ? null
+        : _english(asked, english,
+            meant: asked != text, isPart: unknown.isNotEmpty);
+    // Without a space, another text is asked for only when this is no word.
+    final isSlip = answers != null && asked != text && !text.contains(' ');
+    final sections = isSlip
+        ? [_NotFound(text, widget.script, better: answers)]
+        : [
+            ...isWord ? [...asWord, ...explained] : [...explained, ...asWord],
+            if (answers != null) answers,
+          ];
     final missing = unknown.isNotEmpty
         ? unknown
         : english.isEmpty

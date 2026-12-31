@@ -12,6 +12,14 @@ void main() {
     }
   });
 
+  test('a loose spelling shows how the form is usually written', () {
+    expect(matchesFor('كىتاپلارنى').first.usual, 'كىتابلارنى');
+    expect(matchesFor('دىدى').first.usual, 'دېدى');
+    expect(matchesFor('كىتابلارنى').first.usual, isNull);
+    // The dictionary word itself is shown anyway.
+    expect(matchesFor('جاۋاپ').first.usual, isNull);
+  });
+
   // Each widget test must load the proverbs afresh.
   setUp(rootBundle.clear);
 
@@ -145,6 +153,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.textContaining('If you meant “friend”'), findsOneWidget);
+  });
+
+  testWidgets('the English word meant comes before Uyghur guesses',
+      (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'recieve');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    final meant = find.textContaining('If you meant “receive”'),
+        alike =
+            find.textContaining('begin much like this', skipOffstage: false);
+    expect(meant, findsOneWidget);
+    if (alike.evaluate().isNotEmpty) {
+      expect(
+          tester.getTopLeft(meant).dy, lessThan(tester.getTopLeft(alike).dy));
+    }
   });
 
   testWidgets('finds a word split by a stray space', (tester) async {
