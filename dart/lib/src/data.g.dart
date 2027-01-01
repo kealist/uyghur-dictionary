@@ -1898,7 +1898,7 @@ const grammarJson = r'''
 ],
 "place": [
  {"form": "DA", "tags": ["locative"], "to": "locative"},
- {"form": "Din", "tags": ["ablative"], "to": "clitic"},
+ {"form": "Din", "tags": ["ablative"], "to": "ablative"},
  {"form": "Dek", "tags": ["like"], "harmony": "front", "to": "clitic"},
  {"form": "ce", "tags": ["as-much-as"], "harmony": "front", "to": "clitic"},
  {"form": "cilik", "tags": ["as-much-as"], "harmony": "front", "to": "clitic"}
@@ -1906,6 +1906,10 @@ const grammarJson = r'''
 "genitive": [
  {"use": "clitic"},
  {"form": "ki", "tags": ["attributive"], "harmony": "front", "to": "nominal"}
+],
+"ablative": [
+ {"use": "clitic"},
+ {"use": "predicate"}
 ],
 "locative": [
  {"form": "lik", "tags": ["having-or-being"], "harmony": "front", "to": "nominal"},
@@ -34623,7 +34627,7 @@ const functionWordsJson = r'''
 {"stem":"قەستەن","pos":"adverb","harmony":"front","meanings":["intentionally, deliberately, on purpose","on purpose","deliberate, intentional"],"common":3},
 {"stem":"قەلبەن","pos":"adverb","harmony":"front","meanings":["from the heart, wholeheartedly"]},
 {"stem":"قەيسەرانە","pos":"adverb","harmony":"front","meanings":["courageously","resolutely"]},
-{"stem":"قەيەر","pos":"pronoun","harmony":"front","meanings":["where"],"common":6},
+{"stem":"قەيەر","pos":"pronoun","harmony":"front","short":"قەيېر","meanings":["where"],"common":6},
 {"stem":"قەيەردىدۇ","pos":"pronoun","harmony":"back","lemma":"قەيەر","tags":["locative","certainly-or-some","spoken"],"fixed":true,"meanings":["in, at, on where, what place"]},
 {"stem":"قەيەردىكىن","pos":"pronoun","harmony":"front","lemma":"قەيەر","tags":["locative","wondering"],"start":"wondering","meanings":["in, at, on where, what place, I wonder"]},
 {"stem":"قەيەردىندۇ","pos":"pronoun","harmony":"back","lemma":"قەيەر","tags":["ablative","certainly-or-some","spoken"],"fixed":true,"meanings":["from where, what place"]},

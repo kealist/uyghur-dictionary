@@ -228,6 +228,8 @@ void main() {
       ('چوڭراق', 'larger'),
       ('كەلدى-يۇ', 'he/she/it came, but …'),
       ('كىرە-كىرمەيلا', 'had hardly entered'),
+      ('قەشقەردىنمەن', 'I am from Kashgar'),
+      ('مەكتەپتىمىز', 'we are in/at the school'),
       ('كەلگەن-كەلمىگەنلىكىنى', 'that he/she/it came or not'),
       ('چاي-پاي', 'tea and such'),
       ('گۆش-پۆشلەرنى', 'the meats and such (object)'),

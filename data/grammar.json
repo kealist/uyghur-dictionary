@@ -1896,7 +1896,7 @@
 ],
 "place": [
  {"form": "DA", "tags": ["locative"], "to": "locative"},
- {"form": "Din", "tags": ["ablative"], "to": "clitic"},
+ {"form": "Din", "tags": ["ablative"], "to": "ablative"},
  {"form": "Dek", "tags": ["like"], "harmony": "front", "to": "clitic"},
  {"form": "ce", "tags": ["as-much-as"], "harmony": "front", "to": "clitic"},
  {"form": "cilik", "tags": ["as-much-as"], "harmony": "front", "to": "clitic"}
@@ -1904,6 +1904,10 @@
 "genitive": [
  {"use": "clitic"},
  {"form": "ki", "tags": ["attributive"], "harmony": "front", "to": "nominal"}
+],
+"ablative": [
+ {"use": "clitic"},
+ {"use": "predicate"}
 ],
 "locative": [
  {"form": "lik", "tags": ["having-or-being"], "harmony": "front", "to": "nominal"},

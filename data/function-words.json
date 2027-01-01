@@ -651,7 +651,7 @@
 {"stem":"قەستەن","pos":"adverb","harmony":"front","meanings":["intentionally, deliberately, on purpose","on purpose","deliberate, intentional"],"common":3},
 {"stem":"قەلبەن","pos":"adverb","harmony":"front","meanings":["from the heart, wholeheartedly"]},
 {"stem":"قەيسەرانە","pos":"adverb","harmony":"front","meanings":["courageously","resolutely"]},
-{"stem":"قەيەر","pos":"pronoun","harmony":"front","meanings":["where"],"common":6},
+{"stem":"قەيەر","pos":"pronoun","harmony":"front","short":"قەيېر","meanings":["where"],"common":6},
 {"stem":"قەيەردىدۇ","pos":"pronoun","harmony":"back","lemma":"قەيەر","tags":["locative","certainly-or-some","spoken"],"fixed":true,"meanings":["in, at, on where, what place"]},
 {"stem":"قەيەردىكىن","pos":"pronoun","harmony":"front","lemma":"قەيەر","tags":["locative","wondering"],"start":"wondering","meanings":["in, at, on where, what place, I wonder"]},
 {"stem":"قەيەردىندۇ","pos":"pronoun","harmony":"back","lemma":"قەيەر","tags":["ablative","certainly-or-some","spoken"],"fixed":true,"meanings":["from where, what place"]},
