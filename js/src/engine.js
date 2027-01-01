@@ -10,6 +10,8 @@ const isVowel = (ch) => VOWELS.has(ch);
 const ARABIC = /^[\u0620-\u06ff]+$/;
 // Between the halves of a word: a hyphen at the end of a line, or one with a space after it.
 const LINE_END = /^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$/, HALVED = /^[-‐‑]\s+$/, SPACED = /^\s+[-‐‑]\s*$/;
+/** Where a name is said to do something, and where something is done with it. */
+const NAMED_IN = [/^([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b/i, /\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)/i];
 const IN_TEXT = /[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*/gu;
 /** A letter that English, Russian and Arabic-script keyboards do not have. */
 const SPECIAL_LETTER = /[^\P{L}a-zа-яё\u0600-\u06ff\ufb50-\ufefe]/u;
@@ -1180,7 +1182,34 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    */
   function search(english) {
     const said = english.replace(/\s+/g, " ").trim();
-    return keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
+    return asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
+  }
+
+  /**
+   * "John and I are friends", "I went with Kevin" and "Kevin loves music" are said as of "my brother",
+   * ئاكام, and the name is put in its place.
+   */
+  function asBrother(said) {
+    if (/\bbrother\b/i.test(said)) return undefined;
+    for (const shape of NAMED_IN) {
+      const typed = shape.exec(said)?.[1];
+      if (!typed) continue;
+      const known = answersTo(typed.toLowerCase())[0];
+      if (known ? known.pos !== "name" : !/^[A-Z]/.test(typed)) continue;
+      const name = typed[0].toUpperCase() + typed.slice(1), own = known ?? { lemma: name, latin: name, stem: name };
+      const at = shape.exec(said).index + shape.exec(said)[0].indexOf(typed), parts = search(said.slice(0, at) + "my brother" + said.slice(at + typed.length));
+      /** The name as said here, or nothing if its ending goes by the sounds of a name that is not known. */
+      const put = (part) => {
+        const ending = part.lemma.slice(5), asked = { "غا": "to", "دىن": "from" }[ending];
+        const form = asked && known ? answersTo(`${asked} ${typed.toLowerCase()}`).find((entry) => entry.stem === own.stem) : undefined;
+        if (!form && !["", "نى", "نىڭ", "مۇ"].includes(ending) && !ending.startsWith(" ")) return undefined;
+        return { ...part, pos: part.pos === "noun" ? "name" : part.pos, lemma: form?.lemma ?? own.lemma + ending, latin: form?.latin ?? own.latin + part.latin.slice(4), ipa: "", stem: own.stem, meanings: [part.meanings[0].replace("my brother", name)] };
+      };
+      const isBrother = (part) => part.stem === "ئاكا" && part.lemma.startsWith("ئاكام");
+      const all = parts.map((part) => (isBrother(part) ? put(part) : part)).filter(Boolean);
+      if (parts.some(isBrother) && all.length) return all;
+    }
+    return undefined;
   }
 
   /**
@@ -1189,16 +1218,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    */
   function keepingName(said) {
     const told = /^(?:my|your|his|her) name is ([a-z]{2,})\W*$/i.exec(said);
-    const typed = told?.[1] ?? said.match(/(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?= (?:is|was|will|can|has) )/g)?.find((word) => !answersTo(word.toLowerCase()).length);
+    const typed = told?.[1] ?? said.match(/(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?=['’]s |,? (?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|can['’]t|isn['’]t|wasn['’]t|loves|likes|lives|works|wants|knows|went|came|said) )/g)?.find((word) => !answersTo(word.toLowerCase()).length);
     if (!typed) return undefined;
     const known = told ? answersTo(typed.toLowerCase()) : [];
     if (known[0]?.pos === "name" || (known.length && known[0].pos !== "noun" && !/^[A-Z]/.test(typed))) return undefined;
     const name = typed[0].toUpperCase() + typed.slice(1), parts = search(said.replace(new RegExp(`\\b${typed}\\b`), "John"));
     // Mark is a sign first, but there is a name too. "I am Adam" is مەن Adam, with no ending on the name.
     const own = known.find((entry) => entry.pos === "name" && entry.meanings[0].startsWith(name)) ?? { lemma: name, latin: name, ipa: "", stem: name };
-    const isMe = (part) => part.lemma === "جونمەن", isName = (part) => part.lemma === "جون" || isMe(part);
+    const isMe = (part) => part.lemma === "جونمەن";
+    // These endings are the same after any name; to, in and from go by its sounds, which its English spelling does not tell.
+    const endings = { "جون": "", "جونمەن": "", "جوننى": "ni", "جوننىڭ": "ning", "جونمۇ": "mu" }, isName = (part) => Object.hasOwn(endings, part.lemma);
     if (!parts.some(isName)) return undefined;
-    return parts.map((part) => (isName(part) ? { ...part, lemma: isMe(part) ? `مەن ${own.lemma}` : own.lemma, latin: isMe(part) ? `men ${own.latin}` : own.latin, ipa: own.ipa, stem: own.stem, meanings: [part.meanings[0].replace("John", name)] } : part));
+    return parts.map((part) => (isName(part) ? { ...part, lemma: isMe(part) ? `مەن ${own.lemma}` : own.lemma + part.lemma.slice(3), latin: isMe(part) ? `men ${own.latin}` : own.latin + endings[part.lemma], ipa: endings[part.lemma] ? "" : own.ipa, stem: own.stem, meanings: [part.meanings[0].replace("John", name)] } : part));
   }
 
   /** "He came home, ate and slept" is "he came home and ate and slept", but "I bought bread, milk and eggs" stays. */

@@ -1870,13 +1870,54 @@ public sealed partial class UyghurDictionary
     public IReadOnlyList<Entry> Search(string english)
     {
         var said = Spaces().Replace(english, " ").Trim();
-        return KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)];
+        return AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)];
+    }
+
+    /// <summary>Where a name is said to do something, and where something is done with it.</summary>
+    private static readonly Regex[] NamedIn =
+    [
+        new(@"^([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        new(@"\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+    ];
+
+    /// <summary>
+    /// "John and I are friends", "I went with Kevin" and "Kevin loves music" are said as of "my brother",
+    /// ئاكام, and the name is put in its place.
+    /// </summary>
+    private IReadOnlyList<Entry>? AsBrother(string said)
+    {
+        if (Regex.IsMatch(said, @"\bbrother\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) return null;
+        foreach (var shape in NamedIn)
+        {
+            var found = shape.Match(said);
+            if (!found.Success) continue;
+            string typed = found.Groups[1].Value, low = typed.ToLowerInvariant();
+            var known = AnswersTo(low).FirstOrDefault();
+            if (known is not null ? known.Pos != "name" : !char.IsAsciiLetterUpper(typed[0])) continue;
+            var name = char.ToUpperInvariant(typed[0]) + typed[1..];
+            var stem = known?.Stem ?? name;
+            var at = found.Index + found.Value.IndexOf(typed, StringComparison.Ordinal);
+            var parts = Search(said[..at] + "my brother" + said[(at + typed.Length)..]);
+            // The name as said here, or nothing if its ending goes by the sounds of a name that is not known.
+            Entry? Put(Entry part)
+            {
+                var ending = part.Lemma[5..];
+                var asked = ending switch { "غا" => "to", "دىن" => "from", _ => null };
+                var form = asked is null || known is null ? null : AnswersTo($"{asked} {low}").FirstOrDefault(entry => entry.Stem == stem);
+                if (form is null && ending is not ("" or "نى" or "نىڭ" or "مۇ") && !ending.StartsWith(' ')) return null;
+                return part with { Pos = part.Pos == "noun" ? "name" : part.Pos, Lemma = form?.Lemma ?? (known?.Lemma ?? name) + ending, Latin = form?.Latin ?? (known?.Latin ?? name) + part.Latin[4..], Ipa = "", Stem = stem, Meanings = [new Regex("my brother").Replace(part.Meanings[0], name, 1)] };
+            }
+            static bool IsBrother(Entry part) => part.Stem == "ئاكا" && part.Lemma.StartsWith("ئاكام", StringComparison.Ordinal);
+            var all = parts.Select(part => IsBrother(part) ? Put(part) : part).OfType<Entry>().ToList();
+            if (parts.Any(IsBrother) && all.Count > 0) return all;
+        }
+        return null;
     }
 
     [GeneratedRegex(@"^(?:my|your|his|her) name is ([a-z]{2,})\W*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ToldName();
 
-    [GeneratedRegex(@"(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?= (?:is|was|will|can|has) )")]
+    [GeneratedRegex(@"(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?=['’]s |,? (?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|can['’]t|isn['’]t|wasn['’]t|loves|likes|lives|works|wants|knows|went|came|said) )")]
     private static partial Regex TypedName();
 
     /// <summary>
@@ -1897,10 +1938,12 @@ public sealed partial class UyghurDictionary
         var own = known.FirstOrDefault(entry => entry.Pos == "name" && entry.Meanings[0].StartsWith(name, StringComparison.Ordinal));
         string lemma = own?.Lemma ?? name, latin = own?.Latin ?? name;
         static bool IsMe(Entry part) => part.Lemma == "جونمەن";
-        static bool IsName(Entry part) => part.Lemma == "جون" || IsMe(part);
+        // These endings are the same after any name; to, in and from go by its sounds, which its English spelling does not tell.
+        static string? Ending(Entry part) => part.Lemma switch { "جون" or "جونمەن" => "", "جوننى" => "ni", "جوننىڭ" => "ning", "جونمۇ" => "mu", _ => null };
+        static bool IsName(Entry part) => Ending(part) is not null;
         if (!parts.Any(IsName)) return null;
         return [.. parts.Select(part => !IsName(part) ? part
-            : part with { Lemma = IsMe(part) ? "مەن " + lemma : lemma, Latin = IsMe(part) ? "men " + latin : latin, Ipa = own?.Ipa ?? "", Stem = own?.Stem ?? name, Meanings = [new Regex("John").Replace(part.Meanings[0], name, 1)] })];
+            : part with { Lemma = IsMe(part) ? "مەن " + lemma : lemma + part.Lemma[3..], Latin = IsMe(part) ? "men " + latin : latin + Ending(part), Ipa = Ending(part) == "" ? own?.Ipa ?? "" : "", Stem = own?.Stem ?? name, Meanings = [new Regex("John").Replace(part.Meanings[0], name, 1)] })];
     }
 
     [GeneratedRegex(@"\s+")]

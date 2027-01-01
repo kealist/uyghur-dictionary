@@ -2806,17 +2806,93 @@ class UyghurDictionary {
   /// Verbs come first for "to help", nouns for "a help" or "the help".
   List<Entry> search(String english) {
     final said = english.replaceAll(_spaces, ' ').trim();
-    return _keepingName(said) ??
+    return _asBrother(said) ??
+        _keepingName(said) ??
         [
           for (final answer in _answersTo(_joinedByAnd(said))) _asNamed(answer)
         ];
+  }
+
+  /// Where a name is said to do something, and where something is done with it.
+  static final _namedIn = [
+    RegExp(
+        r'^([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|'
+        r'teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|'
+        r'sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|'
+        r'told|read|wrote)\b',
+        caseSensitive: false),
+    RegExp(
+        r'\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|'
+        r'come|came|play|played|live|work|worked|talk|talked|talking|speak|'
+        r'spoke) with|(?:talk|talked|talking|speak|'
+        r'spoke) to) ([a-z]{3,})(?= |\W*$)',
+        caseSensitive: false),
+  ];
+  static final _brother = RegExp(r'\bbrother\b', caseSensitive: false);
+
+  /// "John and I are friends", "I went with Kevin" and "Kevin loves music" are said as
+  /// of "my brother", ئاكام, and the name is put in its place.
+  List<Entry>? _asBrother(String said) {
+    if (_brother.hasMatch(said)) return null;
+    for (final shape in _namedIn) {
+      final found = shape.firstMatch(said);
+      if (found == null) continue;
+      final typed = found[1]!, low = typed.toLowerCase();
+      final known = _answersTo(low).firstOrNull;
+      if (known != null
+          ? known.pos != 'name'
+          : !typed.startsWith(RegExp('[A-Z]'))) {
+        continue;
+      }
+      final name = typed[0].toUpperCase() + typed.substring(1);
+      final stem = known?.stem ?? name;
+      final at = found.start + found[0]!.indexOf(typed);
+      final parts =
+          search(said.replaceRange(at, at + typed.length, 'my brother'));
+      // The name as said here, or nothing if its ending goes by the sounds of a name
+      // that is not known.
+      Entry? put(Entry part) {
+        final ending = part.lemma.substring(5);
+        final asked = const {'غا': 'to', 'دىن': 'from'}[ending];
+        final form = asked == null || known == null
+            ? null
+            : _answersTo('$asked $low')
+                .where((entry) => entry.stem == stem)
+                .firstOrNull;
+        if (form == null &&
+            !const ['', 'نى', 'نىڭ', 'مۇ'].contains(ending) &&
+            !ending.startsWith(' ')) {
+          return null;
+        }
+        return Entry(
+            pos: part.pos == 'noun' ? 'name' : part.pos,
+            lemma: form?.lemma ?? (known?.lemma ?? name) + ending,
+            latin: form?.latin ??
+                (known?.latin ?? name) + part.latin.substring(4),
+            ipa: '',
+            stem: stem,
+            meanings: [part.meanings.first.replaceFirst('my brother', name)],
+            uncertain: part.uncertain);
+      }
+
+      bool isBrother(Entry part) =>
+          part.stem == 'ئاكا' && part.lemma.startsWith('ئاكام');
+      final all = [
+        for (final part in parts) isBrother(part) ? put(part) : part
+      ].nonNulls.toList();
+      if (parts.any(isBrother) && all.isNotEmpty) return all;
+    }
+    return null;
   }
 
   static final _toldName = RegExp(
       r'^(?:my|your|his|her) name is ([a-z]{2,})\W*$',
       caseSensitive: false);
   static final _typedName = RegExp(
-      r'(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?= (?:is|was|will|can|has) )');
+      r"(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?=['’]s |,? "
+      r"(?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|"
+      r"can['’]t|isn['’]t|wasn['’]t|loves|likes|lives|works|wants|knows|went|"
+      r"came|said) )");
 
   /// "My name is Adam" and "Kevin is my friend": a name that no entry has stays as it
   /// was typed. John, which has one, stands in for it, and it is put back if no ending
@@ -2848,7 +2924,16 @@ class UyghurDictionary {
         .firstOrNull;
     final lemma = own?.lemma ?? name, latin = own?.latin ?? name;
     bool isMe(Entry part) => part.lemma == 'جونمەن';
-    bool isName(Entry part) => part.lemma == 'جون' || isMe(part);
+    // These endings are the same after any name; to, in and from go by its sounds,
+    // which its English spelling does not tell.
+    const endings = {
+      'جون': '',
+      'جونمەن': '',
+      'جوننى': 'ni',
+      'جوننىڭ': 'ning',
+      'جونمۇ': 'mu',
+    };
+    bool isName(Entry part) => endings.containsKey(part.lemma);
     if (!parts.any(isName)) return null;
     return [
       for (final part in parts)
@@ -2856,9 +2941,9 @@ class UyghurDictionary {
             ? part
             : Entry(
                 pos: part.pos,
-                lemma: isMe(part) ? 'مەن $lemma' : lemma,
-                latin: isMe(part) ? 'men $latin' : latin,
-                ipa: own?.ipa ?? '',
+                lemma: isMe(part) ? 'مەن $lemma' : lemma + part.lemma.substring(3),
+                latin: isMe(part) ? 'men $latin' : latin + endings[part.lemma]!,
+                ipa: endings[part.lemma] == '' ? own?.ipa ?? '' : '',
                 stem: own?.stem ?? name,
                 meanings: [part.meanings.first.replaceFirst('John', name)],
                 uncertain: part.uncertain)
