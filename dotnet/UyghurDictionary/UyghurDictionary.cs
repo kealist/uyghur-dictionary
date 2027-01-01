@@ -336,6 +336,7 @@ public sealed partial class UyghurDictionary
         _zeros = numbers.GetProperty("zeros").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
 
         var english = grammar.GetProperty("english");
+        _sentenceEnds = [.. ListIn(english.GetProperty("sentences"), "ends").Select(end => new Regex(end, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))];
         var casual = english.GetProperty("casual");
         _casualAlone = casual.GetProperty("alone").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _casualWords = casual.GetProperty("words").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -1874,7 +1875,7 @@ public sealed partial class UyghurDictionary
     public IReadOnlyList<Entry> Search(string english)
     {
         var said = InFull(Spaces().Replace(english, " ").Trim());
-        return AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)];
+        return EachSentence(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)];
     }
 
     /// <summary>Where a name is said to do something, and where something is done with it.</summary>
@@ -1952,6 +1953,38 @@ public sealed partial class UyghurDictionary
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
+
+    private readonly Regex[] _sentenceEnds;
+
+    private static string InLetters(string text) => Regex.Replace(text.ToLowerInvariant(), "[^a-z' ]", "").Trim();
+
+    /// <summary>The one answer for the whole of a sentence, or nothing if each answer is for a part of it. "Wait!" is a command.</summary>
+    private Entry? BestOf(string sentence, IReadOnlyList<Entry> answers)
+    {
+        var whole = InLetters(sentence);
+        var isWord = !whole.Contains(' ');
+        var first = answers.FirstOrDefault();
+        var same = answers.FirstOrDefault(entry => entry.Meanings.Any(meaning => meaning.Split(',', ';', '(').Any(one => InLetters(one) == whole)));
+        if (first is null || (!isWord && same is null)) return null;
+        if (first.Pos != "verb" || !first.Meanings[0].StartsWith("to ", StringComparison.Ordinal)) return first;
+        return (isWord ? Search($"please {whole}").FirstOrDefault() : same) ?? first;
+    }
+
+    /// <summary>"Hello! Where are you from?" is two sentences, each with its own answers; of several for the whole of one, the best.</summary>
+    private IReadOnlyList<Entry>? EachSentence(string said)
+    {
+        foreach (var end in _sentenceEnds)
+        {
+            var sentences = end.Split(said);
+            if (sentences.Length < 2) continue;
+            return [.. sentences.SelectMany(sentence =>
+            {
+                var answers = Search(sentence);
+                return BestOf(sentence, answers) is { } best ? [best] : answers;
+            })];
+        }
+        return null;
+    }
 
     private readonly Dictionary<string, string> _casualAlone, _casualWords;
     private readonly (Regex Said, string As)[] _casualPhrases;

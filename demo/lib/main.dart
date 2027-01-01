@@ -872,9 +872,50 @@ bool _isWordByWord(String text, List<Entry> english) {
       .any((one) => shared.any((other) => one.intersection(other).isEmpty));
 }
 
+/// Where a sentence ends, and "hello" before one, as the dictionary has it.
+final _sentenceEnds = [
+  for (final end in const [
+    r"""(?<=[.?!])(?<!\b(?:mr|mrs|ms|dr|st|vs|[a-z])\.) +(?=[a-z"'])""",
+    r"""(?<=^(?:hello|hello there|hi|hi there|hey|yes|yeah|no|ok|okay|wow|of course|good morning|good evening|good night|good day|thank you|thanks|fine|i am fine|i'm fine|my friend|my dear|mother|father|mom|mum|dad|teacher|doctor|sir)), +(?!thank|and (?!you))|(?<=[a-z ]{4}), +(?=(?:my friend|thank you|thanks|goodbye|bye|teacher|mother|father|doctor)[.!]*$)"""
+  ])
+    RegExp(end, caseSensitive: false)
+];
+
+/// The dictionary's one answer for the whole of a sentence, which it gives among others.
+Entry? _wholeOf(String sentence) {
+  final said = sentence.replaceAll(RegExp(r'[.?!]+$'), '');
+  final among = searchFor('hello! $said');
+  return among.length == 2 ? among[1] : null;
+}
+
+/// "Hello! Where are you from?": each sentence in Uyghur, with the signs between them.
+String? _together(List<String> sentences) {
+  final said = <String>[];
+  for (final (i, sentence) in sentences.indexed) {
+    final answers = searchFor(sentence);
+    if (answers.isEmpty || missingIn(sentence, answers).isNotEmpty) return null;
+    final uyghur = answers.length == 1
+        ? answers[0].lemma
+        : sentenceShown(sentence, answers) ?? _wholeOf(sentence)?.lemma;
+    if (uyghur == null) return null;
+    final sign = switch (sentence[sentence.length - 1]) {
+      '?' => '؟',
+      '.' => '.',
+      '!' => '!',
+      _ => i < sentences.length - 1 ? '،' : ''
+    };
+    said.add('$uyghur$sign');
+  }
+  return said.join(' ');
+}
+
 /// The whole sentence in Uyghur that is shown above the answers for its parts, or null.
 String? sentenceShown(String typed, List<Entry> english) {
   final text = uyghur.inFull(typed);
+  for (final end in _sentenceEnds) {
+    final sentences = text.trim().split(end);
+    if (sentences.length > 1) return _together(sentences);
+  }
   if (!text.trim().contains(' ') || missingIn(text, english).isNotEmpty) {
     return null;
   }

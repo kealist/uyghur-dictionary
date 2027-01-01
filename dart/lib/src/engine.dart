@@ -2806,7 +2806,8 @@ class UyghurDictionary {
   /// Verbs come first for "to help", nouns for "a help" or "the help".
   List<Entry> search(String english) {
     final said = inFull(english.replaceAll(_spaces, ' ').trim());
-    return _asBrother(said) ??
+    return _eachSentence(said) ??
+        _asBrother(said) ??
         _keepingName(said) ??
         [
           for (final answer in _answersTo(_joinedByAnd(said))) _asNamed(answer)
@@ -13778,6 +13779,50 @@ class UyghurDictionary {
   }();
 
   static final _englishWord = RegExp(r'^[a-z]{3,}$');
+
+  late final _sentenceEnds = [
+    for (final end in (_english['sentences'] as Map)['ends'] as List)
+      RegExp(end as String, caseSensitive: false)
+  ];
+  static final _noLetter = RegExp("[^a-z' ]");
+  static String _inLetters(String text) =>
+      text.toLowerCase().replaceAll(_noLetter, '').trim();
+
+  static final _meaningEnd = RegExp('[,;(]');
+
+  /// The one answer for the whole of a sentence, or null if each answer is for a part
+  /// of it. "Wait!" is a command.
+  Entry? _bestOf(String sentence, List<Entry> answers) {
+    final whole = _inLetters(sentence), isWord = !whole.contains(' ');
+    final first = answers.firstOrNull;
+    final same = answers
+        .where((entry) => entry.meanings.any((meaning) =>
+            meaning.split(_meaningEnd).any((one) => _inLetters(one) == whole)))
+        .firstOrNull;
+    if (first == null || !isWord && same == null) return null;
+    if (first.pos != 'verb' || !first.meanings.first.startsWith('to ')) {
+      return first;
+    }
+    return (isWord ? search('please $whole').firstOrNull : same) ?? first;
+  }
+
+  /// "Hello! Where are you from?" is two sentences, each with its own answers; of
+  /// several for the whole of one, the best.
+  List<Entry>? _eachSentence(String said) {
+    for (final end in _sentenceEnds) {
+      final sentences = said.split(end);
+      if (sentences.length < 2) continue;
+      return [
+        for (final sentence in sentences)
+          if (search(sentence) case final answers)
+            if (_bestOf(sentence, answers) case final best?)
+              best
+            else
+              ...answers
+      ];
+    }
+    return null;
+  }
 
   late final _casual = _english['casual'] as Map;
   late final _casualPhrases = [

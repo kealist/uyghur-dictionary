@@ -318,6 +318,21 @@ String? _ordered(String text, List<Entry> parts) {
       parts[1].lemma.startsWith('ئەڭ ')) {
     return _lemmas(parts);
   }
+  // "Is it good or bad"
+  if (parts.length == 2 &&
+      asked.contains(' or ') &&
+      parts.every((e) => e.lemma.endsWith('مۇ'))) {
+    return _lemmas(parts);
+  }
+  // "Maybe he is at home"
+  if (parts.length > 1 &&
+      parts[0].lemma == 'بەلكىم' &&
+      asked.startsWith('maybe ')) {
+    final rest = parts.length == 2
+        ? parts[1].lemma
+        : inUyghurOrder(asked.substring(6), parts.sublist(1));
+    if (rest != null) return 'بەلكىم $rest';
+  }
   // "What books do you read" is said as which books.
   if (asked.startsWith('what ') && parts.any((e) => e.lemma == 'قايسى')) {
     return inUyghurOrder('which ${asked.substring(5)}', parts);

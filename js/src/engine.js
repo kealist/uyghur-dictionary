@@ -1182,7 +1182,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    */
   function search(english) {
     const said = inFull(english.replace(/\s+/g, " ").trim());
-    return asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
+    return eachSentence(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
   }
 
   /**
@@ -1230,6 +1230,31 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const endings = { "جون": "", "جونمەن": "", "جوننى": "ni", "جوننىڭ": "ning", "جونمۇ": "mu" }, isName = (part) => Object.hasOwn(endings, part.lemma);
     if (!parts.some(isName)) return undefined;
     return parts.map((part) => (isName(part) ? { ...part, lemma: isMe(part) ? `مەن ${own.lemma}` : own.lemma + part.lemma.slice(3), latin: isMe(part) ? `men ${own.latin}` : own.latin + endings[part.lemma], ipa: endings[part.lemma] ? "" : own.ipa, stem: own.stem, meanings: [part.meanings[0].replace("John", name)] } : part));
+  }
+
+  const sentenceEnds = grammar.english.sentences.ends.map((end) => new RegExp(end, "i"));
+  const inLetters = (text) => text.toLowerCase().replace(/[^a-z' ]/g, "").trim();
+
+  /** The one answer for the whole of a sentence, or nothing if each answer is for a part of it. "Wait!" is a command. */
+  function bestOf(sentence, answers) {
+    const whole = inLetters(sentence), isWord = !whole.includes(" "), first = answers[0];
+    const same = answers.find((entry) => entry.meanings.some((meaning) => meaning.split(/[,;(]/).some((one) => inLetters(one) === whole)));
+    if (!first || (!isWord && !same)) return undefined;
+    if (first.pos !== "verb" || !first.meanings[0].startsWith("to ")) return first;
+    return (isWord ? search(`please ${whole}`)[0] : same) ?? first;
+  }
+
+  /** "Hello! Where are you from?" is two sentences, each with its own answers; of several for the whole of one, the best. */
+  function eachSentence(said) {
+    for (const end of sentenceEnds) {
+      const sentences = said.split(end);
+      if (sentences.length < 2) continue;
+      return sentences.flatMap((sentence) => {
+        const answers = search(sentence), best = bestOf(sentence, answers);
+        return best ? [best] : answers;
+      });
+    }
+    return undefined;
   }
 
   const casual = grammar.english.casual, casualPhrases = casual.phrases.map(([said, as]) => [new RegExp(said, "gi"), as]);
