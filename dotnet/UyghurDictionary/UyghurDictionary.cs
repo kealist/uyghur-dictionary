@@ -1854,7 +1854,41 @@ public sealed partial class UyghurDictionary
     /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
     /// Verbs come first for "to help", nouns for "a help" or "the help".
     /// </summary>
-    public IReadOnlyList<Entry> Search(string english) => [.. AnswersTo(JoinedByAnd(Spaces().Replace(english, " ").Trim())).Select(AsNamed)];
+    public IReadOnlyList<Entry> Search(string english)
+    {
+        var said = Spaces().Replace(english, " ").Trim();
+        return KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)];
+    }
+
+    [GeneratedRegex(@"^(?:my|your|his|her) name is ([a-z]{2,})\W*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ToldName();
+
+    [GeneratedRegex(@"(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?= (?:is|was|will|can|has) )")]
+    private static partial Regex TypedName();
+
+    /// <summary>
+    /// "My name is Adam" and "Kevin is my friend": a name that no entry has stays as it was typed.
+    /// John, which has one, stands in for it, and it is put back if no ending was added.
+    /// </summary>
+    private IReadOnlyList<Entry>? KeepingName(string said)
+    {
+        var told = ToldName().Match(said);
+        var typed = told.Success ? told.Groups[1].Value
+            : TypedName().Matches(said).Select(word => word.Value).FirstOrDefault(word => AnswersTo(word.ToLowerInvariant()).Count == 0);
+        if (typed is null) return null;
+        var known = told.Success ? AnswersTo(typed.ToLowerInvariant()) : [];
+        if ((known.Count > 0 && known[0].Pos == "name") || (known.Count > 0 && known[0].Pos != "noun" && !char.IsAsciiLetterUpper(typed[0]))) return null;
+        var name = char.ToUpperInvariant(typed[0]) + typed[1..];
+        var parts = Search(new Regex($@"\b{typed}\b").Replace(said, "John", 1));
+        // Mark is a sign first, but there is a name too. "I am Adam" is مەن Adam, with no ending on the name.
+        var own = known.FirstOrDefault(entry => entry.Pos == "name" && entry.Meanings[0].StartsWith(name, StringComparison.Ordinal));
+        string lemma = own?.Lemma ?? name, latin = own?.Latin ?? name;
+        static bool IsMe(Entry part) => part.Lemma == "جونمەن";
+        static bool IsName(Entry part) => part.Lemma == "جون" || IsMe(part);
+        if (!parts.Any(IsName)) return null;
+        return [.. parts.Select(part => !IsName(part) ? part
+            : part with { Lemma = IsMe(part) ? "مەن " + lemma : lemma, Latin = IsMe(part) ? "men " + latin : latin, Ipa = own?.Ipa ?? "", Stem = own?.Stem ?? name, Meanings = [new Regex("John").Replace(part.Meanings[0], name, 1)] })];
+    }
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();

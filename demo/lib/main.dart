@@ -843,7 +843,10 @@ List<String> missingIn(String text, [List<Entry> answers = const []]) => [
               word.toLowerCase() != 'cannot' &&
               !word.contains(RegExp(r'[\u2019\x27]')) &&
               searchFor(word).isEmpty &&
-              !answers.any((e) => e.meanings.contains(word.toLowerCase())))
+              // A name that no entry has is kept as it was typed: مەن Adam.
+              !answers.any((e) =>
+                  e.meanings.contains(word.toLowerCase()) ||
+                  e.stem.toLowerCase() == word.toLowerCase()))
             word,
     ];
 

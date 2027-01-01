@@ -2779,11 +2779,66 @@ class UyghurDictionary {
   /// A phrase that no entry has is answered part by part, without small words such
   /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
   /// Verbs come first for "to help", nouns for "a help" or "the help".
-  List<Entry> search(String english) => [
-        for (final answer in _answersTo(
-            _joinedByAnd(english.replaceAll(_spaces, ' ').trim())))
-          _asNamed(answer)
-      ];
+  List<Entry> search(String english) {
+    final said = english.replaceAll(_spaces, ' ').trim();
+    return _keepingName(said) ??
+        [
+          for (final answer in _answersTo(_joinedByAnd(said))) _asNamed(answer)
+        ];
+  }
+
+  static final _toldName = RegExp(
+      r'^(?:my|your|his|her) name is ([a-z]{2,})\W*$',
+      caseSensitive: false);
+  static final _typedName = RegExp(
+      r'(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?= (?:is|was|will|can|has) )');
+
+  /// "My name is Adam" and "Kevin is my friend": a name that no entry has stays as it
+  /// was typed. John, which has one, stands in for it, and it is put back if no ending
+  /// was added.
+  List<Entry>? _keepingName(String said) {
+    final told = _toldName.firstMatch(said)?[1];
+    final typed = told ??
+        _typedName
+            .allMatches(said)
+            .map((m) => m[0]!)
+            .where((word) => _answersTo(word.toLowerCase()).isEmpty)
+            .firstOrNull;
+    if (typed == null) return null;
+    final known =
+        told == null ? const <Entry>[] : _answersTo(typed.toLowerCase());
+    if (known.firstOrNull?.pos == 'name' ||
+        known.isNotEmpty &&
+            known.first.pos != 'noun' &&
+            !typed.startsWith(RegExp('[A-Z]'))) {
+      return null;
+    }
+    final name = typed[0].toUpperCase() + typed.substring(1);
+    final parts = search(said.replaceFirst(RegExp('\\b$typed\\b'), 'John'));
+    // Mark is a sign first, but there is a name too. "I am Adam" is مەن Adam, with no
+    // ending on the name.
+    final own = known
+        .where((entry) =>
+            entry.pos == 'name' && entry.meanings.first.startsWith(name))
+        .firstOrNull;
+    final lemma = own?.lemma ?? name, latin = own?.latin ?? name;
+    bool isMe(Entry part) => part.lemma == 'جونمەن';
+    bool isName(Entry part) => part.lemma == 'جون' || isMe(part);
+    if (!parts.any(isName)) return null;
+    return [
+      for (final part in parts)
+        !isName(part)
+            ? part
+            : Entry(
+                pos: part.pos,
+                lemma: isMe(part) ? 'مەن $lemma' : lemma,
+                latin: isMe(part) ? 'men $latin' : latin,
+                ipa: own?.ipa ?? '',
+                stem: own?.stem ?? name,
+                meanings: [part.meanings.first.replaceFirst('John', name)],
+                uncertain: part.uncertain)
+    ];
+  }
 
   static final _listed = RegExp(
       r'^ *(i|you|he|she|we|they|(my|your|his|her|our|their|the) [a-z]+) '

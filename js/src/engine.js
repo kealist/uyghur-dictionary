@@ -1170,7 +1170,26 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * Verbs come first for "to help", nouns for "a help" or "the help".
    */
   function search(english) {
-    return answersTo(joinedByAnd(english.replace(/\s+/g, " ").trim())).map(asNamed);
+    const said = english.replace(/\s+/g, " ").trim();
+    return keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
+  }
+
+  /**
+   * "My name is Adam" and "Kevin is my friend": a name that no entry has stays as it was typed.
+   * John, which has one, stands in for it, and it is put back if no ending was added.
+   */
+  function keepingName(said) {
+    const told = /^(?:my|your|his|her) name is ([a-z]{2,})\W*$/i.exec(said);
+    const typed = told?.[1] ?? said.match(/(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?= (?:is|was|will|can|has) )/g)?.find((word) => !answersTo(word.toLowerCase()).length);
+    if (!typed) return undefined;
+    const known = told ? answersTo(typed.toLowerCase()) : [];
+    if (known[0]?.pos === "name" || (known.length && known[0].pos !== "noun" && !/^[A-Z]/.test(typed))) return undefined;
+    const name = typed[0].toUpperCase() + typed.slice(1), parts = search(said.replace(new RegExp(`\\b${typed}\\b`), "John"));
+    // Mark is a sign first, but there is a name too. "I am Adam" is مەن Adam, with no ending on the name.
+    const own = known.find((entry) => entry.pos === "name" && entry.meanings[0].startsWith(name)) ?? { lemma: name, latin: name, ipa: "", stem: name };
+    const isMe = (part) => part.lemma === "جونمەن", isName = (part) => part.lemma === "جون" || isMe(part);
+    if (!parts.some(isName)) return undefined;
+    return parts.map((part) => (isName(part) ? { ...part, lemma: isMe(part) ? `مەن ${own.lemma}` : own.lemma, latin: isMe(part) ? `men ${own.latin}` : own.latin, ipa: own.ipa, stem: own.stem, meanings: [part.meanings[0].replace("John", name)] } : part));
   }
 
   /** "He came home, ate and slept" is "he came home and ate and slept", but "I bought bread, milk and eggs" stays. */

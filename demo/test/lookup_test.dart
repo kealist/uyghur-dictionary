@@ -1573,6 +1573,9 @@ void main() {
         'I will be right back',
         'دەرھال قايتىمەن'
       ),
+      ('My name is Adam', 'مېنىڭ ئىسمىم Adam'),
+      ('Kevin is my friend', 'Kevin دوستۇم'),
+      ('Adam will come tomorrow', 'Adam ئەتە كېلىدۇ'),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
