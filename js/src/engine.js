@@ -1542,9 +1542,44 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   // "#", "=" and "|" are the table's own marks, so any in what was asked are left out.
   const withoutMarks = (english) => (/[#=|]/.test(english) ? english.replace(/[#=|\s]+/g, " ") : english);
 
+  const { whether } = grammar.english, whetherSaid = new RegExp(whether.pattern);
+
+  /** "I do not know if he will come": whether he will come is that he will come or not, كېلىدىغان-كەلمەيدىغانلىقىنى. */
+  function comesOrNot(said) {
+    const asked = whetherSaid.exec(said);
+    if (!asked) return undefined;
+    const lone = Object.hasOwn(whether.lone, asked[1]) && whether.lone[asked[1]];
+    const first = lone ? [{ ...inWords(lone[0], asked[1]), pos: "verb", stem: lone[1] }] : answersTo(asked[1]), told = answersTo(whether.told + asked[2]).filter((part) => part.lemma !== whether.teller);
+    for (let i = told.length - 1; i >= 0 && first.length; i--) {
+      const lemma = orNot(told[i]);
+      if (!lemma) continue;
+      told[i] = { ...inWords(lemma, told[i].meanings[0].replace(/^that /, "if ")), pos: told[i].pos, stem: told[i].stem };
+      return [...first, ...told];
+    }
+    return undefined;
+  }
+
+  /** كەلگەنلىكىنى, "that he came", as "whether he came": كەلگەن-كەلمىگەنلىكىنى. */
+  function orNot({ lemma, pos, stem }) {
+    const being = whether.being.find(([is]) => lemma.includes(is));
+    if (being) return lemma.replace(...being);
+    if (pos !== "verb" || !stem) return undefined;
+    const verb = stem.split(" ").at(-1);
+    for (const before of whether.before) for (const tense of whether.tenses) for (const owner of whether.owners) {
+      const start = before ? [before] : [], rest = ["participle", tense, whether.ending, owner, "accusative"];
+      const is = conjugate(verb, [...start, ...rest])[0];
+      if (!is || !(lemma === is || lemma.endsWith(` ${is}`))) continue;
+      const plain = conjugate(verb, [...start, "participle", tense])[0], not = conjugate(verb, [...start, "negative", ...rest])[0];
+      return plain && not && `${lemma.slice(0, -is.length)}${plain}-${not}`;
+    }
+    return undefined;
+  }
+
   function smoothed(english) {
     const said = withoutMarks(english).trim().toLowerCase().replace(/[.?!]+$/, "");
     if (said.includes("  ")) return undefined;
+    const isOrNot = comesOrNot(said);
+    if (isOrNot) return isOrNot;
     for (const { said: pattern, as, back = [], drop, cut, put = "" } of smoother) {
       if (!pattern.test(said)) continue;
       const parts = said.replace(pattern, as).split(" | ").map((piece) => (piece.startsWith("#") ? [{ ...inWords(piece.slice(1).split("=")[0], piece.split("=")[1] ?? english.trim().replace(/[.?!]+$/, "")), pos: piece.split("=")[2] ?? "interjection" }] : piece.startsWith("=") ? answersTo(piece.slice(1)).slice(0, 1) : answersTo(piece.trim())));

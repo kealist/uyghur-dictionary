@@ -563,6 +563,13 @@ public sealed partial class UyghurDictionary
             p.Value.TryGetProperty("tags", out var tags) ? [.. tags.EnumerateArray().Select(tag => tag.GetString()!)] : null,
             Part(p.Value, "after"), Part(p.Value, "english"), Part(p.Value, "alone")));
         _smallWords = english.GetProperty("skip").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        var whether = english.GetProperty("whether");
+        string[] WhetherAll(string name) => [.. whether.GetProperty(name).EnumerateArray().Select(one => one.GetString()!)];
+        _whetherSaid = new Regex(whether.GetProperty("pattern").GetString()!, RegexOptions.CultureInvariant);
+        (_whetherTold, _whetherTeller, _whetherEnding) = (whether.GetProperty("told").GetString()!, whether.GetProperty("teller").GetString()!, whether.GetProperty("ending").GetString()!);
+        _whetherLone = whether.GetProperty("lone").EnumerateObject().ToDictionary(p => p.Name, p => (p.Value[0].GetString()!, p.Value[1].GetString()!));
+        _whetherBeing = [.. whether.GetProperty("being").EnumerateArray().Select(pair => (pair[0].GetString()!, pair[1].GetString()!))];
+        (_whetherBefore, _whetherTenses, _whetherOwners) = (WhetherAll("before"), WhetherAll("tenses"), WhetherAll("owners"));
         _smoother = [.. english.GetProperty("plainer").EnumerateArray().Select(rule => (
             new Regex(rule.GetProperty("said").GetString()!, RegexOptions.CultureInvariant),
             rule.GetProperty("as").GetString()!,
@@ -2371,10 +2378,54 @@ public sealed partial class UyghurDictionary
     private static string WithoutMarks(string english) =>
         english.IndexOfAny(['#', '=', '|']) < 0 ? english : Regex.Replace(english, @"[#=|\s]+", " ");
 
+    private readonly Regex _whetherSaid;
+    private readonly string _whetherTold, _whetherTeller, _whetherEnding;
+    private readonly List<(string Is, string OrNot)> _whetherBeing;
+    private readonly Dictionary<string, (string Said, string Stem)> _whetherLone;
+    private readonly string[] _whetherBefore, _whetherTenses, _whetherOwners;
+
+    // "I do not know if he will come": whether he will come is that he will come or not, كېلىدىغان-كەلمەيدىغانلىقىنى.
+    private List<Entry>? ComesOrNot(string said)
+    {
+        if (_whetherSaid.Match(said) is not { Success: true } asked) return null;
+        var lead = asked.Groups[1].Value;
+        var first = _whetherLone.TryGetValue(lead, out var lone) ? [InWords(lone.Said, lead) with { Pos = "verb", Stem = lone.Stem }] : AnswersTo(lead);
+        var told = AnswersTo(_whetherTold + asked.Groups[2].Value).Where(part => part.Lemma != _whetherTeller).ToList();
+        for (var i = told.Count - 1; i >= 0 && first.Count > 0; i--)
+        {
+            if (OrNot(told[i]) is not { } lemma) continue;
+            told[i] = InWords(lemma, Regex.Replace(told[i].Meanings[0], "^that ", "if ")) with { Pos = told[i].Pos, Stem = told[i].Stem };
+            return [.. first, .. told];
+        }
+        return null;
+    }
+
+    // كەلگەنلىكىنى, "that he came", as "whether he came": كەلگەن-كەلمىگەنلىكىنى.
+    private string? OrNot(Entry entry)
+    {
+        var lemma = entry.Lemma;
+        foreach (var (being, both) in _whetherBeing)
+            if (lemma.IndexOf(being, StringComparison.Ordinal) is var at and >= 0) return lemma[..at] + both + lemma[(at + being.Length)..];
+        if (entry.Pos != "verb" || string.IsNullOrEmpty(entry.Stem)) return null;
+        var verb = entry.Stem.Split(' ')[^1];
+        foreach (var before in _whetherBefore)
+            foreach (var tense in _whetherTenses)
+                foreach (var owner in _whetherOwners)
+                {
+                    string[] start = before.Length > 0 ? [before] : [], rest = ["participle", tense, _whetherEnding, owner, "accusative"];
+                    if (Conjugate(verb, [.. start, .. rest]).FirstOrDefault() is not { } it || !(lemma == it || lemma.EndsWith(" " + it, StringComparison.Ordinal))) continue;
+                    var plain = Conjugate(verb, [.. start, "participle", tense]).FirstOrDefault();
+                    var not = Conjugate(verb, [.. start, "negative", .. rest]).FirstOrDefault();
+                    return plain is null || not is null ? null : $"{lemma[..^it.Length]}{plain}-{not}";
+                }
+        return null;
+    }
+
     private IReadOnlyList<Entry>? Smoothed(string english)
     {
         var said = WithoutMarks(english).Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
         if (said.Contains("  ")) return null;
+        if (ComesOrNot(said) is { } isOrNot) return isOrNot;
         foreach (var (pattern, asSaid, back, drop, cut, put) in _smoother)
         {
             if (pattern.Match(said) is not { Success: true } match) continue;

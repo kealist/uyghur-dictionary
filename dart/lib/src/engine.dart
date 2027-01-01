@@ -4081,12 +4081,83 @@ class UyghurDictionary {
       ? english.replaceAll(RegExp(r'[#=|\s]+'), ' ')
       : english;
 
+  late final _whether = _english['whether'] as Map;
+  late final _whetherSaid = RegExp(_whether['pattern'] as String);
+
+  /// "I do not know if he will come": whether he will come is that he will
+  /// come or not, كېلىدىغان-كەلمەيدىغانلىقىنى.
+  List<Entry>? _comesOrNot(String said) {
+    final asked = _whetherSaid.firstMatch(said);
+    if (asked == null) return null;
+    final lone = (_whether['lone'] as Map)[asked[1]] as List?;
+    final first = lone == null
+            ? _answersTo(asked[1]!)
+            : [
+                _inWords(
+                    lone[0] as String, asked[1]!, 'verb', lone[1] as String)
+              ],
+        told = _answersTo('${_whether['told']}${asked[2]}')
+            .where((part) => part.lemma != _whether['teller'])
+            .toList();
+    for (var i = told.length - 1; i >= 0 && first.isNotEmpty; i--) {
+      final lemma = _orNot(told[i]);
+      if (lemma == null) continue;
+      told[i] = _inWords(
+          lemma,
+          told[i].meanings.first.replaceFirst(RegExp('^that '), 'if '),
+          told[i].pos,
+          told[i].stem);
+      return [...first, ...told];
+    }
+    return null;
+  }
+
+  /// كەلگەنلىكىنى, "that he came", as "whether he came":
+  /// كەلگەن-كەلمىگەنلىكىنى.
+  String? _orNot(Entry entry) {
+    final lemma = entry.lemma;
+    for (final being in _whether['being'] as List) {
+      if (lemma.contains(being[0] as String)) {
+        return lemma.replaceFirst(being[0] as String, being[1] as String);
+      }
+    }
+    if (entry.pos != 'verb' || entry.stem.isEmpty) return null;
+    final verb = entry.stem.split(' ').last;
+    List<String> list(String name) => (_whether[name] as List).cast<String>();
+    for (final before in list('before')) {
+      for (final tense in list('tenses')) {
+        for (final owner in list('owners')) {
+          final start = [if (before.isNotEmpty) before];
+          final rest = [
+            'participle',
+            tense,
+            _whether['ending'] as String,
+            owner,
+            'accusative'
+          ];
+          final it = conjugate(verb, [...start, ...rest]).firstOrNull;
+          if (it == null || !(lemma == it || lemma.endsWith(' $it'))) continue;
+          final plain =
+              conjugate(verb, [...start, 'participle', tense]).firstOrNull;
+          final not =
+              conjugate(verb, [...start, 'negative', ...rest]).firstOrNull;
+          return plain == null || not == null
+              ? null
+              : '${lemma.substring(0, lemma.length - it.length)}$plain-$not';
+        }
+      }
+    }
+    return null;
+  }
+
   List<Entry>? _smoothed(String english) {
     final said = _withoutMarks(english)
         .trim()
         .toLowerCase()
         .replaceFirst(RegExp(r'[.?!]+$'), '');
     if (said.contains('  ')) return null;
+    final isOrNot = _comesOrNot(said);
+    if (isOrNot != null) return isOrNot;
     for (final (pattern, rule) in _smoother) {
       final match = pattern.firstMatch(said);
       if (match == null) continue;

@@ -71,7 +71,12 @@
     "alsoHow": ["slow","slowly","sick","patient","wrong","light"],
     "asQuality": ["patient","light"],
     "justDoing": ["worrying","leading","following","enjoying","floating","covering"],
+    "whether": {"about":"'I do not know if he will come' is ئۇنىڭ كېلىدىغان-كەلمەيدىغانلىقىنى بىلمەيمەن: that he will come or not. The first form is as it is, the second denied.","pattern":"^((?!let |if |as )(?:(?! if | whether )[^,])*\\b(?:ask|asks|asked|asking|know|knows|knew|sure|remember)(?: (?:me|you|him|her|us|them|(?:the|my|your|his|her|our|their) [a-z]+))?) (?:if|whether) ([^,]+?)(?: or not)?$","lone":{"do you know":["بىلەمسىز","بىل"]},"told":"they know that ","teller":"بىلىدۇ","being":[["ئىكەنلىك","ئىكەن-ئەمەسلىك"],["بارلىقى","بار-يوقلۇقى"]],"before":["","progressive","ability"],"tenses":["past","present-future"],"ending":"having-or-being","owners":["my","your-polite","his-her-its-their","our"]},
     "plainer": [
+      {"said":"^i wonder (?:if|whether) (i|you|he|she|it|we|they) (am|is|are|was|were|will|can|has|have) (.+)$","as":"=i wonder | $2 $1 $3"},
+      {"said":"^((?:i|you|he|she|we|they)(?: will| did)? asks?(?:ed)?(?: (?:me|you|him|her|us|them))?|ask (?:him|her|them)) what time it (?:is|was)$","as":"$1 | #سائەت قانچە بولغانلىقىنى=what time it is=noun"},
+      {"said":"^((?:.* )?(?:tell|tells|told) (?:me|you|him|her|us|them|(?:the|my|your|his|her|our|their) [a-z]+)) (?:that )?((?:i|you|he|she|it|we|they|(?:the|my|your|his|her|our|their) [a-z]+) (?:am|is|are|was|were) not (?!.*ing\\b).+)$","as":"$1 | they know that $2","drop":"بىلىدۇ"},
+      {"said":"^((?:i|you|he|she|we|they|(?:the|my|your|his|her|our|their) [a-z]+) said) that ((?:i|you|he|she|it|we|they|(?:the|my|your|his|her|our|their) [a-z]+) (?:am|is|are|was|were) not (?!.*ing\\b).+)$","as":"$1 | they know that $2","drop":"بىلىدۇ"},
       {"said":"^(?:please )?((?:take off|close|open|brush|raise|lower) your (?:shoes|eyes|mouth|teeth|hand|voice)) and (?!then )([a-z]+.*)$","as":"$1 | please $2"},
       {"said":"^(?:please )?take off your shoes(?: please)?$","as":"#ئايىغىڭىزنى سېلىڭ=take off your shoes=verb"},
       {"said":"^(?:please )?(?:do not|don't) take off your shoes$","as":"#ئايىغىڭىزنى سالماڭ=don't take off your shoes=verb"},

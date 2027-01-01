@@ -93,6 +93,31 @@ String? _half(String text, List<Entry> parts) =>
     parts.length == 1 ? parts[0].lemma : inUyghurOrder(text, parts);
 
 String? inUyghurOrder(String text, List<Entry> parts) {
+  // "I do not know if he will come" asks nothing of his coming: it goes like "that he will come".
+  final orNot = RegExp(' (?:if|whether) ', caseSensitive: false);
+  if (orNot.hasMatch(text) &&
+      parts.any((part) =>
+          RegExp('-.*(لىق|لىك|لۇق).*نى\$').hasMatch(part.lemma))) {
+    final said = inUyghurOrder(text.replaceFirst(orNot, ' that '), [
+      for (final part in parts)
+        _meaning(part).startsWith('if ')
+            ? _as(part, part.lemma,
+                _meaning(part).replaceFirst(RegExp('^if '), 'that '))
+            : part
+    ]);
+    // "Do you know if he is here": what is asked about, and then the verb.
+    return said ??
+        (parts[0].pos == 'verb' && parts.last.lemma.endsWith('نى')
+            ? _lemmas([...parts.skip(1), parts[0]])
+            : null);
+  }
+  // "Tell him that I am not here" and "ask him what time it is": whom, what, and then the verb.
+  if (parts.length == 3 &&
+      parts[0].pos == 'verb' &&
+      RegExp('^(please )?(tell|ask) ', caseSensitive: false).hasMatch(text) &&
+      RegExp('(ئەمەس|بولغان)لى[قك].*نى\$').hasMatch(parts[2].lemma)) {
+    return _lemmas([parts[1], parts[2], parts[0]]);
+  }
   // "I am glad you came" is "I am glad that you came".
   if (parts.length > 1 && _meaning(parts[1]).startsWith('that ')) {
     final felt = RegExp(

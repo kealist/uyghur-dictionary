@@ -1231,6 +1231,26 @@ void main() {
       ('she looks as if she is sick', 'كېسەل كۆرۈنىدۇ'),
       ('the train came on time', 'پويىز ۋاقتىدا كەلدى'),
       (
+        'I do not know if he will come',
+        'ئۇنىڭ كېلىدىغان-كەلمەيدىغانلىقىنى بىلمەيمەن'
+      ),
+      (
+        'he asked me if I was coming',
+        'مەندىن مېنىڭ كېلىۋاتقان-كېلىۋاتمىغانلىقىمنى سورىدى'
+      ),
+      (
+        'do you know if he is here',
+        'ئۇنىڭ بۇ يەردە ئىكەن-ئەمەسلىكىنى بىلەمسىز'
+      ),
+      (
+        'tell him that I am not here',
+        'ئۇنىڭغا مېنىڭ بۇ يەردە ئەمەسلىكىمنى ئېيتىڭ'
+      ),
+      (
+        'ask him what time it is',
+        'ئۇنىڭدىن سائەت قانچە بولغانلىقىنى سوراڭ'
+      ),
+      (
         'open the door and then sit down',
         'ئىشىكنى ئېچىڭ، ئاندىن ئولتۇرۇڭ'
       ),
