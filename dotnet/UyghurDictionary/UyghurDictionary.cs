@@ -567,7 +567,7 @@ public sealed partial class UyghurDictionary
         string[] WhetherAll(string name) => [.. whether.GetProperty(name).EnumerateArray().Select(one => one.GetString()!)];
         _whetherSaid = new Regex(whether.GetProperty("pattern").GetString()!, RegexOptions.CultureInvariant);
         (_whetherTold, _whetherTeller, _whetherEnding) = (whether.GetProperty("told").GetString()!, whether.GetProperty("teller").GetString()!, whether.GetProperty("ending").GetString()!);
-        _whetherLone = whether.GetProperty("lone").EnumerateObject().ToDictionary(p => p.Name, p => (p.Value[0].GetString()!, p.Value[1].GetString()!));
+        _whetherLone = whether.GetProperty("lone").EnumerateObject().ToDictionary(p => p.Name, p => (p.Value[0].GetString()!, p.Value[1].GetString()!, p.Value.GetArrayLength() > 2 ? p.Value[2].GetString()! : p.Name));
         _whetherBeing = [.. whether.GetProperty("being").EnumerateArray().Select(pair => (pair[0].GetString()!, pair[1].GetString()!))];
         (_whetherBefore, _whetherTenses, _whetherOwners) = (WhetherAll("before"), WhetherAll("tenses"), WhetherAll("owners"));
         _smoother = [.. english.GetProperty("plainer").EnumerateArray().Select(rule => (
@@ -2388,7 +2388,7 @@ public sealed partial class UyghurDictionary
     private readonly Regex _whetherSaid;
     private readonly string _whetherTold, _whetherTeller, _whetherEnding;
     private readonly List<(string Is, string OrNot)> _whetherBeing;
-    private readonly Dictionary<string, (string Said, string Stem)> _whetherLone;
+    private readonly Dictionary<string, (string Said, string Stem, string Meaning)> _whetherLone;
     private readonly string[] _whetherBefore, _whetherTenses, _whetherOwners;
 
     // "I do not know if he will come": whether he will come is that he will come or not, كېلىدىغان-كەلمەيدىغانلىقىنى.
@@ -2396,7 +2396,7 @@ public sealed partial class UyghurDictionary
     {
         if (_whetherSaid.Match(said) is not { Success: true } asked) return null;
         var lead = asked.Groups[1].Value;
-        var first = _whetherLone.TryGetValue(lead, out var lone) ? [InWords(lone.Said, lead) with { Pos = "verb", Stem = lone.Stem }] : AnswersTo(lead);
+        var first = _whetherLone.TryGetValue(lead, out var lone) ? [InWords(lone.Said, lone.Meaning) with { Pos = "verb", Stem = lone.Stem }] : AnswersTo(lead);
         var told = AnswersTo(_whetherTold + asked.Groups[2].Value).Where(part => part.Lemma != _whetherTeller).ToList();
         for (var i = told.Count - 1; i >= 0 && first.Count > 0; i--)
         {

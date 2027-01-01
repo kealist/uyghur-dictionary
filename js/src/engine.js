@@ -1556,7 +1556,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const asked = whetherSaid.exec(said);
     if (!asked) return undefined;
     const lone = Object.hasOwn(whether.lone, asked[1]) && whether.lone[asked[1]];
-    const first = lone ? [{ ...inWords(lone[0], asked[1]), pos: "verb", stem: lone[1] }] : answersTo(asked[1]), told = answersTo(whether.told + asked[2]).filter((part) => part.lemma !== whether.teller);
+    const first = lone ? [{ ...inWords(lone[0], lone[2] ?? asked[1]), pos: "verb", stem: lone[1] }] : answersTo(asked[1]), told = answersTo(whether.told + asked[2]).filter((part) => part.lemma !== whether.teller);
     for (let i = told.length - 1; i >= 0 && first.length; i--) {
       const lemma = orNot(told[i]);
       if (!lemma) continue;

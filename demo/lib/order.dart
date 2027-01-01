@@ -118,6 +118,27 @@ String? _ordered(String text, List<Entry> parts) {
     final said = asked.replaceFirst(' here ', ' ');
     return 'بۇ يەردىكى ${inUyghurOrder(said, without) ?? _lemmas(without)}';
   }
+  // "We agreed that it was good" and "I know who he is"
+  if (parts.length > 1 &&
+      RegExp(r'^((i|we|he|she|they) agreed that .+|i know who (he|she|it) is)$')
+          .hasMatch(asked)) {
+    return _lemmas([...parts.skip(1), parts[0]]);
+  }
+  // "Let me know when you arrive"
+  if (parts.length == 2 && asked.startsWith('let me know when ')) {
+    return '${parts[1].lemma}، ${parts[0].lemma}';
+  }
+  // "The man who came yesterday", with nothing said of him
+  if (parts.length > 2 &&
+      RegExp(r'^(the|a|an) [a-z]+ who ').hasMatch(asked) &&
+      _meaning(parts[0]).startsWith('who ') &&
+      parts[1].pos == 'noun' &&
+      parts.skip(2).every((part) =>
+          part.pos != 'verb' &&
+          !RegExp('^(is|are|was|were) ').hasMatch(_meaning(part))) &&
+      !RegExp(' (is|are|was|were) ').hasMatch(asked)) {
+    return _lemmas([...parts.skip(2), parts[0], parts[1]]);
+  }
   // "How many people are there in your family", "there used to be a tree here"
   if (parts.length > 1 &&
       RegExp('^(how (many|much) [a-z]+ (is|are|was|were)|there used to be) ')

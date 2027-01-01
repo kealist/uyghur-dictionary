@@ -1315,6 +1315,34 @@ void main() {
         'take the first street on the left',
         'بىرىنچى كوچىدىن سولغا قايرىلىڭ'
       ),
+      (
+        'the man who came yesterday',
+        'تۈنۈگۈن كەلگەن ئادەم'
+      ),
+      (
+        'the people who live in this city',
+        'بۇ شەھەردە ياشايدىغان كىشىلەر'
+      ),
+      (
+        'let me know when you arrive',
+        'سىز يېتىپ كەلگەندە، ماڭا خەۋەر قىلىڭ'
+      ),
+      (
+        'make sure the door is locked',
+        'ئىشىكنىڭ قۇلۇپلاقلىق ئىكەنلىكىنى جەزملەشتۈرۈڭ'
+      ),
+      (
+        'we agreed that it was good',
+        'ئۇنىڭ ياخشى ئىكەنلىكىگە قوشۇلدۇق'
+      ),
+      (
+        'what he said is true',
+        'ئۇ دېگەن نەرسە راست'
+      ),
+      (
+        'if you have time come to my house',
+        'ئەگەر ۋاقتىڭىز بولسا، ئۆيۈمگە كېلىڭ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

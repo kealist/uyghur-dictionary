@@ -4119,7 +4119,10 @@ class UyghurDictionary {
             ? _answersTo(asked[1]!)
             : [
                 _inWords(
-                    lone[0] as String, asked[1]!, 'verb', lone[1] as String)
+                    lone[0] as String,
+                    lone.length > 2 ? lone[2] as String : asked[1]!,
+                    'verb',
+                    lone[1] as String)
               ],
         told = _answersTo('${_whether['told']}${asked[2]}')
             .where((part) => part.lemma != _whether['teller'])
