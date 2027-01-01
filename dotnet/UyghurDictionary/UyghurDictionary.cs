@@ -815,7 +815,12 @@ public sealed partial class UyghurDictionary
     /// of them means nothing alone,
     /// and the words of a number, such as مىڭ توققۇز يۈز.
     /// </summary>
-    public IReadOnlyList<TextWord> AnalyzeText(string text)
+    public IReadOnlyList<TextWord> AnalyzeText(string text) =>
+        // The mark at the start of some files is a blank in the other languages, and not in .NET.
+        !text.Contains('\uFEFF') ? AnalyzeBlanks(text)
+            : [.. AnalyzeBlanks(MarkOutsideWord().Replace(text, marks => new string(' ', marks.Length))).Select(word => word with { Text = text.Substring(word.Start, word.Text.Length) })];
+
+    private List<TextWord> AnalyzeBlanks(string text)
     {
         var found = InText().Matches(text);
         var latin = _scripts.LatinOf(text);
@@ -1032,7 +1037,7 @@ public sealed partial class UyghurDictionary
     private static partial Regex Spaced();
 
     // A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
-    [GeneratedRegex(@"[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*")]
+    [GeneratedRegex(@"(?!\ufeff)[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+)*")]
     private static partial Regex InText();
 
     [GeneratedRegex("[-‐‑–—]+")]
@@ -1875,7 +1880,9 @@ public sealed partial class UyghurDictionary
     /// </summary>
     public IReadOnlyList<Entry> Search(string english)
     {
-        var said = InFull(Spaces().Replace(english, " ").Trim());
+        // Marks that are not seen come along from web pages: a soft hyphen, or one that turns the writing round.
+        var seen = Unseen().Replace(english, "").Replace('\uFEFF', ' ');
+        var said = InFull(Spaces().Replace(seen, " ").Trim());
         return EachSentence(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)];
     }
 
@@ -1959,6 +1966,12 @@ public sealed partial class UyghurDictionary
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
+
+    [GeneratedRegex(@"[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\u00ad]")]
+    private static partial Regex Unseen();
+
+    [GeneratedRegex(@"(?<![\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\uFEFF])\uFEFF+")]
+    private static partial Regex MarkOutsideWord();
 
     private readonly Regex[] _sentenceEnds;
 

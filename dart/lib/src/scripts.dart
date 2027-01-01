@@ -4,7 +4,7 @@
 /// As in رە‘ئىسى.
 final _quoteBeforeHamza = RegExp('[\'’ʼ‘`](?=\u0626)');
 final _invisible =
-    RegExp('[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]');
+    RegExp('[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\u00ad\u0640\ufeff]');
 final _arabic = RegExp('[\u0600-\u06ff\ufb50-\ufefe]');
 final _cyrillic = RegExp('[\u0400-\u052f]');
 final _word = RegExp(r"[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*", unicode: true);

@@ -469,7 +469,7 @@ final _spaced = RegExp(r'^\s+[-‐‑]\s*$');
 
 /// A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
 final _inText = RegExp(
-    r"[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*",
+    r"(?!\ufeff)[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+)*",
     unicode: true);
 
 /// What is left of the words being read after a state: the letters that can come next,
@@ -2805,7 +2805,10 @@ class UyghurDictionary {
   /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
   /// Verbs come first for "to help", nouns for "a help" or "the help".
   List<Entry> search(String english) {
-    final said = inFull(english.replaceAll(_spaces, ' ').trim());
+    // Marks that are not seen come along from web pages: a soft hyphen, or one that
+    // turns the writing round.
+    final seen = english.replaceAll(_unseen, '').replaceAll('\ufeff', ' ');
+    final said = inFull(seen.replaceAll(_spaces, ' ').trim());
     return _eachSentence(said) ??
         _asBrother(said) ??
         _keepingName(said) ??
@@ -2955,6 +2958,8 @@ class UyghurDictionary {
     ];
   }
 
+  static final _unseen = RegExp(
+      '[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\u00ad]');
   static final _listed = RegExp(
       r'^ *(i|you|he|she|we|they|(my|your|his|her|our|their|the) [a-z]+) '
       r'[^?]*, .*\band ',

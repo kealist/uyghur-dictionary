@@ -12,7 +12,7 @@ const ARABIC = /^[\u0620-\u06ff]+$/;
 const LINE_END = /^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$/, HALVED = /^[-‐‑]\s+$/, SPACED = /^\s+[-‐‑]\s*$/;
 /** Where a name is said to do something, and where something is done with it. */
 const NAMED_IN = [/^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b/i, /\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)/i];
-const IN_TEXT = /[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*/gu;
+const IN_TEXT = /(?!\ufeff)[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+)*/gu;
 /** A letter that English, Russian and Arabic-script keyboards do not have. */
 const SPECIAL_LETTER = /[^\P{L}a-zа-яё\u0600-\u06ff\ufb50-\ufefe]/u;
 const LATIN_WORD = /[a-z\u00c0-\u024f\u0259'’ʼ‘`]+/gi;
@@ -1181,7 +1181,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * Verbs come first for "to help", nouns for "a help" or "the help".
    */
   function search(english) {
-    const said = inFull(english.replace(/\s+/g, " ").trim());
+    // Marks that are not seen come along from web pages: a soft hyphen, or one that turns the writing round.
+    const seen = english.replace(/[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\u00ad]/g, "").replace(/\ufeff/g, " ");
+    const said = inFull(seen.replace(/\s+/g, " ").trim());
     return eachSentence(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
   }
 

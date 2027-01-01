@@ -243,7 +243,7 @@ internal sealed partial class Scripts
     [GeneratedRegex("['’ʼ‘`](?=\\u0626)")]
     private static partial Regex QuoteBeforeHamza();
 
-    [GeneratedRegex(@"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]")]
+    [GeneratedRegex(@"[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\u00ad\u0640\ufeff]")]
     private static partial Regex Invisible();
 
     [GeneratedRegex(@"^[a-z'’ʼ‘` ]+\z")]

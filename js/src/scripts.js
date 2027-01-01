@@ -1,7 +1,7 @@
 // Reads and writes Uyghur in its different scripts. The letter tables are in
 // data/grammar.json under "scripts"; everything goes through the internal code.
 
-const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\ufeff]/g;
+const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\u00ad\u0640\ufeff]/g;
 const WORD = /[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*/gu;
 /** Persian keyboards have one letter for ي and ى: beside a vowel it is ي. */
 const PERSIAN_YEH = /(?<=[اەېىوۇۆۈ])\u06cc|\u06cc(?=[اەېىوۇۆۈ])/gu;
