@@ -152,6 +152,12 @@ void main() {
     });
   }
 
+  for (final [String typed, String full] in shared['inFull']) {
+    test('writes "$typed" in full', () {
+      expect(uyghur.inFull(typed), full);
+    });
+  }
+
   for (final [String typed, String best] in shared['suggestEnglish']) {
     test('suggests "$best" for the English "$typed"', () {
       expect(uyghur.suggestEnglish(typed).firstOrNull ?? '', best);

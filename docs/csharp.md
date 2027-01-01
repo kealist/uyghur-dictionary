@@ -142,6 +142,13 @@ list is empty if the word can be found, or if there are several words.
 uyghur.SuggestEnglish("recieve")[0]; // → "receive"
 ```
 
+Texts typed in a hurry are understood: "im hungry", "pls help me", "how r u". `InFull` gives
+the text that is looked up.
+
+```csharp
+uyghur.InFull("im hungry"); // → "i am hungry"
+```
+
 Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.
 So are times, fractions and percentages: `five o'clock`, `quarter to five`, `5:30 pm`, `two thirds`, `10%`,
 and counted things: `ten minutes`, `two hours ago`, `three days later`, `two big houses`.

@@ -836,8 +836,8 @@ final _found = <String, List<Entry>>{};
 
 /// The words of an English phrase that the dictionary has nothing for. "Wherever" has no
 /// answer alone, but [answers] may have it in "wherever you go".
-List<String> missingIn(String text, [List<Entry> answers = const []]) => [
-      if (text.trim().contains(' '))
+List<String> missingIn(String typed, [List<Entry> answers = const []]) => [
+      if (uyghur.inFull(typed) case final text when text.trim().contains(' '))
         for (final word in {...text.split(RegExp(r'[^A-Za-z\u2019\x27]+'))})
           if (word.length > 2 &&
               word.toLowerCase() != 'cannot' &&
@@ -873,7 +873,8 @@ bool _isWordByWord(String text, List<Entry> english) {
 }
 
 /// The whole sentence in Uyghur that is shown above the answers for its parts, or null.
-String? sentenceShown(String text, List<Entry> english) {
+String? sentenceShown(String typed, List<Entry> english) {
+  final text = uyghur.inFull(typed);
   if (!text.trim().contains(' ') || missingIn(text, english).isNotEmpty) {
     return null;
   }
@@ -2072,7 +2073,9 @@ class _LookupPageState extends State<LookupPage> {
 
   List<Widget> _results(String text) {
     if (text.isEmpty) return const [];
-    var asked = text, english = searchFor(text);
+    // "Im hungry" is asked as "i am hungry".
+    final said = uyghur.inFull(text);
+    var asked = said, english = searchFor(said);
     final matches = matchesFor(text), endings = endingsFor(text);
     var unknown = const <String>[];
     // For "recieve", which is no Uyghur either, the answers for "receive".
@@ -2083,9 +2086,9 @@ class _LookupPageState extends State<LookupPage> {
       final meant = text.contains(' ')
           ? isUyghur
               ? text
-              : _corrected(text, missingIn(text))
-          : _likely(text) ?? text;
-      if (meant != text) {
+              : _corrected(said, missingIn(said))
+          : _likely(text) ?? said;
+      if (meant != said) {
         asked = meant;
         english = searchFor(meant);
       }
@@ -2105,7 +2108,7 @@ class _LookupPageState extends State<LookupPage> {
       if (matches.isNotEmpty ||
           (endings.isEmpty &&
               unknown.isEmpty &&
-              (english.isEmpty || asked != text)))
+              (english.isEmpty || asked != said)))
         Readings(word: text, script: widget.script),
     ];
     // A word spelled just like this comes before the ending.
@@ -2114,9 +2117,9 @@ class _LookupPageState extends State<LookupPage> {
     final answers = english.isEmpty
         ? null
         : _english(asked, english,
-            meant: asked != text, isPart: unknown.isNotEmpty);
+            meant: asked != said, isPart: unknown.isNotEmpty);
     // Without a space, another text is asked for only when this is no word.
-    final isSlip = answers != null && asked != text && !text.contains(' ');
+    final isSlip = answers != null && asked != said && !text.contains(' ');
     final sections = isSlip
         ? [_NotFound(text, widget.script, better: answers)]
         : [

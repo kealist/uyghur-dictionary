@@ -165,6 +165,13 @@ public class CasesTests
     }
 
     [Fact]
+    public void WritesInFull()
+    {
+        foreach (var c in Shared.GetProperty("inFull").EnumerateArray())
+            Assert.Equal(c[1].GetString(), Dictionary.InFull(c[0].GetString()!));
+    }
+
+    [Fact]
     public void SuggestsEnglishSpellings()
     {
         foreach (var c in Shared.GetProperty("suggestEnglish").EnumerateArray())

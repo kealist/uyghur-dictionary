@@ -2805,7 +2805,7 @@ class UyghurDictionary {
   /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
   /// Verbs come first for "to help", nouns for "a help" or "the help".
   List<Entry> search(String english) {
-    final said = english.replaceAll(_spaces, ' ').trim();
+    final said = inFull(english.replaceAll(_spaces, ' ').trim());
     return _asBrother(said) ??
         _keepingName(said) ??
         [
@@ -13778,6 +13778,32 @@ class UyghurDictionary {
   }();
 
   static final _englishWord = RegExp(r'^[a-z]{3,}$');
+
+  late final _casual = _english['casual'] as Map;
+  late final _casualPhrases = [
+    for (final pair in _casual['phrases'] as List)
+      (RegExp(pair[0] as String, caseSensitive: false), pair[1] as String)
+  ];
+  static final _severalWords = RegExp(r'\S\s+\S');
+  static final _typedWord = RegExp('[a-z]+', caseSensitive: false);
+  static final _wholeWord =
+      RegExp("(?<![a-z'’])[a-z]+(?![a-z'’])", caseSensitive: false);
+
+  /// An English text as it is typed in a hurry, written in full: "im hungry" is
+  /// "i am hungry", and "how r u" is "how are you". Any other text is returned as it
+  /// is. [search] does this by itself.
+  String inFull(String english) {
+    String own(String list, String word) =>
+        (_casual[list] as Map)[word.toLowerCase()] as String? ?? word;
+    if (!_severalWords.hasMatch(english)) {
+      return english.replaceFirstMapped(
+          _typedWord, (word) => own('alone', word[0]!));
+    }
+    final said = english.replaceAllMapped(
+        _wholeWord, (word) => own('words', word[0]!));
+    return _casualPhrases.fold(
+        said, (text, pair) => text.replaceAll(pair.$1, pair.$2));
+  }
 
   /// Known English words for a misspelt one, likeliest first: receive for recieve.
   /// Empty for a word that can be found, or for several words.

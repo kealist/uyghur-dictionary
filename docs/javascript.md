@@ -18,7 +18,7 @@ list is 3.6 MB, about 560 KB compressed.
 ## Quick start
 
 ```js
-import { analyze, analyzeText, browse, conjugate, convert, decline, guess, lookup, search, suggest, suggestEnglish, withMeanings } from "uyghur-dictionary";
+import { analyze, analyzeText, browse, conjugate, convert, decline, guess, lookup, inFull, search, suggest, suggestEnglish, withMeanings } from "uyghur-dictionary";
 
 const reading = analyze("كەلدۇق")[0];
 reading.lemma; // → "كەلمەك"
@@ -137,6 +137,13 @@ list is empty if the word can be found, or if there are several words.
 
 ```js
 suggestEnglish("recieve")[0]; // → "receive"
+```
+
+Texts typed in a hurry are understood: "im hungry", "pls help me", "how r u". `inFull` gives
+the text that is looked up.
+
+```js
+inFull("im hungry"); // → "i am hungry"
 ```
 
 Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.

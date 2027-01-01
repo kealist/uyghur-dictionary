@@ -71,6 +71,11 @@ export interface Dictionary {
    */
   suggestEnglish(english: string, most?: number): string[];
   /**
+   * An English text as it is typed in a hurry, written in full: "im hungry" is "i am hungry".
+   * Any other text is returned as it is. `search` does this by itself.
+   */
+  inFull(english: string): string;
+  /**
    * The words in the order of the Uyghur alphabet, a page at a time: `count` of them
    * (100 unless you say otherwise), after the first `from`. With `pos`, one word class;
    * with `start`, words that begin with it; with `explained`, words that have a meaning;
@@ -94,6 +99,7 @@ export const suggest: Dictionary["suggest"];
 export const lookup: Dictionary["lookup"];
 export const search: Dictionary["search"];
 export const suggestEnglish: Dictionary["suggestEnglish"];
+export const inFull: Dictionary["inFull"];
 export const browse: Dictionary["browse"];
 export const conjugate: Dictionary["conjugate"];
 export const decline: Dictionary["decline"];

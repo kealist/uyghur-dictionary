@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import shared from "../../tests/cases.json" with { type: "json" };
 import grammar from "../../data/grammar.json" with { type: "json" };
 import common from "../../tests/common-words.json" with { type: "json" };
-import { browse, analyze, analyzeText, conjugate, convert, decline, guess, lookup, search, suggest, suggestEnglish, withMeanings } from "../src/index.js";
+import { browse, analyze, analyzeText, conjugate, convert, decline, guess, inFull, lookup, search, suggest, suggestEnglish, withMeanings } from "../src/index.js";
 
 const all = [...shared.cases.map((c) => [conjugate, ...c]), ...[...shared.nouns, ...shared.others].map((c) => [decline, ...c])];
 for (const [inflect, verb, form, tags] of all) {
@@ -113,6 +113,8 @@ for (const [word, best] of shared.suggest)
 // In a sentence, a word shows the meaning that was asked for first.
 for (const [english, lemma, meaning] of shared.gloss)
   test(`"${lemma}" in "${english}" is "${meaning}"`, () => assert.equal(search(english).find((e) => e.lemma === lemma)?.meanings[0], meaning));
+
+for (const [typed, full] of shared.inFull) test(`writes "${typed}" in full`, () => assert.equal(inFull(typed), full));
 
 for (const [typed, best] of shared.suggestEnglish)
   test(`suggests "${best}" for the English "${typed}"`, () => assert.equal(suggestEnglish(typed)[0] ?? "", best));

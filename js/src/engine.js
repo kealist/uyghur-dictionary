@@ -1181,7 +1181,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * Verbs come first for "to help", nouns for "a help" or "the help".
    */
   function search(english) {
-    const said = english.replace(/\s+/g, " ").trim();
+    const said = inFull(english.replace(/\s+/g, " ").trim());
     return asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
   }
 
@@ -1230,6 +1230,19 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const endings = { "جون": "", "جونمەن": "", "جوننى": "ni", "جوننىڭ": "ning", "جونمۇ": "mu" }, isName = (part) => Object.hasOwn(endings, part.lemma);
     if (!parts.some(isName)) return undefined;
     return parts.map((part) => (isName(part) ? { ...part, lemma: isMe(part) ? `مەن ${own.lemma}` : own.lemma + part.lemma.slice(3), latin: isMe(part) ? `men ${own.latin}` : own.latin + endings[part.lemma], ipa: endings[part.lemma] ? "" : own.ipa, stem: own.stem, meanings: [part.meanings[0].replace("John", name)] } : part));
+  }
+
+  const casual = grammar.english.casual, casualPhrases = casual.phrases.map(([said, as]) => [new RegExp(said, "gi"), as]);
+
+  /**
+   * An English text as it is typed in a hurry, written in full: "im hungry" is "i am hungry",
+   * and "how r u" is "how are you". Any other text is returned as it is.
+   */
+  function inFull(english) {
+    const own = (words, word) => (Object.hasOwn(words, word.toLowerCase()) ? words[word.toLowerCase()] : word);
+    if (!/\S\s+\S/.test(english)) return english.replace(/[a-z]+/i, (word) => own(casual.alone, word));
+    const said = english.replace(/(?<![a-z'’])[a-z]+(?![a-z'’])/gi, (word) => own(casual.words, word));
+    return casualPhrases.reduce((text, [pattern, as]) => text.replace(pattern, as), said);
   }
 
   /** "He came home, ate and slept" is "he came home and ate and slept", but "I bought bread, milk and eggs" stays. */
@@ -4668,5 +4681,5 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return rewrite(text, to, best === "latin" ? undefined : best, spell);
   }
 
-  return { analyze, analyzeText, guess, suggest, suggestEnglish, lookup, search, browse, conjugate, decline, convert, size: words.length };
+  return { analyze, analyzeText, guess, suggest, suggestEnglish, inFull, lookup, search, browse, conjugate, decline, convert, size: words.length };
 }

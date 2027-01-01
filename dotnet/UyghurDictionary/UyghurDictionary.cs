@@ -336,6 +336,10 @@ public sealed partial class UyghurDictionary
         _zeros = numbers.GetProperty("zeros").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
 
         var english = grammar.GetProperty("english");
+        var casual = english.GetProperty("casual");
+        _casualAlone = casual.GetProperty("alone").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _casualWords = casual.GetProperty("words").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        _casualPhrases = [.. casual.GetProperty("phrases").EnumerateArray().Select(pair => (new Regex(pair[0].GetString()!, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), pair[1].GetString()!))];
         _irregular = english.GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _spellings = english.GetProperty("spellings").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _subjects = english.GetProperty("subjects").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -1869,7 +1873,7 @@ public sealed partial class UyghurDictionary
     /// </summary>
     public IReadOnlyList<Entry> Search(string english)
     {
-        var said = Spaces().Replace(english, " ").Trim();
+        var said = InFull(Spaces().Replace(english, " ").Trim());
         return AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)];
     }
 
@@ -1948,6 +1952,30 @@ public sealed partial class UyghurDictionary
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
+
+    private readonly Dictionary<string, string> _casualAlone, _casualWords;
+    private readonly (Regex Said, string As)[] _casualPhrases;
+
+    [GeneratedRegex(@"\S\s+\S")]
+    private static partial Regex SeveralWords();
+
+    [GeneratedRegex("[a-zA-Z]+")]
+    private static partial Regex TypedWord();
+
+    [GeneratedRegex("(?<![a-zA-Z'’])[a-zA-Z]+(?![a-zA-Z'’])")]
+    private static partial Regex WholeWord();
+
+    /// <summary>
+    /// An English text as it is typed in a hurry, written in full: "im hungry" is "i am hungry", and "how r u"
+    /// is "how are you". Any other text is returned as it is. <see cref="Search"/> does this by itself.
+    /// </summary>
+    public string InFull(string english)
+    {
+        static string Own(Dictionary<string, string> words, string word) => words.GetValueOrDefault(word.ToLowerInvariant(), word);
+        if (!SeveralWords().IsMatch(english)) return TypedWord().Replace(english, word => Own(_casualAlone, word.Value), 1);
+        var said = WholeWord().Replace(english, word => Own(_casualWords, word.Value));
+        return _casualPhrases.Aggregate(said, (text, pair) => pair.Said.Replace(text, pair.As));
+    }
 
     /// <summary>"He came home, ate and slept" is "he came home and ate and slept", but "I bought bread, milk and eggs" stays.</summary>
     private string JoinedByAnd(string english) =>
