@@ -95,8 +95,11 @@ String? _half(String text, List<Entry> parts) =>
 String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
             text, parts) ??
         _asItStands(text.trim().toLowerCase(), parts))
+    // "Much older than me" is مەندىن خېلى چوڭ.
+    ?.replaceFirstMapped(RegExp('(^| )خېلى ([^ ]+(دىن|تىن)|بۈگۈن|ھازىر) '),
+        (m) => '${m[1]}${m[2]} خېلى ')
     // "Why did he leave early" and "how many hours do you work every day"
-    ?.replaceFirstMapped(
+    .replaceFirstMapped(
         RegExp('(^| )(بىللە|بالدۇر|كەچ|دائىم|تېز|ئۇنداق) نېمىشقا '),
         (m) => '${m[1]}نېمىشقا ${m[2]} ')
     .replaceFirstMapped(
@@ -285,6 +288,35 @@ String? _ordered(String text, List<Entry> parts) {
       parts[0].lemma.endsWith(' دەرىجە') &&
       (parts[1].pos == 'adverb' || parts[1].lemma == 'بۈگۈن')) {
     return _lemmas([parts[1], parts[0]]);
+  }
+  // "This is the biggest city in China" is بۇ جۇڭگودىكى ئەڭ چوڭ شەھەر.
+  if (parts.length > 2 &&
+      RegExp(r'^(this|that|it|he|she) (is|was) the (.+est|best|worst) .* in ')
+          .hasMatch(asked) &&
+      parts[parts.length - 3].lemma.startsWith('ئەڭ ') &&
+      RegExp(r'(دا|تا|دە|تە)$').hasMatch(parts.last.lemma)) {
+    final where = parts.last.lemma;
+    return [
+      for (final part in parts.take(parts.length - 3)) part.lemma,
+      '${where.substring(0, where.length - 1)}ىكى',
+      parts[parts.length - 3].lemma,
+      parts[parts.length - 2].lemma,
+    ].join(' ');
+  }
+  // "My room is the same as yours" and "what plans do you have"
+  if (parts.length > 1 &&
+      (parts.last.lemma == 'ئوخشاش' && asked.contains(' as ') ||
+          parts.length == 2 &&
+              asked.startsWith('what ') &&
+              parts[0].lemma == 'نېمە' &&
+              parts[1].lemma.endsWith(' بار'))) {
+    return _lemmas(parts);
+  }
+  // "Which is the longest river"
+  if (parts.length == 3 &&
+      parts[0].lemma == 'قايسى' &&
+      parts[1].lemma.startsWith('ئەڭ ')) {
+    return _lemmas(parts);
   }
   // "What books do you read" is said as which books.
   if (asked.startsWith('what ') && parts.any((e) => e.lemma == 'قايسى')) {
