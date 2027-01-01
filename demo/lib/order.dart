@@ -706,6 +706,17 @@ String? _inOrder(String text, List<Entry> parts) {
       parts[0],
     ]);
   }
+  // "It seems that he is sick" and "my brother seems sick": sick he seems.
+  final seems = parts.indexWhere((part) =>
+      part.pos == 'verb' && RegExp('^(كۆرۈن|ئوخشا)').hasMatch(part.lemma));
+  if (seems >= 0 &&
+      seems < 2 &&
+      seems == parts.length - 2 &&
+      RegExp(r'^(it|i|you|he|she|we|they|(the|my|your|his|her|our|their) [a-z]+) (seem|look)s? ')
+          .hasMatch(plain) &&
+      const {'noun', 'adjective'}.contains(parts.last.pos)) {
+    return _lemmas([...parts.take(seems), parts.last, parts[seems]]);
+  }
   // "I am sure that my mother is here": that she is here, sure.
   if (parts.length > 1 && parts.last.lemma.startsWith('ئېنىق')) {
     if (RegExp(r'^(i am|are you) .*(sure|certain) ').hasMatch(plain)) {
