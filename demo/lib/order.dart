@@ -250,6 +250,42 @@ String? _ordered(String text, List<Entry> parts) {
       (parts[1].lemma == 'ماڭا' || _takesEnding.hasMatch(parts[1].lemma))) {
     return _lemmas([parts[1], parts[0]]);
   }
+  // "It costs ten yuan", "this is my third visit" and "at least three people" are
+  // said in this order.
+  if (parts.length > 1 &&
+      (RegExp(r'^(it|(the|this|that|my|your|his|her) [a-z]+) (costs|cost) ')
+                  .hasMatch(asked) &&
+              parts.any((e) => e.lemma == 'باھاسى') ||
+          RegExp(r'^(this|it) is my [a-z]+(st|nd|rd|th) [a-z]+$')
+                  .hasMatch(asked) &&
+              parts.any((e) => e.lemma.endsWith('ىنچى')) ||
+          RegExp(r'^at least [a-z0-9]+ [a-z]+$').hasMatch(asked) &&
+              parts[0].lemma == 'ئاز دېگەندە' ||
+          parts.length == 2 &&
+              (parts[0].lemma == 'ئازراق' && asked.contains(' a little ') ||
+                  parts[1].lemma == 'ئاز' && asked.contains(' little ')))) {
+    return _lemmas(parts);
+  }
+  // "About twenty people came"
+  if (parts.length > 2 &&
+      parts[0].lemma == 'تەخمىنەن' &&
+      asked.startsWith('about ')) {
+    final rest = inUyghurOrder(asked.substring(6), parts.sublist(1));
+    if (rest != null) return 'تەخمىنەن $rest';
+  }
+  // "There is someone at the door" is ئىشىكتە بىركىم بار.
+  if (parts.length == 2 &&
+      asked.startsWith('there ') &&
+      RegExp(r' (بار|يوق|بار ئىدى|يوق ئىدى)$').hasMatch(parts[0].lemma) &&
+      RegExp(r'(دا|تا|دە|تە)$').hasMatch(parts[1].lemma)) {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  // "It is twenty degrees today"
+  if (parts.length == 2 &&
+      parts[0].lemma.endsWith(' دەرىجە') &&
+      (parts[1].pos == 'adverb' || parts[1].lemma == 'بۈگۈن')) {
+    return _lemmas([parts[1], parts[0]]);
+  }
   // "We are out of bread" is نېنىمىز تۈگىدى.
   if (parts.length == 2 &&
       asked.contains(' out of ') &&

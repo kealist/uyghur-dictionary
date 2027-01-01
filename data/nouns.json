@@ -22829,7 +22829,7 @@
 {"stem":"چۈش ۋاقتى","pos":"noun","harmony":"back","meanings":["noontime, midday"],"common":4},
 {"stem":"چۈش ۋاقىتلىرى","pos":"noun","harmony":"back","meanings":["noontime, midday"],"lemma":"چۈش ۋاقتى","tags":["plural"]},
 {"stem":"چۈشتىن بۇرۇن","pos":"adverb","harmony":"back","meanings":["in the morning, before noon"],"common":4},
-{"stem":"چۈشتىن كېيىن","pos":"noun","harmony":"back","meanings":["afternoon"],"common":4},
+{"stem":"چۈشتىن كېيىن","pos":"noun","harmony":"back","meanings":["afternoon","in the afternoon"],"common":4},
 {"stem":"چۈششەك","pos":"noun","harmony":"front","fixedGuessed":true,"meanings":["bedding","mattress"],"lemma":"چۈشەك","tags":["old-spelling"]},
 {"stem":"چۈشكۈرۈك","pos":"noun","harmony":"front","meanings":["sneeze"]},
 {"stem":"چۈشكۈن","pos":"adjective","harmony":"front","meanings":["dejected","low-spirited"],"common":3},
