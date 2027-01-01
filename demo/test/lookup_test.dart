@@ -12,6 +12,12 @@ void main() {
     }
   });
 
+  test('the ending of a name is written in the chosen script', () {
+    expect(inScript('Kevinنى كۆردۈم', 'latin'), 'Kevinni kördüm');
+    expect(inScript('Kevinنىڭ ماشىنىسى', 'cyrillic'), 'Kevinниң машиниси');
+    expect(inScript('Kevinنى', 'arabic'), 'Kevinنى');
+  });
+
   test('a loose spelling shows how the form is usually written', () {
     expect(matchesFor('كىتاپلارنى').first.usual, 'كىتابلارنى');
     expect(matchesFor('دىدى').first.usual, 'دېدى');
@@ -290,6 +296,10 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
+    // A name is no slip for another word.
+    await type('help Kevin');
+    expect(find.text('The name “Kevin” is left out'), findsOneWidget);
+    expect(find.textContaining('kelvin'), findsNothing);
     await type('I love tiramisu');
     expect(find.text('Nothing for “tiramisu”'), findsOneWidget);
     expect(find.textContaining('Not a translation'), findsOneWidget);
@@ -1690,6 +1700,18 @@ void main() {
       ("Is this your brother's house", 'بۇ ئاكىڭىزنىڭ ئۆيىمۇ'),
       ('My friend helped me find a job', 'دوستۇم ماڭا خىزمەت تېپىشىمغا ياردەم بەردى'),
       ('My mother helped me cook', 'ئانام ماڭا پىشۇرۇشۇمغا ياردەم بەردى'),
+      (
+        'I am from America and I live in Kashgar.',
+        'ئامېرىكىدىنمەن، قەشقەردە ياشايمەن.'
+      ),
+      (
+        'Hi, my name is Adam. I am from America and I live in Kashgar.',
+        'سالام، مېنىڭ ئىسمىم Adam. ئامېرىكىدىنمەن، قەشقەردە ياشايمەن.'
+      ),
+      ('What plans do you have for tomorrow', 'ئەتە ئۈچۈن نېمە پىلانىڭىز بار'),
+      ('I came and he left', 'مەن كەلدىم، ئۇ كەتتى'),
+      ('He came and I left', 'ئۇ كەلدى، مەن كەتتىم'),
+      ('He is my brother and she is my sister', 'ئۇ ئاكام، ئۇ ئاچام'),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
@@ -1928,7 +1950,6 @@ void main() {
     }
     // Several clauses, or parts that this order would tear apart.
     for (final english in [
-      'I came and he left',
       'he is good at maths and works at home',
       'the man standing there is my father',
       'a cup of hot tea',

@@ -326,6 +326,13 @@ String? _ordered(String text, List<Entry> parts) {
       parts[parts.length - 2].lemma,
     ].join(' ');
   }
+  // "What plans do you have for tomorrow"
+  if (parts.length == 3 &&
+      asked.startsWith('what ') &&
+      parts[1].lemma == 'نېمە' &&
+      parts[2].lemma.endsWith(' بار')) {
+    return _lemmas(parts);
+  }
   // "My room is the same as yours" and "what plans do you have"
   if (parts.length > 1 &&
       (parts.last.lemma == 'ئوخشاش' && asked.contains(' as ') ||

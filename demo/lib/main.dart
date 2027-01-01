@@ -219,9 +219,17 @@ class _TextSizeButton extends StatelessWidget {
       );
 }
 
+/// The Uyghur ending of a name in Latin letters: the نى of Kevinنى.
+final _afterLatin = RegExp('(?<=[A-Za-z])[\u0600-\u06ff]+');
+
 /// A word in Arabic letters, written in another script.
-String inScript(String word, String script) =>
-    script == 'arabic' ? word : uyghur.convert(word, script, from: 'arabic');
+String inScript(String word, String script) {
+  if (script == 'arabic') return word;
+  String written(String text) =>
+      uyghur.convert(text, script, from: 'arabic');
+  return written(
+      word.replaceAllMapped(_afterLatin, (ending) => written(ending[0]!)));
+}
 
 /// Which way a text of one's own runs, by its first letter: Uyghur in Arabic
 /// script from right to left, so that the cursor stands where one writes.
@@ -904,7 +912,7 @@ String? _together(List<String> sentences) {
       '!' => '!',
       _ => i < sentences.length - 1 ? '،' : ''
     };
-    said.add('$uyghur$sign');
+    said.add(uyghur.endsWith(sign) ? uyghur : '$uyghur$sign');
   }
   return said.join(' ');
 }
@@ -947,8 +955,33 @@ String? sentenceShown(String typed, List<Entry> english) {
       english.any((e) => e.meanings.any((m) => m.contains(asked)))) {
     return null;
   }
-  return inUyghurOrder(text, english);
+  final ordered = inUyghurOrder(text, english);
+  if (ordered != null) return ordered;
+  // "I am from America and I live in Kashgar": two sentences in one.
+  final clauses = text.trim().split(_andThey);
+  if (clauses.length != 2) return null;
+  // "He came and I left" has to say who: ئۇ كەلدى، مەن كەتتىم.
+  const whom = {
+    'i': 'مەن', 'you': 'سىز', 'he': 'ئۇ', 'she': 'ئۇ', 'it': 'ئۇ', //
+    'we': 'بىز', 'they': 'ئۇلار'
+  };
+  final who = [
+    for (final clause in clauses) clause.toLowerCase().split(' ').first
+  ];
+  final said = [for (final clause in clauses) _together([clause])];
+  if (said.contains(null)) return null;
+  return [
+    for (final (i, one) in said.indexed)
+      who[0] == who[1] || !whom.containsKey(who[i]) || one!.startsWith(whom[who[i]]!)
+          ? one!
+          : '${whom[who[i]]} $one'
+  ].join('، ');
 }
+
+final _andThey = RegExp(
+    r'(?<=^(?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+) and '
+    r'(?=(?:i|you|he|she|it|we|they) [a-z]+)',
+    caseSensitive: false);
 
 /// The answers for an English text, remembered in the same way.
 List<Entry> searchFor(String text) {
@@ -2069,9 +2102,14 @@ class _LookupPageState extends State<LookupPage> {
   String? _likely(String word) =>
       uyghur.suggestEnglish(word, most: 1).firstOrNull;
 
+  /// Whether a word that is not known is a name, and no slip: the "Kevin" of "help Kevin".
+  bool _isName(String text, String word) =>
+      RegExp('[a-z,] ${RegExp.escape(word)}\\b').hasMatch(text) &&
+      RegExp(r'^[A-Z][a-z]+$').hasMatch(word);
+
   String _corrected(String text, Iterable<String> missing) =>
       missing.fold(text, (text, word) {
-        final likely = _likely(word);
+        final likely = _isName(text, word) ? null : _likely(word);
         return likely == null
             ? text
             : text.replaceAll(RegExp('\\b$word\\b'), likely);
@@ -2085,9 +2123,14 @@ class _LookupPageState extends State<LookupPage> {
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text('Nothing for ${missing.map((w) => '“$w”').join(', ')}'),
+            if (missing.where((word) => !_isName(text, word)).toList()
+                case final words when words.isNotEmpty)
+              Text('Nothing for ${words.map((w) => '“$w”').join(', ')}'),
+            if (missing.where((word) => _isName(text, word)).toList()
+                case final names when names.isNotEmpty)
+              Text('The name ${names.map((w) => '“$w”').join(', ')} is left out'),
             for (final word in missing.take(3))
-              if (_likely(word) case final likely?)
+              if (_isName(text, word) ? null : _likely(word) case final likely?)
                 ActionChip(
                   label: Text('Try “$likely”'),
                   onPressed: () {
