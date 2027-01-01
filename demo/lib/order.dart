@@ -96,7 +96,7 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   // "I am glad you came" is "I am glad that you came".
   if (parts.length > 1 && _meaning(parts[1]).startsWith('that ')) {
     final felt = RegExp(
-            '^(.* (?:glad|happy|sad|surprised|pleased|sorry)) ((?:i|you|he|she|it|we|they) .+)\$',
+            '^(.* (?:glad|happy|sad|surprised|pleased|sorry|afraid|proud|angry|doubt)) ((?:i|you|he|she|it|we|they) .+)\$',
             caseSensitive: false)
         .firstMatch(text);
     if (felt != null) return inUyghurOrder('${felt[1]} that ${felt[2]}', parts);
@@ -706,10 +706,23 @@ String? _inOrder(String text, List<Entry> parts) {
       parts[0],
     ]);
   }
-  // "I am glad that my mother is here": what is so goes first, and how one feels last.
+  // "I am sure that my mother is here": that she is here, sure.
+  if (parts.length > 1 && parts.last.lemma.startsWith('ئېنىق')) {
+    if (RegExp(r'^(i am|are you) .*(sure|certain) ').hasMatch(plain)) {
+      return _lemmas(parts);
+    }
+  }
+  // "I am afraid that he left": what is so goes first, and how one feels last.
+  if (parts.length == 2 &&
+      RegExp(r'^i (doubt|am .*(afraid|proud|angry|sorry)) that ')
+          .hasMatch(plain) &&
+      parts[1].lemma.endsWith('دىن')) {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  // "I am glad that my mother is here" goes the same way.
   if (parts.length > 1 &&
       parts.length < 4 &&
-      RegExp(r'^(i|you|he|she|we|they) (know|(am|is|are|was|were) .+) that ')
+      RegExp(r'^(i|you|he|she|we|they) (know|doubt|understand|(am|is|are|was|were) .+) that ')
           .hasMatch(plain) &&
       RegExp(r'(ئىكەن|ئەمەس)لىك.*(نى|دىن)$').hasMatch(parts.last.lemma)) {
     return [
