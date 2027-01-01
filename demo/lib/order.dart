@@ -746,6 +746,21 @@ String? _inOrder(String text, List<Entry> parts) {
     return [for (final part in parts.skip(3)) part.lemma, parts[1].lemma, parts[2].lemma, parts[0].lemma]
         .join(' ');
   }
+  // "It is good that he bought a car": that he a car bought, good.
+  if (parts.length > 1 &&
+      RegExp(r'^it (is|was) .*\b(that|for) ').hasMatch(plain) &&
+      parts.last.lemma.split(' ').length < 3 &&
+      parts.any((part) => RegExp(r'(گىن|كىن|غىن|قىن|ىش)(ى|ىڭىز|ىم|ىمىز)$')
+          .hasMatch(part.lemma))) {
+    final done = parts.indexWhere((part) =>
+        RegExp(r'(گىن|كىن|غىن|قىن|ىش)(ى|ىڭىز|ىم|ىمىز)$').hasMatch(part.lemma));
+    return _lemmas([
+      ...parts.sublist(0, done),
+      ...parts.sublist(done + 1, parts.length - 1),
+      parts[done],
+      if (done < parts.length - 1) parts.last,
+    ]);
+  }
   // "He suddenly left" and "then he left": how or when, and what was done.
   if (parts.length == 2 &&
       parts[0].pos == 'adverb' &&

@@ -1537,20 +1537,22 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** What says the same in plainer words, by the table "plainer" of the grammar.
    *  " | " stands between pieces asked one by one; of one after "=" only the first answer counts;
    *  what follows "#" is the Uyghur itself, with its meaning after "=" if that is not all that was asked,
-   *  and what kind of word it is after a second one, if it is no whole saying. */
+   *  and what kind of word it is after a second one, if it is no whole saying. "drop" is a part that is left out,
+   *  and "cut" an ending taken off the part that has it: كەلگىنىدىن is كەلگىنى. */
   // "#", "=" and "|" are the table's own marks, so any in what was asked are left out.
   const withoutMarks = (english) => (/[#=|]/.test(english) ? english.replace(/[#=|\s]+/g, " ") : english);
 
   function smoothed(english) {
     const said = withoutMarks(english).trim().toLowerCase().replace(/[.?!]+$/, "");
     if (said.includes("  ")) return undefined;
-    for (const { said: pattern, as, back = [], drop } of smoother) {
+    for (const { said: pattern, as, back = [], drop, cut } of smoother) {
       if (!pattern.test(said)) continue;
       const parts = said.replace(pattern, as).split(" | ").map((piece) => (piece.startsWith("#") ? [{ ...inWords(piece.slice(1).split("=")[0], piece.split("=")[1] ?? english.trim().replace(/[.?!]+$/, "")), pos: piece.split("=")[2] ?? "interjection" }] : piece.startsWith("=") ? answersTo(piece.slice(1)).slice(0, 1) : answersTo(piece.trim())));
-      if (parts.some((part) => part.length === 0)) continue;
+      if (parts.some((part) => part.length === 0) || (cut && !parts.flat().some((part) => part.lemma.endsWith(cut)))) continue;
       return parts.flat().filter((part) => part.lemma !== drop).map((part) => {
         const meaning = back.reduce((text, [from, to]) => text.replace(from, to), part.meanings[0]);
-        return meaning === part.meanings[0] ? part : { ...inWords(part.lemma, meaning), pos: part.pos, stem: part.stem };
+        const lemma = cut && part.lemma.endsWith(cut) ? part.lemma.slice(0, -cut.length) : part.lemma;
+        return meaning === part.meanings[0] && lemma === part.lemma ? part : { ...inWords(lemma, meaning), pos: part.pos, stem: part.stem };
       });
     }
     return undefined;

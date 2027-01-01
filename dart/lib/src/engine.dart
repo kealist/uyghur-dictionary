@@ -4107,24 +4107,33 @@ class UyghurDictionary {
                   ? _answersTo(piece.substring(1)).take(1).toList()
                   : _answersTo(piece.trim())
       ];
-      if (parts.any((part) => part.isEmpty)) continue;
+      // "Cut" is an ending taken off the part that has it: كەلگىنىدىن is كەلگىنى.
+      final cut = rule['cut'] as String?;
+      if (parts.any((part) => part.isEmpty) ||
+          cut != null &&
+              !parts.any((part) => part.any((p) => p.lemma.endsWith(cut)))) {
+        continue;
+      }
       return [
         for (final part in parts.expand((part) => part))
           if (part.lemma != rule['drop'])
-            _saidBack(part, rule['back'] as List? ?? const [])
+            _saidBack(part, rule['back'] as List? ?? const [], cut)
       ];
     }
     return null;
   }
 
-  Entry _saidBack(Entry part, List back) {
+  Entry _saidBack(Entry part, List back, [String? cut]) {
     var meaning = part.meanings.first;
     for (final pair in back) {
       meaning = meaning.replaceFirst(pair[0] as String, pair[1] as String);
     }
-    return meaning == part.meanings.first
+    final lemma = cut != null && part.lemma.endsWith(cut)
+        ? part.lemma.substring(0, part.lemma.length - cut.length)
+        : part.lemma;
+    return meaning == part.meanings.first && lemma == part.lemma
         ? part
-        : _inWords(part.lemma, meaning, part.pos, part.stem);
+        : _inWords(lemma, meaning, part.pos, part.stem);
   }
 
   /// "Page ten" and "bus number five" are the tenth page and the fifth bus.
