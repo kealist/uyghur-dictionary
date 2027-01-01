@@ -1484,6 +1484,22 @@ void main() {
         'learning Uyghur is easy',
         'ئۇيغۇرچە ئۆگىنىش ئاسان'
       ),
+      (
+        'a short man',
+        'پاكار ئادەم'
+      ),
+      (
+        'the shoes are tight',
+        'ئاياغلار تار'
+      ),
+      (
+        'he made a serious mistake',
+        'ئېغىر خاتا قىلدى'
+      ),
+      (
+        'my dog is older than your dog',
+        'ئىتىم ئىتىڭىزدىن قېرىراق'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
