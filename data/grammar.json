@@ -1004,6 +1004,8 @@
       {"word":"noun|ئاخىر","means":"end (of something)","any":true,"has":"his-her-its-their","unless":["ئۇ","مەن","سەن","بىز","سىز","سىلەر","ئۇلار"],"ending":"genitive"},
       {"word":"pronoun|ئۇ","means":"that","bare":true,"after":["كىشى","ئادەم","يىگىت","ئايال","قىز","بالا","بوۋاي","موماي"],"free":true},
       {"word":"pronoun|ئۇ","means":"that","bare":true,"after":["چاغ","ۋاقىت","زامان","كۈن","يىل"]},
+      {"word":"verb|ياق","means":"liking","any":true,"back":4,"ending":"dative","before":["ماڭا","ساڭا","سىز","ئۇ","بىز","سىلەر","ئۇلار","ئانا","ئاتا","دادا","ئاپا","بالا","قىز","ئوغۇل","ئايال","دوست","كىشى","ئادەم","كىم","ھەممە","ھېچكىم"]},
+      {"word":"verb|بول","means":"to have","has":"conditional","before":["ۋاقىت","پۇل"]},
       {"word":"verb|تۇر","means":"to rise","before":["سەھەر","بالدۇر","ئەتىگەن"]},
       {"word":"verb|ياغ","means":"to fall (of snow","back":2,"before":["قار","مۆلدۈر"]},
       {"word":"adjective|پىيادە","means":"on foot","any":true,"bare":true,"after":["ماڭ","بار","كەل","كەت","قايت","يۈر","چىق","ئۆت","يول"]},
