@@ -1415,6 +1415,46 @@ void main() {
         'where is the lost child',
         'يوقالغان بالا قەيەردە'
       ),
+      (
+        'after giving the book he left',
+        'كىتابنى بەرگەندىن كېيىن، كەتتى'
+      ),
+      (
+        'after meeting the teacher he left',
+        'ئوقۇتقۇچى بىلەن كۆرۈشكەندىن كېيىن، كەتتى'
+      ),
+      (
+        'when she saw the man I slept',
+        'ئۇ ئادەمنى كۆرگەندە، ئۇخلىدىم'
+      ),
+      (
+        'using the computer is easy',
+        'كومپيۇتېرنى ئىشلىتىش ئاسان'
+      ),
+      (
+        'he came to answer the question',
+        'سوئالغا جاۋاب بەرگىلى كەلدى'
+      ),
+      (
+        'the computer was used by him',
+        'كومپيۇتېر ئۇ تەرىپىدىن ئىشلىتىلدى'
+      ),
+      (
+        'the man who left the city',
+        'شەھەردىن كەتكەن ئادەم'
+      ),
+      (
+        'before asking the teacher',
+        'ئوقۇتقۇچىدىن سوراشتىن بۇرۇن'
+      ),
+      (
+        'learning this language was difficult',
+        'بۇ تىلنى ئۆگىنىش تەس ئىدى'
+      ),
+      (
+        'he came to open the door',
+        'ئىشىكنى ئاچقىلى كەلدى'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

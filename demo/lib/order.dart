@@ -106,6 +106,8 @@ String? inUyghurOrder(String text, List<Entry> parts) => _ordered(text, parts)
     .replaceFirstMapped(RegExp(r'^(ئۆيدە) (\S+ تۈپەيلى) '),
         (m) => '${m[2]} ${m[1]} ');
 
+final _takesEnding = RegExp(r'(نى|غا|قا|گە|كە|دىن|تىن|دا|تا|دە|تە| بىلەن)$');
+
 String? _ordered(String text, List<Entry> parts) {
   final asked = text.trim().toLowerCase();
   // "The people here are kind" and "most of the people here are farmers"
@@ -151,6 +153,52 @@ String? _ordered(String text, List<Entry> parts) {
       parts[parts.length - 3],
       parts[parts.length - 2],
     ]);
+  }
+  // "After reading the letter he left", "when she saw the man I slept"
+  final opening = RegExp(r'^(after|before|without) [a-z]+ing |'
+          r'^(after|before|when) (i|you|he|she|we|they) ')
+      .firstMatch(asked);
+  if (opening != null &&
+      parts.length > 1 &&
+      parts[0].pos == 'verb' &&
+      _meaning(parts[0]).startsWith(asked.split(' ').first)) {
+    final main = parts.indexWhere((part) => part.pos == 'verb', 1);
+    final things = parts.sublist(1, main < 0 ? parts.length : main);
+    if (things.isNotEmpty &&
+        things.length < 4 &&
+        (main < 0 || main == parts.length - 1) &&
+        _takesEnding.hasMatch(things.last.lemma)) {
+      // Who did it comes before what it was done to: ئۇ ئادەمنى كۆرگەندە.
+      final who =
+          RegExp('^(مەن|سىز|ئۇ|بىز|ئۇلار) (.+)').firstMatch(parts[0].lemma);
+      final first = who == null
+          ? _lemmas([...things, parts[0]])
+          : '${who[1]} ${_lemmas(things)} ${who[2]}';
+      return main < 0 ? first : '$first، ${parts.last.lemma}';
+    }
+  }
+  // "He came to read the book" and "using the computer is easy"
+  if (parts.length == 3 &&
+      parts[0].pos == 'verb' &&
+      parts[1].pos == 'verb' &&
+      RegExp('^(i|you|he|she|we|they) came to ').hasMatch(asked) &&
+      _takesEnding.hasMatch(parts[2].lemma)) {
+    return _lemmas([parts[2], parts[1], parts[0]]);
+  }
+  if (parts.length == 2 &&
+      parts[0].pos == 'verb' &&
+      RegExp(r'^(i|you|he|she|we|they) came to (open|close|build|drive|ride|send|read|write|watch|draw) ')
+          .hasMatch(asked)) {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  if (parts.length > 2 &&
+      parts.length < 5 &&
+      parts[0].lemma.endsWith('ش') &&
+      _takesEnding.hasMatch(parts[parts.length - 2].lemma) &&
+      RegExp(r'^[a-z]+ing (the|a|an|my|your|his|her|our|their|this|that) [a-z]+ (is|was) ')
+          .hasMatch(asked)) {
+    return _lemmas(
+        [...parts.sublist(1, parts.length - 1), parts[0], parts.last]);
   }
   // "How many people are there in your family", "there used to be a tree here"
   if (parts.length > 1 &&
