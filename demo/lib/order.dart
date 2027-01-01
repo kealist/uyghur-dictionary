@@ -750,10 +750,10 @@ String? _inOrder(String text, List<Entry> parts) {
   if (parts.length > 1 &&
       RegExp(r'^it (is|was) .*\b(that|for) ').hasMatch(plain) &&
       parts.last.lemma.split(' ').length < 3 &&
-      parts.any((part) => RegExp(r'(گىن|كىن|غىن|قىن|ىش)(ى|ىڭىز|ىم|ىمىز)$')
+      parts.any((part) => RegExp(r'(گىن|كىن|غىن|قىن|ىش|لىك)(ى|ىڭىز|ىم|ىمىز)$')
           .hasMatch(part.lemma))) {
     final done = parts.indexWhere((part) =>
-        RegExp(r'(گىن|كىن|غىن|قىن|ىش)(ى|ىڭىز|ىم|ىمىز)$').hasMatch(part.lemma));
+        RegExp(r'(گىن|كىن|غىن|قىن|ىش|لىك)(ى|ىڭىز|ىم|ىمىز)$').hasMatch(part.lemma));
     return _lemmas([
       ...parts.sublist(0, done),
       ...parts.sublist(done + 1, parts.length - 1),
