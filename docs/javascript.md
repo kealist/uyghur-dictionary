@@ -88,7 +88,7 @@ Each entry holds:
 | Field | Contents |
 |---|---|
 | `pos` | Kind of word: `verb`, `noun`, `name`, `adjective`, `pronoun`, `determiner`, `numeral`, `copula`, `conjunction`, `postposition`, `adverb`, `interjection` or `particle` |
-| `lemma` | Dictionary form in Arabic script |
+| `lemma` | Dictionary form in Arabic script; in `search`, a name it does not know stays in Latin letters |
 | `latin` | The same in Latin letters (ULY) |
 | `ipa` | Pronunciation in IPA, worked out from the spelling; empty for a number in digits |
 | `stem` | The part endings join to |

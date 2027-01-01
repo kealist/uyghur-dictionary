@@ -10,7 +10,7 @@ export type PartOfSpeech =
 /** A dictionary entry. */
 export interface Entry {
   pos: PartOfSpeech;
-  /** The infinitive of a verb or the bare word, in Arabic script. */
+  /** The infinitive of a verb or the bare word, in Arabic script; a name that `search` does not know stays in Latin letters. */
   lemma: string;
   /** The same in Latin letters (ULY). */
   latin: string;

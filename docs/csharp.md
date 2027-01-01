@@ -92,7 +92,7 @@ Each entry holds:
 | Field | Contents |
 |---|---|
 | `Entry.Pos` | Kind of word: `verb`, `noun`, `name`, `adjective`, `pronoun`, `determiner`, `numeral`, `copula`, `conjunction`, `postposition`, `adverb`, `interjection` or `particle` |
-| `Entry.Lemma` | Dictionary form in Arabic script |
+| `Entry.Lemma` | Dictionary form in Arabic script; in `search`, a name it does not know stays in Latin letters |
 | `Entry.Latin` | The same in Latin letters (ULY) |
 | `Entry.Ipa` | Pronunciation in IPA, worked out from the spelling; empty for a number in digits |
 | `Entry.Stem` | The part endings join to |
