@@ -233,6 +233,17 @@ String? _ordered(String text, List<Entry> parts) {
     return '${parts[0].lemma.substring(0, whose)} ${parts[1].lemma}'
         '${parts[0].lemma.substring(whose)} ئېنىق';
   }
+  // "My mother is worried about me" is ئانام مەندىن ئەنسىرەيدۇ.
+  if ((parts.length == 2 || parts.length == 3) &&
+      RegExp(r"\b(worried|worrying|worry) about ").hasMatch(asked) &&
+      parts[parts.length - 2].lemma.startsWith('ئەنسىر') &&
+      _takesEnding.hasMatch(parts.last.lemma)) {
+    return _lemmas([
+      ...parts.take(parts.length - 2),
+      parts.last,
+      parts[parts.length - 2]
+    ]);
+  }
   // "We are out of bread" is نېنىمىز تۈگىدى.
   if (parts.length == 2 &&
       asked.contains(' out of ') &&
