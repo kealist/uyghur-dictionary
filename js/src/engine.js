@@ -637,7 +637,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   const inWords = (lemma, meaning) => {
     // A pair such as ئاتا-ئانا is written one part at a time, and the year in 1990-يىلى in digits.
-    const written = (script) => lemma.split("-").map((part) => /^[0-9]+$/.test(part) ? part : write(encode(part), script)).join("-");
+    const written = (script) => lemma.split("-").map((part) => /^[0-9]+$/.test(part) || encode(part) === null ? part : write(encode(part), script)).join("-");
     return { pos: "numeral", lemma, latin: written("latin"), ipa: written("ipa"), stem: lemma, meanings: [meaning.replace(/([a-z])=+/g, "$1")], uncertain: false };
   };
 

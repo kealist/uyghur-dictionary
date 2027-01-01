@@ -1230,6 +1230,13 @@ void main() {
       ('the price of oil is high', 'ياغنىڭ باھاسى قىممەت'),
       ('she looks as if she is sick', 'كېسەل كۆرۈنىدۇ'),
       ('the train came on time', 'پويىز ۋاقتىدا كەلدى'),
+      ('he got angry for no reason', 'بىكاردىن-بىكار ئاچچىقلىدى'),
+      ('no doubt he will come', 'شۈبھىسىز كېلىدۇ'),
+      ('he came home with no money', 'پۇلسىز ئۆيگە كەلدى'),
+      ('he only eats bread', 'پەقەت نان يەيدۇ'),
+      ('nobody but him came', 'ئۇنىڭدىن باشقا ھېچكىم كەلمىدى'),
+      ('everyone except him came', 'ئۇنىڭدىن باشقا ھەممە كەلدى'),
+      ('I finished it in no time', 'ئۇنى تېز تۈگەتتىم'),
       ('no matter what happens I will come', 'نېمىلا بولسۇن كېلىمەن'),
       ('it started raining', 'يامغۇر يېغىشقا باشلىدى'),
       (

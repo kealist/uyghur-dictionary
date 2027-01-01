@@ -746,6 +746,19 @@ String? _inOrder(String text, List<Entry> parts) {
     return [for (final part in parts.skip(3)) part.lemma, parts[1].lemma, parts[2].lemma, parts[0].lemma]
         .join(' ');
   }
+  // "Nobody but him came" and "everyone except him came": who is left out goes first.
+  if (parts.length > 2 &&
+      parts[1].lemma.endsWith('ىن باشقا') &&
+      RegExp(r'^(everyone|everybody|nobody|no one) (but|except) ')
+          .hasMatch(plain)) {
+    final said = _inOrder(
+        text.replaceFirst(
+            RegExp('(but|except) ((the|my|your|his|her|our|their) )?[a-z]+ ',
+                caseSensitive: false),
+            ''),
+        [parts[0], ...parts.skip(2)]);
+    return said == null ? null : '${parts[1].lemma} $said';
+  }
   // "She looks as if she is sick" is كېسەل كۆرۈنىدۇ.
   if (parts.length == 2 &&
       parts[0].pos == 'verb' &&
