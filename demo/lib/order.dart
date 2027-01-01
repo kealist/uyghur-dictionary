@@ -186,6 +186,24 @@ String? _asItStands(String asked, List<Entry> parts) {
 
 String? _ordered(String text, List<Entry> parts) {
   final asked = text.trim().toLowerCase();
+  // "Call me later": when comes before the call.
+  if (parts.length == 2 &&
+      parts[0].lemma == 'ماڭا تېلېفون قىلىڭ' &&
+      parts[1].pos != 'verb') {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  // "In the city center"
+  if (parts.length == 2 &&
+      parts[0].lemma.endsWith('نىڭ') &&
+      RegExp(r'^(in|at|to|from|near) the [a-z]+ [a-z]+$').hasMatch(asked)) {
+    return _lemmas(parts);
+  }
+  // "It is on the second floor"
+  if (parts.length == 2 &&
+      parts[0].lemma.endsWith('ىنچى') &&
+      parts[1].lemma.startsWith('قەۋەت')) {
+    return _lemmas(parts);
+  }
   // "The people here are kind" and "most of the people here are farmers"
   final here = parts.indexWhere((part) => part.lemma == 'بۇ يەردە');
   final thingHere =

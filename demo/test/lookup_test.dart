@@ -1557,6 +1557,22 @@ void main() {
         'a glass of cold water',
         'بىر ئىستاكان سوغۇق سۇ'
       ),
+      (
+        'call me tomorrow',
+        'ئەتە ماڭا تېلېفون قىلىڭ'
+      ),
+      (
+        'it is on the second floor',
+        'ئىككىنچى قەۋەتتە'
+      ),
+      (
+        'where is the city center',
+        'شەھەرنىڭ مەركىزى قەيەردە'
+      ),
+      (
+        'I will be right back',
+        'دەرھال قايتىمەن'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
