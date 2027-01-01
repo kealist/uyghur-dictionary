@@ -93,6 +93,12 @@ String? glossOf(String pos, List<String> meanings, List<String> tags,
     };
     return verb == null || label == null ? null : verbLabel(label, verb);
   }
+  if (endings.last == 'or-not') {
+    final rest = glossOf(
+        pos, meanings, [...whole]..remove('negative'),
+        lemma: lemma);
+    return rest == null ? null : '$rest or not';
+  }
   if (endings.last == 'no-sooner') {
     final verb = tableVerb(meanings);
     return verb == null || endings.first != 'negative'

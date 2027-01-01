@@ -322,6 +322,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }));
   }
 
+  /** كېلىدىغان-كەلمەيدىغان: a verb and then its negative, coming or not. */
+  const isOrNot = (parts, r) => parts.length === 1 && r.pos === "verb" && r.tags.includes("negative") && readWord(parts[0]).some((one) => one.stem === r.stem && !one.tags.includes("negative"));
+
   /** With `standardOnly`, no old spellings are tried. */
   function analyzeWord(word, standardOnly = false) {
     const parts = trim(word).split(HYPHENS);
@@ -331,7 +334,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (!parts.every((part) => /^\p{N}+$/u.test(part) || readWord(part).length)) return pairs;
     const before = parts.map((part) => rewrite(part, "arabic")).join("-");
     const readings = (/^[0-9]/.test(last) ? readNumber(last) : readWord(last, standardOnly))
-      .map((r) => ({ ...r, before: [before, r.before].filter(Boolean).join("-") }));
+      .map((r) => ({ ...r, before: [before, r.before].filter(Boolean).join("-") })).map((r) => (isOrNot(parts, r) ? {
+        ...r, tags: [...r.tags, "or-not"], stepTags: [...r.stepTags.slice(0, -1), [...r.stepTags.at(-1), "or-not"]],
+      } : r));
     // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
     const particle = (r) => parts.length > 0 && r.pos === "particle";
     return [...pairs, ...readings.filter(particle), ...readings.filter((r) => !particle(r))];
@@ -403,6 +408,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const match = listed.match(owned);
         if (!match || !(match[1] || match[2])) continue;
         const his = `${listed.slice(0, match.index)}i${match[3] ?? ""}`;
+        // ئىشىكنىڭ ئاچقۇچى is the key of the door, no "your opening the door".
+        if (!match[3] && phraseLength.has(his) && readWord(decode(his))[0]?.tags.join() === "accusative") continue;
         if (phraseLength.has(his)) return { listed: his, tags: [...(match[1] ? ["plural"] : []), owners[match[2]] ?? "his-her-its-their", ...own] };
       }
     }
@@ -568,7 +575,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           const one = out[k].readings[0];
           // كىتابنى كۇتۇپخانىغا بېرىڭ gives the book to the library.
           if (moved && k > 0 && isPlainGap(k - 1) && out[k - 1].readings[0]?.tags.at(-1) === moved) continue;
-          fits = one && (one.pos !== "verb" || ["and-then", "in-order-to", "conditional"].includes(ending)) && !unless?.includes(one.stem) && (!before || isIn(before, one)) && (!ending || one.tags.at(-1) === ending || (ending === "conditional" && one.tags.includes(ending)));
+          fits = one && (one.pos !== "verb" || ["and-then", "in-order-to", "conditional", "past"].includes(ending)) && !unless?.includes(one.stem) && (!before || isIn(before, one)) && (!ending || one.tags.at(-1) === ending || (ending === "conditional" && one.tags.includes(ending)));
         }
         if (!fits) continue;
         const { meanings } = chosen;

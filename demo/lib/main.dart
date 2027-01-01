@@ -872,6 +872,14 @@ String? sentenceShown(String text, List<Entry> english) {
   }
   // "Too late" and "is not" have several answers, each for the whole of it.
   final asked = text.trim().toLowerCase();
+  // "Lock the door" is to lock it, and then the command: the command is what is said.
+  if (english.length == 2 &&
+      english.every((entry) => entry.pos == 'verb') &&
+      english[0].stem == english[1].stem &&
+      english[0].meanings.first.startsWith('to ') &&
+      !english[1].meanings.first.startsWith('to ')) {
+    return english[1].lemma;
+  }
   // "He suddenly left" is how and what: two parts, not two answers.
   final isHow = english.length == 2 &&
       english[0].pos == 'adverb' &&

@@ -728,6 +728,10 @@ public sealed partial class UyghurDictionary
     }
 
     // With standardOnly, no old spellings are tried.
+    // كېلىدىغان-كەلمەيدىغان: a verb and then its negative, coming or not.
+    private bool IsOrNot(string[] parts, Reading r) =>
+        parts.Length == 1 && r.Entry.Pos == "verb" && r.Tags.Contains("negative") && ReadSingle(parts[0]).Any(one => one.Entry.Stem == r.Entry.Stem && !one.Tags.Contains("negative"));
+
     private IReadOnlyList<Reading> AnalyzeWord(string word, bool standardOnly = false)
     {
         var parts = Hyphens().Split(Scripts.TrimWord(word));
@@ -739,6 +743,7 @@ public sealed partial class UyghurDictionary
         var last = parts[^1];
         return pairs.Concat((last.Length > 0 && char.IsAsciiDigit(last[0]) ? ReadNumber(last) : ReadSingle(last, standardOnly))
             .Select(r => r with { Before = string.Join('-', new[] { before, r.Before }.Where(p => p.Length > 0)) })
+            .Select(r => IsOrNot(parts[..^1], r) ? r with { Tags = [.. r.Tags, "or-not"], StepTags = [.. r.StepTags.Take(r.StepTags.Count - 1), [.. r.StepTags[^1], "or-not"]] } : r)
             .OrderBy(r => parts.Length > 1 && r.Entry.Pos == "particle" ? 0 : 1))
             .ToList();
     }
@@ -762,6 +767,8 @@ public sealed partial class UyghurDictionary
                 if (!match.Success || !(match.Groups[1].Success || match.Groups[2].Success)) continue;
                 var his = listed[..match.Index] + "i" + match.Groups[3].Value;
                 if (!_phraseLength.ContainsKey(his)) continue;
+                // ئىشىكنىڭ ئاچقۇچى is the key of the door, no "your opening the door".
+                if (!match.Groups[3].Success && ReadSingle(_scripts.Decode(his)).FirstOrDefault()?.Tags is ["accusative"]) continue;
                 string[] plural = match.Groups[1].Success ? ["plural"] : [];
                 return (his, [.. plural, _owners.GetValueOrDefault(match.Groups[2].Value, "his-her-its-their"), .. own]);
             }
@@ -972,7 +979,7 @@ public sealed partial class UyghurDictionary
                 {
                     // كىتابنى كۇتۇپخانىغا بېرىڭ gives the book to the library.
                     if (rule.Moved is not null && k > 0 && IsPlainGap(k - 1) && found[k - 1].Readings.FirstOrDefault()?.Tags.LastOrDefault() == rule.Moved) continue;
-                    fits = found[k].Readings.FirstOrDefault() is { } one && (one.Entry.Pos != "verb" || rule.Ending is "and-then" or "in-order-to" or "conditional") && rule.Unless?.Contains(one.Entry.Stem) != true && (rule.Before is null || IsIn(rule.Before, one)) && (rule.Ending is null || one.Tags.LastOrDefault() == rule.Ending || (rule.Ending == "conditional" && one.Tags.Contains(rule.Ending)));
+                    fits = found[k].Readings.FirstOrDefault() is { } one && (one.Entry.Pos != "verb" || rule.Ending is "and-then" or "in-order-to" or "conditional" or "past") && rule.Unless?.Contains(one.Entry.Stem) != true && (rule.Before is null || IsIn(rule.Before, one)) && (rule.Ending is null || one.Tags.LastOrDefault() == rule.Ending || (rule.Ending == "conditional" && one.Tags.Contains(rule.Ending)));
                 }
                 if (!fits) continue;
                 var sense = chosen with { Entry = chosen.Entry with { Meanings = [meanings[at], .. meanings.Where((_, k) => k != at)] } };

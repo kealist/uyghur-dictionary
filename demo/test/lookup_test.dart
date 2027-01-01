@@ -1230,6 +1230,7 @@ void main() {
       ('the price of oil is high', 'ياغنىڭ باھاسى قىممەت'),
       ('she looks as if she is sick', 'كېسەل كۆرۈنىدۇ'),
       ('the train came on time', 'پويىز ۋاقتىدا كەلدى'),
+      ('lock the door', 'ئىشىكنى قۇلۇپلاڭ'),
       (
         'I do not know if he will come',
         'ئۇنىڭ كېلىدىغان-كەلمەيدىغانلىقىنى بىلمەيمەن'

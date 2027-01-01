@@ -957,7 +957,7 @@
 {"stem":"ھاسىلكالام","pos":"adverb","harmony":"back","meanings":["in short","to sum up"]},
 {"stem":"ھالا","pos":"adverb","harmony":"back","fixed":true,"meanings":["now (literary)"]},
 {"stem":"ھالبۇكى","pos":"conjunction","harmony":"back","meanings":["whereas"],"common":1},
-{"stem":"ھامان","pos":"adverb","harmony":"back","meanings":["always","sooner or later"],"common":6},
+{"stem":"ھامان","pos":"adverb","harmony":"back","meanings":["always","sooner or later","as soon as"],"common":6},
 {"stem":"ھاممىسى","pos":"pronoun","harmony":"back","lemma":"ھەممە","tags":["old-spelling","his-her-its-their"],"start":"case","meanings":["all"]},
 {"stem":"ھامىنى","pos":"adverb","harmony":"back","meanings":["sooner or later, eventually"]},
 {"stem":"ھاي","pos":"interjection","harmony":"back","meanings":["hey"],"common":4},

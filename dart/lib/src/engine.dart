@@ -775,6 +775,13 @@ class UyghurDictionary {
         final match = _owned.firstMatch(listed);
         if (match == null || (match[1] == null && match[2] == null)) continue;
         final his = '${listed.substring(0, match.start)}i${match[3] ?? ''}';
+        // ئىشىكنىڭ ئاچقۇچى is the key of the door, no "your opening the door".
+        if (match[3] == null &&
+            _phraseLength.containsKey(his) &&
+            _readWord(_decode(his)).firstOrNull?.tags.join(',') ==
+                'accusative') {
+          continue;
+        }
         if (_phraseLength.containsKey(his)) {
           return (
             his,
@@ -1189,7 +1196,7 @@ class UyghurDictionary {
           }
           fits = one != null &&
               (one.entry.pos != 'verb' ||
-                  const ['and-then', 'in-order-to', 'conditional']
+                  const ['and-then', 'in-order-to', 'conditional', 'past']
                       .contains(ending)) &&
               !((rule['unless'] as List?)?.contains(one.entry.stem) ?? false) &&
               (before == null || isIn(before, one)) &&
@@ -1357,6 +1364,14 @@ class UyghurDictionary {
   }
 
   /// With [standardOnly], no old spellings are tried.
+  /// كېلىدىغان-كەلمەيدىغان: a verb and then its negative, coming or not.
+  bool _isOrNot(List<String> parts, Reading r) =>
+      parts.length == 1 &&
+      r.entry.pos == 'verb' &&
+      r.tags.contains('negative') &&
+      _readWord(parts[0]).any((one) =>
+          one.entry.stem == r.entry.stem && !one.tags.contains('negative'));
+
   List<Reading> _analyzeWord(String word, {bool standardOnly = false}) {
     final parts = trimWord(word).split(_hyphens);
     final pairs = [
@@ -1379,7 +1394,17 @@ class UyghurDictionary {
           : _readWord(last, standardOnly: standardOnly))
         Reading(r.entry, r.tags, r.steps, r.stepTags,
             before: [before, r.before].where((p) => p.isNotEmpty).join('-')),
-    ];
+    ].map((r) => _isOrNot(parts, r)
+        ? Reading(
+            r.entry,
+            [...r.tags, 'or-not'],
+            r.steps,
+            [
+              ...r.stepTags.take(r.stepTags.length - 1),
+              [...r.stepTags.last, 'or-not'],
+            ],
+            before: r.before)
+        : r);
     // After a hyphen دە is the particle (چۈشتى-دە), not "say!".
     bool particle(Reading r) => parts.isNotEmpty && r.entry.pos == 'particle';
     return [
