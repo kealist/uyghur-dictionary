@@ -614,6 +614,10 @@ class UyghurDictionary {
         : word.code;
   }
 
+  /// One search may meet a word of the lexicon a dozen times, so its entry is made once.
+  final _entries = Expando<Entry>();
+  Entry _entryOf(_Word word) => _entries[word] ??= _describe(word);
+
   Entry _describe(_Word verb) {
     final code = _lemma(verb);
     return Entry(
@@ -13296,7 +13300,7 @@ class UyghurDictionary {
         a.$2.common != b.$2.common ? b.$2.common - a.$2.common : a.$1 - b.$1);
     final byLemma = <String, Entry>{};
     for (final (_, word) in found) {
-      final entry = _describe(word);
+      final entry = _entryOf(word);
       byLemma.putIfAbsent(entry.lemma, () => entry);
     }
     // "Read her book" is no "read a book".
@@ -13458,7 +13462,7 @@ class UyghurDictionary {
     // A word that is both adjective and noun, as white is, is listed once.
     final byLemma = {for (final entry in numbers) entry.lemma: entry};
     for (final (_, _, _, word) in found) {
-      final entry = _describe(word);
+      final entry = _entryOf(word);
       byLemma.putIfAbsent(entry.lemma, () => entry);
     }
     if (byLemma.isEmpty) {

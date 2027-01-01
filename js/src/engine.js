@@ -136,6 +136,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     };
   };
 
+  // One search may meet a word of the lexicon a dozen times, so its entry is made once.
+  const entries = new WeakMap();
+  const entryOf = (word) => {
+    let entry = entries.get(word);
+    if (!entry) entries.set(word, (entry = describe(word)));
+    return { ...entry };
+  };
+
   // By code, so that it does not matter which ى or ك a word was typed with.
   const respelled = new Map(Object.entries(grammar.respelled).map(([old, standard]) => [encode(old), standard]));
 
@@ -4421,7 +4429,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       });
     }
     const places = formsOf(loosened(wanted)).map((form) => loosePlaces.get(form)).find(Boolean) ?? [];
-    const found = places.map((at) => meaningParts[at].word).sort((a, b) => (b.common ?? 0) - (a.common ?? 0)).map(describe);
+    const found = places.map((at) => meaningParts[at].word).sort((a, b) => (b.common ?? 0) - (a.common ?? 0)).map(entryOf);
     // "Read her book" is no "read a book".
     const isOwned = /\b(my|your|his|her|our|their) [a-z]+$/.test(wanted), { verbs } = grammar.english.owned;
     return found.filter((a, i) => found.findIndex((b) => b.lemma === a.lemma) === i && !(isOwned && verbs.includes(a.stem)));
@@ -4482,7 +4490,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // A word that is both adjective and noun, as white is, is listed once.
     const byLemma = new Map(numbers.map((entry) => [entry.lemma, entry]));
     for (const { word } of found) {
-      const entry = describe(word);
+      const entry = entryOf(word);
       if (!byLemma.has(entry.lemma)) byLemma.set(entry.lemma, entry);
     }
     if (!byLemma.size) {

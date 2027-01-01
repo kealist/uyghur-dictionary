@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -6254,7 +6255,7 @@ public sealed partial class UyghurDictionary
         var places = FormsOf(Loosened(wanted)).Select(form => _loosePlaces.Value.GetValueOrDefault(form))
             .FirstOrDefault(list => list is not null) ?? [];
         return places.Select(at => _meaningParts.Value[at].Word).OrderByDescending(word => word.Common)
-            .Select(Describe).DistinctBy(entry => entry.Lemma)
+            .Select(EntryOf).DistinctBy(entry => entry.Lemma)
             // "Read her book" is no "read a book".
             .Where(entry => !(Regex.IsMatch(wanted, @"\b(my|your|his|her|our|their) [a-z]+$") && _ownThings.Contains(entry.Stem))).ToList();
     }
@@ -6328,7 +6329,7 @@ public sealed partial class UyghurDictionary
         // A word that is both adjective and noun, as white is, is listed once.
         if (numbers.Count == 0 && found.Count == 0) return Derived(wanted) is { } derived ? [derived] : [];
         return numbers.Concat(found.OrderBy(f => f.Group).ThenByDescending(f => f.Score).ThenByDescending(f => f.Word.Common)
-            .Select(f => Describe(f.Word))).DistinctBy(e => e.Lemma).ToList();
+            .Select(f => EntryOf(f.Word))).DistinctBy(e => e.Lemma).ToList();
     }
 
     private static readonly Regex _built = new("^(?:(un)?([a-z]{2,})[ai]ble|([a-z]{3,})less|(un|re|mis)([a-z]{3,}))$", RegexOptions.CultureInvariant);
@@ -6594,6 +6595,10 @@ public sealed partial class UyghurDictionary
     /// <summary>Verbs are listed as infinitives, irregular forms (ماڭا) under their word (مەن).</summary>
     private string LemmaCode(Word word) =>
         word.Lemma is not null ? Encode(word.Lemma)! : word.Pos == "verb" ? State.ForStem(word).Attach(_citation).Text : word.Code;
+
+    // One search may meet a word of the lexicon a dozen times, so its entry is made once.
+    private readonly ConditionalWeakTable<Word, Entry> _entries = [];
+    private Entry EntryOf(Word word) => _entries.GetValue(word, Describe);
 
     private Entry Describe(Word verb)
     {
