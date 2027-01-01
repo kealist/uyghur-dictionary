@@ -5796,6 +5796,8 @@ public sealed partial class UyghurDictionary
                     : SearchNumber(phrase).FirstOrDefault() ?? (at > 0 && all[at - 1] == "from" ? null : SearchAmount(phrase).FirstOrDefault()) ?? SearchCounted(phrase);
                 // "It will rain" is about raining.
                 if (found is null && !part.Where((word, i) => word is "will" or "would" && at + i > 0 && _persons.ContainsKey(all[at + i - 1])).Any() && !_between.Contains(part[0]) && !_between.Contains(part[^1])) found = SearchLoosely(phrase).FirstOrDefault();
+                // "He is calling the police" is no "call the police!"
+                if (at > 0 && size > 1 && found?.Pos == "interjection" && (part[0].EndsWith("ing", StringComparison.Ordinal) || (!_smallWords.Contains(part[0]) && (Regex.IsMatch(part[0], "(ed|[^s]s)$", RegexOptions.CultureInvariant) || IsPastForm(part[0])))) && !found.Meanings.Any(meaning => meaning.ToLowerInvariant().StartsWith(part[0] + " ", StringComparison.Ordinal))) found = null;
                 // "I want a clean house" is not about cleaning it.
                 if (size == 2 && found?.Pos == "verb" && IsTooSo(all, at)) found = null;
                 if (size == 2 && found?.Pos == "verb" && (at == 0 ? followsThe : _beforeThing.Contains(before) || CountOf(before) > 1) && IsSoAt(all, at)) found = null;

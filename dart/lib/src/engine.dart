@@ -12194,6 +12194,18 @@ class UyghurDictionary {
             !_between.contains(part.last)) {
           found = _searchLoosely(phrase).firstOrNull;
         }
+        // "He is calling the police" is no "call the police!"
+        if (at > 0 &&
+            size > 1 &&
+            found?.pos == 'interjection' &&
+            (part[0].endsWith('ing') ||
+                !skip.contains(part[0]) &&
+                    (RegExp(r'(ed|[^s]s)$').hasMatch(part[0]) ||
+                        _isPastForm(part[0]))) &&
+            !found!.meanings.any((meaning) =>
+                meaning.toLowerCase().startsWith('${part[0]} '))) {
+          found = null;
+        }
         // "I want a clean house" is not about cleaning it.
         if (size == 2 && found?.pos == 'verb' && _isTooSo(all, at))
           found = null;

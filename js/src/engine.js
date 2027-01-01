@@ -4110,6 +4110,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           : searchNumber(phrase)[0] ?? (all[at - 1] === "from" ? undefined : searchAmount(phrase)[0]) ?? searchCounted(phrase);
         // "It will rain" is about raining.
         found ??= part.some((word, i) => isPerson(at + i - 1) && ["will", "would"].includes(word)) || without.has(part[0]) || without.has(part.at(-1)) ? undefined : searchLoosely(phrase)[0];
+        // "He is calling the police" is no "call the police!"
+        if (at && size > 1 && found?.pos === "interjection" && (part[0].endsWith("ing") || (!skip.includes(part[0]) && (/(ed|[^s]s)$/.test(part[0]) || isPastForm(part[0])))) && !found.meanings.some((meaning) => meaning.toLowerCase().startsWith(`${part[0]} `))) found = undefined;
         // "I want a clean house" is not about cleaning it.
         if (size === 2 && found?.pos === "verb" && isTooSo(all, at)) found = undefined;
         if (size === 2 && found?.pos === "verb" && (at ? beforeThing.includes(all[at - 1]) || count(all[at - 1]) > 1 : followsThe) && isSoAt(all, at)) found = undefined;

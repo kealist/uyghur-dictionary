@@ -1371,6 +1371,30 @@ void main() {
         'what he did was wrong',
         'ئۇ قىلغان ئىش خاتا ئىدى'
       ),
+      (
+        'he is calling the police',
+        'ساقچىنى چاقىرىۋاتىدۇ'
+      ),
+      (
+        'my son cleans his room',
+        'ئوغلۇم ئۆيىنى تازىلايدۇ'
+      ),
+      (
+        'he left this city',
+        'بۇ شەھەردىن كەتتى'
+      ),
+      (
+        'please help this man',
+        'بۇ ئادەمگە ياردەم بېرىڭ'
+      ),
+      (
+        'answer this question',
+        'بۇ سوئالغا جاۋاب بېرىڭ'
+      ),
+      (
+        'the man is coming here',
+        'ئادەم بۇ يەرگە كېلىۋاتىدۇ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
