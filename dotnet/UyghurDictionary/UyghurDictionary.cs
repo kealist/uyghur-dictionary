@@ -208,6 +208,7 @@ public sealed partial class UyghurDictionary
     private readonly List<string> _besideOrders, _besideStates, _besideWhose, _besideAfter;
     private readonly string _besideNamed;
     private readonly (string Told, string Meant, string Building, List<string> Places) _besideGoing;
+    private readonly (string Told, string Meant, HashSet<string> Things) _besideThrown;
     private readonly Dictionary<string, string[]> _needSaid;
     private readonly Dictionary<string, Dictionary<string, string>> _guesses;
     private readonly HashSet<string> _none, _nots, _stops, _someone, _people;
@@ -302,6 +303,8 @@ public sealed partial class UyghurDictionary
         (_withObject, _besideWithin) = (Pairs(beside.GetProperty("withObject")), beside.GetProperty("within").GetInt32());
         (_besideOrders, _besideStates, _besideWhose, _besideAfter) = ([.. ListIn(beside, "orders")], [.. ListIn(beside, "states")], [.. ListIn(beside, "whose")], [.. ListIn(beside, "after")]);
         _besideNamed = beside.GetProperty("named").GetString()!;
+        var thrown = beside.GetProperty("thrown");
+        _besideThrown = (thrown.GetProperty("told").GetString()!, thrown.GetProperty("meant").GetString()!, [.. ListIn(thrown, "things")]);
         var going = beside.GetProperty("going");
         _besideGoing = (going.GetProperty("told").GetString()!, going.GetProperty("meant").GetString()!, going.GetProperty("building").GetString()!, [.. ListIn(going, "places")]);
         _senses = [.. beside.GetProperty("senses").EnumerateArray().Select(rule =>
@@ -947,6 +950,16 @@ public sealed partial class UyghurDictionary
             // بازارغا بېرىۋاتىمەن is "going", though it may as well be "giving".
             if (top.Entry.Stem == _besideGoing.Told && top.Tags.FirstOrDefault() == "progressive" && EndsIn(before, "dative")
                 && (_besideGoing.Places.Contains(before!.Entry.Stem) || before.Entry.Stem.EndsWith(_besideGoing.Building, StringComparison.Ordinal))) First(one => one.Entry.Stem == _besideGoing.Meant);
+            // توپنى ئۇرۇشنى is "to hit", not "the war", and ماشىنىنى يۇغان "who washed", not "big": what has an object is a verb.
+            if (EndsIn(before, "accusative") && top.Entry.Pos != "verb")
+            {
+                if (top.Entry.Stem.EndsWith('ش')) First(one => one.Entry.Pos == "verb" && one.Tags.FirstOrDefault() == "verbal-noun" && one.Tags.Skip(1).SequenceEqual(top.Tags));
+                else if (top.Tags.Contains("old-spelling")) First(one => one.Entry.Pos == "verb" && string.Join(',', one.Tags) == "participle,past");
+            }
+            // ماڭا ئىشىنىڭ is "believe me": "of his work" ends no sentence.
+            if (ends && EndsIn(before, "dative") && EndsIn(top, "genitive")) First(IsSaid);
+            // A ball is thrown, توپنى ئېتىۋاتىدۇ, not done.
+            if (found[i].Readings[0].Entry.Stem == _besideThrown.Told && before is not null && _besideThrown.Things.Contains(before.Entry.Stem)) First(one => one.Entry.Pos == "verb" && one.Entry.Stem == _besideThrown.Meant);
             var now = found[i].Readings[0].Entry;
             if (now.Pos != "verb" || !_withObject.TryGetValue(now.Stem, out var other)) continue;
             for (var k = i - 1; k >= Math.Max(0, i - _besideWithin) && IsPlainGap(k); k--)

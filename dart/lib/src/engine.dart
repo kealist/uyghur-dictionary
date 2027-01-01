@@ -1113,6 +1113,31 @@ class UyghurDictionary {
               before.entry.stem.endsWith(going['building'] as String))) {
         first((one) => one.entry.stem == going['meant']);
       }
+      // توپنى ئۇرۇشنى is "to hit", not "the war", and ماشىنىنى يۇغان "who washed", not
+      // "big": what has an object is a verb.
+      if (endsIn(before, 'accusative') && top.entry.pos != 'verb') {
+        if (top.entry.stem.endsWith('ش')) {
+          first((one) =>
+              one.entry.pos == 'verb' &&
+              one.tags.firstOrNull == 'verbal-noun' &&
+              one.tags.skip(1).join(',') == top.tags.join(','));
+        } else if (top.tags.contains('old-spelling')) {
+          first((one) =>
+              one.entry.pos == 'verb' &&
+              one.tags.join(',') == 'participle,past');
+        }
+      }
+      // ماڭا ئىشىنىڭ is "believe me": "of his work" ends no sentence.
+      if (ends && endsIn(before, 'dative') && endsIn(top, 'genitive')) {
+        first(isSaid);
+      }
+      // A ball is thrown, توپنى ئېتىۋاتىدۇ, not done.
+      final thrown = _beside['thrown'] as Map;
+      if (out[i].readings.first.entry.stem == thrown['told'] &&
+          (thrown['things'] as List).contains(before?.entry.stem)) {
+        first((one) =>
+            one.entry.pos == 'verb' && one.entry.stem == thrown['meant']);
+      }
       final now = out[i].readings.first.entry;
       final other = now.pos == 'verb' ? withObject[now.stem] : null;
       if (other == null) continue;
