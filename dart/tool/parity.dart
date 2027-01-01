@@ -16,20 +16,20 @@ void main(List<String> args) {
       out.write('$line = ${uyghur.convert(tags[0], word.substring(1))}\n');
       continue;
     }
-    if (word.startsWith('=')) {
-      out.write('$line = ${uyghur.analyzeText(word.substring(1)).map((w) => '${w.start}|${w.text}|${w.readings.map((r) => r.entry.lemma).join(';')}').join(' # ')}\n');
+    if (line.startsWith('=')) {
+      out.write('$line = ${uyghur.analyzeText(line.substring(1)).map((w) => '${w.start}|${w.text}|${w.readings.map((r) => r.entry.lemma).join(';')}').join(' # ')}\n');
       continue;
     }
-    if (word.startsWith('!')) {
-      out.write('$line = ${uyghur.suggestEnglish(word.substring(1)).join(' ')}\n');
+    if (line.startsWith('!')) {
+      out.write('$line = ${uyghur.suggestEnglish(line.substring(1)).join(' ')}\n');
       continue;
     }
-    if (word.startsWith('~')) {
-      out.write('$line = ${uyghur.suggest(word.substring(1)).join(' ')}\n');
+    if (line.startsWith('~')) {
+      out.write('$line = ${uyghur.suggest(line.substring(1)).join(' ')}\n');
       continue;
     }
-    if (word.startsWith('^')) {
-      final r = uyghur.guess(word.substring(1));
+    if (line.startsWith('^')) {
+      final r = uyghur.guess(line.substring(1));
       out.write('$line = ${r == null ? '' : '${r.entry.lemma}|${r.entry.uncertain}|${r.tags.join('+')}|${r.steps.join('>')}|${r.stepTags.map((t) => t.join('+')).join('>')}'}\n');
       continue;
     }
@@ -39,8 +39,8 @@ void main(List<String> args) {
       out.write('$line = ${page.total} ${page.entries.map((e) => '${e.pos}|${e.lemma}').join(' # ')}\n');
       continue;
     }
-    if (word.startsWith('?')) {
-      out.write('$line = ${uyghur.search(word.substring(1)).map((e) => '${e.pos}|${e.lemma}|${e.meanings.join(';')}').join(' # ')}\n');
+    if (line.startsWith('?')) {
+      out.write('$line = ${uyghur.search(line.substring(1)).map((e) => '${e.pos}|${e.lemma}|${e.meanings.join(';')}').join(' # ')}\n');
       continue;
     }
     if (tags.isNotEmpty) {

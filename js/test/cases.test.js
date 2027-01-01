@@ -178,3 +178,31 @@ test("no key is written twice in the hand-written lists", () => {
   }
   assert.deepEqual(twice, []);
 });
+
+test("search handles multi-word numerals, prototype keys, and unknown nouns safely", () => {
+  assert.equal(search("more than 21")[0].lemma, "يىگىرمە بىردىن ئارتۇق");
+  assert.equal(search("over 25")[0].lemma, "يىگىرمە بەشتىن ئارتۇق");
+  assert.equal(search("less than 21")[0].lemma, "يىگىرمە بىردىن ئاز");
+  for (const query of [
+    "have constructor ever eaten it",
+    "constructor has been ill since monday",
+    "which city are constructor from",
+    "say constructor in uyghur",
+    "constructor and i are students",
+    "I know the zzzzz I saw",
+  ]) {
+    assert.ok(Array.isArray(search(query)), query);
+  }
+});
+
+test("Reading.before is always a string", () => {
+  assert.equal(analyze("يىگىرمە بىرىنچى")[0].before, "");
+  assert.equal(analyze("كەلدى-يۇ")[0].before, "");
+});
+
+test("withMeanings fills noun gaps and ignores later caller mutation", () => {
+  const added = ["Zamzam water"];
+  const dict = withMeanings({ ئابىزەمزەم: added });
+  added.push("mutated");
+  assert.deepEqual(dict.lookup("ئابىزەمزەم")[0].meanings, ["Zamzam water"]);
+});

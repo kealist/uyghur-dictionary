@@ -30,8 +30,8 @@ Future<void> main() async {
     }
   });
   await rememberChoices();
-  linkedWord.value =
-      wordInLink(Uri.parse(PlatformDispatcher.instance.defaultRouteName));
+  final initialUri = Uri.tryParse(PlatformDispatcher.instance.defaultRouteName);
+  linkedWord.value = initialUri == null ? null : wordInLink(initialUri);
   WidgetsBinding.instance.addObserver(LinkObserver());
   runApp(const DemoApp());
 }
@@ -346,7 +346,7 @@ class _HomeState extends State<Home> {
               child: SizedText(
                 child: IndexedStack(index: _tab, children: [
                   ReadPage(script: _script),
-                  LookupPage(script: _script),
+                  LookupPage(script: _script, active: _tab == 1),
                   FormsPage(script: _script),
                   _browsed ? BrowsePage(script: _script) : const SizedBox(),
                 ]),
@@ -589,17 +589,41 @@ class TappableText extends StatefulWidget {
 }
 
 class _TappableTextState extends State<TappableText> {
-  late final List<TextWord> _words = uyghur.analyzeText(widget.text);
-  late final List<TapGestureRecognizer> _taps = [
-    for (final word in _words)
-      TapGestureRecognizer()..onTap = () => _explain(word),
-  ];
+  late List<TextWord> _words;
+  late List<TapGestureRecognizer> _taps;
 
   @override
-  void dispose() {
+  void initState() {
+    super.initState();
+    _initText();
+  }
+
+  void _initText() {
+    _words = uyghur.analyzeText(widget.text);
+    _taps = [
+      for (final word in _words)
+        TapGestureRecognizer()..onTap = () => _explain(word),
+    ];
+  }
+
+  void _disposeTaps() {
     for (final tap in _taps) {
       tap.dispose();
     }
+  }
+
+  @override
+  void didUpdateWidget(TappableText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text != widget.text) {
+      _disposeTaps();
+      _initText();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposeTaps();
     super.dispose();
   }
 
@@ -1797,9 +1821,10 @@ class _ChipLine extends StatelessWidget {
 }
 
 class LookupPage extends StatefulWidget {
-  const LookupPage({super.key, required this.script});
+  const LookupPage({super.key, required this.script, this.active = true});
 
   final String script;
+  final bool active;
 
   @override
   State<LookupPage> createState() => _LookupPageState();
@@ -1826,6 +1851,12 @@ class _LookupPageState extends State<LookupPage> {
   late var _shown = _word.text;
   Timer? _pause, _settled;
 
+  @override
+  void didUpdateWidget(LookupPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active && !widget.active) _settled?.cancel();
+  }
+
   /// Shows a known word at once. Sentences and unknown words take longer to work
   /// out, so those wait until typing stops.
   void _changed() {
@@ -1836,6 +1867,7 @@ class _LookupPageState extends State<LookupPage> {
     if (text.isNotEmpty) {
       // Not the half-typed words on the way.
       _settled = Timer(const Duration(seconds: 2), () {
+        if (!mounted || !widget.active) return;
         showInAddress(text);
         if (read(text).isNotEmpty || searchFor(text).isNotEmpty) {
           rememberLookup(text);

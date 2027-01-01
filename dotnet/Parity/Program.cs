@@ -6,7 +6,7 @@ var dictionary = UyghurDictionary.WithMeanings(args.Length > 2
     ? System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadAllText(args[2]))!
     : []);
 var output = new StringBuilder();
-foreach (var line in File.ReadAllText(args[0]).Split('\n')[..^1])
+foreach (var line in File.ReadAllLines(args[0]))
 {
     var parts = line.Split('\t');
     if (parts[0].StartsWith('@'))

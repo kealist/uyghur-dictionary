@@ -47,7 +47,7 @@ const guides = {
   },
   async csharp() {
     const p = program(["docs/csharp.md", "README.md"], "csharp", (code) => `Show(${code});`);
-    writeFileSync(join(dir, "docs.csproj"), `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+    writeFileSync(join(dir, "docs.csproj"), `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><RollForward>Major</RollForward><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
 <ItemGroup><ProjectReference Include="${join(root, "dotnet/UyghurDictionary/UyghurDictionary.csproj")}" /></ItemGroup></Project>`);
     writeFileSync(join(dir, "Program.cs"), `using System.Text.Encodings.Web;\nusing System.Text.Json;\n${p.imports}
 Console.OutputEncoding = System.Text.Encoding.UTF8;

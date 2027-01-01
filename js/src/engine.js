@@ -26,9 +26,10 @@ function lastVowelIndex(s) {
   return -1;
 }
 
-/** extraMeanings maps a verb stem to English meanings, used where the lexicon has none. */
+/** extraMeanings maps a stem to English meanings, used where the lexicon has none. */
 export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   const { encode, decode, candidates, asTyped, latinOf, isPlain, isBare, readLoosely, write, convert: rewrite } = createScripts(grammar);
+  const ownProp = (obj, key) => (Object.hasOwn(obj, key) ? obj[key] : undefined);
 
   // Expand "use" links once, so walking the grammar is a plain loop.
   const arcs = {};
@@ -47,13 +48,20 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return text.replaceAll(" ", () => gaps.shift() ?? "-");
   };
 
+  const withExtra = (word) => {
+    if (word.meanings?.length) return word;
+    const added = ownProp(extraMeanings ?? {}, word.stem);
+    return added?.length ? { ...word, meanings: [...added] } : word;
+  };
+
   const words = [
-    ...lexicon.verbs.map((verb) => ({
-      ...verb, pos: "verb", meanings: verb.meanings ?? extraMeanings[verb.stem],
-    })),
+    ...lexicon.verbs.map((verb) => ({ ...verb, pos: "verb" })),
     ...lexicon.nouns,
     ...lexicon.functionWords,
-  ].map((word) => ({ ...word, code: encode(open(word.stem)), shortCode: word.short ? encode(open(word.short)) : null }));
+  ].map((word) => {
+    const filled = withExtra(word);
+    return { ...filled, code: encode(open(filled.stem)), shortCode: filled.short ? encode(open(filled.short)) : null };
+  });
   const startOf = (word) => stemState(word.code, word.harmony, word.fixed, word.shortCode, word.pos, word.root);
   const stateOf = (word) => word.start ?? grammar.start[word.pos];
   const byStart = new Map();
@@ -293,7 +301,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (parts.length !== 2) return [];
     const [first, last] = parts.map((part) => rewrite(part, "arabic"));
     if (Object.hasOwn(grammar.afterHyphen, last)) return readWord(first + last)
-      .filter((r) => r.tags.at(-1) === grammar.afterHyphen[last] && !r.tags.includes("imperative"));
+      .filter((r) => r.tags.at(-1) === grammar.afterHyphen[last] && !r.tags.includes("imperative"))
+      .map((r) => ({ ...r, before: "" }));
     if (first === last) {
       // "Towards" is never said twice, but "looking" is.
       const said = readWord(parts[1]), after = (r) => r.pos === "postposition";
@@ -619,7 +628,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const start = before.join(" ") + " ";
     return last.flatMap((r) => {
       const value = worth([...before, r.stem], values), lemma = start + r.stem;
-      return value ? [{ ...r, ...inWords(lemma, String(value)), steps: r.steps.map((step) => start + step) }] : [];
+      return value ? [{ ...r, ...inWords(lemma, String(value)), before: "", steps: r.steps.map((step) => start + step) }] : [];
     });
   }
 
@@ -2314,7 +2323,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const whom = Object.hasOwn(parts.owners, all[start] ?? "") && !(pointers.includes(all[start]) && start + 1 < all.length && !skip.includes(all[start + 1])) ? parts.owners[all[start]] : undefined;
       let end = start + 1, isMass = ["it", "this", "that"].includes(all[start]);
       if (!whom) {
-        const master = owners[all[start]];
+        const master = ownProp(owners, all[start]);
         if (end >= all.length || skip.includes(all[end])) return undefined;
         if (!master && all[start] !== "the" && !pointers.includes(all[start])) return undefined;
         if (pointers.includes(all[start])) entries.push(first(amounts.singular[all[start]] ?? all[start]));
@@ -2384,11 +2393,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (small === "between" && all[end] === "and") return undefined;
     // "The end of the book" is كىتابنىڭ ئاخىرى, but "a cup of tea" has no owner.
     if (all[end] === "of" && !owner && !measures.includes(all[end - 1])) {
-      const isWhich = all[end - 1] !== "one" && (Object.hasOwn(grammar.english.whichOnes, all[end + 1] ?? "") || count(all[end + 1] ?? "") > 1), master = owners[all[end + 1]], isKnownOne = master || beforeThing.includes(all[end + 1]) || pointers.includes(all[end + 1]) || isWhich, start = end + (isKnownOne && !isWhich ? 2 : 1);
+      const isWhich = all[end - 1] !== "one" && (Object.hasOwn(grammar.english.whichOnes, all[end + 1] ?? "") || count(all[end + 1] ?? "") > 1), master = ownProp(owners, all[end + 1]), isKnownOne = master || beforeThing.includes(all[end + 1]) || pointers.includes(all[end + 1]) || isWhich, start = end + (isKnownOne && !isWhich ? 2 : 1);
       // "Of this village" and "of the old house" say which one.
       const plain = start < all.length ? nounAt(all, start, true) : undefined, how = isKnownOne && all[end - 1] !== "one" && (!plain || isWhich) ? ledUpTo(all, start) : undefined;
       const who = how ? how.thing : isWhich ? undefined : plain, last = (how?.next ?? start) + (who?.size ?? 0);
-      const which = [grammar.english.pointed[all[end + 1]], ...(how?.entries ?? []).map((entry) => entry.lemma)].filter(Boolean);
+      const which = [ownProp(grammar.english.pointed, all[end + 1]), ...(how?.entries ?? []).map((entry) => entry.lemma)].filter(Boolean);
       if (who && (isKnownOne || who.entry.pos === "name") && !["s", "of"].includes(all[last])) {
         entries.push(made(who.entry, [who.isPlural && "plural", master, "genitive"].filter(Boolean), end, last, "", which),
           made(thing.entry, [...tags, "his-her-its-their", ending].filter(Boolean), from, end, following("his-her-its-their")));
@@ -2729,7 +2738,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "Eating is good", "tired of eating" and "thank you for eating".
     if (!isTo && !isTold && at === 0 && grammar.english.being.includes(words[at + size])) return said(["verbal-noun"]);
     if (!last) return undefined;
-    const asks = isTo || last.pos === "noun" ? undefined : gerunds.after[words[at - 1]];
+    const asks = isTo || last.pos === "noun" ? undefined : ownProp(gerunds.after, words[at - 1]);
     if (asks && words[at - 1] === "for") {
       const found = said(gerunds.thanks.includes(words[at - 2]) ? ["participle", "past", "your-polite"] : ["verbal-noun"]);
       return found && { ...found, lemma: `${found.lemma} ${asks}` };
@@ -3062,7 +3071,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if ((!isAsked && never < 0) || verbs.length !== 1) return;
     const [verb] = verbs, doing = conjugate(verb.stem, ["converb", "and-then"])[0], who = isAsked ? words[1] : words[never - (words[never] === "ever" ? 3 : 2)];
     if (!doing) return;
-    parts[parts.indexOf(verb)] = { ...inWords(`${doing} ${isAsked ? "باققانمۇ" : "باقمىغان"}${{ i: "مەن", you: "سىز", we: "مىز" }[who] ?? ""}`, verb.meanings[0]), pos: "verb", stem: verb.stem };
+    parts[parts.indexOf(verb)] = { ...inWords(`${doing} ${isAsked ? "باققانمۇ" : "باقمىغان"}${ownProp({ i: "مەن", you: "سىز", we: "مىز" }, who) ?? ""}`, verb.meanings[0]), pos: "verb", stem: verb.stem };
     const adverb = parts.findIndex((part) => part?.stem === "ھەرگىز");
     if (adverb >= 0) parts.splice(adverb, 1);
   }
@@ -3082,7 +3091,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** "Afraid of the dark" is قاراڭغۇلۇقتىن, and "I heard him singing" as "I heard him sing". */
   function sensing(all) {
     // "I have been ill since Monday" says that I am.
-    const is = { i: "am", he: "is", she: "is", it: "is", you: "are", we: "are", they: "are" }[all[0]];
+    const is = ownProp({ i: "am", he: "is", she: "is", it: "is", you: "are", we: "are", they: "are" }, all[0]);
     if (is && ["have", "has", "ve"].includes(all[1]) && all[2] === "been" && all[4] === "since" && all.length > 5 && all[3] !== "to" && !all[3].endsWith("ing")) all.splice(1, 2, is);
     // "It depends on the price" is باھاغا باغلىق.
     for (let i = 1; i + 2 < all.length; i++) {
@@ -3171,7 +3180,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (!["which", "what"].includes(words[0]) || words.at(-1) !== "from" || words.length < 5) return;
     const thing = searchPhrase(words[1], words[1])[0], from = thing?.pos === "noun" && decline(thing.stem, ["ablative"])[0];
     if (!from) return;
-    const at = parts.findIndex((part) => part?.lemma === "قەيەردىن"), who = { you: "سىز", he: "ئۇ", she: "ئۇ", it: "ئۇ", they: "ئۇلار" }[words[3]];
+    const at = parts.findIndex((part) => part?.lemma === "قەيەردىن"), who = ownProp({ you: "سىز", he: "ئۇ", she: "ئۇ", it: "ئۇ", they: "ئۇلار" }, words[3]);
     if (at >= 0) parts[at] = { ...inWords(`قايسى ${from}`, `which ${words[1]}`), pos: "pronoun", stem: thing.stem };
     else if (words.length === 5 && ["is", "are"].includes(words[2]) && who) parts.splice(0, parts.length, { ...inWords(`${who} قايسى ${from}`, words.join(" ")), pos: "noun", stem: thing.stem });
   }
@@ -3206,7 +3215,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
   /** "How do you say this in Uyghur" is بۇنى ئۇيغۇرچە قانداق دەيسىز. */
   function inTongue(parts, words) {
-    const tongue = parts.at(-1), what = { this: "بۇنى", that: "ئۇنى" }[words.at(-3)];
+    const tongue = parts.at(-1), what = ownProp({ this: "بۇنى", that: "ئۇنى" }, words.at(-3));
     if (!what || words.at(-2) !== "in" || !parts.some((part) => part?.pos === "verb") || !/چ(ە|ىنى)$| تىلىدا$/.test(tongue?.lemma ?? "")) return;
     parts.splice(-1, 1, { ...inWords(what, words.at(-3)), pos: "pronoun" }, { ...inWords(tongue.lemma.replace(/ىنى$/, "ە"), tongue.meanings[0]), pos: tongue.pos, stem: tongue.stem });
   }
@@ -3303,7 +3312,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
   /** "My father and I went" is ئاتام بىلەن مەن, "two and a half hours" ئىككى يېرىم سائەت, and "I have neither money nor time" نە پۇلۇم نە ۋاقتىم يوق. */
   function besides(parts, wanted) {
-    const me = /^(?:both )?((?:[a-z]+ )?[a-z]+) and i(?: |$)/.exec(wanted)?.[1], who = { you: "سىز", he: "ئۇ", she: "ئۇ", they: "ئۇلار" }[me];
+    const me = /^(?:both )?((?:[a-z]+ )?[a-z]+) and i(?: |$)/.exec(wanted)?.[1], who = ownProp({ you: "سىز", he: "ئۇ", she: "ئۇ", they: "ئۇلار" }, me);
     const isNoun = !who && /^(my|your|his|her|our|their|the) /.test(me ?? "") && parts[0]?.pos === "noun", from = isNoun ? 1 : 0;
     const does = me ? parts.findIndex((part, i) => i >= from && /(ۇق|ۈق|مىز)$/.test(part?.lemma ?? "")) : -1;
     if ((who || isNoun) && (does >= 0 || parts.length === from)) {
@@ -3316,7 +3325,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       const span = parts[i + 2]?.pos === "noun" ? parts[i + 2] : undefined;
       parts.splice(i, span ? 3 : 2, { ...inWords([parts[i].lemma, "يېرىم", span?.lemma].filter(Boolean).join(" "), [parts[i].meanings[0], "and a half", span?.meanings[0]].filter(Boolean).join(" ")), pos: "numeral" });
     }
-    const owner = { i: "my", you: "your-polite", he: "his-her-its-their", she: "his-her-its-their", they: "his-her-its-their", we: "our" }[wanted.split(" ")[0]];
+    const owner = ownProp({ i: "my", you: "your-polite", he: "his-her-its-their", she: "his-her-its-their", they: "his-her-its-their", we: "our" }, wanted.split(" ")[0]);
     const [no] = parts, things = parts.filter((part) => part && part.lemma !== "نە");
     if (!owner || !/ (have|has|had) /.test(wanted) || things.length !== 2 || no?.lemma !== "نە" || things.some((part) => part.pos !== "noun")) return;
     const [one, two] = things.map((part) => decline(part.stem, [owner])[0]);
@@ -3433,7 +3442,11 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const numeral = searchPhrase(number, number)[0];
     if (numeral?.pos !== "numeral") return undefined;
     const span = spans.includes(all[at + size + 1]) ? nounAt(all, at + size + 1, true) : undefined, end = at + size + 1 + (span?.size ?? 0);
-    const lemma = span ? `${numeral.lemma} ${decline(grammar.numbers.counted[all[at + size + 1]] ?? span.entry.stem, ["ablative"])[0]}` : decline(numeral.stem, ["ablative"])[0];
+    const endWord = span
+      ? decline(grammar.numbers.counted[all[at + size + 1]] ?? span.entry.stem, ["ablative"])[0]
+      : decline(numeral.stem.split(" ").at(-1), ["ablative"])[0];
+    if (!endWord) return undefined;
+    const lemma = span ? `${numeral.lemma} ${endWord}` : [...numeral.lemma.split(" ").slice(0, -1), endWord].join(" ");
     return { size: end - at, entry: { ...inWords(`${lemma} ${word}`, all.slice(at, end).join(" ")), pos: "numeral", stem: numeral.stem } };
   }
 

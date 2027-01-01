@@ -9,12 +9,13 @@ const nouns = { كىتاب: "كىتاب", سۆز: "سۆز", بالا: "بالا"
 const persons = ["1sg", "2sg", "2sg-polite", "2sg-honorific", "3", "1pl", "2pl"];
 const tenses = [["past"], ["present-future"], ["past-perfect"], ["pluperfect"], ["past-habitual"], ["conditional"],
   ["imperative"], ["progressive", "present-future"], ["future-possible"]];
-const owners = ["my", "your", "your-polite", "your-honorific", "his-her-its-their", "our", "your-plural"];
-const cases = ["genitive", "accusative", "dative", "locative", "ablative", "limitative", "equative", "like"];
+const owners = ["my", "your", "your-polite", "his-her-its-their", "our", "your-plural"];
+const cases = ["genitive", "accusative", "dative", "locative", "ablative", "up-to", "as-much-as", "like"];
 const others = [["infinitive"], ["verbal-noun"], ["agent-noun"], ["participle", "past"], ["participle", "present-future"],
-  ["converb", "and-then"], ["converb"], ["negative", "converb", "and-then"], ["passive"], ["causative"], ["reciprocal"], ["ability"],
+  ["converb", "and-then"], ["converb", "while"], ["converb", "until"], ["converb", "since"], ["converb", "in-order-to"],
+  ["negative", "converb", "and-then"], ["passive"], ["causative"], ["reciprocal"], ["ability"],
   ["intention"], ["desire", "my"], ["be-doing", "3"]];
-const nounTags = [["plural"], ["having-or-being"], ["without"], ["only"], ["also-or-question"], ["locative", "attributive"], ["as-much-as"],
+const nounTags = [["plural"], ["having-or-being"], ["without"], ["only"], ["also-or-question"], ["locative", "attributive"],
   ...persons.map((p) => ["is", p]), ...owners.map((o) => [o]), ...owners.map((o) => ["plural", o]), ...cases.map((c) => [c]),
   ...cases.map((c) => ["plural", c]), ...owners.flatMap((o) => cases.map((c) => [o, c]))];
 const verbTags = [...others, ...tenses.flatMap((t) => persons.map((p) => [...t, p]))];

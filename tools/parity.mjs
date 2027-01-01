@@ -5,26 +5,27 @@ import { withMeanings } from "../js/src/index.js";
 const [input, output, extra] = process.argv.slice(2);
 const { analyze, analyzeText, browse, guess, suggest, suggestEnglish, conjugate, convert, decline, search } = withMeanings(extra ? JSON.parse(readFileSync(extra, "utf8")) : {});
 let out = "";
-for (const line of readFileSync(input, "utf8").split("\n").slice(0, -1)) {
+const raw = readFileSync(input, "utf8").replace(/\r\n/g, "\n").replace(/\n$/, "");
+for (const line of raw ? raw.split("\n") : []) {
   const [word, ...tags] = line.split("\t");
   if (word.startsWith("@")) {
     out += `${line} = ${convert(tags[0], word.slice(1))}\n`;
     continue;
   }
-  if (word.startsWith("=")) {
-    out += `${line} = ${analyzeText(word.slice(1)).map((w) => `${w.start}|${w.text}|${w.readings.map((r) => r.lemma).join(";")}`).join(" # ")}\n`;
+  if (line.startsWith("=")) {
+    out += `${line} = ${analyzeText(line.slice(1)).map((w) => `${w.start}|${w.text}|${w.readings.map((r) => r.lemma).join(";")}`).join(" # ")}\n`;
     continue;
   }
-  if (word.startsWith("~")) {
-    out += `${line} = ${suggest(word.slice(1)).join(" ")}\n`;
+  if (line.startsWith("~")) {
+    out += `${line} = ${suggest(line.slice(1)).join(" ")}\n`;
     continue;
   }
-  if (word.startsWith("!")) {
-    out += `${line} = ${suggestEnglish(word.slice(1)).join(" ")}\n`;
+  if (line.startsWith("!")) {
+    out += `${line} = ${suggestEnglish(line.slice(1)).join(" ")}\n`;
     continue;
   }
-  if (word.startsWith("^")) {
-    const r = guess(word.slice(1));
+  if (line.startsWith("^")) {
+    const r = guess(line.slice(1));
     out += `${line} = ${r ? `${r.lemma}|${r.uncertain}|${r.tags.join("+")}|${r.steps.join(">")}|${r.stepTags.map((t) => t.join("+")).join(">")}` : ""}\n`;
     continue;
   }
@@ -33,8 +34,8 @@ for (const line of readFileSync(input, "utf8").split("\n").slice(0, -1)) {
     out += `${line} = ${page.total} ${page.entries.map((e) => `${e.pos}|${e.lemma}`).join(" # ")}\n`;
     continue;
   }
-  if (word.startsWith("?")) {
-    out += `${line} = ${search(word.slice(1)).map((e) => `${e.pos}|${e.lemma}|${e.meanings.join(";")}`).join(" # ")}\n`;
+  if (line.startsWith("?")) {
+    out += `${line} = ${search(line.slice(1)).map((e) => `${e.pos}|${e.lemma}|${e.meanings.join(";")}`).join(" # ")}\n`;
     continue;
   }
   if (tags.length) {

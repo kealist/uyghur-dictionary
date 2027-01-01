@@ -189,7 +189,7 @@ public sealed partial class UyghurDictionary
     /// <summary>Number of words in the dictionary.</summary>
     public int Count => _words.Count;
 
-    /// <summary>The same dictionary with your own meanings added, by verb stem. They never replace built-in ones.</summary>
+    /// <summary>The same dictionary with your own meanings added, by stem. They never replace built-in ones.</summary>
     public static UyghurDictionary WithMeanings(IReadOnlyDictionary<string, string[]> extra)
     {
         using var grammar = Resource("grammar.json");
@@ -517,16 +517,16 @@ public sealed partial class UyghurDictionary
         var states = grammar.GetProperty("states");
         foreach (var state in states.EnumerateObject()) Expand(states, state.Name);
 
+        Word WithExtra(Word word) =>
+            word.Meanings.Length == 0 && extra.TryGetValue(word.Stem, out var added) && added.Length > 0
+                ? word with { Meanings = [.. added] }
+                : word;
+
         foreach (var json in verbs.GetProperty("verbs").EnumerateArray())
-        {
-            var word = ReadWord(json, "verb");
-            if (word.Meanings.Length == 0 && extra.TryGetValue(word.Stem, out var added))
-                word = word with { Meanings = added };
-            Add(word);
-        }
+            Add(WithExtra(ReadWord(json, "verb")));
         foreach (var json in nouns.GetProperty("nouns").EnumerateArray()
             .Concat(functionWords.GetProperty("functionWords").EnumerateArray()))
-            Add(ReadWord(json, Text(json, "pos")!));
+            Add(WithExtra(ReadWord(json, Text(json, "pos")!)));
         _phraseLength = _words.Where(w => w.Code.Contains(' ')).Select(w => w.Code.Split(' '))
             .GroupBy(parts => parts[0]).ToDictionary(g => g.Key, g => g.Max(parts => parts.Length));
         _mostWords = _phraseLength.Values.DefaultIfEmpty(1).Max();
@@ -1648,7 +1648,7 @@ public sealed partial class UyghurDictionary
     {
         if (from is not null) return _scripts.Convert(text, to, from);
         var spelt = new Dictionary<string, string?>(StringComparer.Ordinal);
-        var hasSpecial = SpecialLetter().IsMatch(text.ToLowerInvariant());
+        var hasSpecial = SpecialLetter().IsMatch(text.Replace('İ', 'i').ToLowerInvariant());
         string? Spell(string word, string script)
         {
             if (hasSpecial) return null;
@@ -1701,7 +1701,7 @@ public sealed partial class UyghurDictionary
                 string[] rests = [.. targets
                     .Where(target => at <= target.Length && target.StartsWith(start, StringComparison.Ordinal))
                     .Select(target => target[at..]).Distinct()];
-                following[(at, start)] = next = (string.Concat(rests.Where(rest => rest != "").Select(rest => rest[0]).Distinct()), rests);
+                following[(at, start)] = next = (string.Concat(rests.Where(rest => rest != "").Select(rest => rest[0]).Distinct().Order()), rests);
             }
             return next;
         }
@@ -1766,9 +1766,9 @@ public sealed partial class UyghurDictionary
     /// <summary>"He came home, ate and slept" is "he came home and ate and slept", but "I bought bread, milk and eggs" stays.</summary>
     private string JoinedByAnd(string english) =>
         // "For a living" adds nothing to "what do you do".
-        Regex.IsMatch(english, @"^ *what do(es)? .* do for a living\W*$", RegexOptions.IgnoreCase) ? Regex.Replace(english, @" for a living\W*$", "", RegexOptions.IgnoreCase)
-        : !Regex.IsMatch(english, @"^ *(i|you|he|she|we|they|(my|your|his|her|our|their|the) [a-z]+) [^?]*, .*\band ", RegexOptions.IgnoreCase) || Regex.IsMatch(english, @"\b(am|is|are|was|were|be|been|have|has|had|not|if|when|because|while|after|before|although|who|that|which)\b|n't", RegexOptions.IgnoreCase) ? english
-            : Regex.Replace(english, @", ([a-z]+)\b", part => IsPastForm(part.Groups[1].Value.ToLowerInvariant()) ? " and " + part.Groups[1].Value : part.Value, RegexOptions.IgnoreCase);
+        Regex.IsMatch(english, @"^ *what do(es)? .* do for a living\W*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) ? Regex.Replace(english, @" for a living\W*$", "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+        : !Regex.IsMatch(english, @"^ *(i|you|he|she|we|they|(my|your|his|her|our|their|the) [a-z]+) [^?]*, .*\band ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) || Regex.IsMatch(english, @"\b(am|is|are|was|were|be|been|have|has|had|not|if|when|because|while|after|before|although|who|that|which)\b|n't", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) ? english
+            : Regex.Replace(english, @", ([a-z]+)\b", part => IsPastForm(part.Groups[1].Value.ToLowerInvariant()) ? " and " + part.Groups[1].Value : part.Value, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>"In kashgar" is "in Kashgar": the capitals of names, as the dictionary word behind the answer has them.</summary>
     private Entry AsNamed(Entry answer)
@@ -1841,9 +1841,9 @@ public sealed partial class UyghurDictionary
         if (Regex.IsMatch(said, @"\bon (?:a )?(?:holiday|vacation)\b")) return AnswersTo(Regex.Replace(said, @"\bon (?:a )?(?:holiday|vacation)\b", "on  vacation"));
         if (Regex.Match(said, @"^(i|you|he|she|we|they) (know|knows|knew) (the (?!reason)[a-z]+ (?:i|you|he|she|we|they|who) .+)$") is { Success: true } known)
         {
-            var knows = AnswersTo($"{known.Groups[1].Value} {known.Groups[2].Value} {string.Join(' ', known.Groups[3].Value.Split(' ').Take(2))}")[0];
+            var knows = AnswersTo($"{known.Groups[1].Value} {known.Groups[2].Value} {string.Join(' ', known.Groups[3].Value.Split(' ').Take(2))}").FirstOrDefault();
             var seen = AnswersTo("i saw " + known.Groups[3].Value);
-            return seen.Count > 1 && seen[0].Pos == "verb" ? [knows, .. seen.Skip(1)] : null;
+            return knows is not null && seen.Count > 1 && seen[0].Pos == "verb" ? [knows, .. seen.Skip(1)] : null;
         }
         if (Regex.Match(said, @"^(.*\b)?everything (i|you|he|she|we|they) (have|has|had|need|needs)$") is { Success: true } all)
         {
@@ -2773,7 +2773,7 @@ public sealed partial class UyghurDictionary
         if (Ended(parted, 0) is { } things && things.Size == parted.Length && !things.Entries.Contains(null) && (found.Count == 0 || parted[0] == "to" || !IsKnown(wanted)))
             return [.. things.Entries.OfType<Entry>(), .. found];
         if (found.Count > 0) return found;
-        if (SearchCounted(wanted) is { } counted) return [Pointed(counted, Regex.Match(english, "^ *(these|those) ", RegexOptions.IgnoreCase) is { Success: true } these ? these.Groups[1].Value.ToLowerInvariant() : "")];
+        if (SearchCounted(wanted) is { } counted) return [Pointed(counted, Regex.Match(english, "^ *(these|those) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) is { Success: true } these ? these.Groups[1].Value.ToLowerInvariant() : "")];
         // "I know her" is not only "I know".
         // "I have written it" is no "have something written".
         var isHaving = Enumerable.Range(0, parted.Length).Any(i => IsActedOn(parted, i) == "had");
@@ -4180,7 +4180,12 @@ public sealed partial class UyghurDictionary
         var next = at + size + 1;
         var span = next < all.Length && _spans.Contains(all[next]) ? NounAt(all, next, true) : null;
         var end = next + (span?.Size ?? 0);
-        var lemma = span is { } noun ? $"{numeral.Lemma} {Decline(_counted.GetValueOrDefault(all[next]) ?? noun.Entry.Stem, "ablative")[0]}" : Decline(numeral.Stem, "ablative")[0];
+        var endWord = span is { } noun
+            ? Decline(_counted.GetValueOrDefault(all[next]) ?? noun.Entry.Stem, "ablative").FirstOrDefault()
+            : Decline(numeral.Stem.Split(' ')[^1], "ablative").FirstOrDefault();
+        if (endWord is null) return null;
+        var parts = numeral.Lemma.Split(' ');
+        var lemma = span is not null ? $"{numeral.Lemma} {endWord}" : string.Join(' ', [.. parts[..^1], endWord]);
         return (end - at, InWords($"{lemma} {word}", string.Join(' ', all[at..end])) with { Pos = "numeral", Stem = numeral.Stem });
     }
 
@@ -6367,6 +6372,7 @@ public sealed partial class UyghurDictionary
     private List<Arc> ArcsAfter(string name, State state, string? next)
     {
         if (next is null) return _arcs[name];
+        if (_following.Count > 10_000) _following.Clear();
         return _following.GetOrAdd((name, state.EndsInVowel, next), key => _arcs[key.Name]
             .Where(arc => arc.Drop || arc.Possessive || (key.Vowel ? arc.AfterVowel : arc.AfterConsonant) is not { } first
                 || key.Next.AsSpan().IndexOfAny(first) >= 0)
@@ -6435,7 +6441,7 @@ public sealed partial class UyghurDictionary
     {
         var code = LemmaCode(verb);
         return new Entry(
-            verb.Pos, Show(verb.Stem, Decode(code)), Show(verb.Stem, _scripts.Write(code, "latin")), _scripts.Write(code, "ipa"), verb.Stem, verb.Meanings,
+            verb.Pos, Show(verb.Stem, Decode(code)), Show(verb.Stem, _scripts.Write(code, "latin")), _scripts.Write(code, "ipa"), verb.Stem, Array.AsReadOnly(verb.Meanings),
             verb.HarmonyGuessed || verb.FixedGuessed);
     }
 

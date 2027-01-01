@@ -481,10 +481,10 @@ String? _inOrder(String text, List<Entry> parts) {
   if (late > 0 &&
       parts.length > 2 &&
       RegExp(r'\blate( (last|this|yesterday|today|tonight|at|on|in|for)\b|[.!?]*$)')
-          .hasMatch(text)) {
+          .hasMatch(plain)) {
     final verb = parts.where((e) => e.pos == 'verb').toList();
     final rest = verb.length == 1
-        ? inUyghurOrder(text.replaceFirst(RegExp(' late'), ''),
+        ? inUyghurOrder(plain.replaceFirst(RegExp(' late'), ''),
             [...parts.take(late), ...parts.skip(late + 1)])
         : null;
     return rest != null && rest.endsWith(' ${verb.first.lemma}')
@@ -496,7 +496,7 @@ String? _inOrder(String text, List<Entry> parts) {
   if (parts.length == 3 &&
       parts[0].pos == 'verb' &&
       parts.skip(1).every((e) => e.pos == 'numeral') &&
-      RegExp(' days and [a-z0-9]+ nights').hasMatch(text)) {
+      RegExp(' days and [a-z0-9]+ nights').hasMatch(plain)) {
     return _lemmas([...parts.skip(1), parts[0]]);
   }
   // "As soon as he saw me he ran away"
@@ -505,7 +505,7 @@ String? _inOrder(String text, List<Entry> parts) {
       parts[2].pos == 'verb' &&
       parts[1].lemma.endsWith('نى') &&
       RegExp(r'^as soon as (i|you|he|she|we|they) [a-z]+ (the |my |your |his |her |our |their )?[a-z]+,? (i|you|he|she|we|they) ')
-          .hasMatch(text)) {
+          .hasMatch(plain)) {
     final [who, ...rest] = parts[0].lemma.split(' ');
     return [who, parts[1].lemma, '${rest.join(' ')}،', parts[2].lemma]
         .join(' ');
@@ -520,7 +520,7 @@ String? _inOrder(String text, List<Entry> parts) {
   }
   // "Instead of working he sleeps" is ئىشلەشنىڭ ئورنىغا ئۇخلايدۇ.
   if (parts.length > 2 &&
-      text.startsWith('instead of ') &&
+      plain.startsWith('instead of ') &&
       parts[0].lemma == 'ئورنىغا' &&
       parts[1].lemma.endsWith('شتىن') &&
       parts[2].pos == 'verb' &&
@@ -546,7 +546,7 @@ String? _inOrder(String text, List<Entry> parts) {
       _meaning(parts[2]).contains(' have ') &&
       parts[3].pos == 'noun') {
     final said = _lemmas([parts[0], parts[2], parts[1], parts[3]]);
-    return text.contains(' was the ') ? '$said ئىدى' : said;
+    return plain.contains(' was the ') ? '$said ئىدى' : said;
   }
   // "I feel sorry for the children", "are you allergic to milk"
   if (parts.length == 2 &&
@@ -1008,7 +1008,7 @@ String? _inOrder(String text, List<Entry> parts) {
       parts[1].pos == 'noun') {
     if (parts.length < 4) return _lemmas(parts);
     final rest = inUyghurOrder(
-        text.replaceFirst(RegExp(' on the (left|right)'), ''),
+        plain.replaceFirst(RegExp(' on the (left|right)'), ''),
         parts.sublist(1));
     if (rest != null) return '${parts[0].lemma} $rest';
   }
@@ -1197,7 +1197,7 @@ String? _inOrder(String text, List<Entry> parts) {
   if (ticket > 0 &&
       ticket + 2 == parts.length &&
       parts[0].pos == 'verb' &&
-      RegExp(' (tickets? to |tickets? .* please)').hasMatch(' $text')) {
+      RegExp(' (tickets? to |tickets? .* please)').hasMatch(' $plain')) {
     return _lemmas([
       ...parts.sublist(1, ticket),
       parts[ticket + 1],
@@ -1449,9 +1449,9 @@ String? _inOrder(String text, List<Entry> parts) {
       parts[3].pos == 'verb') {
     return '${_lemmas(parts.sublist(0, 2))}، ${_lemmas(parts.sublist(2))}';
   }
-  final answers = _described(text.toLowerCase(), parts);
+  final answers = _described(plain, parts);
   if (answers.length < 2 || answers.length > 10) return null;
-  final low = text.toLowerCase();
+  final low = plain;
   // "He is a doctor and works here"
   if (RegExp(
           r'^(he|she|it|(my|your|his|her|our|their) [a-z]+) is .* and [a-z]+s\b')

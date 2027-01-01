@@ -12,7 +12,7 @@ export 'src/engine.dart'
 /// The built-in dictionary. Loaded on first use.
 final UyghurDictionary uyghur = withMeanings(const {});
 
-/// The same dictionary with your own meanings added, by verb stem.
+/// The same dictionary with your own meanings added, by stem.
 UyghurDictionary withMeanings(Map<String, List<String>> extra) =>
     UyghurDictionary(
       jsonDecode(grammarJson) as Map<String, dynamic>,

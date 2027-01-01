@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Xunit;
 
@@ -242,15 +243,46 @@ public class CasesTests
     [Fact]
     public void ExtraMeaningsFillGapsAndNeverReplaceBuiltInOnes()
     {
+        var added = new[] { "Zamzam water" };
         var dict = UyghurDictionary.WithMeanings(new Dictionary<string, string[]>
         {
             ["ئۆگەيسىن"] = ["to feel like an outsider"],
+            ["ئابىزەمزەم"] = added,
             ["كەل"] = ["wrong"],
         });
+        added[0] = "mutated";
         Assert.Equal(["to feel like an outsider"], dict.Analyze("ئۆگەيسىندى")[0].Entry.Meanings);
+        Assert.Equal(["Zamzam water"], dict.Lookup("ئابىزەمزەم")[0].Meanings);
         Assert.Equal(Dictionary.Lookup("كەل")[0].Meanings, dict.Lookup("كەل")[0].Meanings);
         Assert.Empty(Dictionary.Lookup("ئۆگەيسىن")[0].Meanings);
+        Assert.Empty(Dictionary.Lookup("ئابىزەمزەم")[0].Meanings);
+        Assert.IsNotType<string[]>(Dictionary.Lookup("كەل")[0].Meanings);
     }
+
+    [Fact]
+    public void SearchHandlesMultiWordNumeralsUnknownNounsAndTurkishCulture()
+    {
+        Assert.Equal("يىگىرمە بىردىن ئارتۇق", Dictionary.Search("more than 21")[0].Lemma);
+        Assert.Equal("يىگىرمە بەشتىن ئارتۇق", Dictionary.Search("over 25")[0].Lemma);
+        Assert.NotNull(Dictionary.Search("I know the zzzzz I saw"));
+
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+            Assert.Equal(
+                Dictionary.Search("i came home, ate and slept").Select(e => e.Lemma),
+                Dictionary.Search("I came home, ate and slept").Select(e => e.Lemma));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
+    public void ConvertKeepsKeyboardSlipLookupBesideTurkishCapitalI() =>
+        Assert.Equal("ئىستانبۇل بولغان", Dictionary.Convert("İstanbul bolgan", "arabic"));
 
     [Fact]
     public void LookupFindsTheWordAnIrregularFormBelongsTo()

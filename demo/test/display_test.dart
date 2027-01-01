@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uyghur_dictionary_demo/gloss.dart';
 import 'package:uyghur_dictionary_demo/main.dart';
+import 'package:uyghur_dictionary_demo/order.dart';
 import 'package:uyghur_dictionary_demo/practice.dart';
 
 void main() {
@@ -301,5 +303,39 @@ void main() {
       expect((light.last + .05) / (light.first + .05), greaterThan(4.5),
           reason: '$brightness');
     }
+  });
+
+  test('glossOf handles bare participle and keeps lemma for place words', () {
+    expect(glossOf('verb', const ['to write'], const ['participle']), isNull);
+    expect(
+        glossOf('noun', const ['under'],
+            const ['his-her-its-their', 'locative', 'attributive'],
+            lemma: 'ئاست'),
+        'that is under it');
+  });
+
+  test('inUyghurOrder handles capitalized and punctuated sentences', () {
+    expect(
+        inUyghurOrder('As soon as he saw me he ran away',
+            searchFor('As soon as he saw me he ran away')),
+        inUyghurOrder('as soon as he saw me he ran away',
+            searchFor('as soon as he saw me he ran away')));
+    expect(
+        inUyghurOrder('Instead of working he sleeps',
+            searchFor('Instead of working he sleeps')),
+        inUyghurOrder('instead of working he sleeps',
+            searchFor('instead of working he sleeps')));
+    expect(
+        inUyghurOrder('Whose car is this?', searchFor('Whose car is this?')),
+        inUyghurOrder('whose car is this', searchFor('whose car is this')));
+  });
+
+  testWidgets('TappableText updates when its text changes', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: TappableText('مەن كەلدىم', 'arabic'))));
+    expect(find.textContaining('كەلدىم', findRichText: true), findsOneWidget);
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: TappableText('كىتاب', 'arabic'))));
+    expect(find.textContaining('كىتاب', findRichText: true), findsOneWidget);
   });
 }

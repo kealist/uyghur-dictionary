@@ -182,15 +182,32 @@ void main() {
   });
 
   test('extra meanings fill gaps and never replace built-in ones', () {
+    final added = ['Zamzam water'];
     final dict = withMeanings({
       'ئۆگەيسىن': ['to feel like an outsider'],
+      'ئابىزەمزەم': added,
       'كەل': ['wrong'],
     });
+    added.add('mutated');
     expect(dict.analyze('ئۆگەيسىندى').first.entry.meanings,
         ['to feel like an outsider']);
+    expect(dict.lookup('ئابىزەمزەم').first.meanings, ['Zamzam water']);
     expect(
         dict.lookup('كەل').first.meanings, uyghur.lookup('كەل').first.meanings);
     expect(uyghur.lookup('ئۆگەيسىن').first.meanings, isEmpty);
+    expect(uyghur.lookup('ئابىزەمزەم').first.meanings, isEmpty);
+    expect(() => uyghur.lookup('كەل').first.meanings.add('mutated'),
+        throwsUnsupportedError);
+  });
+
+  test('search handles multi-word numerals and unknown nouns safely', () {
+    expect(uyghur.search('more than 21').first.lemma, 'يىگىرمە بىردىن ئارتۇق');
+    expect(uyghur.search('over 25').first.lemma, 'يىگىرمە بەشتىن ئارتۇق');
+    expect(uyghur.search('I know the zzzzz I saw'), isA<List<Entry>>());
+  });
+
+  test('convert keeps keyboard-slip lookup beside Turkish capital I', () {
+    expect(uyghur.convert('İstanbul bolgan', 'arabic'), 'ئىستانبۇل بولغان');
   });
 
   test('lookup takes an infinitive or a stem', () {

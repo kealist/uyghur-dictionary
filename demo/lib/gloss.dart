@@ -67,13 +67,13 @@ String? glossOf(String pos, List<String> meanings, List<String> tags,
               : ending == 'his-her-its-their'
                   ? endings.first
                   : ending
-    ]);
+    ], lemma: lemma);
   }
   if (pos != 'verb' && endings.contains('is')) {
     return _being(pos, meanings, endings, lemma);
   }
   if (endings.first == 'and-such') {
-    final rest = _formOrWord(pos, meanings, endings.sublist(1));
+    final rest = _formOrWord(pos, meanings, endings.sublist(1), lemma: lemma);
     if (rest == null || rest.contains('…')) return null;
     final said = rest.startsWith('the ') && endings.length == 1
         ? rest.substring(4)
@@ -101,12 +101,12 @@ String? glossOf(String pos, List<String> meanings, List<String> tags,
   }
   if (const {'but': 'but', 'emphasis': 'and'}[endings.last] case final next?
       when pos == 'verb' && whole.isNotEmpty) {
-    final rest = glossOf(pos, meanings, whole);
+    final rest = glossOf(pos, meanings, whole, lemma: lemma);
     return rest == null || rest.contains('…') ? null : '$rest, $next …';
   }
   if (endings.last == 'only' &&
       (pos != 'verb' || endings.contains('ability'))) {
-    final rest = _formOrWord(pos, meanings, whole);
+    final rest = _formOrWord(pos, meanings, whole, lemma: lemma);
     return rest == null ? null : 'only $rest';
   }
   if (endings.join() == 'also-or-question' && pos == 'adjective') {
@@ -116,7 +116,7 @@ String? glossOf(String pos, List<String> meanings, List<String> tags,
         : 'is it ${word.replaceFirst(RegExp(r' one$'), '')}?';
   }
   if (endings.last == 'also-or-question') {
-    final rest = _formOrWord(pos, meanings, whole);
+    final rest = _formOrWord(pos, meanings, whole, lemma: lemma);
     if (rest == null || rest.contains('…') || rest.contains('?')) return null;
     if (pos != 'verb') return 'also $rest';
     return whole.contains('conditional')
@@ -124,7 +124,7 @@ String? glossOf(String pos, List<String> meanings, List<String> tags,
         : _asked(meanings, whole);
   }
   if (endings.last == 'attributive' && whole.isNotEmpty && pos != 'verb') {
-    final rest = glossOf(pos, meanings, whole);
+    final rest = glossOf(pos, meanings, whole, lemma: lemma);
     return rest == null ? null : 'that is $rest';
   }
   if (pos == 'adjective' &&
@@ -274,8 +274,9 @@ String? _being(
 }
 
 /// The word with its endings, or by itself when there are none.
-String? _formOrWord(String pos, List<String> meanings, List<String> endings) {
-  if (endings.isNotEmpty) return glossOf(pos, meanings, endings);
+String? _formOrWord(String pos, List<String> meanings, List<String> endings,
+    {String lemma = ''}) {
+  if (endings.isNotEmpty) return glossOf(pos, meanings, endings, lemma: lemma);
   if (pos == 'pronoun' && meanings.isNotEmpty) {
     return meanings.first.split(RegExp('[,;(]')).first.trim();
   }
@@ -518,8 +519,9 @@ String? _said(String verb, List<String> left, Set<String> has) {
 /// كەلگەندە "when … came", كەلگەنلىكىنى "that he/she/it came". A bare participle can
 /// be "who wrote" or "that was written", so both are given.
 String? _participle(String verb, List<String> left, Set<String> has) {
+  if (left.length < 2) return null;
   final future = left[1] != 'past';
-  if (left.length < 2 || future && left[1] != 'present-future') return null;
+  if (future && left[1] != 'present-future') return null;
   String? clause(String person) =>
       _said(verb, [future ? 'present-future' : 'past', person], has);
   final rest = left.sublist(2);

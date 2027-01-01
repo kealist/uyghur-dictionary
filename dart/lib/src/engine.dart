@@ -389,7 +389,7 @@ class _Word {
           short: short, fixed: fixed, root: root);
 
   List<String> strings(String key) =>
-      ((json[key] as List?) ?? const []).cast<String>();
+      List<String>.unmodifiable(((json[key] as List?) ?? const []).cast<String>());
 }
 
 /// A dictionary entry.
@@ -497,7 +497,7 @@ class _Hit {
 
 class UyghurDictionary {
   /// Takes the decoded contents of data/grammar.json, and the "verbs",
-  /// "nouns" and "functionWords" lists. [extraMeanings] maps a verb stem to English meanings, used where the lexicon
+  /// "nouns" and "functionWords" lists. [extraMeanings] maps a stem to English meanings, used where the lexicon
   /// has none.
   UyghurDictionary(Map<String, dynamic> grammar, Map<String, dynamic> lexicon,
       {Map<String, List<String>> extraMeanings = const {}})
@@ -537,18 +537,21 @@ class UyghurDictionary {
         ];
     states.keys.forEach(expand);
 
+    Map<String, dynamic> withExtra(Map<String, dynamic> entry) {
+      final meanings = entry['meanings'] as List?;
+      if (meanings != null && meanings.isNotEmpty) return entry;
+      final extra = extraMeanings[entry['stem'] as String];
+      if (extra == null || extra.isEmpty) return entry;
+      return {...entry, 'meanings': List<String>.unmodifiable(extra)};
+    }
+
     for (final entry
         in (lexicon['verbs'] as List).cast<Map<String, dynamic>>()) {
-      final stem = entry['stem'] as String;
-      final extra = extraMeanings[stem];
-      final json = extra == null || entry['meanings'] != null
-          ? entry
-          : {...entry, 'meanings': extra};
-      _add('verb', json);
+      _add('verb', withExtra(entry));
     }
     for (final list in ['nouns', 'functionWords']) {
       for (final json in (lexicon[list] as List).cast<Map<String, dynamic>>()) {
-        _add(json['pos'] as String, json);
+        _add(json['pos'] as String, withExtra(json));
       }
     }
   }
@@ -2890,9 +2893,9 @@ class UyghurDictionary {
     if (known != null) {
       final knows = _answersTo(
               '${known[1]} ${known[2]} ${known[3]!.split(' ').take(2).join(' ')}')
-          .first;
+          .firstOrNull;
       final seen = _answersTo('i saw ${known[3]}');
-      return seen.length > 1 && seen[0].pos == 'verb'
+      return knows != null && seen.length > 1 && seen[0].pos == 'verb'
           ? [knows, ...seen.skip(1)]
           : null;
     }
@@ -8226,11 +8229,17 @@ class UyghurDictionary {
             ? _nounAt(all, next, true)
             : null;
     final end = next + (span?.$2 ?? 0);
+    final endWord = span != null
+        ? decline(
+            (_numbers['counted'] as Map)[all[next]] as String? ?? span.$1.stem,
+            ['ablative'],
+          ).firstOrNull
+        : decline(numeral!.stem.split(' ').last, ['ablative']).firstOrNull;
+    if (endWord == null) return null;
+    final parts = numeral!.lemma.split(' ');
     final lemma = span != null
-        ? '${numeral!.lemma} ${decline((_numbers['counted'] as Map)[all[next]] as String? ?? span.$1.stem, [
-                'ablative'
-              ])[0]}'
-        : decline(numeral!.stem, ['ablative'])[0];
+        ? '${numeral.lemma} $endWord'
+        : [...parts.sublist(0, parts.length - 1), endWord].join(' ');
     return (
       end - at,
       _inWords('$lemma $word', all.sublist(at, end).join(' '), 'numeral',
