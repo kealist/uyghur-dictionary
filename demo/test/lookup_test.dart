@@ -1230,6 +1230,10 @@ void main() {
       ('the price of oil is high', 'ياغنىڭ باھاسى قىممەت'),
       ('she looks as if she is sick', 'كېسەل كۆرۈنىدۇ'),
       ('the train came on time', 'پويىز ۋاقتىدا كەلدى'),
+      (
+        'open the door and then sit down',
+        'ئىشىكنى ئېچىڭ، ئاندىن ئولتۇرۇڭ'
+      ),
       ('it seems that he is sick', 'كېسەل كۆرۈنىدۇ'),
       ('my brother seems sick', 'ئاكام كېسەل كۆرۈنىدۇ'),
       ('it seems that he is a doctor', 'دوختۇرغا ئوخشايدۇ'),
@@ -1307,8 +1311,6 @@ void main() {
       ('the shop is across from the bank', 'دۇكان بانكىنىڭ ئۇدۇلىدا'),
       ("I didn't mean to hurt you", 'سىزنى ئەتەي زەخىملەندۈرمىدىم'),
       ('my wife gave birth to twins', 'ئايالىم قوشكېزەك تۇغدى'),
-      ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
-      ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
       ('he runs faster than me', 'مەندىن تېزرەك يۈگۈرىدۇ'),
       ('she earns a lot of money', 'كۆپ پۇل تاپىدۇ'),
       ('I got up and washed my face', 'ئورنۇمدىن تۇرۇپ يۈزۈمنى يۇدۇم'),
@@ -1318,6 +1320,16 @@ void main() {
       ('there is a cat under the table', 'ئۈستەلنىڭ ئاستىدا مۈشۈك بار'),
     ]) {
       expect(order(english), uyghur, reason: english);
+    }
+    // One answer says all of it, so that there is nothing to put in order.
+    for (final (english, uyghurWords) in [
+      ('close your eyes', 'كۆزىڭىزنى يۇمۇڭ'),
+      ('take off your shoes', 'ئايىغىڭىزنى سېلىڭ'),
+    ]) {
+      expect([for (final entry in searchFor(english)) entry.lemma],
+          [uyghurWords],
+          reason: english);
+      expect(order(english), isNull, reason: english);
     }
     // Several clauses, or parts that this order would tear apart.
     for (final english in [
