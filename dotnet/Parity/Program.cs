@@ -44,7 +44,7 @@ foreach (var line in File.ReadAllLines(args[0]))
     }
     if (line.StartsWith('?'))
     {
-        output.Append($"{line} = {string.Join(" # ", dictionary.Search(line[1..]).Select(e => $"{e.Pos}|{e.Lemma}|{string.Join(';', e.Meanings)}"))}\n");
+        output.Append($"{line} = {string.Join(" # ", dictionary.Search(line[1..]).Select(e => $"{e.Pos}|{e.Lemma}|{e.Stem}|{string.Join(';', e.Meanings)}"))}\n");
         continue;
     }
     if (parts.Length > 1)

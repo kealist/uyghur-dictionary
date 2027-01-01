@@ -35,7 +35,7 @@ for (const line of raw ? raw.split("\n") : []) {
     continue;
   }
   if (line.startsWith("?")) {
-    out += `${line} = ${search(line.slice(1)).map((e) => `${e.pos}|${e.lemma}|${e.meanings.join(";")}`).join(" # ")}\n`;
+    out += `${line} = ${search(line.slice(1)).map((e) => `${e.pos}|${e.lemma}|${e.stem}|${e.meanings.join(";")}`).join(" # ")}\n`;
     continue;
   }
   if (tags.length) {

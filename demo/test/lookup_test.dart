@@ -1472,6 +1472,18 @@ void main() {
       ('a stolen car', 'ئوغۇرلانغان ماشىنا'),
       ("my friend's car", 'دوستۇمنىڭ ماشىنىسى'),
       ('the closed door', 'يېپىق ئىشىك'),
+      (
+        'the exam is hard',
+        'ئىمتىھان تەس'
+      ),
+      (
+        'this lesson is harder than that lesson',
+        'بۇ دەرس شۇ دەرستىن تەسرەك'
+      ),
+      (
+        'learning Uyghur is easy',
+        'ئۇيغۇرچە ئۆگىنىش ئاسان'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

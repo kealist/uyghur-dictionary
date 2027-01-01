@@ -4217,13 +4217,14 @@ class UyghurDictionary {
         for (final part in parts.expand((part) => part))
           if (part.lemma != rule['drop'])
             _saidBack(part, rule['back'] as List? ?? const [], cut,
-                rule['put'] as String? ?? '')
+                rule['put'] as String? ?? '', rule['stem'] as String?)
       ];
     }
     return null;
   }
 
-  Entry _saidBack(Entry part, List back, [String? cut, String put = '']) {
+  Entry _saidBack(Entry part, List back,
+      [String? cut, String put = '', String? stem]) {
     var meaning = part.meanings.first;
     for (final pair in back) {
       meaning = meaning.replaceFirst(pair[0] as String, pair[1] as String);
@@ -4233,7 +4234,8 @@ class UyghurDictionary {
         : part.lemma;
     return meaning == part.meanings.first && lemma == part.lemma
         ? part
-        : _inWords(lemma, meaning, part.pos, part.stem);
+        : _inWords(lemma, meaning, part.pos,
+            lemma == part.lemma ? part.stem : stem ?? part.stem);
   }
 
   /// "Page ten" and "bus number five" are the tenth page and the fifth bus.

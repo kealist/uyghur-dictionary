@@ -1587,14 +1587,14 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (said.includes("  ")) return undefined;
     const isOrNot = comesOrNot(said);
     if (isOrNot) return isOrNot;
-    for (const { said: pattern, as, back = [], drop, cut, put = "" } of smoother) {
+    for (const { said: pattern, as, back = [], drop, cut, put = "", stem } of smoother) {
       if (!pattern.test(said)) continue;
       const parts = said.replace(pattern, as).split(" | ").map((piece) => (piece.startsWith("#") ? [{ ...inWords(piece.slice(1).split("=")[0], piece.split("=")[1] ?? english.trim().replace(/[.?!]+$/, "")), pos: piece.split("=")[2] ?? "interjection" }] : piece.startsWith("=") ? answersTo(piece.slice(1)).slice(0, 1) : answersTo(piece.trim())));
       if (parts.some((part) => part.length === 0) || (cut && !parts.flat().some((part) => part.lemma.endsWith(cut)))) continue;
       return parts.flat().filter((part) => part.lemma !== drop).map((part) => {
         const meaning = back.reduce((text, [from, to]) => text.replace(from, to), part.meanings[0]);
         const lemma = cut && part.lemma.endsWith(cut) ? part.lemma.slice(0, -cut.length) + put : part.lemma;
-        return meaning === part.meanings[0] && lemma === part.lemma ? part : { ...inWords(lemma, meaning), pos: part.pos, stem: part.stem };
+        return meaning === part.meanings[0] && lemma === part.lemma ? part : { ...inWords(lemma, meaning), pos: part.pos, stem: lemma === part.lemma ? part.stem : stem ?? part.stem };
       });
     }
     return undefined;
@@ -3448,7 +3448,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const opens = words.findIndex((word) => rules.openers.includes(word)), isTelling = (part) => part && (reported.facts.includes(part.stem) || reported.asked.includes(part.stem));
     // "Tell me what happened" is نېمە بولغانلىقىنى.
     if (words.at(-1) === "happened" && parts.at(-1)?.lemma === rules.happened[0] && parts.slice(0, -1).some(isTelling)) {
-      parts[parts.length - 1] = { ...parts.at(-1), ...inWords(rules.happened[1], "what happened"), pos: "pronoun" };
+      parts[parts.length - 1] = { ...parts.at(-1), ...inWords(rules.happened[1], "what happened"), pos: "pronoun", stem: parts.at(-1).stem };
       return;
     }
     const tells = words.findIndex((word) => rules.openers.includes(word) || rules.asking.includes(word)), opener = tells >= 0 && Object.hasOwn(grammar.english.objects.pronouns, words[tells + 1] ?? "") ? tells + 1 : tells, asked = words[opener + 1];

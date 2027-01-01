@@ -40,7 +40,7 @@ void main(List<String> args) {
       continue;
     }
     if (line.startsWith('?')) {
-      out.write('$line = ${uyghur.search(line.substring(1)).map((e) => '${e.pos}|${e.lemma}|${e.meanings.join(';')}').join(' # ')}\n');
+      out.write('$line = ${uyghur.search(line.substring(1)).map((e) => '${e.pos}|${e.lemma}|${e.stem}|${e.meanings.join(';')}').join(' # ')}\n');
       continue;
     }
     if (tags.isNotEmpty) {

@@ -202,7 +202,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _needOwners, _withObject;
     private readonly HashSet<string> _besidePersons, _besideOwners;
     private readonly int _besideWithin;
-    private readonly List<(Regex Said, string As, List<(string From, string To)> Back, string? Drop, string? Cut, string Put)> _smoother;
+    private readonly List<(Regex Said, string As, List<(string From, string To)> Back, string? Drop, string? Cut, string Put, string? Stem)> _smoother;
     private readonly List<(string Word, string Means, bool Bare, List<string>? Before, string? Ending, int Back, List<string>? After, string? Own, bool Any, bool All, bool Owned, List<string>? Unless, string? Without, string? Has, string? Over, List<string>? Not, string? Moved, bool Free)> _senses;
     private readonly List<string> _besideOrders, _besideStates, _besideWhose, _besideAfter;
     private readonly string _besideNamed;
@@ -577,7 +577,8 @@ public sealed partial class UyghurDictionary
             rule.TryGetProperty("back", out var back) ? back.EnumerateArray().Select(pair => (pair[0].GetString()!, pair[1].GetString()!)).ToList() : [],
             rule.TryGetProperty("drop", out var drop) ? drop.GetString() : null,
             rule.TryGetProperty("cut", out var cut) ? cut.GetString() : null,
-            rule.TryGetProperty("put", out var put) ? put.GetString()! : ""))];
+            rule.TryGetProperty("put", out var put) ? put.GetString()! : "",
+            rule.TryGetProperty("stem", out var stem) ? stem.GetString() : null))];
         _bestAnswers = english.GetProperty("first").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(word => word.GetString()!).ToList());
         _englishEndings = [.. english.GetProperty("endings").EnumerateArray()
@@ -2434,7 +2435,7 @@ public sealed partial class UyghurDictionary
         var said = WithoutMarks(english).Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
         if (said.Contains("  ")) return null;
         if (ComesOrNot(said) is { } isOrNot) return isOrNot;
-        foreach (var (pattern, asSaid, back, drop, cut, put) in _smoother)
+        foreach (var (pattern, asSaid, back, drop, cut, put, stem) in _smoother)
         {
             if (pattern.Match(said) is not { Success: true } match) continue;
             var parts = match.Result(asSaid).Split(" | ").Select(piece => piece.StartsWith('#') ? [InWords(piece[1..].Split('=')[0], piece.Contains('=') ? piece.Split('=')[1] : english.Trim().TrimEnd('.', '?', '!')) with { Pos = piece.Split('=').ElementAtOrDefault(2) ?? "interjection" }] : piece.StartsWith('=') ? [.. AnswersTo(piece[1..]).Take(1)] : AnswersTo(piece.Trim())).ToList();
@@ -2445,7 +2446,7 @@ public sealed partial class UyghurDictionary
             {
                 var meaning = back.Aggregate(part.Meanings[0], (text, pair) => new Regex(Regex.Escape(pair.From)).Replace(text, pair.To, 1));
                 var lemma = IsCut(part) ? part.Lemma[..^cut!.Length] + put : part.Lemma;
-                return meaning == part.Meanings[0] && lemma == part.Lemma ? part : InWords(lemma, meaning) with { Pos = part.Pos, Stem = part.Stem };
+                return meaning == part.Meanings[0] && lemma == part.Lemma ? part : InWords(lemma, meaning) with { Pos = part.Pos, Stem = lemma == part.Lemma ? part.Stem : stem ?? part.Stem };
             })];
         }
         return null;
