@@ -1187,6 +1187,42 @@ void main() {
         'how many hours do you work every day',
         'ھەر كۈنى قانچە سائەت ئىشلەيسىز'
       ),
+      (
+        'it is cold outside',
+        'سىرت سوغۇق'
+      ),
+      (
+        'it is windy outside',
+        'سىرتتا شاماللىق'
+      ),
+      (
+        'which one is cheaper',
+        'قايسىسى ئەرزانراق'
+      ),
+      (
+        'I will take both',
+        'ئۇلارنىڭ ئىككىسىنى ئالىمەن'
+      ),
+      (
+        'it is cheaper to buy it here',
+        'ئۇنى بۇ يەردە سېتىۋېلىش ئەرزانراق'
+      ),
+      (
+        'put it into the bag',
+        'ئۇنى خالتىغا قويۇڭ'
+      ),
+      (
+        'translate this into Uyghur',
+        'بۇنى ئۇيغۇرچىگە تەرجىمە قىلىڭ'
+      ),
+      (
+        'she got into the car',
+        'ماشىنىغا كىردى'
+      ),
+      (
+        'cut the meat into small pieces',
+        'گۆشنى كىچىك پارچىلارغا كېسىڭ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

@@ -139,6 +139,21 @@ String? _ordered(String text, List<Entry> parts) {
       parts.skip(1).every((part) => part.pos != 'verb')) {
     return _lemmas([...parts.skip(2), parts[0], parts[1]]);
   }
+  // "It is cold outside" and "which one is cheaper" are in order already.
+  if (parts.length == 2 &&
+      (parts[0].lemma == 'سىرت' &&
+              RegExp(r'^(is it|it is|it was) .*outside$').hasMatch(asked) ||
+          RegExp('^which one (is|was) ').hasMatch(asked) &&
+              parts[0].lemma == 'قايسىسى')) {
+    return _lemmas(parts);
+  }
+  // "I will take both"
+  if (parts.length == 2 &&
+      parts[0].pos == 'verb' &&
+      RegExp(r' both( of them)?$').hasMatch(asked) &&
+      parts[1].lemma.endsWith('ئىككىسىنى')) {
+    return _lemmas([parts[1], parts[0]]);
+  }
   // "How big is your house"
   if (parts.length == 2 &&
       parts[0].lemma.startsWith('قانچە ') &&
