@@ -248,6 +248,7 @@ const grammarJson = r'''
       {"said":"^(?:the )?wrong number$","as":"#خاتا نومۇر=wrong number=noun"},
       {"said":"^what do you mean(?: by (?:that|this|it))?$","as":"#نېمە دېمەكچىسىز=what do you mean"},
       {"said":"^i (?:did not|did ?n.t) mean (?:it|that|to)$","as":"#ئاتايىن قىلمىدىم=I didn't mean it"},
+      {"said":"^how many ([a-z]+) (are|were) (in|on|at|under|near|behind) (.+)$","as":"how many $1 $2 there $3 $4","back":[[" there",""]]},
       {"said":"^(.+) managed to (.+)$","as":"$1 was able to $2","back":[["was able to","managed to"]]},
       {"said":"^(.+) (?:am|is|are) supposed to (.+)$","as":"$1 should $2","back":[["you should","you are supposed to"],["they should","they are supposed to"],["we should","we are supposed to"],["I should","I am supposed to"],["should","is supposed to"]]},
       {"said":"^(.+) (?:was|were) supposed to (.+)$","as":"$1 had to $2","back":[["had to","was supposed to"]]},

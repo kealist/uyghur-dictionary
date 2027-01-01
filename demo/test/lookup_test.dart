@@ -1139,6 +1139,54 @@ void main() {
         'مەكتەپنىڭ دەرۋازىسىدا ئۇنى كۆردۈم'
       ),
       ('he lives on the bank of the river', 'دەريانىڭ قىرغىقىدا ياشايدۇ'),
+      (
+        "I don't have enough money to buy a car",
+        'ماشىنا سېتىۋالىدىغان يېتەرلىك پۇلۇم يوق'
+      ),
+      (
+        'there used to be a tree here',
+        'بۇ يەردە دەرەخ بار ئىدى'
+      ),
+      (
+        'how many people are there in your family',
+        'ئائىلىڭىزدە قانچە كىشى بار'
+      ),
+      (
+        'how many people are in the room',
+        'ئۆيدە قانچە كىشى بار'
+      ),
+      (
+        "why don't we eat together",
+        'نېمىشقا بىللە يېمەيمىز'
+      ),
+      (
+        'why did he leave early',
+        'نېمىشقا بالدۇر كەتتى'
+      ),
+      (
+        'most of the people here are farmers',
+        'بۇ يەردىكى كىشىلەرنىڭ كۆپچىلىكى دېھقانلار'
+      ),
+      (
+        'the water here is clean',
+        'بۇ يەردىكى سۇ تازا'
+      ),
+      (
+        'what kind of fruit is this',
+        'بۇ قانداق مېۋە'
+      ),
+      (
+        'what color is your car',
+        'ماشىنىڭىز نېمە رەڭ'
+      ),
+      (
+        'how big is your house',
+        'ئۆيىڭىز قانچە چوڭ'
+      ),
+      (
+        'how many hours do you work every day',
+        'ھەر كۈنى قانچە سائەت ئىشلەيسىز'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

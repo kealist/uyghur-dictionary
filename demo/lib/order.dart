@@ -92,7 +92,60 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 String? _half(String text, List<Entry> parts) =>
     parts.length == 1 ? parts[0].lemma : inUyghurOrder(text, parts);
 
-String? inUyghurOrder(String text, List<Entry> parts) {
+String? inUyghurOrder(String text, List<Entry> parts) => _ordered(text, parts)
+    // "Why did he leave early" and "how many hours do you work every day"
+    ?.replaceFirstMapped(
+        RegExp('(^| )(بىللە|بالدۇر|كەچ|دائىم|تېز|ئۇنداق) نېمىشقا '),
+        (m) => '${m[1]}نېمىشقا ${m[2]} ')
+    .replaceFirstMapped(
+        RegExp('(^| )(قانچە سائەت) (ھەر كۈنى|ھەر ھەپتە|كۈندە) '),
+        (m) => '${m[1]}${m[3]} ${m[2]} ');
+
+String? _ordered(String text, List<Entry> parts) {
+  final asked = text.trim().toLowerCase();
+  // "The people here are kind" and "most of the people here are farmers"
+  final here = parts.indexWhere((part) => part.lemma == 'بۇ يەردە');
+  final thingHere =
+      RegExp('^((?:(?:most|all|some|many|half) of )?the [a-z]+) here (?=is |are |was |were )')
+          .firstMatch(asked);
+  if (here > 0 && thingHere != null) {
+    final without = [...parts]..removeAt(here);
+    final said = asked.replaceFirst(' here ', ' ');
+    return 'بۇ يەردىكى ${inUyghurOrder(said, without) ?? _lemmas(without)}';
+  }
+  // "How many people are there in your family", "there used to be a tree here"
+  if (parts.length > 1 &&
+      RegExp('^(how (many|much) [a-z]+ (is|are|was|were)|there used to be) ')
+          .hasMatch(asked) &&
+      RegExp(r'^(how (many|much) .* (is|are|was|were)( there)?|there used to be .*)$')
+          .hasMatch(_meaning(parts[0]).toLowerCase())) {
+    return _lemmas([...parts.skip(1), parts[0]]);
+  }
+  // "I don't have enough money to buy a car"
+  if (parts.length > 1 &&
+      parts.length < 5 &&
+      RegExp(' (have|has|had) ').hasMatch(' ${_meaning(parts[0])} ') &&
+      RegExp('(بار|يوق)').hasMatch(parts[0].lemma) &&
+      RegExp(r'[دت]ىغان$').hasMatch(parts[1].lemma) &&
+      _meaning(parts[1]).startsWith('to ') &&
+      parts.skip(2).every((part) => part.pos != 'verb')) {
+    return _lemmas([...parts.skip(2), parts[1], parts[0]]);
+  }
+  // "What kind of fruit is this" and "what color is your car"
+  if (parts.length > 2 &&
+      RegExp(r'^what (kind of [a-z]+|colou?r|size) (is|are) (this|that|these|those|the [a-z]+|(my|your|his|her|our|their) [a-z]+)$')
+          .hasMatch(asked) &&
+      RegExp(r'^(what|what kind of)$').hasMatch(_meaning(parts[0])) &&
+      parts.skip(1).every((part) => part.pos != 'verb')) {
+    return _lemmas([...parts.skip(2), parts[0], parts[1]]);
+  }
+  // "How big is your house"
+  if (parts.length == 2 &&
+      parts[0].lemma.startsWith('قانچە ') &&
+      RegExp('^how [a-z]+ (is|are|was|were) ').hasMatch(asked) &&
+      RegExp(r'^how [a-z]+$').hasMatch(_meaning(parts[0]))) {
+    return _lemmas([parts[1], parts[0]]);
+  }
   // "I do not know if he will come" asks nothing of his coming: it goes like "that he will come".
   final orNot = RegExp(' (?:if|whether) ', caseSensitive: false);
   if (orNot.hasMatch(text) &&
