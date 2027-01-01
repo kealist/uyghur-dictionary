@@ -93,6 +93,19 @@ String? glossOf(String pos, List<String> meanings, List<String> tags,
     };
     return verb == null || label == null ? null : verbLabel(label, verb);
   }
+  // كەپتىمىش and كەپتۇدەك: he has come, they say.
+  if (pos == 'verb' &&
+      endings.length > 2 &&
+      endings[endings.length - 2] == 'said-to-be') {
+    final rest = glossOf(
+        pos,
+        meanings,
+        [...endings]
+          ..remove('said-to-be')
+          ..remove('reported'),
+        lemma: lemma);
+    return rest == null ? null : '$rest, they say';
+  }
   if (endings.last == 'or-not') {
     final rest = glossOf(
         pos, meanings, [...whole]..remove('negative'),

@@ -1622,6 +1622,8 @@
  {"form": "ptumiš", "tags": ["past", "reported", "said-to-be", "3"], "drop": true, "to": "finite"},
  {"form": "(I)ptimiš", "tags": ["past", "reported", "said-to-be", "3"], "to": "finite"},
  {"form": "ptimiš", "tags": ["past", "reported", "said-to-be", "3"], "drop": true, "to": "finite"},
+ {"form": "(I)ptudek", "tags": ["past", "reported", "said-to-be", "3"], "harmony": "front", "final": true},
+ {"form": "ptudek", "tags": ["past", "reported", "said-to-be", "3"], "drop": true, "harmony": "front", "final": true},
  {"form": "ptuq", "tags": ["past", "reported", "1pl"], "drop": true, "harmony": "back", "to": "finite"},
  {"form": "(I)ptuq", "tags": ["past", "reported", "1pl"], "harmony": "back", "to": "finite"},
  {"form": "(I)pmen", "tags": ["past", "reported", "old-form", "1sg"], "to": "finite"},
