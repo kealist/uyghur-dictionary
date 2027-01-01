@@ -1230,6 +1230,22 @@ void main() {
       ('the price of oil is high', 'ياغنىڭ باھاسى قىممەت'),
       ('she looks as if she is sick', 'كېسەل كۆرۈنىدۇ'),
       ('the train came on time', 'پويىز ۋاقتىدا كەلدى'),
+      ('no matter what happens I will come', 'نېمىلا بولسۇن كېلىمەن'),
+      ('it started raining', 'يامغۇر يېغىشقا باشلىدى'),
+      (
+        'as soon as he arrived it started to rain',
+        'ئۇ يېتىپ كەلگەن ھامان، يامغۇر يېغىشقا باشلىدى'
+      ),
+      ('I saw a boy reading a book', 'كىتاب ئوقۇۋاتقان ئوغۇل كۆردۈم'),
+      ('I saw a woman selling bread', 'نان سېتىۋاتقان ئايال كۆردۈم'),
+      (
+        'I saw a man sitting under a tree',
+        'دەرەخنىڭ ئاستىدا ئولتۇرۇۋاتقان ئادەم كۆردۈم'
+      ),
+      (
+        'no matter how hard it is I will do it',
+        'قانچە تەس بولسىمۇ ئۇنى قىلىمەن'
+      ),
       ('she reminded me of my mother', 'ماڭا ئانامنى ئەسكە سالدى'),
       ('this photo reminds me of you', 'بۇ سۈرەت ماڭا سىزنى ئەسكە سالىدۇ'),
       (

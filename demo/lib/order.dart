@@ -735,6 +735,17 @@ String? _inOrder(String text, List<Entry> parts) {
           .hasMatch(plain)) {
     return _lemmas(parts);
   }
+  // "I saw a woman selling bread": what she sells stands before "selling".
+  if (parts.length > 3 &&
+      parts[0].pos == 'verb' &&
+      _meaning(parts[1]).startsWith('who ') &&
+      parts[2].pos == 'noun' &&
+      RegExp('^(i|you|he|she|we|they) (saw|see|noticed) an? [a-z]+ '
+              '((who|that) (is|was) )?[a-z]+ing ')
+          .hasMatch(plain)) {
+    return [for (final part in parts.skip(3)) part.lemma, parts[1].lemma, parts[2].lemma, parts[0].lemma]
+        .join(' ');
+  }
   // "She looks as if she is sick" is كېسەل كۆرۈنىدۇ.
   if (parts.length == 2 &&
       parts[0].pos == 'verb' &&
