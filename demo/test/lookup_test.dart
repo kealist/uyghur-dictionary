@@ -1287,6 +1287,34 @@ void main() {
         'the plane took off',
         'ئايروپىلان ئۇچتى'
       ),
+      (
+        'I made breakfast',
+        'ناشتا تەييارلىدىم'
+      ),
+      (
+        'he makes a lot of money',
+        'كۆپ پۇل تاپىدۇ'
+      ),
+      (
+        'he gave me a call',
+        'ماڭا تېلېفون قىلدى'
+      ),
+      (
+        'I caught the bus',
+        'ئاپتوبۇسقا ئۈلگۈردۈم'
+      ),
+      (
+        'give him my regards',
+        'ئۇنىڭغا سالام ئېيتىڭ'
+      ),
+      (
+        'who made lunch',
+        'چۈشلۈك كىم تەييارلىدى'
+      ),
+      (
+        'take the first street on the left',
+        'بىرىنچى كوچىدىن سولغا قايرىلىڭ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
