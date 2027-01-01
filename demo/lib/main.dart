@@ -845,7 +845,11 @@ List<String> missingIn(String text, [List<Entry> answers = const []]) => [
               searchFor(word).isEmpty &&
               // A name that no entry has is kept as it was typed: مەن Adam.
               !answers.any((e) =>
-                  e.meanings.contains(word.toLowerCase()) ||
+                  // "Consists" is no word of its own, but "it consists" is answered.
+                  e.meanings.any((meaning) => meaning
+                      .toLowerCase()
+                      .split(RegExp(r'[^a-z\u2019\x27]+'))
+                      .contains(word.toLowerCase())) ||
                   e.stem.toLowerCase() == word.toLowerCase()))
             word,
     ];
@@ -888,8 +892,14 @@ String? sentenceShown(String text, List<Entry> english) {
       english[0].pos == 'adverb' &&
       english[1].pos == 'verb' &&
       RegExp('^(i|you|he|she|it|we|they) ').hasMatch(asked);
+  // "Who came" is who and what was done.
+  final isWho = english.length == 2 &&
+      const ['كىم', 'نېمە'].contains(english[0].lemma) &&
+      english[1].pos == 'verb' &&
+      RegExp('^(who|what) ').hasMatch(asked);
   if (english.length > 1 &&
       !isHow &&
+      !isWho &&
       asked.split(' ').length < 4 &&
       !_isWordByWord(text, english) &&
       english.any((e) => e.meanings.any((m) => m.contains(asked)))) {

@@ -244,6 +244,12 @@ String? _ordered(String text, List<Entry> parts) {
       parts[parts.length - 2]
     ]);
   }
+  // "He feels sorry for me" is ماڭا ئىچى ئاغرىيدۇ.
+  if (parts.length == 2 &&
+      parts[0].lemma == 'ئىچى ئاغرىيدۇ' &&
+      (parts[1].lemma == 'ماڭا' || _takesEnding.hasMatch(parts[1].lemma))) {
+    return _lemmas([parts[1], parts[0]]);
+  }
   // "We are out of bread" is نېنىمىز تۈگىدى.
   if (parts.length == 2 &&
       asked.contains(' out of ') &&
