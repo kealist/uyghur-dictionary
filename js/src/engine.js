@@ -11,7 +11,7 @@ const ARABIC = /^[\u0620-\u06ff]+$/;
 // Between the halves of a word: a hyphen at the end of a line, or one with a space after it.
 const LINE_END = /^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$/, HALVED = /^[-‐‑]\s+$/, SPACED = /^\s+[-‐‑]\s*$/;
 /** Where a name is said to do something, and where something is done with it. */
-const NAMED_IN = [/^([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b/i, /\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)/i];
+const NAMED_IN = [/^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b/i, /\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)/i];
 const IN_TEXT = /[\p{L}\p{M}\p{N}\u200b-\u200f]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f]+)*/gu;
 /** A letter that English, Russian and Arabic-script keyboards do not have. */
 const SPECIAL_LETTER = /[^\P{L}a-zа-яё\u0600-\u06ff\ufb50-\ufefe]/u;
@@ -1218,7 +1218,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    */
   function keepingName(said) {
     const told = /^(?:my|your|his|her) name is ([a-z]{2,})\W*$/i.exec(said);
-    const typed = told?.[1] ?? said.match(/(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?=['’]s |,? (?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|can['’]t|isn['’]t|wasn['’]t|loves|likes|lives|works|wants|knows|went|came|said) )/g)?.find((word) => !answersTo(word.toLowerCase()).length);
+    const typed = told?.[1] ?? said.match(/(?<=[a-z,] )[A-Z][a-z]{2,}\b|^(?!(?:Who|Which|Where|When)ever\b|Thus\b|Furthermore\b|Guys\b|Gentlemen\b)[A-Z][a-z]{2,}(?=['’]s |,? (?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|can['’]t|isn['’]t|wasn['’]t|loves|likes|lives|works|wants|knows|went|came|said) )/g)?.find((word) => !answersTo(word.toLowerCase()).length);
     if (!typed) return undefined;
     const known = told ? answersTo(typed.toLowerCase()) : [];
     if (known[0]?.pos === "name" || (known.length && known[0].pos !== "noun" && !/^[A-Z]/.test(typed))) return undefined;

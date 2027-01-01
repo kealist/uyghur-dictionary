@@ -224,6 +224,36 @@ String? _ordered(String text, List<Entry> parts) {
   }
   // "I have too many books" is كىتابلىرىم بەك كۆپ.
   if (parts.length == 2 && parts[1].lemma == 'بەك كۆپ') return _lemmas(parts);
+  // "I am sure you will like it" is سىزنىڭ ئۇنى ياقتۇرىدىغىنىڭىز ئېنىق.
+  if (parts.length == 3 &&
+      parts[2].lemma == 'ئېنىق' &&
+      parts[0].lemma.contains('نىڭ ') &&
+      parts[1].lemma.endsWith('نى')) {
+    final whose = parts[0].lemma.indexOf(' ');
+    return '${parts[0].lemma.substring(0, whose)} ${parts[1].lemma}'
+        '${parts[0].lemma.substring(whose)} ئېنىق';
+  }
+  // "We are out of bread" is نېنىمىز تۈگىدى.
+  if (parts.length == 2 &&
+      asked.contains(' out of ') &&
+      parts[1].lemma == 'تۈگىدى') {
+    return _lemmas(parts);
+  }
+  // "I have lived here since my childhood"
+  if (parts.length == 3 &&
+      asked.contains(' since ') &&
+      parts[0].pos == 'verb' &&
+      parts[1].lemma == 'بۇ يەردە' &&
+      parts[2].lemma.endsWith('دىن بېرى')) {
+    return _lemmas([parts[1], parts[2], parts[0]]);
+  }
+  // "What a beautiful day" and "how beautiful she is"
+  if (parts.length > 1 &&
+      const ['نېمانداق', 'قانداق'].contains(parts[0].lemma) &&
+      RegExp(r'^(what an? |how [a-z]+ [a-z]+ (is|are|was|were)$)')
+          .hasMatch(asked)) {
+    return _lemmas(parts);
+  }
   // "I am looking forward to seeing you" is سىز بىلەن كۆرۈشۈشكە تەقەززا بولۇۋاتىمەن.
   if (parts.length == 3 &&
       parts[1].lemma == 'كۆرۈشۈشكە' &&

@@ -1876,7 +1876,7 @@ public sealed partial class UyghurDictionary
     /// <summary>Where a name is said to do something, and where something is done with it.</summary>
     private static readonly Regex[] NamedIn =
     [
-        new(@"^([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        new(@"^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
         new(@"\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
     ];
 
@@ -1917,7 +1917,7 @@ public sealed partial class UyghurDictionary
     [GeneratedRegex(@"^(?:my|your|his|her) name is ([a-z]{2,})\W*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ToldName();
 
-    [GeneratedRegex(@"(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?=['’]s |,? (?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|can['’]t|isn['’]t|wasn['’]t|loves|likes|lives|works|wants|knows|went|came|said) )")]
+    [GeneratedRegex(@"(?<=[a-z,] )[A-Z][a-z]{2,}\b|^(?!(?:Who|Which|Where|When)ever\b|Thus\b|Furthermore\b|Guys\b|Gentlemen\b)[A-Z][a-z]{2,}(?=['’]s |,? (?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|can['’]t|isn['’]t|wasn['’]t|loves|likes|lives|works|wants|knows|went|came|said) )")]
     private static partial Regex TypedName();
 
     /// <summary>

@@ -2816,7 +2816,7 @@ class UyghurDictionary {
   /// Where a name is said to do something, and where something is done with it.
   static final _namedIn = [
     RegExp(
-        r'^([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|'
+        r'^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|'
         r'teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|'
         r'sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|'
         r'told|read|wrote)\b',
@@ -2889,7 +2889,7 @@ class UyghurDictionary {
       r'^(?:my|your|his|her) name is ([a-z]{2,})\W*$',
       caseSensitive: false);
   static final _typedName = RegExp(
-      r"(?<=[a-z,] )[A-Z][a-z]{2,}\b|^[A-Z][a-z]{2,}(?=['’]s |,? "
+      r"(?<=[a-z,] )[A-Z][a-z]{2,}\b|^(?!(?:Who|Which|Where|When)ever\b|Thus\b|Furthermore\b|Guys\b|Gentlemen\b)[A-Z][a-z]{2,}(?=['’]s |,? "
       r"(?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|"
       r"can['’]t|isn['’]t|wasn['’]t|loves|likes|lives|works|wants|knows|went|"
       r"came|said) )");
