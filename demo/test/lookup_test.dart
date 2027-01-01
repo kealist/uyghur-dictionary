@@ -1230,6 +1230,16 @@ void main() {
       ('the price of oil is high', 'ياغنىڭ باھاسى قىممەت'),
       ('she looks as if she is sick', 'كېسەل كۆرۈنىدۇ'),
       ('the train came on time', 'پويىز ۋاقتىدا كەلدى'),
+      ('I am glad you came', 'سىزنىڭ كەلگىنىڭىزدىن خۇشالمەن'),
+      ('I am glad that she is here', 'ئۇنىڭ بۇ يەردە ئىكەنلىكىدىن خۇشالمەن'),
+      (
+        'I am glad that my mother is here',
+        'ئانامنىڭ بۇ يەردە ئىكەنلىكىدىن خۇشالمەن'
+      ),
+      (
+        'I know that my mother is here',
+        'ئانامنىڭ بۇ يەردە ئىكەنلىكىنى بىلىمەن'
+      ),
       ('it is important for him to work', 'ئىشلىشى مۇھىم'),
       ('it is good that she is here', 'ئۇنىڭ بۇ يەردە ئىكەنلىكى ياخشى'),
       ('he happened to come', 'تاسادىپەن كەلدى'),

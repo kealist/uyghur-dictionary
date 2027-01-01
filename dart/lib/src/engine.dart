@@ -4117,19 +4117,20 @@ class UyghurDictionary {
       return [
         for (final part in parts.expand((part) => part))
           if (part.lemma != rule['drop'])
-            _saidBack(part, rule['back'] as List? ?? const [], cut)
+            _saidBack(part, rule['back'] as List? ?? const [], cut,
+                rule['put'] as String? ?? '')
       ];
     }
     return null;
   }
 
-  Entry _saidBack(Entry part, List back, [String? cut]) {
+  Entry _saidBack(Entry part, List back, [String? cut, String put = '']) {
     var meaning = part.meanings.first;
     for (final pair in back) {
       meaning = meaning.replaceFirst(pair[0] as String, pair[1] as String);
     }
     final lemma = cut != null && part.lemma.endsWith(cut)
-        ? part.lemma.substring(0, part.lemma.length - cut.length)
+        ? part.lemma.substring(0, part.lemma.length - cut.length) + put
         : part.lemma;
     return meaning == part.meanings.first && lemma == part.lemma
         ? part
@@ -8238,6 +8239,14 @@ class UyghurDictionary {
     if (isFact && whose[subject] != null) {
       final next = parts[at + whom + 1]!;
       set(at + whom + 1, '${whose[subject]} ${next.lemma}', next.meanings[0]);
+    }
+    // "That my mother is here" is ئانامنىڭ بۇ يەردە ئىكەنلىكى.
+    if (isFact &&
+        !(told['persons'] as Map).containsKey(subject) &&
+        parts.length == at + whom + 3 &&
+        parts[at + whom + 1]!.pos == 'noun') {
+      final who = parts[at + whom + 1]!, theirs = _withEnding(who, 'genitive');
+      if (theirs != null) set(at + whom + 1, theirs, who.meanings[0]);
     }
   }
 

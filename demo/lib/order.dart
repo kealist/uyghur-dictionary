@@ -93,6 +93,14 @@ String? _half(String text, List<Entry> parts) =>
     parts.length == 1 ? parts[0].lemma : inUyghurOrder(text, parts);
 
 String? inUyghurOrder(String text, List<Entry> parts) {
+  // "I am glad you came" is "I am glad that you came".
+  if (parts.length > 1 && _meaning(parts[1]).startsWith('that ')) {
+    final felt = RegExp(
+            '^(.* (?:glad|happy|sad|surprised|pleased|sorry)) ((?:i|you|he|she|it|we|they) .+)\$',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (felt != null) return inUyghurOrder('${felt[1]} that ${felt[2]}', parts);
+  }
   final plain = text.toLowerCase();
   // "The internet is very slow": ئاستا says what it is like, not how something is done.
   final slow =
@@ -697,6 +705,17 @@ String? _inOrder(String text, List<Entry> parts) {
       ...parts.sublist(1, parts.length - 1),
       parts[0],
     ]);
+  }
+  // "I am glad that my mother is here": what is so goes first, and how one feels last.
+  if (parts.length > 1 &&
+      parts.length < 4 &&
+      RegExp(r'^(i|you|he|she|we|they) (know|(am|is|are|was|were) .+) that ')
+          .hasMatch(plain) &&
+      RegExp(r'(ئىكەن|ئەمەس)لىك.*(نى|دىن)$').hasMatch(parts.last.lemma)) {
+    return [
+      ...parts.skip(1).map((part) => part.lemma),
+      parts[0].lemma.replaceFirst('مەن بىلىمەن', 'بىلىمەن'),
+    ].join(' ');
   }
   // "I am glad that you came"
   if (parts.length == 2 &&

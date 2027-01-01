@@ -74,6 +74,11 @@ const grammarJson = r'''
     "asQuality": ["patient","light"],
     "justDoing": ["worrying","leading","following","enjoying","floating","covering"],
     "plainer": [
+      {"said":"^(i am (?:very |so |really )?sorry) ((?:you|he|she|it|we|they) .+)$","as":"$1 that $2"},
+      {"said":"^((?:i|you|he|she|we|they) (?:am|is|are|was|were) (?:very |so |really )?(?:glad|happy|sad|surprised|pleased)) ((?:i|you|he|she|it|we|they) (?!am$|is$|are$).+)$","as":"$1 that $2"},
+      {"said":"^i am (?:very |so |really )?sorry that (?!i )(.+ (?:is|are|am|was|were) (?!.*ing\\b).+)$","as":"#ئەپسۇسلىنىمەن=I am sorry=verb | they know that $1","drop":"بىلىدۇ","cut":"نى","put":"دىن"},
+      {"said":"^i am (?:very |so |really )?sorry that (?!i )(.+)$","as":"#ئەپسۇسلىنىمەن=I am sorry=verb | i am glad that $1","drop":"خۇشالمەن"},
+      {"said":"^((?:i|you|he|she|we|they) (?:am|is|are|was|were) (?:very |so |really )?(?:glad|happy|sad|surprised|pleased|sorry)) that (.+ (?:is|are|am|was|were) (?!.*ing\\b).+)$","as":"=$1 | they know that $2","drop":"بىلىدۇ","cut":"نى","put":"دىن"},
       {"said":"^it (is|was) (important|necessary|difficult|easy) (?:that (?:i|me)|for (?:i|me) to) works?$","as":"#ئىشلىشىم=my working=verb | it $1 $2"},
       {"said":"^it (is|was) (important|necessary|difficult|easy) (?:that (?:you)|for (?:you) to) works?$","as":"#ئىشلىشىڭىز=your working=verb | it $1 $2"},
       {"said":"^it (is|was) (important|necessary|difficult|easy) (?:that (?:he|him)|for (?:he|him) to) works?$","as":"#ئىشلىشى=his working=verb | it $1 $2"},

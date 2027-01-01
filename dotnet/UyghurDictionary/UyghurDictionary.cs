@@ -202,7 +202,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _needOwners, _withObject;
     private readonly HashSet<string> _besidePersons, _besideOwners;
     private readonly int _besideWithin;
-    private readonly List<(Regex Said, string As, List<(string From, string To)> Back, string? Drop, string? Cut)> _smoother;
+    private readonly List<(Regex Said, string As, List<(string From, string To)> Back, string? Drop, string? Cut, string Put)> _smoother;
     private readonly List<(string Word, string Means, bool Bare, List<string>? Before, string? Ending, int Back, List<string>? After, string? Own, bool Any, bool All, bool Owned, List<string>? Unless, string? Without, string? Has, string? Over, List<string>? Not, string? Moved, bool Free)> _senses;
     private readonly List<string> _besideOrders, _besideStates, _besideWhose, _besideAfter;
     private readonly string _besideNamed;
@@ -568,7 +568,8 @@ public sealed partial class UyghurDictionary
             rule.GetProperty("as").GetString()!,
             rule.TryGetProperty("back", out var back) ? back.EnumerateArray().Select(pair => (pair[0].GetString()!, pair[1].GetString()!)).ToList() : [],
             rule.TryGetProperty("drop", out var drop) ? drop.GetString() : null,
-            rule.TryGetProperty("cut", out var cut) ? cut.GetString() : null))];
+            rule.TryGetProperty("cut", out var cut) ? cut.GetString() : null,
+            rule.TryGetProperty("put", out var put) ? put.GetString()! : ""))];
         _bestAnswers = english.GetProperty("first").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.EnumerateArray().Select(word => word.GetString()!).ToList());
         _englishEndings = [.. english.GetProperty("endings").EnumerateArray()
@@ -2374,7 +2375,7 @@ public sealed partial class UyghurDictionary
     {
         var said = WithoutMarks(english).Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
         if (said.Contains("  ")) return null;
-        foreach (var (pattern, asSaid, back, drop, cut) in _smoother)
+        foreach (var (pattern, asSaid, back, drop, cut, put) in _smoother)
         {
             if (pattern.Match(said) is not { Success: true } match) continue;
             var parts = match.Result(asSaid).Split(" | ").Select(piece => piece.StartsWith('#') ? [InWords(piece[1..].Split('=')[0], piece.Contains('=') ? piece.Split('=')[1] : english.Trim().TrimEnd('.', '?', '!')) with { Pos = piece.Split('=').ElementAtOrDefault(2) ?? "interjection" }] : piece.StartsWith('=') ? [.. AnswersTo(piece[1..]).Take(1)] : AnswersTo(piece.Trim())).ToList();
@@ -2384,7 +2385,7 @@ public sealed partial class UyghurDictionary
             return [.. parts.SelectMany(part => part).Where(part => part.Lemma != drop).Select(part =>
             {
                 var meaning = back.Aggregate(part.Meanings[0], (text, pair) => new Regex(Regex.Escape(pair.From)).Replace(text, pair.To, 1));
-                var lemma = IsCut(part) ? part.Lemma[..^cut!.Length] : part.Lemma;
+                var lemma = IsCut(part) ? part.Lemma[..^cut!.Length] + put : part.Lemma;
                 return meaning == part.Meanings[0] && lemma == part.Lemma ? part : InWords(lemma, meaning) with { Pos = part.Pos, Stem = part.Stem };
             })];
         }
@@ -4252,6 +4253,8 @@ public sealed partial class UyghurDictionary
         Set(parts.Count - 1, $"{plain} {(isFact ? Fact() : _reportedAs)}", at + whom + 2 == parts.Count ? AsSaid(["that", .. words[start..]]) : last.Meanings[0]); // One answer for all of it means all of it.
         if (isOther) Set(at + whom + 1, $"{_objectPronouns[subject == "i" ? "me" : "us"]} {parts[at + whom + 1]!.Lemma}", parts[at + whom + 1]!.Meanings[0]);
         if (isFact && _reportedWhose.TryGetValue(subject, out var whose)) Set(at + whom + 1, $"{whose} {parts[at + whom + 1]!.Lemma}", parts[at + whom + 1]!.Meanings[0]);
+        // "That my mother is here" is ئانامنىڭ بۇ يەردە ئىكەنلىكى.
+        if (isFact && !_persons.ContainsKey(subject) && parts.Count == at + whom + 3 && parts[at + whom + 1] is { Pos: "noun" } owner && WithEnding(owner, "genitive") is { } owned) Set(at + whom + 1, owned, owner.Meanings[0]);
     }
 
     /// <summary>Whether what comes next has nothing of "her" in it: "I saw her there" and "I saw her last year", but not "her last book".</summary>
