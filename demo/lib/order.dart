@@ -92,9 +92,25 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 String? _half(String text, List<Entry> parts) =>
     parts.length == 1 ? parts[0].lemma : inUyghurOrder(text, parts);
 
+/// "My friend helped me find a job" goes as "he helped me find a job", after my friend.
+String? _asOfHim(String asked, List<Entry> parts) {
+  final who = RegExp(r'^(?:my|your|his|her|our|their|the) [a-z]+ (?=[a-z]+ )')
+      .firstMatch(asked);
+  if (who == null ||
+      parts.length < 3 ||
+      parts[0].pos != 'noun' ||
+      parts[1].pos != 'verb' ||
+      _takesEnding.hasMatch(parts[0].lemma)) {
+    return null;
+  }
+  final rest = inUyghurOrder('he ${asked.substring(who.end)}', parts.sublist(1));
+  return rest == null ? null : '${parts[0].lemma} $rest';
+}
+
 String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
             text, parts) ??
-        _asItStands(text.trim().toLowerCase(), parts))
+        _asItStands(text.trim().toLowerCase(), parts) ??
+        _asOfHim(text.trim().toLowerCase(), parts))
     // "Mr. Smith" is Smith ئەپەندى.
     ?.replaceFirstMapped(RegExp(r'(^| )(ئەپەندى|خانىم) ([^ ]+?)(نىڭ|نى|مۇ)?(?= |$)'),
         (m) => RegExp(r'\b(mr|mrs|ms|miss)\b', caseSensitive: false)
@@ -345,6 +361,24 @@ String? _ordered(String text, List<Entry> parts) {
     final rest = inUyghurOrder(
         asked.replaceFirst(RegExp(r' [a-z]+'), ''), parts.sublist(1));
     if (rest != null) return '${parts[0].lemma} $rest';
+  }
+  // "This is my sister's book", and "is this your brother's house" with the ending
+  // that asks.
+  if (parts.length == 3 &&
+      parts[1].lemma.endsWith('نىڭ') &&
+      parts[0].lemma == (asked.contains('that') ? 'ئۇ' : 'بۇ') &&
+      RegExp(r"^(this is|that is|is this|is that|it is) .*['’]s [a-z]+$")
+          .hasMatch(asked)) {
+    return '${_lemmas(parts)}${asked.startsWith('is ') ? 'مۇ' : ''}';
+  }
+  // "He helped me find a job" is ماڭا خىزمەت تېپىشىمغا ياردەم بەردى.
+  if (parts.length > 2 &&
+      asked.contains(' helped ') &&
+      parts[0].lemma.startsWith('ياردەم بە') &&
+      RegExp(r'ش[ىۇ].*(غا|گە)$').hasMatch(parts[2].lemma) &&
+      parts.skip(3).every((e) => const ['noun', 'adjective', 'determiner']
+          .contains(e.pos))) {
+    return _lemmas([parts[1], ...parts.skip(3), parts[2], parts[0]]);
   }
   // "Is it good or bad"
   if (parts.length == 2 &&
