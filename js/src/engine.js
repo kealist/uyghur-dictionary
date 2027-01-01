@@ -1644,7 +1644,37 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   /** More everyday sentences: "it is on the left", "he is angry with me", "he said he would come", "I drink tea in the morning", and "I would like to have a dog". */
-  const smoother = grammar.english.plainer.map((rule) => ({ ...rule, said: new RegExp(rule.said) }));
+  /**
+   * The longest plain text that whatever fits a pattern must contain: " managed to " for
+   * "^(.+) managed to (.+)$". Without it there is no need to make or try the pattern.
+   */
+  function plainTextOf(pattern) {
+    let depth = 0, run = "", longest = "";
+    const end = () => {
+      if (run.length > longest.length) longest = run;
+      run = "";
+    };
+    for (let i = 0; i < pattern.length; i++) {
+      const c = pattern[i];
+      if (c === "\\") i++;
+      else if (c === "[") while (pattern[i] !== "]") i += pattern[i] === "\\" ? 2 : 1;
+      else if (c === "(") depth++;
+      else if (c === ")") {
+        depth--;
+        continue;
+      } else if (depth) continue;
+      else if (c === "|") return "";
+      else if (c === "?" || c === "*" || c === "{") run = run.slice(0, -1); // may be left out
+      else if (/[a-z ']/.test(c)) {
+        run += c;
+        continue;
+      }
+      if (!depth || c === "(") end();
+    }
+    end();
+    return longest;
+  }
+  const smoother = grammar.english.plainer.map((rule) => ({ ...rule, always: plainTextOf(rule.said), pattern: undefined }));
 
   /** What says the same in plainer words, by the table "plainer" of the grammar.
    *  " | " stands between pieces asked one by one; of one after "=" only the first answer counts;
@@ -1692,7 +1722,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (said.includes("  ")) return undefined;
     const isOrNot = comesOrNot(said);
     if (isOrNot) return isOrNot;
-    for (const { said: pattern, as, back = [], drop, cut, put = "", stem } of smoother) {
+    for (const rule of smoother) {
+      if (!said.includes(rule.always)) continue;
+      const pattern = (rule.pattern ??= new RegExp(rule.said)), { as, back = [], drop, cut, put = "", stem } = rule;
       if (!pattern.test(said)) continue;
       const parts = said.replace(pattern, as).split(" | ").map((piece) => (piece.startsWith("#") ? [{ ...inWords(piece.slice(1).split("=")[0], piece.split("=")[1] ?? english.trim().replace(/[.?!]+$/, "")), pos: piece.split("=")[2] ?? "interjection" }] : piece.startsWith("=") ? answersTo(piece.slice(1)).slice(0, 1) : answersTo(piece.trim())));
       if (parts.some((part) => part.length === 0) || (cut && !parts.flat().some((part) => part.lemma.endsWith(cut)))) continue;

@@ -4268,8 +4268,7 @@ class UyghurDictionary {
   /// said he would come", "I drink tea in the morning", and "I would like to
   /// have a dog".
   late final _smoother = [
-    for (final rule in _english['plainer'] as List)
-      (RegExp(rule['said'] as String), rule as Map)
+    for (final rule in _english['plainer'] as List) _Plainer(rule as Map)
   ];
 
   /// What says the same in plainer words, by the table "plainer" of the grammar.
@@ -4360,8 +4359,10 @@ class UyghurDictionary {
     if (said.contains('  ')) return null;
     final isOrNot = _comesOrNot(said);
     if (isOrNot != null) return isOrNot;
-    for (final (pattern, rule) in _smoother) {
-      final match = pattern.firstMatch(said);
+    for (final plainer in _smoother) {
+      if (!said.contains(plainer.always)) continue;
+      final rule = plainer.rule;
+      final match = plainer.pattern.firstMatch(said);
       if (match == null) continue;
       final parts = [
         for (final piece in (rule['as'] as String)
@@ -14037,5 +14038,56 @@ class UyghurDictionary {
       });
     }
     return {...forms, ...others}.toList();
+  }
+}
+
+/// A rule of the table "plainer". Its pattern is only made when it is first needed.
+class _Plainer {
+  _Plainer(this.rule) : always = _plainTextOf(rule['said'] as String);
+
+  final Map rule;
+  final String always;
+  late final pattern = RegExp(rule['said'] as String);
+
+  static final _plain = RegExp("[a-z ']");
+
+  /// The longest plain text that whatever fits a pattern must contain: " managed to "
+  /// for "^(.+) managed to (.+)\$". Without it there is no need to make or try the
+  /// pattern.
+  static String _plainTextOf(String pattern) {
+    var depth = 0, run = '', longest = '';
+    void end() {
+      if (run.length > longest.length) longest = run;
+      run = '';
+    }
+
+    for (var i = 0; i < pattern.length; i++) {
+      final c = pattern[i];
+      if (c == r'\') {
+        i++;
+      } else if (c == '[') {
+        while (pattern[i] != ']') {
+          i += pattern[i] == r'\' ? 2 : 1;
+        }
+      } else if (c == '(') {
+        depth++;
+      } else if (c == ')') {
+        depth--;
+        continue;
+      } else if (depth > 0) {
+        continue;
+      } else if (c == '|') {
+        return '';
+      } else if (c == '?' || c == '*' || c == '{') {
+        // May be left out.
+        if (run.isNotEmpty) run = run.substring(0, run.length - 1);
+      } else if (_plain.hasMatch(c)) {
+        run += c;
+        continue;
+      }
+      if (depth == 0 || c == '(') end();
+    }
+    end();
+    return longest;
   }
 }
