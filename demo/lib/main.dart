@@ -881,7 +881,7 @@ bool _isWordByWord(String text, List<Entry> english) {
 }
 
 /// Where a sentence ends, and "hello" before one, as the dictionary has it.
-final _sentenceEnds = [
+final sentenceEnds = [
   for (final end in const [
     r"""(?<=[.?!])(?<!\b(?:mr|mrs|ms|dr|st|vs|[a-z])\.) +(?=[a-z"'])""",
     r"""(?<=^(?:hello|hello there|hi|hi there|hey|yes|yeah|no|ok|okay|wow|of course|good morning|good evening|good night|good day|thank you|thanks|fine|i am fine|i'm fine|my friend|my dear|mother|father|mom|mum|dad|teacher|doctor|sir)), +(?!thank|and (?!you))|(?<=[a-z ]{4}), +(?=(?:my friend|thank you|thanks|goodbye|bye|teacher|mother|father|doctor)[.!]*$)"""
@@ -920,7 +920,7 @@ String? _together(List<String> sentences) {
 /// The whole sentence in Uyghur that is shown above the answers for its parts, or null.
 String? sentenceShown(String typed, List<Entry> english) {
   final text = uyghur.inFull(typed);
-  for (final end in _sentenceEnds) {
+  for (final end in sentenceEnds) {
     final sentences = text.trim().split(end);
     if (sentences.length > 1) return _together(sentences);
   }

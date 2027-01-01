@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +19,12 @@ void main() {
     expect(inScript('Kevinنى كۆردۈم', 'latin'), 'Kevinni kördüm');
     expect(inScript('Kevinنىڭ ماشىنىسى', 'cyrillic'), 'Kevinниң машиниси');
     expect(inScript('Kevinنى', 'arabic'), 'Kevinنى');
+  });
+
+  test('a sentence ends where the dictionary says it does', () {
+    final grammar = jsonDecode(File('../data/grammar.json').readAsStringSync());
+    expect([for (final end in sentenceEnds) end.pattern],
+        grammar['english']['sentences']['ends']);
   });
 
   test('a loose spelling shows how the form is usually written', () {
