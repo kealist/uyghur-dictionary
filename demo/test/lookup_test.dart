@@ -260,6 +260,17 @@ void main() {
     expect(find.textContaining(RegExp(r'^öy  \[')), findsOneWidget);
   });
 
+  testWidgets('an English sentence is among the examples', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('I am learning Uyghur'));
+    await tester.tap(find.text('I am learning Uyghur'));
+    await tester.pumpAndSettle();
+    expect(find.text('A rough Uyghur sentence'), findsOneWidget);
+    expect(find.textContaining('uyghurche öginiwatimen'), findsOneWidget);
+  });
+
   testWidgets('An English sentence says which words are missing',
       (tester) async {
     Future<void> type(String text) async {

@@ -2069,6 +2069,7 @@ class _LookupPageState extends State<LookupPage> {
           examples: const [
             'بالىلىرىمىز',
             'house',
+            'I am learning Uyghur',
             'kelduq',
             'ئۇ ماڭا ياردەم بەردى',
             'кәлдим',
