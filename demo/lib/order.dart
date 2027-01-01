@@ -95,8 +95,15 @@ String? _half(String text, List<Entry> parts) =>
 String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
             text, parts) ??
         _asItStands(text.trim().toLowerCase(), parts))
+    // "Mr. Smith" is Smith ئەپەندى.
+    ?.replaceFirstMapped(RegExp(r'(^| )(ئەپەندى|خانىم) ([^ ]+?)(نىڭ|نى|مۇ)?(?= |$)'),
+        (m) => RegExp(r'\b(mr|mrs|ms|miss)\b', caseSensitive: false)
+                    .hasMatch(text) &&
+                !_takesEnding.hasMatch(m[3]!)
+            ? '${m[1]}${m[3]} ${m[2]}${m[4] ?? ''}'
+            : m[0]!)
     // "Much older than me" is مەندىن خېلى چوڭ.
-    ?.replaceFirstMapped(RegExp('(^| )خېلى ([^ ]+(دىن|تىن)|بۈگۈن|ھازىر) '),
+    .replaceFirstMapped(RegExp('(^| )خېلى ([^ ]+(دىن|تىن)|بۈگۈن|ھازىر) '),
         (m) => '${m[1]}${m[2]} خېلى ')
     // "Why did he leave early" and "how many hours do you work every day"
     .replaceFirstMapped(
@@ -317,6 +324,27 @@ String? _ordered(String text, List<Entry> parts) {
       parts[0].lemma == 'قايسى' &&
       parts[1].lemma.startsWith('ئەڭ ')) {
     return _lemmas(parts);
+  }
+  // "I am an English teacher" is ئىنگلىز تىلى ئوقۇتقۇچىسىمەن.
+  final tongue = parts.indexWhere((e) => e.lemma.endsWith(' تىلى'));
+  if (parts.length == 2 &&
+      tongue >= 0 &&
+      asked.endsWith(' teacher') &&
+      parts[1 - tongue].lemma.startsWith('ئوقۇتقۇچى')) {
+    return '${parts[tongue].lemma} ئوقۇتقۇچىسى'
+        '${parts[1 - tongue].lemma.replaceFirst('ئوقۇتقۇچىسى', '').replaceFirst('ئوقۇتقۇچى', '')}';
+  }
+  // "My Japanese friend is here"
+  if (parts.length > 2 &&
+      parts[0].pos == 'noun' &&
+      RegExp(r'^(my|your|his|her|our|their) [a-z]+ [a-z]+ (is|are|was|were) ')
+          .hasMatch(asked) &&
+      RegExp(r'^(a|an)? ?[a-z ]*[a-z]+(an|ish|ese|ch|ean|ab|ani|ai)\b',
+              caseSensitive: false)
+          .hasMatch(parts[0].meanings.first)) {
+    final rest = inUyghurOrder(
+        asked.replaceFirst(RegExp(r' [a-z]+'), ''), parts.sublist(1));
+    if (rest != null) return '${parts[0].lemma} $rest';
   }
   // "Is it good or bad"
   if (parts.length == 2 &&

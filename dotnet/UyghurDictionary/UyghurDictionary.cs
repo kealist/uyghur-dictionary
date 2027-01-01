@@ -1925,6 +1925,9 @@ public sealed partial class UyghurDictionary
     [GeneratedRegex(@"(?<=[a-z,] )[A-Z][a-z]{2,}\b|^(?!(?:Who|Which|Where|When)ever\b|Thus\b|Furthermore\b|Guys\b|Gentlemen\b)[A-Z][a-z]{2,}(?=['’]s |,? (?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|can['’]t|isn['’]t|wasn['’]t|loves|likes|lives|works|wants|knows|went|came|said) )")]
     private static partial Regex TypedName();
 
+    [GeneratedRegex(@"\b(?:[Mm]rs?|[Mm]s|Miss)\.? (?!John\b)([A-Z][a-z]{2,})\b")]
+    private static partial Regex Titled();
+
     /// <summary>
     /// "My name is Adam" and "Kevin is my friend": a name that no entry has stays as it was typed.
     /// John, which has one, stands in for it, and it is put back if no ending was added.
@@ -1932,7 +1935,9 @@ public sealed partial class UyghurDictionary
     private IReadOnlyList<Entry>? KeepingName(string said)
     {
         var told = ToldName().Match(said);
-        var typed = told.Success ? told.Groups[1].Value
+        var titled = Titled().Match(said);
+        // "Mr. Smith" is no blacksmith.
+        var typed = told.Success ? told.Groups[1].Value : titled.Success ? titled.Groups[1].Value
             : TypedName().Matches(said).Select(word => word.Value).FirstOrDefault(word => AnswersTo(word.ToLowerInvariant()).Count == 0);
         if (typed is null) return null;
         var known = told.Success ? AnswersTo(typed.ToLowerInvariant()) : [];

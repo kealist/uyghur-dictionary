@@ -2889,6 +2889,8 @@ class UyghurDictionary {
   static final _toldName = RegExp(
       r'^(?:my|your|his|her) name is ([a-z]{2,})\W*$',
       caseSensitive: false);
+  static final _titled =
+      RegExp(r'\b(?:[Mm]rs?|[Mm]s|Miss)\.? (?!John\b)([A-Z][a-z]{2,})\b');
   static final _typedName = RegExp(
       r"(?<=[a-z,] )[A-Z][a-z]{2,}\b|^(?!(?:Who|Which|Where|When)ever\b|Thus\b|Furthermore\b|Guys\b|Gentlemen\b)[A-Z][a-z]{2,}(?=['’]s |,? "
       r"(?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|"
@@ -2900,7 +2902,9 @@ class UyghurDictionary {
   /// was added.
   List<Entry>? _keepingName(String said) {
     final told = _toldName.firstMatch(said)?[1];
+    // "Mr. Smith" is no blacksmith.
     final typed = told ??
+        _titled.firstMatch(said)?[1] ??
         _typedName
             .allMatches(said)
             .map((m) => m[0]!)

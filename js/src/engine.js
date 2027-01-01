@@ -1218,7 +1218,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    */
   function keepingName(said) {
     const told = /^(?:my|your|his|her) name is ([a-z]{2,})\W*$/i.exec(said);
-    const typed = told?.[1] ?? said.match(/(?<=[a-z,] )[A-Z][a-z]{2,}\b|^(?!(?:Who|Which|Where|When)ever\b|Thus\b|Furthermore\b|Guys\b|Gentlemen\b)[A-Z][a-z]{2,}(?=['’]s |,? (?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|can['’]t|isn['’]t|wasn['’]t|loves|likes|lives|works|wants|knows|went|came|said) )/g)?.find((word) => !answersTo(word.toLowerCase()).length);
+    const typed = told?.[1] ?? /\b(?:[Mm]rs?|[Mm]s|Miss)\.? (?!John\b)([A-Z][a-z]{2,})\b/.exec(said)?.[1] /* "Mr. Smith" is no blacksmith. */ ?? said.match(/(?<=[a-z,] )[A-Z][a-z]{2,}\b|^(?!(?:Who|Which|Where|When)ever\b|Thus\b|Furthermore\b|Guys\b|Gentlemen\b)[A-Z][a-z]{2,}(?=['’]s |,? (?:is|was|will|can|has|had|and|does|did|doesn['’]t|didn['’]t|won['’]t|can['’]t|isn['’]t|wasn['’]t|loves|likes|lives|works|wants|knows|went|came|said) )/g)?.find((word) => !answersTo(word.toLowerCase()).length);
     if (!typed) return undefined;
     const known = told ? answersTo(typed.toLowerCase()) : [];
     if (known[0]?.pos === "name" || (known.length && known[0].pos !== "noun" && !/^[A-Z]/.test(typed))) return undefined;
