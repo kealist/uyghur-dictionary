@@ -114,10 +114,45 @@ String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
 
 final _takesEnding = RegExp(r'(نى|غا|قا|گە|كە|دىن|تىن|دا|تا|دە|تە| بىلەن)$');
 
+/// "The leg of the table", "a cup of tea" and "the red door of the house":
+/// whose it is, or how much, comes first. Null for anything else.
+String? _partOf(String asked, List<Entry> parts) {
+  final found = RegExp(
+          r'^(?:(?:at|in|on|to|from) )?(?:the|a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+) ((?:[a-z]+ ){1,2})of ((?:[a-z]+ ?){1,3})$')
+      .firstMatch(asked);
+  if (found == null || parts.last.pos != 'noun') return null;
+  if (RegExp(' (is|are|was|were|has|have|and|or|in|on|at|to|with|for|from|that|who) ')
+      .hasMatch(asked.substring(3))) {
+    return null;
+  }
+  final isPlain = parts.take(parts.length - 1).every((part) => const [
+        'adjective', 'determiner', 'pronoun', 'number', 'numeral' //
+      ].contains(part.pos) ||
+      part.lemma.endsWith('نىڭ'));
+  // "Two cups of hot tea"
+  if (parts.first.pos == 'numeral' && parts.first.lemma.contains(' ')) {
+    return isPlain ? _lemmas(parts) : null;
+  }
+  final whose = parts.indexWhere((part) => part.lemma.endsWith('نىڭ'));
+  if (whose < 0 || !isPlain) return null;
+  // "Red" is the door's in "the red door of the house", so it goes after it.
+  final ahead = parts.sublist(0, whose);
+  if (found[1]!.trim().contains(' ')) {
+    final ofWhom = found[2]!.replaceFirst(
+        RegExp('^(the|a|an|my|your|his|her|our|their) '), '');
+    return ofWhom.contains(' ')
+        ? null
+        : _lemmas([parts[whose], ...ahead, ...parts.skip(whose + 1)]);
+  }
+  return _lemmas(parts);
+}
+
 /// "A stolen car", "my friend's car" and "these books are mine", whose parts
 /// are in Uyghur order as they stand. Null for anything else.
 String? _asItStands(String asked, List<Entry> parts) {
   if (parts.length < 2 || parts.length > 5) return null;
+  final whole = _partOf(asked, parts);
+  if (whole != null) return whole;
   const before = ['adjective', 'determiner', 'number', 'numeral'];
   final opens = RegExp(r"^(a|an|the|my|your|his|her|our|their|this|that|these|those|which) ")
       .hasMatch(asked);

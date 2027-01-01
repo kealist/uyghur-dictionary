@@ -1520,6 +1520,43 @@ void main() {
         'I spent the summer in Kashgar',
         'يازنى قەشقەردە ئۆتكۈزدۈم'
       ),
+      (
+        'the foot of the mountain',
+        'تاغنىڭ ئېتىكى'
+      ),
+      (
+        'he is the head of the school',
+        'مەكتەپنىڭ باشلىقى'
+      ),
+      (
+        'dates are sweet',
+        'خورما تاتلىق'
+      ),
+      (
+        'an orange shirt',
+        'قىزغۇچ سېرىق كۆينەك'
+      ),
+      (
+        'a cup of tea',
+        'بىر پىيالە چاي'
+      ),
+      (
+        'two cups of hot tea',
+        'ئىككى پىيالە ئىسسىق چاي'
+      ),
+      (
+        'the red door of the house',
+        'ئۆينىڭ قىزىل ئىشىكى'
+      ),
+      (
+        'the end of this year',
+        'بۇ يىلنىڭ ئاخىرى'
+      ),
+      ('the middle of the night', 'كېچىنىڭ ئوتتۇرىسى'),
+      (
+        'a glass of cold water',
+        'بىر ئىستاكان سوغۇق سۇ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
