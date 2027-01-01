@@ -1455,6 +1455,23 @@ void main() {
         'he came to open the door',
         'ئىشىكنى ئاچقىلى كەلدى'
       ),
+      (
+        'if you go I will go too',
+        'ئەگەر كەتسىڭىز، مەنمۇ كېتىمەن'
+      ),
+      (
+        'I saw him dancing in the street',
+        'ئۇنىڭ كوچىدا ئۇسسۇل ئوينىغىنىنى كۆردۈم'
+      ),
+      (
+        'my brother comes to the garden every day',
+        'ئاكام ھەر كۈنى باغقا كېلىدۇ'
+      ),
+      ('these books are mine', 'بۇ كىتابلار مېنىڭكى'),
+      ('which book is yours', 'قايسى كىتاب سىزنىڭكى'),
+      ('a stolen car', 'ئوغۇرلانغان ماشىنا'),
+      ("my friend's car", 'دوستۇمنىڭ ماشىنىسى'),
+      ('the closed door', 'يېپىق ئىشىك'),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

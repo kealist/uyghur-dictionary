@@ -92,7 +92,9 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 String? _half(String text, List<Entry> parts) =>
     parts.length == 1 ? parts[0].lemma : inUyghurOrder(text, parts);
 
-String? inUyghurOrder(String text, List<Entry> parts) => _ordered(text, parts)
+String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
+            text, parts) ??
+        _asItStands(text.trim().toLowerCase(), parts))
     // "Why did he leave early" and "how many hours do you work every day"
     ?.replaceFirstMapped(
         RegExp('(^| )(بىللە|بالدۇر|كەچ|دائىم|تېز|ئۇنداق) نېمىشقا '),
@@ -107,6 +109,41 @@ String? inUyghurOrder(String text, List<Entry> parts) => _ordered(text, parts)
         (m) => '${m[2]} ${m[1]} ');
 
 final _takesEnding = RegExp(r'(نى|غا|قا|گە|كە|دىن|تىن|دا|تا|دە|تە| بىلەن)$');
+
+/// "A stolen car", "my friend's car" and "these books are mine", whose parts
+/// are in Uyghur order as they stand. Null for anything else.
+String? _asItStands(String asked, List<Entry> parts) {
+  if (parts.length < 2 || parts.length > 5) return null;
+  const before = ['adjective', 'determiner', 'number', 'numeral'];
+  final opens = RegExp(r"^(a|an|the|my|your|his|her|our|their|this|that|these|those|which) ")
+      .hasMatch(asked);
+  if (!opens) return null;
+  // No more parts than words, or some are two answers for one word.
+  final words = asked
+      .split(' ')
+      .where((word) => !const [
+            'a', 'an', 'the', 'my', 'your', 'his', 'her', 'our', 'their', 'is', //
+            'are'
+          ].contains(word))
+      .length;
+  if (parts.length > words) return null;
+  final isOwned =
+      RegExp(r' (is|are) (mine|yours|his|hers|ours|theirs)$').hasMatch(asked);
+  final said = isOwned ? parts.sublist(0, parts.length - 1) : parts;
+  if (!isOwned &&
+      RegExp(r" (is|are|was|were|has|have|had|of|and|or|in|on|at|to|with|for|from|than|not) ")
+          .hasMatch(asked)) {
+    return null;
+  }
+  if (said.last.pos != 'noun' ||
+      !said.take(said.length - 1).every((part) =>
+          before.contains(part.pos) ||
+          part.lemma == 'قايسى' ||
+          part.lemma.endsWith('نىڭ'))) {
+    return null;
+  }
+  return _lemmas(parts);
+}
 
 String? _ordered(String text, List<Entry> parts) {
   final asked = text.trim().toLowerCase();
