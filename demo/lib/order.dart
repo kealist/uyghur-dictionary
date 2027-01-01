@@ -746,6 +746,15 @@ String? _inOrder(String text, List<Entry> parts) {
     return [for (final part in parts.skip(3)) part.lemma, parts[1].lemma, parts[2].lemma, parts[0].lemma]
         .join(' ');
   }
+  // "He suddenly left" and "then he left": how or when, and what was done.
+  if (parts.length == 2 &&
+      parts[0].pos == 'adverb' &&
+      parts[1].pos == 'verb' &&
+      RegExp('^(then )?(i|you|he|she|it|we|they) ([a-z]+ )+[a-z]+\$|^then ')
+          .hasMatch(plain) &&
+      !plain.contains(' and ')) {
+    return _lemmas(parts);
+  }
   // "Nobody but him came" and "everyone except him came": who is left out goes first.
   if (parts.length > 2 &&
       parts[1].lemma.endsWith('ىن باشقا') &&

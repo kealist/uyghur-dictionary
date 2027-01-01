@@ -872,7 +872,13 @@ String? sentenceShown(String text, List<Entry> english) {
   }
   // "Too late" and "is not" have several answers, each for the whole of it.
   final asked = text.trim().toLowerCase();
+  // "He suddenly left" is how and what: two parts, not two answers.
+  final isHow = english.length == 2 &&
+      english[0].pos == 'adverb' &&
+      english[1].pos == 'verb' &&
+      RegExp('^(i|you|he|she|it|we|they) ').hasMatch(asked);
   if (english.length > 1 &&
+      !isHow &&
       asked.split(' ').length < 4 &&
       !_isWordByWord(text, english) &&
       english.any((e) => e.meanings.any((m) => m.contains(asked)))) {
