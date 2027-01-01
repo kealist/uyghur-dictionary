@@ -204,6 +204,39 @@ String? _ordered(String text, List<Entry> parts) {
       parts[1].lemma.startsWith('قەۋەت')) {
     return _lemmas(parts);
   }
+  // "I learned it by reading books" is كىتاب ئوقۇش ئارقىلىق ئۇنى ئۆگەندىم.
+  final byDoing = RegExp(r'^(.+?) by [a-z]+ing( .+)?$').firstMatch(asked);
+  final way = parts.indexWhere((e) => e.lemma.endsWith('ش ئارقىلىق'));
+  if (byDoing != null && way > 0) {
+    final told = parts.sublist(0, way);
+    final rest = way == 1 ? told[0].lemma : inUyghurOrder(byDoing[1]!, told);
+    if (rest != null) {
+      return [...parts.skip(way + 1), parts[way]].map((e) => e.lemma).join(' ') +
+          ' $rest';
+    }
+  }
+  // "I drink tea instead of coffee"
+  final instead = RegExp(r'^(.+) instead of (.+)$').firstMatch(asked);
+  if (instead != null && parts[0].lemma.endsWith('ئورنىغا')) {
+    return parts.length == 2
+        ? _lemmas(parts)
+        : inUyghurOrder('instead of ${instead[2]} ${instead[1]}', parts);
+  }
+  // "I have too many books" is كىتابلىرىم بەك كۆپ.
+  if (parts.length == 2 && parts[1].lemma == 'بەك كۆپ') return _lemmas(parts);
+  // "I am looking forward to seeing you" is سىز بىلەن كۆرۈشۈشكە تەقەززا بولۇۋاتىمەن.
+  if (parts.length == 3 &&
+      parts[1].lemma == 'كۆرۈشۈشكە' &&
+      parts[2].lemma.endsWith(' بىلەن')) {
+    return _lemmas([parts[2], parts[1], parts[0]]);
+  }
+  // "I came here to work"
+  if (parts.length == 3 &&
+      parts[0].pos == 'verb' &&
+      parts[1].lemma == 'بۇ يەرگە' &&
+      parts[2].lemma.endsWith(' ئۈچۈن')) {
+    return _lemmas([parts[2], parts[1], parts[0]]);
+  }
   // "The people here are kind" and "most of the people here are farmers"
   final here = parts.indexWhere((part) => part.lemma == 'بۇ يەردە');
   final thingHere =
