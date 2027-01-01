@@ -294,6 +294,23 @@ String _besideVerb(String said, List<Entry> parts) {
 }
 
 String? _inOrder(String text, List<Entry> parts) {
+  // "In the garden of the school" is one place: مەكتەپنىڭ بېغىدا.
+  for (var i = 1; i + 1 < parts.length; i++) {
+    final [whose, place] = parts.sublist(i, i + 2);
+    if (whose.lemma.endsWith('نىڭ') &&
+        _meaning(whose).startsWith('of ') &&
+        place.pos == 'noun' &&
+        RegExp(r'^(in|on|at|to|from) the ').hasMatch(_meaning(place)) &&
+        text
+            .toLowerCase()
+            .contains('${_meaning(place)} ${_meaning(whose)}'.toLowerCase())) {
+      parts = [
+        ...parts.take(i),
+        _as(place, '${whose.lemma} ${place.lemma}'),
+        ...parts.skip(i + 2)
+      ];
+    }
+  }
   // "The last page of the book" is كىتابنىڭ ئاخىرقى بېتى.
   for (var i = 0; i + 2 < parts.length; i++) {
     final [quality, whose, thing] = parts.sublist(i, i + 3);

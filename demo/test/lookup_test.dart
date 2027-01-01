@@ -1125,6 +1125,20 @@ void main() {
       ('I can\'t stand the cold', 'سوغۇقچىلىققا چىدىيالمايمەن'),
       ('I found a good job', 'ئوبدان خىزمەت تاپتىم'),
       ('she opened the door and walked in', 'ئىشىكنى ئېچىپ كىردى'),
+      ('he paid a fine', 'جەرىمانىنى تۆلىدى'),
+      ('he runs a company', 'شىركەت ئىدارە قىلىدۇ'),
+      ('we won the match', 'مۇسابىقىنى ئۇتتۇق'),
+      (
+        'the children are playing in the garden of the school',
+        'بالىلار مەكتەپنىڭ بېغىدا ئويناۋاتىدۇ'
+      ),
+      ('I live in the center of the city', 'شەھەرنىڭ مەركىزىدە ياشايمەن'),
+      ('we sat in the shade of the tree', 'دەرەخنىڭ كۆلەڭگىسىگە ئولتۇردۇق'),
+      (
+        'I saw him at the gate of the school',
+        'مەكتەپنىڭ دەرۋازىسىدا ئۇنى كۆردۈم'
+      ),
+      ('he lives on the bank of the river', 'دەريانىڭ قىرغىقىدا ياشايدۇ'),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
