@@ -2052,15 +2052,17 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   // How many questions wait for the one being answered. Ordinary sentences need four; past
   // eight, two rewritings are undoing each other, so the words are then taken as they stand.
-  let waiting = 0;
+  // So they are at once when the same question comes round again.
+  const waiting = new Set();
 
   function rewritten(english) {
-    if (waiting > 8) return undefined;
-    waiting++;
+    const question = english.toLowerCase().replace(/[.?! ]+$/, "");
+    if (waiting.size > 8 || waiting.has(question)) return undefined;
+    waiting.add(question);
     try {
       return smoothed(english) ?? numbered(english) ?? everyday(english) ?? plainer(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
     } finally {
-      waiting--;
+      waiting.delete(question);
     }
   }
 
@@ -4564,7 +4566,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return found.filter((a, i) => found.findIndex((b) => b.lemma === a.lemma) === i && !(isOwned && verbs.includes(a.stem)));
   }
 
+  // One sentence asks for the same words many times over. Forgotten when there are many.
+  const phrases = new Map();
   function searchPhrase(english, wanted) {
+    const asked = `${english}\n${wanted}`, known = phrases.get(asked);
+    if (known) return [...known];
+    const found = phraseAnew(english, wanted);
+    if (phrases.size > 5000) phrases.clear();
+    phrases.set(asked, found);
+    return [...found];
+  }
+
+  function phraseAnew(english, wanted) {
     if (!meaningParts) readMeanings();
     const { irregular, aged, right, opposite } = grammar.english, marked = wanted.endsWith("=") ? aged.says[wanted] ?? right.says[wanted] : undefined;
     // "Make laugh" is كۈلدۈر, built on كۈل.

@@ -3067,19 +3067,21 @@ public sealed partial class UyghurDictionary
 
     // How many questions wait for the one being answered. Ordinary sentences need four; past
     // eight, two rewritings are undoing each other, so the words are then taken as they stand.
-    [ThreadStatic] private static int _waiting;
+    // So they are at once when the same question comes round again.
+    [ThreadStatic] private static HashSet<string>? _waiting;
 
     private IReadOnlyList<Entry>? Rewritten(string english)
     {
-        if (_waiting > 8) return null;
-        _waiting++;
+        var waiting = _waiting ??= [];
+        var question = english.ToLowerInvariant().TrimEnd('.', '?', '!', ' ');
+        if (waiting.Count > 8 || !waiting.Add(question)) return null;
         try
         {
             return Smoothed(english) ?? Numbered(english) ?? Everyday(english) ?? Plainer(english) ?? Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english);
         }
         finally
         {
-            _waiting--;
+            waiting.Remove(question);
         }
     }
 
@@ -6461,7 +6463,25 @@ public sealed partial class UyghurDictionary
     [GeneratedRegex(@"^ *(to|an?|the) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AsksFor();
 
+    // One sentence asks for the same words many times over. Forgotten when there are many.
+    private readonly ConcurrentDictionary<(string English, string Wanted), List<Entry>> _phrases = new();
+    private int _phraseCount;
+
     private List<Entry> SearchPhrase(string english, string wanted)
+    {
+        if (_phrases.TryGetValue((english, wanted), out var known)) return [.. known];
+        var found = PhraseAnew(english, wanted);
+        // The dictionary's own count would hold up the other threads.
+        if (Interlocked.Increment(ref _phraseCount) > 5000)
+        {
+            Interlocked.Exchange(ref _phraseCount, 0);
+            _phrases.Clear();
+        }
+        _phrases[(english, wanted)] = found;
+        return [.. found];
+    }
+
+    private List<Entry> PhraseAnew(string english, string wanted)
     {
         // "Make laugh" is كۈلدۈر, built on كۈل.
         if (Regex.Match(english, "^(?:to )?make_([a-z]+)$") is { Success: true } makes)

@@ -5514,11 +5514,13 @@ class UyghurDictionary {
 
   // How many questions wait for the one being answered. Ordinary sentences need four; past
   // eight, two rewritings are undoing each other, so the words are then taken as they stand.
-  var _waiting = 0;
+  // So they are at once when the same question comes round again.
+  final _waiting = <String>{};
+  static final _endMarks = RegExp(r'[.?! ]+$');
 
   List<Entry>? _rewritten(String english) {
-    if (_waiting > 8) return null;
-    _waiting++;
+    final question = english.toLowerCase().replaceFirst(_endMarks, '');
+    if (_waiting.length > 8 || !_waiting.add(question)) return null;
     try {
       return _smoothed(english) ??
           _numbered(english) ??
@@ -5543,7 +5545,7 @@ class UyghurDictionary {
           _saidOtherwise(english) ??
           _feelsSo(english);
     } finally {
-      _waiting--;
+      _waiting.remove(question);
     }
   }
 
@@ -13485,7 +13487,18 @@ class UyghurDictionary {
   static final _article = RegExp(r'^(an?|the)$');
   static final _asksFor = RegExp(r'^ *(to|an?|the) ', caseSensitive: false);
 
+  // One sentence asks for the same words many times over. Forgotten when there are many.
+  final _phrases = <(String, String), List<Entry>>{};
   List<Entry> _searchPhrase(String english, String wanted) {
+    final asked = (english, wanted);
+    if (_phrases[asked] case final known?) return [...known];
+    final found = _phraseAnew(english, wanted);
+    if (_phrases.length > 5000) _phrases.clear();
+    _phrases[asked] = found;
+    return [...found];
+  }
+
+  List<Entry> _phraseAnew(String english, String wanted) {
     // "Make laugh" is كۈلدۈر, built on كۈل.
     if (_makes.firstMatch(english)?[1] case final String made) {
       final plain = _searchPhrase('to $made', made)
