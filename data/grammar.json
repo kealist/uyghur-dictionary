@@ -72,6 +72,10 @@
     "asQuality": ["patient","light"],
     "justDoing": ["worrying","leading","following","enjoying","floating","covering"],
     "plainer": [
+      {"said":"^(?:it is not|it.s not|it is ?n.t) worth it$","as":"#ئەرزىمەيدۇ=it is not worth it=verb"},
+      {"said":"^(.+) on time$","as":"$1 | #ۋاقتىدا=on time=adverb"},
+      {"said":"^(.+ )?across from (.+)$","as":"$1opposite $2","back":[["opposite","across from"]]},
+      {"said":"^(i|he|she|we|they) did(?: not|n.t) mean to (.+)$","as":"$1 did not $2 on purpose"},
       {"said":"^(.*\\b)?without (my|your|his|her|our|their) (help|permission)( .+)?$","as":"$1withoutof $2 $3$4","back":[["withoutof","without"]]},
       {"said":"^(.+) (?:was|were) forced to (.+)$","as":"$1 had to $2","back":[["had to","was forced to"]]},
       {"said":"^it took (?:me |us |him |her |them )?a long time$","as":"#كۆپ ۋاقىت كەتتى=it took a long time=interjection"},
