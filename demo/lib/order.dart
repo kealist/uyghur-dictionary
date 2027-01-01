@@ -341,7 +341,12 @@ String? _ordered(String text, List<Entry> parts) {
       parts[1].lemma.startsWith('ئەڭ ')) {
     return _lemmas(parts);
   }
-  // "I am an English teacher" is ئىنگلىز تىلى ئوقۇتقۇچىسىمەن.
+  // "I am an English teacher" is مەن ئىنگلىز تىلى ئوقۇتقۇچىسى.
+  if (parts.length == 3 &&
+      parts[1].lemma.endsWith(' تىلى') &&
+      parts[2].lemma == 'ئوقۇتقۇچىسى') {
+    return _lemmas(parts);
+  }
   final tongue = parts.indexWhere((e) => e.lemma.endsWith(' تىلى'));
   if (parts.length == 2 &&
       tongue >= 0 &&
