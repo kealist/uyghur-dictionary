@@ -99,7 +99,12 @@ String? inUyghurOrder(String text, List<Entry> parts) => _ordered(text, parts)
         (m) => '${m[1]}نېمىشقا ${m[2]} ')
     .replaceFirstMapped(
         RegExp('(^| )(قانچە سائەت) (ھەر كۈنى|ھەر ھەپتە|كۈندە) '),
-        (m) => '${m[1]}${m[3]} ${m[2]} ');
+        (m) => '${m[1]}${m[3]} ${m[2]} ')
+    // "He earns ten dollars an hour" and "he stayed home because of the rain"
+    .replaceFirstMapped(RegExp(r'^(\S+ \S+) سائىتىگە '),
+        (m) => 'سائىتىگە ${m[1]} ')
+    .replaceFirstMapped(RegExp(r'^(ئۆيدە) (\S+ تۈپەيلى) '),
+        (m) => '${m[2]} ${m[1]} ');
 
 String? _ordered(String text, List<Entry> parts) {
   final asked = text.trim().toLowerCase();
@@ -153,6 +158,34 @@ String? _ordered(String text, List<Entry> parts) {
       RegExp(r' both( of them)?$').hasMatch(asked) &&
       parts[1].lemma.endsWith('ئىككىسىنى')) {
     return _lemmas([parts[1], parts[0]]);
+  }
+  // "The shop is between the bank and the school"
+  for (var i = 0; i + 1 < parts.length; i++) {
+    if (_meaning(parts[i]).startsWith('between ') &&
+        parts[i].lemma.endsWith(' بىلەن') &&
+        parts[i + 1].lemma.endsWith(' ئارىسىدا')) {
+      final place = '${parts[i].lemma} ${parts[i + 1].lemma}';
+      final rest = [...parts.take(i), ...parts.skip(i + 2)];
+      if (rest.length == 1) {
+        return rest[0].pos == 'verb'
+            ? '$place ${rest[0].lemma}'
+            : '${rest[0].lemma} $place';
+      }
+    }
+  }
+  // "I am against this plan"
+  if (parts.length > 1 &&
+      asked.contains(' against ') &&
+      parts[0].lemma.startsWith('قارشى تۇر')) {
+    return _lemmas([...parts.skip(1), parts[0]]);
+  }
+  // "Instead of tea I drank coffee"
+  if (parts.length == 3 &&
+      asked.startsWith('instead of ') &&
+      parts[0].lemma.endsWith('نىڭ ئورنىغا') &&
+      parts[1].pos == 'verb' &&
+      parts[2].pos == 'noun') {
+    return _lemmas([parts[0], parts[2], parts[1]]);
   }
   // "How big is your house"
   if (parts.length == 2 &&

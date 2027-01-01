@@ -342,7 +342,7 @@ void main() {
     expect(
         partsOf('she cried when the dog died'), ['ئىت', 'ئۆلگەندە', 'يىغلىدى']);
     expect(partsOf('the school is between the river and the road'),
-        ['مەكتەپ', 'دەريا', 'يول', 'ئارىسىدا']);
+        ['مەكتەپ', 'دەريا بىلەن', 'يولنىڭ ئارىسىدا']);
     final you = searchFor('either you or I will go')[1];
     expect(you.meanings, hasLength(greaterThan(1)));
     expect(meantBy('either you or I will go', you).meanings,
@@ -1222,6 +1222,42 @@ void main() {
       (
         'cut the meat into small pieces',
         'گۆشنى كىچىك پارچىلارغا كېسىڭ'
+      ),
+      (
+        'the shop is between the bank and the school',
+        'دۇكان بانكا بىلەن مەكتەپنىڭ ئارىسىدا'
+      ),
+      (
+        'he sat between the door and the window',
+        'ئىشىك بىلەن دېرىزىنىڭ ئارىسىدا ئولتۇردى'
+      ),
+      (
+        'I am against this plan',
+        'بۇ پىلانغا قارشى تۇرىمەن'
+      ),
+      (
+        'instead of tea I drank coffee',
+        'چاينىڭ ئورنىغا قەھۋە ئىچتىم'
+      ),
+      (
+        'he stayed home because of the rain',
+        'يامغۇر تۈپەيلى ئۆيدە تۇردى'
+      ),
+      (
+        'I waited an hour',
+        'بىر سائەت كۈتتۈم'
+      ),
+      (
+        'we went out despite the rain',
+        'يامغۇرغا قارىماستىن چىقتۇق'
+      ),
+      (
+        'the train goes through the tunnel',
+        'پويىز تونېلدىن ئۆتىدۇ'
+      ),
+      (
+        'he looked through the window',
+        'دېرىزىدىن قارىدى'
       ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
