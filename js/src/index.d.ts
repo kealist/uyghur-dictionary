@@ -76,7 +76,7 @@ export interface Dictionary {
    * with `start`, words that begin with it; with `explained`, words that have a meaning;
    * with `common`, words at least that common in books, from 1 (seen now and then) to 8.
    */
-  browse(options?: { pos?: string; start?: string; explained?: boolean; common?: number; from?: number; count?: number }): { total: number; entries: Entry[] };
+  browse(options?: { pos?: PartOfSpeech; start?: string; explained?: boolean; common?: number; from?: number; count?: number }): { total: number; entries: Entry[] };
   /** The forms of a verb with exactly these labels, e.g. `["past", "1sg"]`. */
   conjugate(word: string, tags: readonly string[]): string[];
   /** The same for everything that is not a verb, e.g. `["plural", "dative"]`. */

@@ -209,7 +209,16 @@ class _BrowsePageState extends State<BrowsePage> {
                 borderRadius: BorderRadius.circular(8)),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 39, minHeight: 44),
-              child: Center(widthFactor: 1, heightFactor: 1, child: label),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: DefaultTextStyle.merge(
+                  style: chosen
+                      ? TextStyle(color: theme.colorScheme.onSecondaryContainer)
+                      : null,
+                  child: label,
+                ),
+              ),
             ),
           ),
         ),

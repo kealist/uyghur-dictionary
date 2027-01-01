@@ -77,7 +77,11 @@ internal sealed record Word(
 }
 
 /// <summary>A word so far, and what decides how the next ending joins it.</summary>
+/// <param name="Text">The word so far, in code.</param>
+/// <param name="Front">Whether the next ending takes front vowels.</param>
+/// <param name="Fixed">Whether the last vowel stays as it is before an ending.</param>
 /// <param name="Short">The stem used before a possessive vowel (ئورۇن, ئورن).</param>
+/// <param name="Pos">The word class.</param>
 /// <param name="Root">Where the last word or auxiliary verb starts.</param>
 internal readonly record struct State(string Text, bool Front, bool Fixed, string? Short, string Pos, int Root)
 {

@@ -13,7 +13,7 @@ npm install github:kealist/uyghur-dictionary
 
 It is an ES module, so use `import`. TypeScript types are included. For a web
 page, use a bundler that supports `import … with { type: "json" }`. The word
-list is 1.7 MB, about 250 KB compressed.
+list is 3.6 MB, about 560 KB compressed.
 
 ## Quick start
 
@@ -40,6 +40,9 @@ analyze("ياردەم بەردى")[0].lemma; // → "ياردەم بەرمەك"
 analyze("zzz").length; // → 0
 ```
 
+The order is by simplicity, not by the sentence, so show the other readings too
+when it matters. Pass one word at a time; punctuation around it is ignored.
+
 `analyzeText` does the same for every word of a text, with its place in the text. The words around
 settle some readings: بېرىپ is "going", but "giving" after an object.
 The pieces of a word split by a stray space or by a hyphen at the end of a line, as
@@ -60,9 +63,6 @@ What is changed comes first in the tags:
 analyzeText("كۆزۈم يەتتى")[0].readings[0].lemma; // → "كۆزى يەتمەك"
 analyzeText("كۆزۈم يەتتى")[0].readings[0].tags; // → ["my","past","3"]
 ```
-
-The order is by simplicity, not by the sentence, so show the other readings too
-when it matters. Pass one word at a time; punctuation around it is ignored.
 
 Each reading holds:
 
@@ -226,7 +226,7 @@ there are in all. You can ask for one word class, for words that begin with cert
 letters, for only the words that have a meaning, and for only the more common ones. The
 options are `pos`, `start`, `explained`, `common`, `from` and `count` (100 unless you say
 otherwise). `common` goes from 1, for words seen now and then in books, to 8, for the most
-frequent; 3 leaves some 5,800 words. Entries of two words or more count as 4.
+frequent; 3 leaves some 9,800 words. Entries of two words or more count as 4.
 
 ```js
 browse({ pos: "verb", start: "ياز", count: 2 }).entries.map((e) => e.lemma); // → ["يازدۇرماق","يازغۇرماق"]
@@ -273,7 +273,7 @@ script name throws an `Error`.
 
 ## Your own meanings
 
-Most words have no English meaning yet. `withMeanings` returns a dictionary with
+Some words have no English meaning yet. `withMeanings` returns a dictionary with
 yours added, keyed by stem. They fill gaps and never replace built-in ones.
 
 ```js

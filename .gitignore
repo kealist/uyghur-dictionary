@@ -6,3 +6,4 @@ bin/
 obj/
 .dart_tool/
 dart/pubspec.lock
+.claude/

@@ -88,7 +88,8 @@ function spell(form, text, front, arc, sayOrEat) {
     const link = form[1], afterVowel = isVowel(lastOf(text));
     at = 3;
     if ("AIUi".includes(link)) {
-      const roundPossessive = arc.poss && ROUNDED.includes(lastOf(text));
+      const last = lastOf(text);
+      const roundPossessive = arc.poss && last !== "" && ROUNDED.includes(last);
       if (!afterVowel) out = soundOf(link, text, front);
       else if (roundPossessive || (arc.long && sayOrEat)) out = "y" + soundOf(link, text, front);
     } else if (afterVowel) out = link;

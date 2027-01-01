@@ -46,6 +46,9 @@ uyghur.analyze('ياردەم بەردى').first.entry.lemma; // → "ياردە�
 uyghur.analyze('zzz').length; // → 0
 ```
 
+The order is by simplicity, not by the sentence, so show the other readings too
+when it matters. Pass one word at a time; punctuation around it is ignored.
+
 `analyzeText` does the same for every word of a text, with its place in the text. The words around
 settle some readings: بېرىپ is "going", but "giving" after an object.
 The pieces of a word split by a stray space or by a hyphen at the end of a line, as
@@ -66,9 +69,6 @@ What is changed comes first in the tags:
 uyghur.analyzeText('كۆزۈم يەتتى')[0].readings.first.entry.lemma; // → "كۆزى يەتمەك"
 uyghur.analyzeText('كۆزۈم يەتتى')[0].readings.first.tags; // → ["my","past","3"]
 ```
-
-The order is by simplicity, not by the sentence, so show the other readings too
-when it matters. Pass one word at a time; punctuation around it is ignored.
 
 Each reading holds:
 
@@ -231,7 +231,7 @@ there are in all. You can ask for one word class, for words that begin with cert
 letters, for only the words that have a meaning, and for only the more common ones. The
 options are `pos`, `start`, `explained`, `common`, `from` and `count` (100 unless you say
 otherwise). `common` goes from 1, for words seen now and then in books, to 8, for the most
-frequent; 3 leaves some 5,800 words. Entries of two words or more count as 4.
+frequent; 3 leaves some 9,800 words. Entries of two words or more count as 4.
 
 ```dart
 uyghur.browse(pos: 'verb', start: 'ياز', count: 2).entries.map((e) => e.lemma).toList(); // → ["يازدۇرماق","يازغۇرماق"]
@@ -278,7 +278,7 @@ script name throws an `ArgumentError`.
 
 ## Your own meanings
 
-Most words have no English meaning yet. `withMeanings` returns a dictionary with
+Some words have no English meaning yet. `withMeanings` returns a dictionary with
 yours added, keyed by stem. They fill gaps and never replace built-in ones.
 
 ```dart

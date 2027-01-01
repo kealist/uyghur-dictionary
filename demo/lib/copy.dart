@@ -22,8 +22,12 @@ class _CopyButtonState extends State<CopyButton> {
   Timer? _tick;
 
   Future<void> _copy() async {
-    await Clipboard.setData(
-        ClipboardData(text: inScript(widget.word, widget.script)));
+    try {
+      await Clipboard.setData(
+          ClipboardData(text: inScript(widget.word, widget.script)));
+    } catch (_) {
+      return;
+    }
     if (!mounted) return;
     _tick?.cancel();
     setState(() => _tick =

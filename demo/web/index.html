@@ -30,8 +30,8 @@
   </style>
 </head>
 <body>
-  <div id="loading" role="status"><div></div>Opening the dictionary…</div>
-  <noscript>This demo needs JavaScript.</noscript>
+  <div id="loading" role="status"><div aria-hidden="true"></div>Opening the dictionary…</div>
+  <noscript><style>#loading { display: none; }</style>This demo needs JavaScript.</noscript>
   <script>
     addEventListener('flutter-first-frame', () => document.getElementById('loading')?.remove());
   </script>

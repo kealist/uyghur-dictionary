@@ -344,6 +344,7 @@ String nounLabel(String label, String noun, {bool name = false}) {
     final filled = label.replaceFirst('…', noun);
     return name ? filled.replaceFirst(RegExp('the |any '), '') : filled;
   }
+  if (noun == '…') return label;
   final cut = _afterNoun.firstMatch(noun)?.start ?? noun.length;
   final words = noun.substring(0, cut).split(' ');
   // "person who gives nicknames" would need its verb changed too.

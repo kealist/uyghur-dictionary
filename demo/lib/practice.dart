@@ -155,19 +155,21 @@ class _PracticeState extends State<Practice> {
     ]);
   }
 
-  Widget _page(List<Widget> children) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-        child: SizedText(
-          child: ConstrainedBox(
-            // Forms and phrases stand on the page behind, so their cards hide it.
-            constraints: BoxConstraints(
-                minHeight: widget.kind != 'word'
-                    ? MediaQuery.sizeOf(context).height * 0.75
-                    : 0),
-            child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children),
+  Widget _page(List<Widget> children) => LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          child: SizedText(
+            child: ConstrainedBox(
+              // Forms and phrases stand on the page behind, so their cards hide it.
+              constraints: BoxConstraints(
+                  minHeight: widget.kind != 'word' && constraints.hasBoundedHeight
+                      ? (constraints.maxHeight - 28).clamp(0.0, double.infinity)
+                      : 0),
+              child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children),
+            ),
           ),
         ),
       );

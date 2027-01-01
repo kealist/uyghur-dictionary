@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'copy.dart';
@@ -153,17 +154,21 @@ class _PhraseBookState extends State<PhraseBook> {
             ),
           ]),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(spacing: 8, children: [
-            for (final topic in phrases.keys)
-              ChoiceChip(
-                label: Text(topic),
-                selected: topic == _topic,
-                onSelected: (_) => setState(() => _topic = topic),
-              ),
-          ]),
+        ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context)
+              .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(spacing: 8, children: [
+              for (final topic in phrases.keys)
+                ChoiceChip(
+                  label: Text(topic),
+                  selected: topic == _topic,
+                  onSelected: (_) => setState(() => _topic = topic),
+                ),
+            ]),
+          ),
         ),
         const SizedBox(height: 8),
         Expanded(

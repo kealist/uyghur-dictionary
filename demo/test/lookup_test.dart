@@ -332,7 +332,8 @@ void main() {
   });
 
   test('the parts of an English sentence are put in Uyghur order', () {
-    String? order(String text) => inUyghurOrder(text, searchFor(text));
+    // What the app shows, so that no sentence passes here and is left out there.
+    String? order(String text) => sentenceShown(text, searchFor(text));
     // The parts follow the sentence, each with the meaning that was asked for.
     List<String> partsOf(String text) => [
           for (final part in inOrderOf(order(text)!, searchFor(text)))

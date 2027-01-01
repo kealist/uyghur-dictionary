@@ -44,6 +44,9 @@ uyghur.Analyze("ياردەم بەردى")[0].Entry.Lemma; // → "ياردەم �
 uyghur.Analyze("zzz").Count; // → 0
 ```
 
+The order is by simplicity, not by the sentence, so show the other readings too
+when it matters. Pass one word at a time; punctuation around it is ignored.
+
 `AnalyzeText` does the same for every word of a text, with its place in the text. The words around
 settle some readings: بېرىپ is "going", but "giving" after an object.
 The pieces of a word split by a stray space or by a hyphen at the end of a line, as
@@ -64,9 +67,6 @@ What is changed comes first in the tags:
 uyghur.AnalyzeText("كۆزۈم يەتتى")[0].Readings[0].Entry.Lemma; // → "كۆزى يەتمەك"
 uyghur.AnalyzeText("كۆزۈم يەتتى")[0].Readings[0].Tags; // → ["my","past","3"]
 ```
-
-The order is by simplicity, not by the sentence, so show the other readings too
-when it matters. Pass one word at a time; punctuation around it is ignored.
 
 Each reading holds:
 
@@ -227,9 +227,9 @@ uyghur.Search("to the city")[0].Stem; // → "شەھەر"
 Lists the words in the order of the Uyghur alphabet, a page at a time, with how many
 there are in all. You can ask for one word class, for words that begin with certain
 letters, for only the words that have a meaning, and for only the more common ones. The
-options are `pos`, `start`, `explained`, `common`, `from` and `count` (100 unless you say
-otherwise). `common` goes from 1, for words seen now and then in books, to 8, for the most
-frequent; 3 leaves some 5,800 words. Entries of two words or more count as 4.
+options are `pos`, `start`, `explained`, `from`, `count` (100 unless you say
+otherwise) and `common`. `common` goes from 1, for words seen now and then in books, to 8, for the most
+frequent; 3 leaves some 9,800 words. Entries of two words or more count as 4.
 
 ```csharp
 uyghur.Browse(pos: "verb", start: "ياز", count: 2).Entries.Select(e => e.Lemma); // → ["يازدۇرماق","يازغۇرماق"]
@@ -276,7 +276,7 @@ script name throws an `ArgumentException`.
 
 ## Your own meanings
 
-Most words have no English meaning yet. `WithMeanings` returns a dictionary with
+Some words have no English meaning yet. `WithMeanings` returns a dictionary with
 yours added, keyed by stem. They fill gaps and never replace built-in ones. It
 loads the word list again, so keep the result instead of calling it each time.
 

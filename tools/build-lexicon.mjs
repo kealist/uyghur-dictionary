@@ -161,8 +161,6 @@ const list = [...verbs]
   // كۆتۈپ for كۈتۈپ, which would otherwise be a verb without a meaning.
   .concat({ stem: "كۆت", harmony: "front", lemma: "كۈتمەك", tags: ["old-spelling"], meanings: verbs.get(encode("كۈت")).meanings })
   .concat({ stem: "كور", harmony: "back", lemma: "كۆرمەك", tags: ["old-spelling"], meanings: verbs.get(encode("كۆر")).meanings })
-  // بۇلغان for بولغان.
-  .concat({ stem: "بۇل", harmony: "back", lemma: "بولماق", tags: ["old-spelling"], meanings: verbs.get(encode("بول")).meanings })
   .concat({ stem: "كورۇش", harmony: "back", lemma: "كۆرۈشمەك", tags: ["old-spelling"], meanings: verbs.get(encode("كۆرۈش")).meanings })
   // Some books write يېتىشقان for يېتىشكەن.
   .concat({ stem: "يېتىش", harmony: "back", lemma: "يېتىشمەك", tags: ["old-spelling"], meanings: verbs.get(encode("يېتىش")).meanings })

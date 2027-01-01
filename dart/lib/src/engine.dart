@@ -2199,9 +2199,11 @@ class UyghurDictionary {
     ];
   }
 
+  static final _spaces = RegExp(r'\s+');
+
   List<Reading> _readSpelt(String word, {bool standardOnly = false}) {
     // No ending adds a word, so a whole sentence is no entry: do not try all its spellings.
-    if (RegExp(r'\s+').allMatches(word.trim()).length >= _mostWords) return [];
+    if (_spaces.allMatches(trimWord(word)).length >= _mostWords) return [];
     for (final codes in _scripts.candidates(word)) {
       final found = _readingsOf(codes);
       if (found.isEmpty) continue;
@@ -2272,6 +2274,11 @@ class UyghurDictionary {
   }
 
   List<Reading> _readingsOf(List<String> targets) {
+    targets = [
+      for (final target in targets)
+        if (target.length <= 80) target,
+    ];
+    if (targets.isEmpty) return [];
     final found = {for (final target in targets) target: <String, Reading>{}};
     final starts = {''};
     final longest =
@@ -2446,7 +2453,7 @@ class UyghurDictionary {
     final best = scores.keys.toList()
       ..sort((a, b) =>
           scores[a] != scores[b] ? scores[a]! - scores[b]! : a.compareTo(b));
-    return best.take(most).toList();
+    return most <= 0 ? [] : best.take(most).toList();
   }
 
   // A few words whose reading the books settle, against the rules below:
@@ -2728,8 +2735,10 @@ class UyghurDictionary {
         if (found.isNotEmpty) break;
       }
     }
+    final startAt = from < 0 ? 0 : from;
+    final take = count < 0 ? 0 : count;
     return WordPage(found.length, [
-      for (final (word, _) in found.skip(from).take(count)) _describe(word)
+      for (final (word, _) in found.skip(startAt).take(take)) _describe(word)
     ]);
   }
 
@@ -2742,7 +2751,9 @@ class UyghurDictionary {
   /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
   /// Verbs come first for "to help", nouns for "a help" or "the help".
   List<Entry> search(String english) => [
-        for (final answer in _answersTo(_joinedByAnd(english))) _asNamed(answer)
+        for (final answer in _answersTo(
+            _joinedByAnd(english.replaceAll(_spaces, ' ').trim())))
+          _asNamed(answer)
       ];
 
   static final _listed = RegExp(
@@ -4957,8 +4968,23 @@ class UyghurDictionary {
       ];
       final at = parts.indexWhere((part) => part.pos == 'noun');
       if (at >= 0) {
-        parts[at] = changed(parts[at],
-            lemma: decline(parts[at].stem, const ['dative']).first);
+        final dative = decline(parts[at].stem, const ['dative']).firstOrNull;
+        if (dative != null) {
+          final updated = _inWords(
+              dative,
+              parts[at].meanings.isEmpty ? '' : parts[at].meanings.first,
+              parts[at].pos,
+              parts[at].stem);
+          parts[at] = Entry(
+            pos: parts[at].pos,
+            lemma: updated.lemma,
+            latin: updated.latin,
+            ipa: updated.ipa,
+            stem: parts[at].stem,
+            meanings: parts[at].meanings,
+            uncertain: parts[at].uncertain,
+          );
+        }
       }
       return parts;
     }
@@ -13446,6 +13472,7 @@ class UyghurDictionary {
   /// Known English words for a misspelt one, likeliest first: receive for recieve.
   /// Empty for a word that can be found, or for several words.
   List<String> suggestEnglish(String english, {int most = 5}) {
+    if (most <= 0) return [];
     final typed = _bare(english);
     if (!_englishWord.hasMatch(typed) || typed.length > _longest) return [];
     if (search(english).isNotEmpty) return [];

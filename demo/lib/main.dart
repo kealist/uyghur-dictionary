@@ -84,26 +84,37 @@ void toggleSaved(String lemma) => saved.value = saved.value.contains(lemma)
 void rememberLookup(String text) => recent.value =
     [text, ...recent.value.where((t) => t != text)].take(12).toList();
 
+SharedPreferences? _kept;
+var _keepingChoices = false;
+
+void _saveChoice(Future<bool> Function(SharedPreferences) write) {
+  final kept = _kept;
+  if (kept != null) unawaited(write(kept).catchError((_) => false));
+}
+
 /// Brings back the script, text size and words of last time, and keeps new ones.
 /// Where the browser allows no storage, the usual ones are used.
 Future<void> rememberChoices() async {
   try {
-    final kept = await SharedPreferences.getInstance();
+    final kept = _kept = await SharedPreferences.getInstance();
     final script = kept.getString('script'), size = kept.getDouble('textSize');
     ownText.value = kept.getString('ownText') ?? '';
-    ownText.addListener(() => kept.setString('ownText', ownText.value));
     saved.value = kept.getStringList('saved') ?? const [];
     meaningsShown.value = kept.getBool('meaningsShown') ?? false;
-    meaningsShown
-        .addListener(() => kept.setBool('meaningsShown', meaningsShown.value));
-    saved.addListener(() => kept.setStringList('saved', saved.value));
     recent.value = kept.getStringList('recent') ?? const [];
-    recent.addListener(() => kept.setStringList('recent', recent.value));
     if (scripts.containsKey(script)) chosenScript.value = script!;
     if (_textSizes.contains(size)) textSize.value = size!;
-    chosenScript
-        .addListener(() => kept.setString('script', chosenScript.value));
-    textSize.addListener(() => kept.setDouble('textSize', textSize.value));
+    if (!_keepingChoices) {
+      _keepingChoices = true;
+      ownText.addListener(() => _saveChoice((p) => p.setString('ownText', ownText.value)));
+      meaningsShown.addListener(
+          () => _saveChoice((p) => p.setBool('meaningsShown', meaningsShown.value)));
+      saved.addListener(() => _saveChoice((p) => p.setStringList('saved', saved.value)));
+      recent.addListener(() => _saveChoice((p) => p.setStringList('recent', recent.value)));
+      chosenScript
+          .addListener(() => _saveChoice((p) => p.setString('script', chosenScript.value)));
+      textSize.addListener(() => _saveChoice((p) => p.setDouble('textSize', textSize.value)));
+    }
   } catch (error) {
     debugPrint('Choices are not kept: $error');
   }
@@ -396,6 +407,13 @@ class _ReadPageState extends State<ReadPage> {
   Widget build(BuildContext context) => FutureBuilder(
         future: _proverbs,
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(
+                child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('Could not load the proverbs.'),
+            ));
+          }
           final proverbs = snapshot.data;
           if (proverbs == null) {
             return const Center(child: CircularProgressIndicator());
@@ -815,6 +833,53 @@ List<Reading> read(String word) {
 }
 
 final _found = <String, List<Entry>>{};
+
+/// The words of an English phrase that the dictionary has nothing for. "Wherever" has no
+/// answer alone, but [answers] may have it in "wherever you go".
+List<String> missingIn(String text, [List<Entry> answers = const []]) => [
+      if (text.trim().contains(' '))
+        for (final word in {...text.split(RegExp(r'[^A-Za-z\u2019\x27]+'))})
+          if (word.length > 2 &&
+              word.toLowerCase() != 'cannot' &&
+              !word.contains(RegExp(r'[\u2019\x27]')) &&
+              searchFor(word).isEmpty &&
+              !answers.any((e) => e.meanings.contains(word.toLowerCase())))
+            word,
+    ];
+
+/// Whether a phrase was answered part by part: two answers mean different words of it.
+bool _isWordByWord(String text, List<Entry> english) {
+  if (!text.contains(' ')) return false;
+  List<String> starts(String text) => [
+        for (final word in text.toLowerCase().split(RegExp('[^a-z]+')))
+          if (word.length > 2) word.substring(0, 3),
+      ];
+  final typed = starts(text).toSet();
+  final shared = [
+    for (final entry in english)
+      if (typed.intersection(entry.meanings.expand(starts).toSet())
+          case final words when words.isNotEmpty)
+        words,
+  ];
+  return shared
+      .any((one) => shared.any((other) => one.intersection(other).isEmpty));
+}
+
+/// The whole sentence in Uyghur that is shown above the answers for its parts, or null.
+String? sentenceShown(String text, List<Entry> english) {
+  if (!text.trim().contains(' ') || missingIn(text, english).isNotEmpty) {
+    return null;
+  }
+  // "Too late" and "is not" have several answers, each for the whole of it.
+  final asked = text.trim().toLowerCase();
+  if (english.length > 1 &&
+      asked.split(' ').length < 4 &&
+      !_isWordByWord(text, english) &&
+      english.any((e) => e.meanings.any((m) => m.contains(asked)))) {
+    return null;
+  }
+  return inUyghurOrder(text, english);
+}
 
 /// The answers for an English text, remembered in the same way.
 List<Entry> searchFor(String text) {
@@ -1877,7 +1942,7 @@ class _LookupPageState extends State<LookupPage> {
     if (text.isEmpty ||
         read(text).isNotEmpty ||
         endingsFor(text).isNotEmpty ||
-        searchFor(text).isNotEmpty && _missing(text).isEmpty) {
+        searchFor(text).isNotEmpty && missingIn(text).isEmpty) {
       show();
     } else {
       setState(() {});
@@ -1915,17 +1980,6 @@ class _LookupPageState extends State<LookupPage> {
         const SizedBox(height: 24),
         ..._resultsShown(),
       ]);
-
-  /// The words of an English phrase that the dictionary has nothing for.
-  List<String> _missing(String text) => [
-        if (text.trim().contains(' '))
-          for (final word in {...text.split(RegExp(r'[^A-Za-z\u2019\x27]+'))})
-            if (word.length > 2 &&
-                word.toLowerCase() != 'cannot' &&
-                !word.contains(RegExp(r'[\u2019\x27]')) &&
-                searchFor(word).isEmpty)
-              word,
-      ];
 
   /// The answers for the rest of an English sentence with unknown words in it. A thing
   /// that is known stands in for each, as "I love" alone would find "I love you".
@@ -2002,7 +2056,7 @@ class _LookupPageState extends State<LookupPage> {
       final meant = text.contains(' ')
           ? isUyghur
               ? text
-              : _corrected(text, _missing(text))
+              : _corrected(text, missingIn(text))
           : _likely(text) ?? text;
       if (meant != text) {
         asked = meant;
@@ -2010,7 +2064,7 @@ class _LookupPageState extends State<LookupPage> {
       }
       // "I love tiramisu" still has an answer for "I love".
       if (english.isEmpty && text.contains(' ') && !isUyghur) {
-        final left = _missing(meant);
+        final left = missingIn(meant);
         if (left.length < RegExp(r'\S+').allMatches(meant).length) {
           unknown = left;
           english = left.isEmpty ? english : _aroundUnknown(meant, left);
@@ -2046,7 +2100,7 @@ class _LookupPageState extends State<LookupPage> {
         ? unknown
         : english.isEmpty
             ? const <String>[]
-            : _missing(asked);
+            : missingIn(asked, english);
     return [
       for (final (i, section) in sections.indexed) ...[
         if (i > 0) const SizedBox(height: 28),
@@ -2056,30 +2110,12 @@ class _LookupPageState extends State<LookupPage> {
     ];
   }
 
-  /// Whether a phrase was answered part by part: two answers mean different words of it.
-  bool _isWordByWord(String text, List<Entry> english) {
-    List<String> starts(String text) => [
-          for (final word in text.toLowerCase().split(RegExp('[^a-z]+')))
-            if (word.length > 2) word.substring(0, 3),
-        ];
-    final typed = starts(text).toSet();
-    final shared = [
-      for (final entry in english)
-        if (typed.intersection(entry.meanings.expand(starts).toSet())
-            case final words when words.isNotEmpty)
-          words,
-    ];
-    return shared
-        .any((one) => shared.any((other) => one.intersection(other).isEmpty));
-  }
-
   Widget _english(String text, List<Entry> english,
       {bool meant = false, bool isPart = false}) {
-    final isByWord =
-        isPart || text.contains(' ') && _isWordByWord(text, english);
-    final ordered = isByWord && !isPart && _missing(text).isEmpty
-        ? inUyghurOrder(text, english)
-        : null;
+    final ordered = isPart ? null : sentenceShown(text, english);
+    final isByWord = isPart ||
+        ordered != null && english.length > 1 ||
+        _isWordByWord(text, english);
     final shown = ordered == null ? english : inOrderOf(ordered, english);
     final parts = ResultList(
       title: isByWord
@@ -2124,7 +2160,11 @@ class _LookupPageState extends State<LookupPage> {
                             ]),
                       ),
                       CopyButton(entry.lemma, widget.script),
-                      _SaveButton((wordBehind(entry) ?? entry).lemma),
+                      if (wordBehind(entry) case final word?)
+                        _SaveButton(word.lemma)
+                      else if (uyghur.lookup(entry.lemma).any((e) =>
+                          e.lemma == entry.lemma && e.meanings.isNotEmpty))
+                        _SaveButton(entry.lemma),
                     ]),
               ),
             ),
@@ -2282,7 +2322,13 @@ List<List<Entry>> wordsWithForms(String text) {
   final found = <String, List<Entry>>{};
   void add(Iterable<Entry> entries) {
     for (final entry in entries) {
-      if (_hasForms([entry])) (found[entry.lemma] ??= []).add(entry);
+      if (!_hasForms([entry])) continue;
+      final list = found[entry.lemma] ??= [];
+      final seen = list.any((other) =>
+          other.pos == entry.pos &&
+          other.stem == entry.stem &&
+          other.meanings.join(';') == entry.meanings.join(';'));
+      if (!seen) list.add(entry);
     }
   }
 
@@ -2332,7 +2378,7 @@ List<Widget> formTables(BuildContext context, String word, String script,
 
   final noun = [
     for (final e in shown)
-      if (e.pos == 'noun') tableWord('noun', e.meanings)?.$1 ?? '…'
+      if (e.pos == 'noun') tableWord('noun', e.meanings) ?? const ('…', false)
   ].firstOrNull;
   final tables = [
     if (shown.any((e) => e.pos == 'verb'))
@@ -2359,7 +2405,8 @@ List<Widget> formTables(BuildContext context, String word, String script,
     if (shown.any((e) => e.pos == 'verb'))
       WholeTense(word, script, english: verb, key: ValueKey(word)),
     if (noun != null)
-      WholeNoun(word, script, english: noun, key: ValueKey('$word noun')),
+      WholeNoun(word, script,
+          english: noun.$1, bare: noun.$2, key: ValueKey('$word noun')),
   ];
   for (final (title, note, table, make) in tables) {
     final rows = [
@@ -2509,12 +2556,16 @@ class _WholeTenseState extends State<WholeTense> {
 
 /// A noun in every case, for the owner that is chosen, one thing or more.
 class WholeNoun extends StatefulWidget {
-  const WholeNoun(this.noun, this.script, {super.key, this.english = '…'});
+  const WholeNoun(this.noun, this.script,
+      {super.key, this.english = '…', this.bare = false});
 
   final String noun, script;
 
   /// The noun in English, such as "city".
   final String english;
+
+  /// Whether [english] goes without an article, such as "God".
+  final bool bare;
 
   @override
   State<WholeNoun> createState() => _WholeNounState();
@@ -2549,7 +2600,8 @@ class _WholeNounState extends State<WholeNoun> {
                   label
                       .replaceFirst('the', owners[_owner]!.$2)
                       .replaceFirst('…', _isPlural ? '… (plural)' : '…'),
-                  widget.english),
+                  widget.english,
+                  name: widget.bare),
               [_owner, tag].every((e) => e.isEmpty) && !_isPlural
                   ? [widget.noun]
                   : uyghur.decline(widget.noun, [
@@ -2560,7 +2612,7 @@ class _WholeNounState extends State<WholeNoun> {
             ),
           if (_owner.isEmpty && !_isPlural)
             (
-              nounLabel('without any …', widget.english),
+              nounLabel('without any …', widget.english, name: widget.bare),
               uyghur.decline(widget.noun, ['without'])
             ),
         ],

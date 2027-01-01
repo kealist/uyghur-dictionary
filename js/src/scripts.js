@@ -8,7 +8,8 @@ const PERSIAN_YEH = /(?<=[اەېىوۇۆۈ])\u06cc|\u06cc(?=[اەېىوۇۆۈ])/
 const EDGES = /^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu;
 /** Drops quotation marks and other punctuation around a word. */
 export const trim = (word) => word.replace(EDGES, "");
-const isVowel = (ch) => "aeouöüéi".includes(ch);
+const VOWELS = new Set("aeouöüéi");
+const isVowel = (ch) => VOWELS.has(ch);
 
 export function createScripts(grammar) {
   const toCode = grammar.alphabet;

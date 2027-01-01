@@ -33,7 +33,7 @@ const run = promisify(execFile);
 async function javascript(file) {
   const p = program(file, "js", (code) => `console.log(JSON.stringify(${code}));`);
   const path = join(dir, `${file.replace(/\W/g, "-")}.mjs`);
-  writeFileSync(path, `${p.imports.replace("uyghur-dictionary", new URL("../js/src/index.js", import.meta.url).href)}\n${p.body}`);
+  writeFileSync(path, `${p.imports.replaceAll("uyghur-dictionary", new URL("../js/src/index.js", import.meta.url).href)}\n${p.body}`);
   return [p, await run("node", [path])];
 }
 const guides = {
@@ -62,7 +62,7 @@ const fail = (text) => { failed++; console.log(`✖ ${text}`); };
 await Promise.all(Object.entries(guides).map(async ([name, guide]) => {
   try {
     const [{ expected }, { stdout }] = await guide();
-    const answers = stdout.trim().split("\n");
+    const answers = stdout.trim().split(/\r?\n/);
     if (!expected.length || answers.length !== expected.length) fail(`${name}: ${answers.length} answers for ${expected.length} examples`);
     expected.forEach(([code, answer], i) => { if (answers[i] !== answer) fail(`${name}: ${code} gives ${answers[i]}, not ${answer}`); });
     console.log(`${name}: ${expected.length} examples`);
@@ -72,7 +72,7 @@ await Promise.all(Object.entries(guides).map(async ([name, guide]) => {
 // Every label the data uses must be described, and every example in the table must be right.
 const labels = read("docs/grammar-labels.md").split("\n").filter((line) => line.startsWith("| `")).map((line) => line.split("|").map((cell) => cell.trim()));
 const described = new Set(labels.map((cells) => cells[1].replaceAll("`", "")));
-const used = new Set(["grammar", "function-words"].flatMap((file) => {
+const used = new Set(["grammar", "verbs", "nouns", "function-words"].flatMap((file) => {
   const found = [];
   JSON.parse(read(`data/${file}.json`), (key, value) => { if ((key === "tags" || key === "add") && Array.isArray(value)) found.push(...value); return value; });
   return found;
@@ -92,5 +92,9 @@ for (const [said, count] of [[bare, entries.filter((e) => !e.meanings.length).le
   if (!said || Math.abs(Number(said.replace(",", "")) - count) > 500) fail(`README.md says ${said} entries, there are ${count}`);
 }
 if (!read("dart/LICENSE").endsWith(read("NOTICE.md")) || read("dart/LICENSE-DATA") !== read("LICENSE-DATA")) fail("run node tools/sync-data.mjs to update the licences in dart/");
+const dartData = read("dart/lib/src/data.g.dart");
+for (const file of ["grammar.json", "verbs.json", "nouns.json", "function-words.json"]) {
+  if (!dartData.includes(`r'''\n${read(`data/${file}`)}'''`)) fail(`dart/lib/src/data.g.dart is out of sync with data/${file} (run node tools/sync-data.mjs)`);
+}
 console.log(`labels: ${described.size}`);
 process.exitCode = failed ? 1 : 0;

@@ -4,11 +4,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Version>0.1.0</Version>
     <Description>Uyghur dictionary that understands conjugated and declined forms</Description>
     <PackageLicenseExpression>MIT AND CC-BY-SA-4.0</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/kealist/uyghur-dictionary</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
   <ItemGroup>
     <None Include="README.md;../../LICENSE;../../LICENSE-DATA;../../NOTICE.md" Pack="true" PackagePath="/" />

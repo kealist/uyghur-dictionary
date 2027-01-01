@@ -16,7 +16,27 @@ namespace Uyghur;
 /// <param name="Uncertain">True when the sources do not settle how this word changes, so its forms may be wrong.</param>
 public sealed record Entry(
     string Pos, string Lemma, string Latin, string Ipa, string Stem,
-    IReadOnlyList<string> Meanings, bool Uncertain);
+    IReadOnlyList<string> Meanings, bool Uncertain)
+{
+    /// <inheritdoc />
+    public bool Equals(Entry? other) => other is not null && Pos == other.Pos && Lemma == other.Lemma
+        && Latin == other.Latin && Ipa == other.Ipa && Stem == other.Stem && Uncertain == other.Uncertain
+        && Meanings.SequenceEqual(other.Meanings);
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Pos);
+        hash.Add(Lemma);
+        hash.Add(Latin);
+        hash.Add(Ipa);
+        hash.Add(Stem);
+        hash.Add(Uncertain);
+        foreach (var m in Meanings) hash.Add(m);
+        return hash.ToHashCode();
+    }
+}
 
 /// <summary>One way to read a conjugated or declined word.</summary>
 /// <param name="Entry">The word it comes from.</param>
@@ -26,16 +46,65 @@ public sealed record Entry(
 /// <param name="Before">In a hyphenated word such as قەلەم-دەپتەرلىرى, the parts before the last (قەلەم).</param>
 public sealed record Reading(
     Entry Entry, IReadOnlyList<string> Tags, IReadOnlyList<string> Steps,
-    IReadOnlyList<IReadOnlyList<string>> StepTags, string Before = "");
+    IReadOnlyList<IReadOnlyList<string>> StepTags, string Before = "")
+{
+    /// <inheritdoc />
+    public bool Equals(Reading? other) => other is not null && Entry.Equals(other.Entry) && Before == other.Before
+        && Tags.SequenceEqual(other.Tags) && Steps.SequenceEqual(other.Steps)
+        && StepTags.Count == other.StepTags.Count
+        && StepTags.Zip(other.StepTags).All(pair => pair.First.SequenceEqual(pair.Second));
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Entry);
+        hash.Add(Before);
+        foreach (var t in Tags) hash.Add(t);
+        foreach (var s in Steps) hash.Add(s);
+        foreach (var st in StepTags)
+            foreach (var t in st) hash.Add(t);
+        return hash.ToHashCode();
+    }
+}
 
 /// <summary>A word of a text, or two words that are one entry.</summary>
 /// <param name="Text">The word as written in the text.</param>
 /// <param name="Start">Where it starts in the text.</param>
 /// <param name="Readings">Likeliest first; empty if the word is not known.</param>
-public sealed record TextWord(string Text, int Start, IReadOnlyList<Reading> Readings);
+public sealed record TextWord(string Text, int Start, IReadOnlyList<Reading> Readings)
+{
+    /// <inheritdoc />
+    public bool Equals(TextWord? other) => other is not null && Text == other.Text && Start == other.Start
+        && Readings.SequenceEqual(other.Readings);
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Text);
+        hash.Add(Start);
+        foreach (var r in Readings) hash.Add(r);
+        return hash.ToHashCode();
+    }
+}
 
 /// <summary>Some words of the dictionary, and how many there are in all.</summary>
-public sealed record WordPage(int Total, IReadOnlyList<Entry> Entries);
+public sealed record WordPage(int Total, IReadOnlyList<Entry> Entries)
+{
+    /// <inheritdoc />
+    public bool Equals(WordPage? other) => other is not null && Total == other.Total
+        && Entries.SequenceEqual(other.Entries);
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Total);
+        foreach (var e in Entries) hash.Add(e);
+        return hash.ToHashCode();
+    }
+}
 
 /// <summary>Uyghur dictionary that understands conjugated and declined forms. Safe to share between threads.</summary>
 public sealed partial class UyghurDictionary
@@ -946,7 +1015,7 @@ public sealed partial class UyghurDictionary
         var match = NumberEnd().Match(digits);
         int last = match.Groups[1].Length == 0 ? 0 : digits[match.Index] - '0', zeros = match.Groups[2].Length;
         if (last == 0 || zeros == 0) return _ones[last];
-        return zeros == 1 ? _tens[last] : _zeros.GetValueOrDefault(zeros.ToString());
+        return zeros == 1 ? _tens[last] : _zeros.GetValueOrDefault(zeros.ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>What a number in words is worth (two hundred and one: 201), or 0 if the words are not one number.</summary>
@@ -1022,7 +1091,8 @@ public sealed partial class UyghurDictionary
     private Entry InWords(string lemma, string meaning)
     {
         // A pair such as ئاتا-ئانا is written one part at a time, and the year in 1990-يىلى in digits.
-        string Written(string script) => string.Join('-', lemma.Split('-').Select(part => part.All(char.IsAsciiDigit) ? part : _scripts.Write(Encode(part)!, script)));
+        string Written(string script) => string.Join('-', lemma.Split('-').Select(part =>
+            part.All(char.IsAsciiDigit) || Encode(part) is not { } code ? part : _scripts.Write(code, script)));
         return new Entry("numeral", lemma, Written("latin"), Written("ipa"), lemma, [Marks().Replace(meaning, "")], false);
     }
 
@@ -1389,7 +1459,7 @@ public sealed partial class UyghurDictionary
     private List<Reading> ReadSpelt(string word, bool standardOnly = false)
     {
         // No ending adds a word, so a whole sentence is no entry: do not try all its spellings.
-        if (Regex.Count(word.Trim(), @"\s+") >= _mostWords) return [];
+        if (Regex.Count(Scripts.TrimWord(word), @"\s+") >= _mostWords) return [];
         foreach (var codes in _scripts.Candidates(word))
         {
             var found = ReadingsOf(codes);
@@ -1433,23 +1503,26 @@ public sealed partial class UyghurDictionary
     // كىشلەر for كىشىلەر, دوسىت for دوست.
     private List<Reading> ReadOldSpelling(string word)
     {
+        var groups = _scripts.Candidates(word).Where(codes => codes.Length > 0).ToList();
+        var tried = new HashSet<string>(groups.SelectMany(codes => codes), StringComparer.Ordinal);
+        List<string> Untried(IEnumerable<string> codes) => [.. codes.Where(tried.Add)];
         foreach (var (spellings, i) in _spellingStages.Concat(_slipStages).Select((stage, at) => (stage, at)))
-        foreach (var codes in _scripts.Candidates(word))
+        foreach (var codes in groups)
         {
-            var found = ReadingsOf(codes
-                .Select(code => (code, modern: spellings.Aggregate(code, (text, rule) => rule.Find.Replace(text, rule.Put))))
-                .Where(pair => pair.modern != pair.code)
-                .Select(pair => pair.modern))
+            var modern = Untried(codes.Select(code => spellings.Aggregate(code, (text, rule) => rule.Find.Replace(text, rule.Put))));
+            if (modern.Count == 0) continue;
+            var found = ReadingsOf(modern)
                 .Where(r => i < _spellingStages.Length || r.Entry.Meanings.Count > 0).ToList();
             if (found.Count > 0)
                 return SimplestFirst(found).Select(AsOldSpelling).ToList();
         }
-        foreach (var codes in _scripts.Candidates(word))
+        foreach (var codes in groups)
         {
-            var found = ReadingsOf(codes.Where(code => code.Length <= Longest)
+            var whole = Untried(codes.Where(code => code.Length <= Longest)
                 .SelectMany(code => _leftOut.Matches(code).Select(gap => code.Insert(gap.Index, "i"))
-                    .Concat(_putIn.Matches(code).Select(extra => code.Remove(extra.Index, 1)))))
-                .Where(r => r.Entry.Meanings.Count > 0).ToList();
+                    .Concat(_putIn.Matches(code).Select(extra => code.Remove(extra.Index, 1)))));
+            if (whole.Count == 0) continue;
+            var found = ReadingsOf(whole).Where(r => r.Entry.Meanings.Count > 0).ToList();
             if (found.Count > 0)
                 return SimplestFirst(found).Select(AsOldSpelling).ToList();
         }
@@ -1682,7 +1755,8 @@ public sealed partial class UyghurDictionary
     // 256 of them, sharing most stems and endings, so all are followed in one walk.
     private List<Reading> ReadingsOf(IEnumerable<string> spellings)
     {
-        var targets = spellings.ToList();
+        var targets = spellings.Where(target => target.Length <= 80).ToList();
+        if (targets.Count == 0) return [];
         var found = targets.Distinct().ToDictionary(target => target, _ => new List<Reading>(), StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var starts = new HashSet<string>(StringComparer.Ordinal) { "" };
@@ -1761,7 +1835,10 @@ public sealed partial class UyghurDictionary
     /// as "the", if there is an answer to each: "I am very tired" gives very and tired.
     /// Verbs come first for "to help", nouns for "a help" or "the help".
     /// </summary>
-    public IReadOnlyList<Entry> Search(string english) => [.. AnswersTo(JoinedByAnd(english)).Select(AsNamed)];
+    public IReadOnlyList<Entry> Search(string english) => [.. AnswersTo(JoinedByAnd(Spaces().Replace(english, " ").Trim())).Select(AsNamed)];
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Spaces();
 
     /// <summary>"He came home, ate and slept" is "he came home and ate and slept", but "I bought bread, milk and eggs" stays.</summary>
     private string JoinedByAnd(string english) =>
@@ -2617,7 +2694,11 @@ public sealed partial class UyghurDictionary
         {
             var parts = AnswersTo(Regex.Replace(said, "(take|get on)$", "get  on")).ToList();
             var at = parts.FindIndex(part => part.Pos == "noun");
-            if (at >= 0) parts[at] = parts[at] with { Lemma = Decline(parts[at].Stem, "dative")[0] };
+            if (at >= 0 && Decline(parts[at].Stem, "dative").FirstOrDefault() is { } dative)
+            {
+                var updated = InWords(dative, parts[at].Meanings.FirstOrDefault() ?? "");
+                parts[at] = parts[at] with { Lemma = updated.Lemma, Latin = updated.Latin, Ipa = updated.Ipa };
+            }
             return parts;
         }
         var other = Regex.Replace(said, @"\b(take|takes|took|taken|taking) (?:the |an? )(taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that) )?[a-z]+)\b", found => $"{Goes(found.Groups[1].Value)} {found.Groups[3].Value} by {found.Groups[2].Value}");
@@ -2810,7 +2891,11 @@ public sealed partial class UyghurDictionary
         // "I remember seeing him" is about what I did: ئۇنى كۆرگەنلىكىمنى.
         if (Regex.IsMatch(wanted, @"^(i|he|she|we|they) (remember|remembers|remembered) ([a-z]+ing|that \1) "))
             for (var i = 0; i < parts.Count; i++)
-                if (parts[i] is { Pos: "verb" } did && Regex.Match(did.Lemma, "^(مېنىڭ|ئۇنىڭ|بىزنىڭ|ئۇلارنىڭ) (.*نى)$") is { Success: true } own) parts[i] = did with { Lemma = own.Groups[2].Value };
+                if (parts[i] is { Pos: "verb" } did && Regex.Match(did.Lemma, "^(مېنىڭ|ئۇنىڭ|بىزنىڭ|ئۇلارنىڭ) (.*نى)$") is { Success: true } own)
+                {
+                    var updated = InWords(own.Groups[2].Value, did.Meanings.FirstOrDefault() ?? "");
+                    parts[i] = did with { Lemma = updated.Lemma, Latin = updated.Latin, Ipa = updated.Ipa };
+                }
         WayTo(parts, wanted.Split(' '));
         InTongue(parts, wanted.Split(' '));
         // An unknown word or two is left out, but most of the sentence must be known.
@@ -3005,7 +3090,7 @@ public sealed partial class UyghurDictionary
             // "An hour ago" is بىر سائەت بۇرۇن.
             if ((all[i] is "a" or "an") && all[i + 2] == "ago" && (all[i + 1] is "second" or "minute" or "hour" or "day" or "week" or "month" or "year" or "century")) all[i] = "one";
             // "They were singing and dancing" says "were" of both.
-            if (i > 0 && (all[i - 1] is "was" or "were" or "are" or "is" or "am") && all[i].EndsWith("ing") && all[i + 1] == "and" && all[i + 2].EndsWith("ing") && all[i] is not ("eating" or "reading")) all.InsertRange(i + 2, [i > 1 && (all[i - 2] is "i" or "we" or "you") ? all[i - 2] : "they", all[i - 1]]);
+            if (i > 0 && (all[i - 1] is "was" or "were" or "are" or "is" or "am") && all[i].EndsWith("ing", StringComparison.Ordinal) && all[i + 1] == "and" && all[i + 2].EndsWith("ing", StringComparison.Ordinal) && all[i] is not ("eating" or "reading")) all.InsertRange(i + 2, [i > 1 && (all[i - 2] is "i" or "we" or "you") ? all[i - 2] : "they", all[i - 1]]);
             // "To get there" is to go there, and "to book a room" to order it.
             if (all[i] == "to" && all[i + 1] == "get" && all[i + 2] == "there")
             {
@@ -4964,7 +5049,9 @@ public sealed partial class UyghurDictionary
         {
             if (words[at - 1] != "for") return Said("verbal-noun", asks);
             var thanked = at > 1 && _gerundThanks.Contains(words[at - 2]) ? Said("participle", "past", "your-polite") : Said("verbal-noun");
-            return thanked is null ? null : thanked with { Lemma = $"{thanked.Lemma} {asks}" };
+            if (thanked is null) return null;
+            var updated = InWords($"{thanked.Lemma} {asks}", thanked.Meanings.FirstOrDefault() ?? "");
+            return thanked with { Lemma = updated.Lemma, Latin = updated.Latin, Ipa = updated.Ipa };
         }
         // "To start working" and "to go to see".
         if (last.Pos == "verb" && Regex.IsMatch(last.Lemma, "م[اە][قك]$") && !(at > 1 && _smallWords.Contains(words[at - 2])))
@@ -5106,7 +5193,7 @@ public sealed partial class UyghurDictionary
         var isInner = from > 1 && last.End < from && _clauses.ContainsKey(words[from - 1]);
         var led = words[last.End..from];
         var begins = (led.Length > 0 && led[^1] is "and" or "but" or "because") || isInner
-            || ((words[0] == "if" || _clauses.ContainsKey(words[0])) && (led.Length > 0 || !_objectVerbs.Contains(last.Stem) || words[last.End - 1].EndsWith("ing")) && !led.Any(word => word is "that" or "who" or "which" or "or" or "and" or "to" || _notAfter.Contains(word)));
+            || ((words[0] == "if" || _clauses.ContainsKey(words[0])) && (led.Length > 0 || !_objectVerbs.Contains(last.Stem) || words[last.End - 1].EndsWith("ing", StringComparison.Ordinal)) && !led.Any(word => word is "that" or "who" or "which" or "or" or "and" or "to" || _notAfter.Contains(word)));
         return begins ? [.. words.Select((word, i) => i < (isInner ? from - 1 : from) ? "" : word)] : null;
     }
 

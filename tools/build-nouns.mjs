@@ -294,6 +294,7 @@ list.push(...phrases("noun", list), ...pairs(list).map((pair) => extra.pairsKeep
     const stem = its && entry.stem.slice(0, at) + decline(its.stem, ["plural", "his-her-its-their"])[0];
     if (!its || stems.has(stem)) continue;
     const harmony = decline(its.stem, ["plural"])[0].endsWith("لەر") ? "front" : "back";
+    stems.add(stem);
     list.push({ stem, pos: "noun", harmony, meanings: entry.meanings, lemma: entry.stem, tags: ["plural"] });
   }
 }
@@ -308,6 +309,13 @@ for (const entry of list) {
   const usual = list.filter((e) => e.stem === entry.lemma && e.meanings);
   const same = usual.find((e) => e.pos === entry.pos) ?? usual[0];
   if (same) Object.assign(entry, { pos: same.pos, meanings: same.meanings });
+}
+const listedOnce = new Set();
+for (let i = list.length - 1; i >= 0; i--) {
+  const e = list[i];
+  const key = `${e.pos}|${e.stem}|${e.harmony}|${e.short ?? ""}|${e.lemma ?? ""}|${(e.tags ?? []).join(",")}`;
+  if (listedOnce.has(key)) list.splice(i, 1);
+  else listedOnce.add(key);
 }
 writeFileSync(
   new URL("data/nouns.json", root),

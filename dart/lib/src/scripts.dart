@@ -12,6 +12,11 @@ final _word = RegExp(r"[\p{L}\p{M}]+(?:['’ʼ‘`][\p{L}\p{M}]+)*", unicode: tr
 final _plain = RegExp(r"^[a-z'’ʼ‘` ]+$");
 final _russian = RegExp(r'^[а-яё ]+$');
 final _space = RegExp(r'\s+');
+final _turkishSpecial = RegExp('[çşğ]');
+final _turkishC = RegExp('c(?!h)');
+final _finalDevoice = RegExp(r'[bdg](?= |$)');
+final _latinPunct = RegExp(r'[,;?](?!\d)');
+final _arabicPunct = RegExp('[،؛؟]');
 
 /// Persian keyboards have one letter for ي and ى: beside a vowel it is ي.
 final _persianYeh = RegExp(r'(?<=[اەېىوۇۆۈ])\u06cc|\u06cc(?=[اەېىوۇۆۈ])');
@@ -188,7 +193,7 @@ class Scripts {
   String latinOf(String text) {
     final small = text.toLowerCase();
     if (_isYengi(small)) return 'yengi';
-    return RegExp('[çşğ]').hasMatch(small) && RegExp('c(?!h)').hasMatch(small)
+    return _turkishSpecial.hasMatch(small) && _turkishC.hasMatch(small)
         ? 'turkish'
         : 'latin';
   }
@@ -245,7 +250,7 @@ class Scripts {
 
   /// A b, d or g that ends a word is said p, t or k: كىتاب is /kitɑp/.
   static String _spoken(String code) => code.replaceAllMapped(
-      RegExp(r'[bdg](?= |$)'),
+      _finalDevoice,
       (m) => const {'b': 'p', 'd': 't', 'g': 'k'}[m[0]]!);
 
   /// Code to a script: arabic, latin, yengi, turkish, cyrillic or ipa. Only ipa
@@ -291,9 +296,9 @@ class Scripts {
           : written[0].toUpperCase() + written.substring(1);
     });
     return to == 'arabic'
-        ? out.replaceAllMapped(RegExp(r'[,;?](?!\d)'),
+        ? out.replaceAllMapped(_latinPunct,
             (m) => const {',': '،', ';': '؛', '?': '؟'}[m[0]]!)
-        : out.replaceAllMapped(RegExp('[،؛؟]'),
+        : out.replaceAllMapped(_arabicPunct,
             (m) => const {'،': ',', '؛': ';', '؟': '?'}[m[0]]!);
   }
 }

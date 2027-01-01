@@ -161,6 +161,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * 256 of them, sharing most stems and endings, so all are followed in one walk.
    */
   function readingsOf(targets) {
+    targets = targets.filter((target) => target.length <= 80);
+    if (!targets.length) return [];
     const found = new Map(targets.map((target) => [target, new Map()]));
     const starts = new Set([""]);
     const longest = Math.max(0, ...targets.map((target) => target.length));
@@ -363,8 +365,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * for كامىر, كامېر. Nothing for a word that can be read.
    */
   function suggest(word, most = 5) {
+    most = Math.max(0, most);
     const code = [...candidates(word)].flat()[0] ?? "";
-    if (code.length < 3 || code.length > LONGEST || analyze(word).length) return [];
+    if (!most || code.length < 3 || code.length > LONGEST || analyze(word).length) return [];
     const once = slips(code), scores = new Map();
     const weigh = (costs) => {
       for (const r of readingsOf([...costs.keys()])) {
@@ -894,20 +897,23 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    */
   function readOldSpelling(word) {
     // Several steps often give the same spelling: each is looked up only once.
-    const tried = new Set([...candidates(word)].flat());
+    const groups = [...candidates(word)].filter((codes) => codes.length);
+    const tried = new Set(groups.flat());
     const untried = (codes) => codes.filter((code) => !tried.has(code) && tried.add(code));
-    for (const [i, spellings] of [...spellingStages, ...slipStages].entries()) for (const codes of candidates(word)) {
-      const modern = codes.map((code) => spellings.reduce((text, [find, put]) => text.replace(find, put), code));
-      const found = readingsOf(untried(modern))
+    for (const [i, spellings] of [...spellingStages, ...slipStages].entries()) for (const codes of groups) {
+      const modern = untried(codes.map((code) => spellings.reduce((text, [find, put]) => text.replace(find, put), code)));
+      if (!modern.length) continue;
+      const found = readingsOf(modern)
         .filter((r) => i < spellingStages.length || r.meanings.length);
       if (found.length) return simplestFirst(found).map(asOldSpelling);
     }
-    for (const codes of candidates(word)) {
-      const whole = codes.filter((code) => code.length <= LONGEST).flatMap((code) => [
+    for (const codes of groups) {
+      const whole = untried(codes.filter((code) => code.length <= LONGEST).flatMap((code) => [
         ...[...code.matchAll(leftOut)].map(({ index }) => code.slice(0, index) + "i" + code.slice(index)),
         ...[...code.matchAll(putIn)].map(({ index }) => code.slice(0, index) + code.slice(index + 1)),
-      ]);
-      const found = readingsOf(untried(whole)).filter((r) => r.meanings.length);
+      ]));
+      if (!whole.length) continue;
+      const found = readingsOf(whole).filter((r) => r.meanings.length);
       if (found.length) return simplestFirst(found).map(asOldSpelling);
     }
     return [];
@@ -1045,7 +1051,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (found.length) break;
       }
     }
-    return { total: found.length, entries: found.slice(from, from + count).map(({ word }) => describe(word)) };
+    const startAt = Math.max(0, from), take = Math.max(0, count);
+    return { total: found.length, entries: found.slice(startAt, startAt + take).map(({ word }) => describe(word)) };
   }
 
   /** What to build forms of: for ماڭا or the spelling شۇئار, the words مەن and شوئار. */
@@ -1148,7 +1155,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * Verbs come first for "to help", nouns for "a help" or "the help".
    */
   function search(english) {
-    return answersTo(joinedByAnd(english)).map(asNamed);
+    return answersTo(joinedByAnd(english.replace(/\s+/g, " ").trim())).map(asNamed);
   }
 
   /** "He came home, ate and slept" is "he came home and ate and slept", but "I bought bread, milk and eggs" stays. */
@@ -1790,7 +1797,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       .replace(/\b((?:get|gets|got|getting) off) (?=(?:the|a|an|my|your|his|her|our|their|this|that) (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat)\b)/, "$1 from ").replace(/\b(get|got|getting) off at (the next|this|that|the last) stop\b/, "$1 off at $2 station").replace(/\b(?<!\b(?:the|a) )(walk|walks|walked|walking) (home|there|to (?:(?:the|a|an|my|your|his|her|our|their|this|that|these|those|every|another|some|both) )?(?:(?:[a-z]+(?:'s)? ){0,3}?[a-z]+(?= (?:with|yesterday|today|tomorrow|every|in|on|at|from|and|because|when|alone|together|again)\b|$)|[a-z]+))\b/, (_, walk, to) => `${go[walk]} ${to} on foot`);
     if (/^which (?:taxi|cab|bus|train|plane|metro|subway|tram|ferry|boat) (.* )?(?:take|get on)$/.test(said)) {
       const parts = answersTo(said.replace(/(take|get on)$/, "get  on")), at = parts.findIndex((part) => part.pos === "noun");
-      return at < 0 ? parts : parts.map((part, i) => (i === at ? { ...part, lemma: decline(part.stem, ["dative"])[0] } : part));
+      const dative = at >= 0 ? decline(parts[at].stem, ["dative"])[0] : undefined;
+      return !dative ? parts : parts.map((part, i) => (i === at ? { ...part, ...inWords(dative, part.meanings[0] ?? ""), pos: part.pos, stem: part.stem, meanings: part.meanings, uncertain: part.uncertain } : part));
     }
     return other === said ? undefined : answersTo(/^(take|walk) /.test(said) && other.startsWith("go ") ? `please ${other}` : other);
   }
@@ -1953,7 +1961,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     // "I remember seeing him" is about what I did: ئۇنى كۆرگەنلىكىمنى.
     if (/^(i|he|she|we|they) (remember|remembers|remembered) ([a-z]+ing|that \1) /.test(wanted)) parts.forEach((part, i) => {
       const own = part?.pos === "verb" && /^(مېنىڭ|ئۇنىڭ|بىزنىڭ|ئۇلارنىڭ) (.*نى)$/.exec(part.lemma);
-      if (own) parts[i] = { ...part, lemma: own[2] };
+      if (own) parts[i] = { ...part, ...inWords(own[2], part.meanings[0] ?? ""), pos: part.pos, stem: part.stem, meanings: part.meanings, uncertain: part.uncertain };
     });
     wayTo(parts, wanted.split(" "));
     inTongue(parts, wanted.split(" "));
@@ -2741,7 +2749,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const asks = isTo || last.pos === "noun" ? undefined : ownProp(gerunds.after, words[at - 1]);
     if (asks && words[at - 1] === "for") {
       const found = said(gerunds.thanks.includes(words[at - 2]) ? ["participle", "past", "your-polite"] : ["verbal-noun"]);
-      return found && { ...found, lemma: `${found.lemma} ${asks}` };
+      return found && { ...found, ...inWords(`${found.lemma} ${asks}`, found.meanings[0] ?? ""), pos: found.pos, stem: found.stem, meanings: found.meanings, uncertain: found.uncertain };
     }
     if (asks) return said(["verbal-noun", asks]);
     // "To start working" and "to go to see".
@@ -4487,8 +4495,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
    * Nothing for a word that can be found, or for several words.
    */
   function suggestEnglish(english, most = 5) {
+    most = Math.max(0, most);
     const typed = bare(english);
-    if (!/^[a-z]{3,40}$/.test(typed) || search(english).length) return [];
+    if (!most || !/^[a-z]{3,40}$/.test(typed) || search(english).length) return [];
     if (!vocabulary) {
       vocabulary = new Map();
       for (const { parts } of meaningParts) for (const word of parts.flatMap((part) => part.split(" ")))
