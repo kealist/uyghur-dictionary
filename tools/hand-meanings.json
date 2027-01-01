@@ -10151,6 +10151,7 @@
     "لوپ": ["Lop (lake and county)"]
   },
   "instead": {
+    "noun|يامغۇرلۇق": ["raincoat"],
     "name|ئۈرۈمچى": ["Urumchi, Ürümchi, Ürümqi (the capital of the region)"],
     "verb|يات": ["to lie down, to recline","to sleep","to stay","to go to bed"],
     "noun|ئاياغ": ["shoe","foot"],
@@ -11061,7 +11062,6 @@
     "noun|چەۋەنداز": ["jockey"],
     "noun|قۇلۇپ": ["padlock"],
     "noun|پىرقىرىغۇچ": ["propeller"],
-    "adjective|يامغۇرلۇق": ["raincoat"],
     "noun|قارانچۇق": ["scarecrow"],
     "noun|پەلەمپەي": ["staircase"],
     "noun|ئۇرۇقدان": ["testicle"],
