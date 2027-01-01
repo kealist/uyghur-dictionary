@@ -106,7 +106,11 @@ String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
     .replaceFirstMapped(RegExp(r'^(\S+ \S+) سائىتىگە '),
         (m) => 'سائىتىگە ${m[1]} ')
     .replaceFirstMapped(RegExp(r'^(ئۆيدە) (\S+ تۈپەيلى) '),
-        (m) => '${m[2]} ${m[1]} ');
+        (m) => '${m[2]} ${m[1]} ')
+    // "I spent the summer in Kashgar": the time goes before the place.
+    .replaceFirstMapped(
+        RegExp(r'(^| )(\S+[دت][ەا]) ((?:\S+ )?\S+نى) (ئۆتكۈز\S*)'),
+        (m) => '${m[1]}${m[3]} ${m[2]} ${m[4]}');
 
 final _takesEnding = RegExp(r'(نى|غا|قا|گە|كە|دىن|تىن|دا|تا|دە|تە| بىلەن)$');
 

@@ -1500,6 +1500,26 @@ void main() {
         'my dog is older than your dog',
         'ئىتىم ئىتىڭىزدىن قېرىراق'
       ),
+      (
+        'she raised three children',
+        'ئۈچ بالا بېقىپ چوڭ قىلدى'
+      ),
+      (
+        'he keeps chickens',
+        'توخۇ باقىدۇ'
+      ),
+      (
+        'he left his wife',
+        'ئايالىنى تاشلىۋەتتى'
+      ),
+      (
+        'my father beat me',
+        'ئاتام مېنى ئۇردى'
+      ),
+      (
+        'I spent the summer in Kashgar',
+        'يازنى قەشقەردە ئۆتكۈزدۈم'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
