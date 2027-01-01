@@ -1395,6 +1395,26 @@ void main() {
         'the man is coming here',
         'ئادەم بۇ يەرگە كېلىۋاتىدۇ'
       ),
+      (
+        'I found the stolen car',
+        'ئوغۇرلانغان ماشىنىنى تاپتىم'
+      ),
+      (
+        "don't wake the sleeping baby",
+        'ئۇخلاۋاتقان بوۋاقنى ئويغاتماڭ'
+      ),
+      (
+        'he bought a used car',
+        'ئىشلىتىلگەن ماشىنا سېتىۋالدى'
+      ),
+      (
+        'I see a burning house',
+        'كۆيۈۋاتقان ئۆي كۆرىمەن'
+      ),
+      (
+        'where is the lost child',
+        'يوقالغان بالا قەيەردە'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
