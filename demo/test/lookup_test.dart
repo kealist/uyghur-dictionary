@@ -1259,6 +1259,34 @@ void main() {
         'he looked through the window',
         'دېرىزىدىن قارىدى'
       ),
+      (
+        'she turned down the job',
+        'خىزمەتنى رەت قىلدى'
+      ),
+      (
+        'pick me up at six',
+        'مېنى سائەت ئالتىدە ئېلىڭ'
+      ),
+      (
+        'someone broke into the house',
+        'بىرى ئۆيگە بۆسۈپ كىردى'
+      ),
+      (
+        'call off the meeting',
+        'يىغىننى بىكار قىلىڭ'
+      ),
+      (
+        'hand in your homework',
+        'تاپشۇرۇقىڭىزنى تاپشۇرۇڭ'
+      ),
+      (
+        'he dropped me off at school',
+        'مېنى مەكتەپكە ئاپاردى'
+      ),
+      (
+        'the plane took off',
+        'ئايروپىلان ئۇچتى'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
