@@ -139,6 +139,19 @@ String? _ordered(String text, List<Entry> parts) {
       !RegExp(' (is|are|was|were) ').hasMatch(asked)) {
     return _lemmas([...parts.skip(2), parts[0], parts[1]]);
   }
+  // "She is two years older than me"
+  if (parts.length > 2 &&
+      parts.length < 5 &&
+      RegExp(r' (is|was|are|am|were) [a-z0-9]+ [a-z]+ [a-z]+er than [a-z ]+$')
+          .hasMatch(asked) &&
+      _meaning(parts.last).startsWith('than ')) {
+    return _lemmas([
+      ...parts.take(parts.length - 3),
+      parts.last,
+      parts[parts.length - 3],
+      parts[parts.length - 2],
+    ]);
+  }
   // "How many people are there in your family", "there used to be a tree here"
   if (parts.length > 1 &&
       RegExp('^(how (many|much) [a-z]+ (is|are|was|were)|there used to be) ')

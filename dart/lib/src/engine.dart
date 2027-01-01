@@ -12154,6 +12154,16 @@ class UyghurDictionary {
             _searchPhrase(phrase, phrase).firstOrNull?.pos == 'noun') {
           continue;
         }
+        // "He likes this song" and "I really like this song" are about liking it.
+        if (part.length > 1 &&
+            (_english['pointers'] as List).contains(part[1]) &&
+            ((_english['likings'] as List).contains(part[0]) ||
+                part[0] == 'like' &&
+                    at > 1 &&
+                    (_english['beforeLike'] as List).contains(before) &&
+                    persons.containsKey(all[at - 2]))) {
+          continue;
+        }
         // "I like this song" is not about songs like this.
         if (part[0] == 'like' &&
             (persons.containsKey(before) ||

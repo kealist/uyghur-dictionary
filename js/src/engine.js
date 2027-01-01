@@ -4102,6 +4102,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (at > 0 && all[at] === "i" && all[at + 1] === "am" && ["think", "thinks", "thought", "believe", "believes"].includes(all[all[at - 1] === "that" ? at - 2 : at - 1]) && !all.slice(0, at).includes("i") && searchPhrase(phrase, phrase)[0]?.pos === "interjection") continue;
         // "She cooked rice" is not about cooked rice.
         if (hasCooked(at) && searchPhrase(phrase, phrase)[0]?.pos === "noun") continue;
+        // "He likes this song" and "I really like this song" are about liking it.
+        if (grammar.english.pointers.includes(part[1]) && (grammar.english.likings.includes(part[0]) || (part[0] === "like" && grammar.english.beforeLike.includes(all[at - 1]) && isPerson(at - 2)))) continue;
         // "I like this song" is not about songs like this.
         if (part[0] === "like" && (isPerson(at - 1) || nounEnd === at || (["not", "t"].includes(all[at - 1]) && Object.hasOwn(asking, all[at - 2].replace(/n$/, "")) && !being.includes(all[at - 2]))) && grammar.english.pointers.includes(part[1]) && (at + 2 === all.length || !skip.includes(all[at + 2]))) continue;
         found = isKnown(phrase) ? searchPhrase(asked + phrase, phrase)[0]

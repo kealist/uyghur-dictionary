@@ -145,7 +145,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _stillSo, _heldWith, _heldWhat, _wholly, _aboutWho, _aboutBy, _aboutOwn, _aboutTo, _makesDo, _selves;
     private readonly HashSet<string> _ownThings;
     private readonly HashSet<string> _heldNot, _handedNot;
-    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _justDoing, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
+    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _justDoing, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _likings, _beforeLike, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
     private readonly Dictionary<string, List<string>> _whomDone;
     private readonly Dictionary<string, string> _whomWith, _tongues, _takes, _moves, _asksThat, _gets, _breaks;
     private readonly HashSet<string> _oftenPer;
@@ -360,6 +360,7 @@ public sealed partial class UyghurDictionary
         _most = english.GetProperty("compared").GetProperty("most").GetString()!;
         _comparedIrregular = english.GetProperty("compared").GetProperty("irregular").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         HashSet<string> Listed(string name) => english.GetProperty(name).EnumerateArray().Select(w => w.GetString()!).ToHashSet();
+        (_likings, _beforeLike) = (Listed("likings"), Listed("beforeLike"));
         (_pointers, _motion, _manyWords, _times) = (Listed("pointers"), Listed("motion"), Listed("plurals"), Listed("times"));
         var amounts = english.GetProperty("amounts");
         _amountWords = amounts.GetProperty("words").EnumerateObject().ToDictionary(p => p.Name, p => new Amount(Part(p.Value, "any"), Part(p.Value, "one"), Part(p.Value, "many"), Part(p.Value, "mass"),
@@ -5787,6 +5788,8 @@ public sealed partial class UyghurDictionary
                     && !all.Take(at).Contains("i") && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "interjection") continue;
                 // "She cooked rice" is not about cooked rice.
                 if (hasCooked && SearchPhrase(phrase, phrase).FirstOrDefault()?.Pos == "noun") continue;
+                // "He likes this song" and "I really like this song" are about liking it.
+                if (part.Length > 1 && _pointers.Contains(part[1]) && (_likings.Contains(part[0]) || (part[0] == "like" && at > 1 && _beforeLike.Contains(all[at - 1]) && _persons.ContainsKey(all[at - 2])))) continue;
                 // "I like this song" is not about songs like this.
                 if (part[0] == "like" && (_persons.ContainsKey(before) || nounEnd == at || (at > 1 && before is ("not" or "t") && _asking.ContainsKey(Regex.Replace(all[at - 2], "n$", "")) && !_being.Contains(all[at - 2]))) && _pointers.Contains(part[1]) && (at + 2 == all.Length || !_smallWords.Contains(all[at + 2]))) continue;
                 found = IsKnown(phrase) ? SearchPhrase(asked + phrase, phrase).FirstOrDefault()

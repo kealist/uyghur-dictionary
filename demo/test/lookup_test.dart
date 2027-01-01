@@ -1343,6 +1343,34 @@ void main() {
         'if you have time come to my house',
         'ئەگەر ۋاقتىڭىز بولسا، ئۆيۈمگە كېلىڭ'
       ),
+      (
+        'she is two years older than me',
+        'مەندىن ئىككى ياش چوڭ'
+      ),
+      (
+        'my brother is three years older than me',
+        'ئاكام مەندىن ئۈچ ياش چوڭ'
+      ),
+      (
+        'he likes this book',
+        'بۇ كىتابنى ياقتۇرىدۇ'
+      ),
+      (
+        'he likes this book best',
+        'بۇ كىتابنى ئەڭ بەك ياقتۇرىدۇ'
+      ),
+      (
+        'is this the book you wanted',
+        'بۇ سىز خالىغان كىتابمۇ'
+      ),
+      (
+        'I saw him on sunday morning',
+        'يەكشەنبە كۈنى ئەتىگەندە ئۇنى كۆردۈم'
+      ),
+      (
+        'what he did was wrong',
+        'ئۇ قىلغان ئىش خاتا ئىدى'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
