@@ -286,6 +286,48 @@ String? _ordered(String text, List<Entry> parts) {
       (parts[1].pos == 'adverb' || parts[1].lemma == 'بۈگۈن')) {
     return _lemmas([parts[1], parts[0]]);
   }
+  // "What books do you read" is said as which books.
+  if (asked.startsWith('what ') && parts.any((e) => e.lemma == 'قايسى')) {
+    return inUyghurOrder('which ${asked.substring(5)}', parts);
+  }
+  // "Why is he sick" and "why is he angry with me"
+  if (asked.startsWith('why ') && parts[0].lemma == 'نېمىشقا') {
+    if (parts.length == 2 && const ['noun', 'adjective'].contains(parts[1].pos)) {
+      return _lemmas(parts);
+    }
+    if (parts.length == 3 &&
+        parts[1].pos == 'adjective' &&
+        _takesEnding.hasMatch(parts[2].lemma)) {
+      return _lemmas([parts[2], parts[0], parts[1]]);
+    }
+  }
+  // "Why is the water cold" is سۇ نېمىشقا سوغۇق, "when was the house built" ئۆي
+  // قاچان قۇرۇلدى.
+  if (parts.length > 1 &&
+      parts.length < 5 &&
+      const ['نېمىشقا', 'قاچان'].contains(parts[0].lemma) &&
+      RegExp(r'^(why|when) (is|are|was|were) ').hasMatch(asked) &&
+      const ['adjective', 'verb'].contains(parts.last.pos) &&
+      parts.sublist(1, parts.length - 1).every((e) =>
+          !_takesEnding.hasMatch(e.lemma) &&
+          const ['noun', 'determiner', 'pronoun', 'name', 'adjective']
+              .contains(e.pos))) {
+    return _lemmas(
+        [...parts.sublist(1, parts.length - 1), parts[0], parts.last]);
+  }
+  // "Who do you live with" and "how old is this house"
+  if (parts.length == 2 &&
+          parts[0].lemma == 'كىم بىلەن' &&
+          parts[1].pos == 'verb' ||
+      parts.length > 1 &&
+          asked.startsWith('how old ') &&
+          parts.last.lemma == 'نەچچە يىل بولدى') {
+    return _lemmas(parts);
+  }
+  // "Is this your first time in Kashgar"
+  if (parts.length == 2 && parts[1].lemma == 'بىرىنچى قېتىم كېلىشىڭىزمۇ') {
+    return _lemmas(parts);
+  }
   // "We are out of bread" is نېنىمىز تۈگىدى.
   if (parts.length == 2 &&
       asked.contains(' out of ') &&
