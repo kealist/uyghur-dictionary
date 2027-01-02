@@ -195,3 +195,15 @@ test("how a sentence is typed does not change its answer", () => {
     assert.equal(show(`${english.replace(/[.?!]$/, "")}, right?`).at(-1), english.includes(" ") ? "شۇنداقمۇ" : show(`${english}, right?`).at(-1), english);
   }
 });
+
+test("nobody and never deny what is known, and not the question inside it", () => {
+  const meanings = (english) => search(english).map((entry) => entry.meanings.join()).join(" | ");
+  for (const who of ["nobody", "no one"])
+    for (const question of ["where he lives", "why she left", "how he did it", "what he said", "when he will come", "where the man went"])
+      for (const verb of ["knows", "knew", "asked"]) {
+        const found = search(`${who} ${verb} ${question}`), denied = found.filter((entry) => /م[اەى]/.test(entry.lemma) && entry.meanings[0].includes("negative"));
+        assert.equal(denied.length, 1, `${who} ${verb} ${question}: ${meanings(`${who} ${verb} ${question}`)}`);
+      }
+  for (const verb of ["go", "sleep", "forget", "drink", "come", "stop", "run", "write", "buy"])
+    assert.ok(search(`it is important not to ${verb}`).some((entry) => /م[اە]سلى[قك]$/.test(entry.lemma)), verb);
+});

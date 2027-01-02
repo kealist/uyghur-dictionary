@@ -206,7 +206,27 @@ String? inUyghurOrder(String text, List<Entry> parts) {
         : inUyghurOrder(said.substring(0, asks), before);
     if (first != null) return '$first، شۇنداقمۇ';
   }
-  return _inUyghurOrder(said, parts);
+  return _inUyghurOrder(said, parts) ?? _asHalves(said.toLowerCase(), parts);
+}
+
+/// "I make mistakes, but nobody laughs": each half in its own order, with the word between.
+String? _asHalves(String asked, List<Entry> parts) {
+  for (final (word, joined) in const [('but', 'ئەمما'), ('because', 'چۈنكى')]) {
+    final halves = asked.split(RegExp(',? $word '));
+    final at = parts.indexWhere((part) => part.lemma == joined);
+    if (halves.length != 2 ||
+        at < 1 ||
+        at == parts.length - 1 ||
+        parts.where((part) => part.lemma == joined).length != 1) {
+      continue;
+    }
+    String? half(String text, List<Entry> parts) =>
+        parts.length == 1 ? parts.first.lemma : inUyghurOrder(text, parts);
+    final first = half(halves[0], parts.sublist(0, at));
+    final then = half(halves[1], parts.sublist(at + 1));
+    if (first != null && then != null) return '$first، $joined $then';
+  }
+  return null;
 }
 
 String? _inUyghurOrder(String text, List<Entry> parts) => (_ordered(
@@ -532,6 +552,60 @@ String? _ordered(String text, List<Entry> parts) {
     if (who != null && needs.length == 2) {
       return '${needs[0]} $who ${needs[1]}';
     }
+  }
+  // "It is important not to be late": what is important comes first.
+  final better = parts.indexWhere((part) =>
+      part.lemma.endsWith('ماسلىق') || part.lemma.endsWith('مەسلىك'));
+  if (better == 1 &&
+      parts[0].pos == 'adjective' &&
+      parts.length < 4 &&
+      RegExp("^(it( is| was|'s| s|’s) |the )([a-z]+ ){1,4}(is |was )?not to ")
+          .hasMatch(asked)) {
+    return _lemmas([...parts.sublist(2), parts[1], parts[0]]);
+  }
+  // "Try not to forget it"
+  if (parts.length > 1 &&
+      parts.length < 4 &&
+      parts.last.lemma == 'تىرىشىڭ' &&
+      asked.contains('try not to ')) {
+    return _lemmas([
+      ...parts.sublist(1, parts.length - 1),
+      parts[0],
+      parts.last,
+    ]);
+  }
+  // "I think children should sleep" is بالىلار ئۇخلىشى كېرەك دەپ ئويلايمەن.
+  if (parts.length > 1 && parts.last.lemma.startsWith('دەپ ئويلاي')) {
+    final what = asked.replaceFirst(
+        RegExp('^(i|we|they|he|she) thinks? (that )?'), '');
+    final first = parts.length == 2
+        ? parts[0].lemma
+        : inUyghurOrder(what, parts.sublist(0, parts.length - 1));
+    if (first != null) return '$first ${parts.last.lemma}';
+  }
+  // "I can read books and talk with my friends"
+  final able = RegExp(
+          r'^((i|you|he|she|we|they) (can|will|must|should) .+) and ((?!i |you |he |she |we |they )[a-z]+( .+)?)$')
+      .firstMatch(asked);
+  if (able != null && parts.length > 1) {
+    final next = parts.lastIndexWhere((part) => part.pos == 'verb');
+    final verbs = parts.where((part) => part.pos == 'verb').length;
+    if (verbs == 2 && next > 0) {
+      final first = next == 1
+          ? parts[0].lemma
+          : inUyghurOrder(able[1]!, parts.sublist(0, next));
+      final then = next == parts.length - 1
+          ? parts.last.lemma
+          : inUyghurOrder('${able[2]} ${able[3]} ${able[4]}', parts.sublist(next));
+      if (first != null && then != null) return '$first ۋە $then';
+    }
+  }
+  // "Nobody knew who he was"
+  if (parts.length == 3 &&
+      parts[1].pos == 'verb' &&
+      parts[2].lemma.endsWith('نى') &&
+      RegExp(r'^(nobody|no one) (knew|knows) who ').hasMatch(asked)) {
+    return _lemmas([parts[0], parts[2], parts[1]]);
   }
   // "In the city center"
   if (parts.length == 2 &&

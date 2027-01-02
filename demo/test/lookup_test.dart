@@ -2490,6 +2490,54 @@ void main() {
         '"She is afraid of dogs"',
         'ئىتتىن قورقىدۇ'
       ),
+      (
+        'It is important not to give up',
+        'ۋاز كەچمەسلىك مۇھىم'
+      ),
+      (
+        'It is important not to smoke',
+        'تاماكا چەكمەسلىك مۇھىم'
+      ),
+      (
+        'Try not to forget it',
+        'ئۇنى ئۇنتۇماسلىققا تىرىشىڭ'
+      ),
+      (
+        'Nobody knows where he lives',
+        'ھېچكىم ئۇنىڭ قەيەردە ياشايدىغانلىقىنى بىلمەيدۇ'
+      ),
+      (
+        'Nobody knew where the old man came from',
+        'ھېچكىم بوۋاينىڭ قەيەردىن كەلگەنلىكىنى بىلمىدى'
+      ),
+      (
+        'Nobody ever saw him again',
+        'ھېچكىم ئۇنى يەنە كۆرمىدى'
+      ),
+      (
+        'Every morning I drink tea and eat bread',
+        'ھەر كۈنى ئەتىگەندە چاي ئىچىپ نان يەيمەن'
+      ),
+      (
+        'One day a poor man came to the palace and asked for bread',
+        'بىر كۈنى پەقىر ئوردىغا كېلىپ نان سورىدى'
+      ),
+      (
+        'I think that children should learn their mother tongue',
+        'بالىلار ئانا تىلىنى ئۆگىنىشى كېرەك دەپ ئويلايمەن'
+      ),
+      (
+        'Sometimes I make mistakes, but nobody laughs at me',
+        'بەزى چاغلاردا خاتالىق ئۆتكۈزىمەن، ئەمما ھېچكىم ماڭا كۈلمەيدۇ'
+      ),
+      (
+        'I can read books and talk with my friends',
+        'كىتاب ئوقۇيالايمەن ۋە دوستلىرىم بىلەن گەپ قىلالايمەن'
+      ),
+      (
+        'The grapes there are famous',
+        'ئۇ يەردىكى ئۈزۈملەر مەشھۇر'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
