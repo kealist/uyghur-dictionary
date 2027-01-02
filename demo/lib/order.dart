@@ -97,8 +97,7 @@ String? _half(String text, List<Entry> parts) =>
 String? _verbLast(List<Entry> parts) {
   if (parts.length != 2) return null;
   bool isDone(Entry part) =>
-      part.pos == 'verb' &&
-      !RegExp(r'(ماق|مەك|لىق|لىك)$').hasMatch(part.lemma);
+      part.pos == 'verb' && !RegExp(r'(ماق|مەك|لىق|لىك)$').hasMatch(part.lemma);
   final [one, other] = parts;
   if (isDone(one) &&
       other.pos != 'verb' &&
@@ -110,7 +109,8 @@ String? _verbLast(List<Entry> parts) {
       : null;
 }
 
-const _joining = '(?:even if|even though|as soon as|if|when|whenever|while|before|'
+const _joining =
+    '(?:even if|even though|as soon as|if|when|whenever|while|before|'
     'after|because|although|since|until)';
 final _clauseFirst = RegExp('^$_joining ');
 
@@ -121,7 +121,8 @@ String? _asClauses(String asked, List<Entry> parts) {
       ? some[0].lemma
       : some.isEmpty
           ? null
-          : inUyghurOrder(text.trim().replaceAll(RegExp(r'^,|,$'), '').trim(), some);
+          : inUyghurOrder(
+              text.trim().replaceAll(RegExp(r'^,|,$'), '').trim(), some);
   String? joined(String? first, String? then) =>
       first == null || then == null ? null : '$first، $then';
   if (parts.length < 2) return null;
@@ -131,8 +132,7 @@ String? _asClauses(String asked, List<Entry> parts) {
   if (call >= 0 && RegExp(r'^call me | call me$').hasMatch(asked)) {
     final clause = asked.replaceFirst(RegExp(r'^call me |,? call me$'), '');
     if (_clauseFirst.hasMatch(clause)) {
-      return joined(
-          inOrder(clause, [...parts]..removeAt(call)), calling);
+      return joined(inOrder(clause, [...parts]..removeAt(call)), calling);
     }
   }
   // "He went home although I was sick"
@@ -152,9 +152,11 @@ String? _asClauses(String asked, List<Entry> parts) {
             said.contains(parts[i - 1].meanings.first.toLowerCase())
         ? i - 1
         : i;
-    final clause = [for (final e in parts.sublist(from, i + 1)) e.lemma].join(' ');
+    final clause =
+        [for (final e in parts.sublist(from, i + 1)) e.lemma].join(' ');
     if (from == 0 && asked.startsWith(said)) {
-      return joined(clause, inOrder(asked.substring(said.length), parts.sublist(i + 1)));
+      return joined(
+          clause, inOrder(asked.substring(said.length), parts.sublist(i + 1)));
     }
     if (i == parts.length - 1 && asked.endsWith(said)) {
       return joined(
@@ -179,7 +181,8 @@ String? _asOfHim(String asked, List<Entry> parts) {
       _takesEnding.hasMatch(parts[0].lemma)) {
     return null;
   }
-  final rest = inUyghurOrder('he ${asked.substring(who.end)}', parts.sublist(1));
+  final rest =
+      inUyghurOrder('he ${asked.substring(who.end)}', parts.sublist(1));
   return rest == null ? null : '${parts[0].lemma} $rest';
 }
 
@@ -190,7 +193,8 @@ String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
         _asClauses(text.trim().toLowerCase(), parts) ??
         _verbLast(parts))
     // "Mr. Smith" is Smith ئەپەندى.
-    ?.replaceFirstMapped(RegExp(r'(^| )(ئەپەندى|خانىم) ([^ ]+?)(نىڭ|نى|مۇ)?(?= |$)'),
+    ?.replaceFirstMapped(
+        RegExp(r'(^| )(ئەپەندى|خانىم) ([^ ]+?)(نىڭ|نى|مۇ)?(?= |$)'),
         (m) => RegExp(r'\b(mr|mrs|ms|miss)\b', caseSensitive: false)
                     .hasMatch(text) &&
                 !_takesEnding.hasMatch(m[3]!)
@@ -207,10 +211,10 @@ String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
         RegExp('(^| )(قانچە سائەت) (ھەر كۈنى|ھەر ھەپتە|كۈندە) '),
         (m) => '${m[1]}${m[3]} ${m[2]} ')
     // "He earns ten dollars an hour" and "he stayed home because of the rain"
-    .replaceFirstMapped(RegExp(r'^(\S+ \S+) سائىتىگە '),
-        (m) => 'سائىتىگە ${m[1]} ')
-    .replaceFirstMapped(RegExp(r'^(ئۆيدە) (\S+ تۈپەيلى) '),
-        (m) => '${m[2]} ${m[1]} ')
+    .replaceFirstMapped(
+        RegExp(r'^(\S+ \S+) سائىتىگە '), (m) => 'سائىتىگە ${m[1]} ')
+    .replaceFirstMapped(
+        RegExp(r'^(ئۆيدە) (\S+ تۈپەيلى) '), (m) => '${m[2]} ${m[1]} ')
     // "I spent the summer in Kashgar": the time goes before the place.
     .replaceFirstMapped(
         RegExp(r'(^| )(\S+[دت][ەا]) ((?:\S+ )?\S+نى) (ئۆتكۈز\S*)'),
@@ -225,11 +229,13 @@ String? _partOf(String asked, List<Entry> parts) {
           r'^(?:(?:at|in|on|to|from) )?(?:the|a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+) ((?:[a-z]+ ){1,2})of ((?:[a-z]+ ?){1,3})$')
       .firstMatch(asked);
   if (found == null || parts.last.pos != 'noun') return null;
-  if (RegExp(' (is|are|was|were|has|have|and|or|in|on|at|to|with|for|from|that|who) ')
+  if (RegExp(
+          ' (is|are|was|were|has|have|and|or|in|on|at|to|with|for|from|that|who) ')
       .hasMatch(asked.substring(3))) {
     return null;
   }
-  final isPlain = parts.take(parts.length - 1).every((part) => const [
+  final isPlain = parts.take(parts.length - 1).every((part) =>
+      const [
         'adjective', 'determiner', 'pronoun', 'number', 'numeral' //
       ].contains(part.pos) ||
       part.lemma.endsWith('نىڭ'));
@@ -242,8 +248,8 @@ String? _partOf(String asked, List<Entry> parts) {
   // "Red" is the door's in "the red door of the house", so it goes after it.
   final ahead = parts.sublist(0, whose);
   if (found[1]!.trim().contains(' ')) {
-    final ofWhom = found[2]!.replaceFirst(
-        RegExp('^(the|a|an|my|your|his|her|our|their) '), '');
+    final ofWhom = found[2]!
+        .replaceFirst(RegExp('^(the|a|an|my|your|his|her|our|their) '), '');
     return ofWhom.contains(' ')
         ? null
         : _lemmas([parts[whose], ...ahead, ...parts.skip(whose + 1)]);
@@ -258,14 +264,16 @@ String? _asItStands(String asked, List<Entry> parts) {
   final whole = _partOf(asked, parts);
   if (whole != null) return whole;
   const before = ['adjective', 'determiner', 'number', 'numeral'];
-  final opens = RegExp(r"^(a|an|the|my|your|his|her|our|their|this|that|these|those|which) ")
+  final opens = RegExp(
+          r"^(a|an|the|my|your|his|her|our|their|this|that|these|those|which) ")
       .hasMatch(asked);
   if (!opens) return null;
   // No more parts than words, or some are two answers for one word.
   final words = asked
       .split(' ')
       .where((word) => !const [
-            'a', 'an', 'the', 'my', 'your', 'his', 'her', 'our', 'their', 'is', //
+            'a', 'an', 'the', 'my', 'your', 'his', 'her', 'our', 'their',
+            'is', //
             'are'
           ].contains(word))
       .length;
@@ -317,11 +325,10 @@ String? _ordered(String text, List<Entry> parts) {
             _meaning(parts.last) == asked.split(', ').last
         ? parts.last
         : null;
-    final own =
-        parts.sublist(given + 1, parts.length - (then == null ? 0 : 1));
+    final own = parts.sublist(given + 1, parts.length - (then == null ? 0 : 1));
     final isGiven = own.where((e) => e.pos == 'verb').length == 1 &&
-        RegExp(r'(سا|سە)(م|ڭ|ق|ك|ڭلار)?$|سىڭىز$').hasMatch(
-            own.firstWhere((e) => e.pos == 'verb').lemma) &&
+        RegExp(r'(سا|سە)(م|ڭ|ق|ك|ڭلار)?$|سىڭىز$')
+            .hasMatch(own.firstWhere((e) => e.pos == 'verb').lemma) &&
         own.every((e) => !_between.contains(e.lemma));
     if (isGiven && (given == 0 ? asked.startsWith('if ') : given == 1)) {
       final clause = _lemmas([
@@ -398,7 +405,8 @@ String? _ordered(String text, List<Entry> parts) {
   if (parts.length > 1 &&
       parts.length < 4 &&
       parts.first.lemma == 'شۇنداق' &&
-      RegExp('^(he|she|it|they|this|that) (is|was|are|were) such ').hasMatch(asked)) {
+      RegExp('^(he|she|it|they|this|that) (is|was|are|were) such ')
+          .hasMatch(asked)) {
     return _lemmas(parts);
   }
   // "I need a pen to write with" is ماڭا يازىدىغان قەلەم كېرەك.
@@ -408,6 +416,35 @@ String? _ordered(String text, List<Entry> parts) {
       RegExp(r'(ى|ي|ىي)دىغان$').hasMatch(parts[1].lemma)) {
     final [whom, what, need] = parts[0].lemma.split(' ');
     return '$whom ${parts[1].lemma} $what $need';
+  }
+  // "Which is better, tea or coffee" is چاي بىلەن قەھۋەنىڭ قايسىسى ياخشىراق.
+  if (parts.length > 4 &&
+      parts.any((e) => e.lemma == 'قايسىسى') &&
+      RegExp('^(which|who) is .+ or ').hasMatch(asked)) {
+    return _lemmas(parts);
+  }
+  // "She is the most beautiful girl in the village" is يېزىدىكى ئەڭ گۈزەل قىز.
+  if (parts.length == 3 &&
+      parts[0].lemma.startsWith('ئەڭ ') &&
+      parts[1].pos == 'noun' &&
+      RegExp(r'[دت][اە]$').hasMatch(parts[2].lemma) &&
+      RegExp('^(he|she|it) is the .+ in ').hasMatch(asked)) {
+    final where = parts[2].lemma;
+    return '${where.substring(0, where.length - 1)}ىكى '
+        '${_lemmas([parts[0], parts[1]])}';
+  }
+  // "Don't eat too much" is بەك كۆپ يېمەڭ.
+  if (parts.length == 2 &&
+      parts[0].pos == 'verb' &&
+      parts[1].lemma == 'بەك كۆپ') {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  // "In my opinion he is wrong", "there was a fire last night"
+  if (parts.length == 2) {
+    if (parts[0].lemma == 'مېنىڭچە') return _lemmas(parts);
+    if (parts[1].lemma == 'ئاخشام' && asked.startsWith('there ')) {
+      return _lemmas([parts[1], parts[0]]);
+    }
   }
   // "In the city center"
   if (parts.length == 2 &&
@@ -428,7 +465,9 @@ String? _ordered(String text, List<Entry> parts) {
     final told = parts.sublist(0, way);
     final rest = way == 1 ? told[0].lemma : inUyghurOrder(byDoing[1]!, told);
     if (rest != null) {
-      return [...parts.skip(way + 1), parts[way]].map((e) => e.lemma).join(' ') +
+      return [...parts.skip(way + 1), parts[way]]
+              .map((e) => e.lemma)
+              .join(' ') +
           ' $rest';
     }
   }
@@ -455,11 +494,8 @@ String? _ordered(String text, List<Entry> parts) {
       RegExp(r"\b(worried|worrying|worry) about ").hasMatch(asked) &&
       parts[parts.length - 2].lemma.startsWith('ئەنسىر') &&
       _takesEnding.hasMatch(parts.last.lemma)) {
-    return _lemmas([
-      ...parts.take(parts.length - 2),
-      parts.last,
-      parts[parts.length - 2]
-    ]);
+    return _lemmas(
+        [...parts.take(parts.length - 2), parts.last, parts[parts.length - 2]]);
   }
   // "He feels sorry for me" is ماڭا ئىچى ئاغرىيدۇ.
   if (parts.length == 2 &&
@@ -579,8 +615,8 @@ String? _ordered(String text, List<Entry> parts) {
       asked.contains(' helped ') &&
       parts[0].lemma.startsWith('ياردەم بە') &&
       RegExp(r'ش[ىۇ].*(غا|گە)$').hasMatch(parts[2].lemma) &&
-      parts.skip(3).every((e) => const ['noun', 'adjective', 'determiner']
-          .contains(e.pos))) {
+      parts.skip(3).every(
+          (e) => const ['noun', 'adjective', 'determiner'].contains(e.pos))) {
     return _lemmas([parts[1], ...parts.skip(3), parts[2], parts[0]]);
   }
   // "Is it good or bad"
@@ -604,7 +640,8 @@ String? _ordered(String text, List<Entry> parts) {
   }
   // "Why is he sick" and "why is he angry with me"
   if (asked.startsWith('why ') && parts[0].lemma == 'نېمىشقا') {
-    if (parts.length == 2 && const ['noun', 'adjective'].contains(parts[1].pos)) {
+    if (parts.length == 2 &&
+        const ['noun', 'adjective'].contains(parts[1].pos)) {
       return _lemmas(parts);
     }
     if (parts.length == 3 &&
@@ -645,7 +682,8 @@ String? _ordered(String text, List<Entry> parts) {
     final rest = parts.length == 2
         ? parts[1].lemma
         : inUyghurOrder(
-            asked.replaceFirst(RegExp(r' for [a-z]+( people| persons)?,?( please)?$'), ''),
+            asked.replaceFirst(
+                RegExp(r' for [a-z]+( people| persons)?,?( please)?$'), ''),
             parts.sublist(1));
     if (rest != null) return '${parts[0].lemma} $rest';
   }
@@ -691,13 +729,14 @@ String? _ordered(String text, List<Entry> parts) {
     }
   }
   // "The food on the table is not mine" goes as "… is mine".
-  final notMine = RegExp(r" (is|are|was|were)( not|n't) (mine|yours|his|hers|ours|theirs)$")
-      .firstMatch(asked);
+  final notMine =
+      RegExp(r" (is|are|was|were)( not|n't) (mine|yours|his|hers|ours|theirs)$")
+          .firstMatch(asked);
   if (notMine != null &&
       parts.length > 1 &&
       parts.last.lemma.contains('نىڭكى ئەمەس')) {
     return inUyghurOrder(
-        '${asked.substring(0, notMine.start)} is ${notMine[3]}', parts) ??
+            '${asked.substring(0, notMine.start)} is ${notMine[3]}', parts) ??
         (parts.length == 2 ? _lemmas(parts) : null);
   }
   // "The book on the table" is ئۈستەلدىكى كىتاب.
@@ -736,8 +775,8 @@ String? _ordered(String text, List<Entry> parts) {
   // car is not like yours", "I am not an English teacher".
   if (parts.length > 1 &&
       (RegExp(r'^(my|your|his|her|our|their) name is not [a-z]+$')
-              .hasMatch(asked) &&
-          parts.last.lemma == 'ئەمەس' ||
+                  .hasMatch(asked) &&
+              parts.last.lemma == 'ئەمەس' ||
           RegExp(r'^(is|are|was|were) (he|she|they) the (first|last) to [a-z]+$')
               .hasMatch(asked) ||
           RegExp(r"(not|n't) like (mine|yours|his|hers|ours|theirs)$")
@@ -777,8 +816,8 @@ String? _ordered(String text, List<Entry> parts) {
       const ['بۇ يەردە', 'ئۇ يەردە'].contains(parts.last.lemma) &&
       (asked.startsWith('most people ') || asked.contains(' know any'))) {
     final rest = parts.sublist(0, parts.length - 1);
-    final said = inUyghurOrder(
-        asked.replaceFirst(RegExp(r' (here|there)$'), ''), rest);
+    final said =
+        inUyghurOrder(asked.replaceFirst(RegExp(r' (here|there)$'), ''), rest);
     if (said != null) return '${parts.last.lemma} $said';
   }
   // "Will you be at home tomorrow" is ئەتە ئۆيدە بولامسىز.
@@ -796,8 +835,7 @@ String? _ordered(String text, List<Entry> parts) {
     final said = parts.sublist(0, parts.length - 1);
     final first = said.length < 2
         ? _lemmas(said)
-        : inUyghurOrder(
-            asked.replaceFirst(RegExp(r',? you know$'), ''), said);
+        : inUyghurOrder(asked.replaceFirst(RegExp(r',? you know$'), ''), said);
     if (first != null) return '$first جۇمۇ';
   }
   // "Was he late for work" is ئىشقا كېچىكتىمۇ.
@@ -845,9 +883,9 @@ String? _ordered(String text, List<Entry> parts) {
   }
   // "The people here are kind" and "most of the people here are farmers"
   final here = parts.indexWhere((part) => part.lemma == 'بۇ يەردە');
-  final thingHere =
-      RegExp('^((?:(?:most|all|some|many|half) of )?the [a-z]+) here (?=is |are |was |were )')
-          .firstMatch(asked);
+  final thingHere = RegExp(
+          '^((?:(?:most|all|some|many|half) of )?the [a-z]+) here (?=is |are |was |were )')
+      .firstMatch(asked);
   if (here > 0 && thingHere != null) {
     final without = [...parts]..removeAt(here);
     final said = asked.replaceFirst(' here ', ' ');
@@ -1012,8 +1050,8 @@ String? _ordered(String text, List<Entry> parts) {
   // "I do not know if he will come" asks nothing of his coming: it goes like "that he will come".
   final orNot = RegExp(' (?:if|whether) ', caseSensitive: false);
   if (orNot.hasMatch(text) &&
-      parts.any((part) =>
-          RegExp('-.*(لىق|لىك|لۇق).*نى\$').hasMatch(part.lemma))) {
+      parts.any(
+          (part) => RegExp('-.*(لىق|لىك|لۇق).*نى\$').hasMatch(part.lemma))) {
     final said = inUyghurOrder(text.replaceFirst(orNot, ' that '), [
       for (final part in parts)
         _meaning(part).startsWith('if ')
@@ -1744,8 +1782,12 @@ String? _inOrder(String text, List<Entry> parts) {
       RegExp('^(i|you|he|she|we|they) (saw|see|noticed) an? [a-z]+ '
               '((who|that) (is|was) )?[a-z]+ing ')
           .hasMatch(plain)) {
-    return [for (final part in parts.skip(3)) part.lemma, parts[1].lemma, parts[2].lemma, parts[0].lemma]
-        .join(' ');
+    return [
+      for (final part in parts.skip(3)) part.lemma,
+      parts[1].lemma,
+      parts[2].lemma,
+      parts[0].lemma
+    ].join(' ');
   }
   // "It is good that he bought a car": that he a car bought, good.
   if (parts.length > 1 &&
@@ -1754,7 +1796,8 @@ String? _inOrder(String text, List<Entry> parts) {
       parts.any((part) => RegExp(r'(گىن|كىن|غىن|قىن|ىش|لىك)(ى|ىڭىز|ىم|ىمىز)$')
           .hasMatch(part.lemma))) {
     final done = parts.indexWhere((part) =>
-        RegExp(r'(گىن|كىن|غىن|قىن|ىش|لىك)(ى|ىڭىز|ىم|ىمىز)$').hasMatch(part.lemma));
+        RegExp(r'(گىن|كىن|غىن|قىن|ىش|لىك)(ى|ىڭىز|ىم|ىمىز)$')
+            .hasMatch(part.lemma));
     return _lemmas([
       ...parts.sublist(0, done),
       ...parts.sublist(done + 1, parts.length - 1),

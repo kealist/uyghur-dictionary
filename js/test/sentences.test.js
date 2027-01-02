@@ -142,3 +142,13 @@ test("you know is not only said for emphasis", () => {
     assert.ok(["بىلىسىز", "تونۇيسىز"].includes(first.lemma), `you know ${what}: ${first.lemma}`);
   }
 });
+
+test("it was him, and it was not, always have an answer", () => {
+  for (const who of ["me", "you", "him", "her", "us", "them"]) {
+    for (const is of ["it is", "it was", "it is not", "it was not", "it isn't", "it wasn't"]) {
+      const found = search(`${is} ${who}`);
+      assert.equal(found[0]?.pos, "pronoun", `${is} ${who}`);
+      assert.equal(found.some((e) => e.lemma.startsWith("ئەمەس")), /n[o']t/.test(is), `${is} ${who}`);
+    }
+  }
+});

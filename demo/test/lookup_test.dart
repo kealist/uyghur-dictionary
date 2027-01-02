@@ -2278,6 +2278,66 @@ void main() {
         'Remember to call your mother',
         'ئانىڭىزغا تېلېفون قىلىشنى ئۇنتۇماڭ'
       ),
+      (
+        'It was him',
+        'ئۇ ئىدى'
+      ),
+      (
+        "It wasn't me",
+        'مەن ئەمەس ئىدىم'
+      ),
+      (
+        'May God protect you',
+        'خۇدا سىزنى قوغدىسۇن'
+      ),
+      (
+        'May you live long',
+        'ئۇزۇن ياشاڭ'
+      ),
+      (
+        'He is not as old as he looks',
+        'كۆرۈنگىنىدەك قېرى ئەمەس'
+      ),
+      (
+        'It is not as easy as you think',
+        'ئويلىغىنىڭىزدەك ئاسان ئەمەس'
+      ),
+      (
+        'Which is better, tea or coffee?',
+        'چاي بىلەن قەھۋەنىڭ قايسىسى ياخشىراق'
+      ),
+      (
+        'Who is taller, you or your brother?',
+        'سىز بىلەن ئاكىڭىزنىڭ قايسىسى ئېگىزرەك'
+      ),
+      (
+        'It is the most important thing in my life',
+        'ھاياتىمدىكى ئەڭ مۇھىم نەرسە'
+      ),
+      (
+        "Don't eat too much",
+        'بەك كۆپ يېمەڭ'
+      ),
+      (
+        'He lives by himself',
+        'يالغۇز ياشايدۇ'
+      ),
+      (
+        'I lost five kilos',
+        'بەش كىلو ئورۇقلىدىم'
+      ),
+      (
+        'There was an earthquake in Hotan last night',
+        'ئاخشام خوتەندە يەر تەۋرىدى'
+      ),
+      (
+        'The shop opens at nine and closes at six',
+        'دۇكان سائەت توققۇزدا ئېچىلىپ سائەت ئالتىدە يېپىلىدۇ'
+      ),
+      (
+        'Good luck with your exam',
+        'ئىمتىھانىڭىزغا ئۇتۇق تىلەيمەن'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
