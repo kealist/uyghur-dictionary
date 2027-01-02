@@ -1,0 +1,54 @@
+// "He didn't eat" has to be in the third person and negative, whatever the verb is: every
+// subject with every verb and tense below, read back from the Uyghur that search gives.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { analyzeText, search } from "../src/index.js";
+
+const verbs = `go went gone,eat ate eaten,drink drank drunk,see saw seen,know knew known,write wrote written,read read read,
+buy bought bought,sell sold sold,give gave given,take took taken,find found found,lose lost lost,sleep slept slept,wake woke woken,
+sit sat sat,stand stood stood,run ran run,swim swam swum,sing sang sung,dance danced danced,cook cooked cooked,wash washed washed,
+open opened opened,close closed closed,work worked worked,play played played,study studied studied,learn learned learned,
+teach taught taught,ask asked asked,answer answered answered,help helped helped,wait waited waited,walk walked walked,
+drive drove driven,fly flew flown,arrive arrived arrived,leave left left,return returned returned,stay stayed stayed,
+die died died,laugh laughed laughed,cry cried cried,believe believed believed,forget forgot forgotten,
+remember remembered remembered,hate hated hated,try tried tried,start started started,finish finished finished,
+stop stopped stopped,break broke broken,fix fixed fixed,build built built,throw threw thrown,catch caught caught,
+bring brought brought,send sent sent,receive received received,pay paid paid,spend spent spent,win won won,fight fought fought,
+listen listened listened,hear heard heard,rest rested rested,paint painted painted,draw drew drawn,climb climbed climbed,
+jump jumped jumped,fall fell fallen,hide hid hidden,steal stole stolen,complain complained complained,refuse refused refused,
+accept accepted accepted,decide decided decided,change changed changed,choose chose chosen,count counted counted,
+translate translated translated,explain explained explained,show showed shown,touch touched touched,push pushed pushed,
+pull pulled pulled,carry carried carried,wear wore worn,knock knocked knocked,shout shouted shouted,cough coughed coughed`
+  .split(/,\s*/).map((verb) => verb.split(" "));
+const subjects = { i: ["1sg", "am", "do"], you: ["2sg-polite", "are", "do"], he: ["3", "is", "does"], we: ["1pl", "are", "do"], they: ["3", "are", "do"] };
+const withS = (verb) => (/(s|sh|ch|x|o)$/.test(verb) ? `${verb}es` : /[^aeiou]y$/.test(verb) ? `${verb.slice(0, -1)}ies` : `${verb}s`);
+const withIng = (verb) => (verb === "die" ? "dying" : /[^e]e$/.test(verb) ? `${verb.slice(0, -1)}ing`
+  : /^(sit|run|swim|stop|win)$/.test(verb) ? `${verb}${verb.at(-1)}ing` : `${verb}ing`);
+const ways = {
+  past: (who, [, past]) => `${who} ${past}`,
+  present: (who, [verb]) => `${who} ${who === "he" ? withS(verb) : verb}`,
+  future: (who, [verb]) => `${who} will ${verb}`,
+  "right now": (who, [verb]) => `${who} ${subjects[who][1]} ${withIng(verb)}`,
+  can: (who, [verb]) => `${who} can ${verb}`,
+  "not past": (who, [verb]) => `${who} didn't ${verb}`,
+  "not present": (who, [verb]) => `${who} ${subjects[who][2]} not ${verb}`,
+  "not future": (who, [verb]) => `${who} won't ${verb}`,
+  "not can": (who, [verb]) => `${who} can't ${verb}`,
+  "asked past": (who, [verb]) => `did ${who} ${verb}`,
+  "asked present": (who, [verb]) => `${subjects[who][2]} ${who} ${verb}`,
+};
+// What is said in a phrase of its own ("I see" is ھىم), or begins one ("I help").
+const phrases = new Set(["i see", "you see", "i know", "you know", "do you know", "you wait", "i help"]);
+
+for (const [way, say] of Object.entries(ways))
+  test(`person and "not" are right in the ${way}`, () => {
+    for (const verb of verbs)
+      for (const who of Object.keys(subjects)) {
+        const english = say(who, verb);
+        if (phrases.has(english)) continue;
+        const [answer] = search(english), readings = analyzeText(answer?.lemma ?? "").at(-1)?.readings ?? [];
+        const fits = readings.some(({ tags }) => tags.includes(subjects[who][0]) && tags.includes("negative") === way.startsWith("not ")
+          && (!way.startsWith("asked") || tags.some((tag) => tag.includes("question"))));
+        assert.ok(fits, `${english}: ${answer?.lemma}`);
+      }
+  });
