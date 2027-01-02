@@ -135,3 +135,10 @@ test("what he does, my brother does in the same words", () => {
   for (const does of ["failed the exam", "will fail the exam", "got a good mark", "missed the bus", "will miss the bus", "went up the stairs", "goes up the stairs", "made me eat bread", "is late for school", "hit the nail", "knows me very well", "took it two days ago", "is never late", "has been here for an hour"])
     assert.deepEqual(said(`my brother ${does}`), said(`he ${does}`), does);
 });
+
+test("you know is not only said for emphasis", () => {
+  for (const what of ["me", "him", "my brother", "the teacher", "everything", "it", "I am here", "where he is", "Uyghur", "how to swim"]) {
+    const [first] = search(`you know ${what}`);
+    assert.ok(["بىلىسىز", "تونۇيسىز"].includes(first.lemma), `you know ${what}: ${first.lemma}`);
+  }
+});

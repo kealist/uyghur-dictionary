@@ -639,6 +639,17 @@ String? _ordered(String text, List<Entry> parts) {
           parts[1].lemma.startsWith('كېچىك') && asked.contains(' hour'))) {
     return _lemmas([parts[0], parts[2], parts[1]]);
   }
+  // "It is cold, you know": that is said last.
+  if (parts.length > 1 &&
+      parts.last.lemma == 'جۇمۇ' &&
+      asked.endsWith(' you know')) {
+    final said = parts.sublist(0, parts.length - 1);
+    final first = said.length < 2
+        ? _lemmas(said)
+        : inUyghurOrder(
+            asked.replaceFirst(RegExp(r',? you know$'), ''), said);
+    if (first != null) return '$first جۇمۇ';
+  }
   // "Was he late for work" is ئىشقا كېچىكتىمۇ.
   final lateAt = parts.indexWhere((e) => e.lemma.startsWith('كېچىك'));
   if (lateAt >= 0 &&

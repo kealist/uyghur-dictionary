@@ -2066,6 +2066,38 @@ void main() {
         'My brother has long black hair',
         'ئاكامنىڭ ئۇزۇن قارا چېچى بار'
       ),
+      (
+        'You know my brother',
+        'ئاكامنى تونۇيسىز'
+      ),
+      (
+        'You know where he is',
+        'ئۇنىڭ قەيەردە ئىكەنلىكىنى بىلىسىز'
+      ),
+      (
+        'I know him very well',
+        'ئۇنى بەك ياخشى تونۇيمەن'
+      ),
+      (
+        'It is cold, you know',
+        'سوغۇق جۇمۇ'
+      ),
+      (
+        'I left a message',
+        'ئۇچۇر قالدۇردۇم'
+      ),
+      (
+        'I hit the nail',
+        'مىخنى ئۇردۇم'
+      ),
+      (
+        'I am not always late',
+        'دائىم كېچىكمەيمەن'
+      ),
+      (
+        'He works and studies',
+        'ئىشلەپ ئۆگىنىدۇ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

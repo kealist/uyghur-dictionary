@@ -1754,7 +1754,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       for (const frame of frames) {
         const head = found[2] === idiom[frame.form ?? "now"] && frame.pattern.exec(found[1] ?? "");
         if (!head || (frame.order && idiom.noOrder) || (idiom.who && (frame.order || !new RegExp(`^(?:${idiom.who})$`).test(head[1])))) continue;
-        const who = frame.order ? "you" : head[1], parts = answersTo(`${who} ${idiom.was} ${found[3]}`);
+        const who = frame.order ? "you" : head[1], past = `${who} ${idiom.was} ${found[3]}`;
+        // "I hit the nail" is past already.
+        if (past === said) continue;
+        const parts = answersTo(past);
         for (let i = 0; i < parts.length; i++) {
           const lemma = inTense(parts[i].lemma, idiom.stem ?? (parts[i].pos === "verb" ? parts[i].stem : ""), frame, told);
           if (!lemma) continue;

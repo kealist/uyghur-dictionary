@@ -4441,7 +4441,10 @@ class UyghurDictionary {
           continue;
         }
         final who = isOrder ? 'you' : head[1]!, tail = found[3]!;
-        final parts = _answersTo('$who ${idiom['was']} $tail');
+        final past = '$who ${idiom['was']} $tail';
+        // "I hit the nail" is past already.
+        if (past == said) continue;
+        final parts = _answersTo(past);
         for (var i = 0; i < parts.length; i++) {
           final part = parts[i];
           final lemma = _inTense(

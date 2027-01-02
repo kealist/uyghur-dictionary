@@ -2702,7 +2702,10 @@ public sealed partial class UyghurDictionary
                 if (found.Groups[2].Value != idiom.In(frame.Form) || frame.Head.Match(found.Groups[1].Value) is not { Success: true } head) continue;
                 if ((frame.IsOrder && idiom.NoOrder) || (idiom.Who is not null && (frame.IsOrder || !idiom.Who.IsMatch(head.Groups[1].Value)))) continue;
                 var (who, tail) = (frame.IsOrder ? "you" : head.Groups[1].Value, found.Groups[3].Value);
-                var parts = AnswersTo($"{who} {idiom.Was} {tail}");
+                var past = $"{who} {idiom.Was} {tail}";
+                // "I hit the nail" is past already.
+                if (past == said) continue;
+                var parts = AnswersTo(past);
                 for (var i = 0; i < parts.Count; i++)
                 {
                     var part = parts[i];
