@@ -215,7 +215,8 @@ String? _ordered(String text, List<Entry> parts) {
   // "Call me later": when comes before the call.
   if (parts.length == 2 &&
       parts[0].lemma == 'ماڭا تېلېفون قىلىڭ' &&
-      parts[1].pos != 'verb') {
+      (parts[1].pos != 'verb' ||
+          RegExp(r'(غان|قان|گەن|كەن)د[اە]$').hasMatch(parts[1].lemma))) {
     return _lemmas([parts[1], parts[0]]);
   }
   // "In the city center"
