@@ -131,6 +131,11 @@
       ]
     },
     "plainer": [
+      {"said":"^let'?s (watch|settle|slip|sense)((?: .+)?)$","as":"let us $1$2"},
+      {"said":"^(.+ (?:always|often|usually|sometimes)) thanks (.+)$","as":"$1 helps $2","cut":"ياردەم بېرىدۇ","put":"رەھمەت ئېيتىدۇ","back":[["helps","thanks"]]},
+      {"said":"^(.+ never) thanks (.+)$","as":"$1 helps $2","cut":"ياردەم بەرمەيدۇ","put":"رەھمەت ئېيتمايدۇ","back":[["helps","thanks"]]},
+      {"said":"^(if (?:he|she|it|(?:the|my|your|his|her|our|their) [a-z]+)) thanks (.+)$","as":"$1 helps $2","cut":"ياردەم بەرسە","put":"رەھمەت ئېيتسا","back":[["helps","thanks"]]},
+      {"said":"^(.+) (has|have|had) borne (.+)$","as":"$1 $2 endured $3","back":[["endured","borne"]]},
       {"said":"^where is (?:the )?(happiness|kindness|illness|sadness|madness|loneliness|laziness|patience|silence|foundation)$","as":"#قەيەردە=where=adverb | =$1"},
       {"said":"^is (?:the )?(happiness|kindness|illness|sadness|madness|loneliness|laziness|patience|silence|foundation) ([a-z]+)$","as":"=$1 | is it $2","back":[["is it","is"]]},
       {"said":"^(i|we|they) beat (me|you|him|her|us|them)$","as":"$1 hit $2","back":[["hit","beat"]]},

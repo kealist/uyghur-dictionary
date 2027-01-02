@@ -1111,11 +1111,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   /** A verb without the "again" of "reread" or the "wrongly" of "misread". */
   const withoutBefore = (word) => { const before = Object.values(grammar.english.derived.before).find((one) => word.startsWith(`${one} `)); return before ? word.slice(before.length + 1) : word; };
   /** The forms of a verb carrying exactly these tags, e.g. conjugate("كەلمەك", ["past", "1sg"]). */
+  const causativeOf = (word) => ["ماق", "مەك"].flatMap((end) => analyze(word + end)).find((one) => one.pos === "verb" && one.tags.join() === "causative,infinitive" && one.stem !== word)?.stem;
   const conjugate = (word, tags) => {
     // "Reread" is no verb of the dictionary, but its forms are those of "read".
     const bareVerb = withoutBefore(word);
     if (bareVerb !== word && !mainOf(word).some((w) => w.pos === "verb")) return conjugate(bareVerb, tags).map((form) => word.slice(0, -bareVerb.length) + form);
-    const verbs = mainOf(word).filter((w) => w.pos === "verb"), forms = inflect(verbs, tags), { stem, beforeVowel, vowels } = grammar.linked;
+    const verbs = mainOf(word).filter((w) => w.pos === "verb");
+    // "Make beg", يالۋۇرت, is no word of the dictionary, but is built on يالۋۇر.
+    if (!verbs.length) {
+      const on = causativeOf(word);
+      return on ? conjugate(on, ["causative", ...tags]).filter((form) => form.startsWith(word.slice(0, -1))).slice(0, 1) : [];
+    }
+    const forms = inflect(verbs, tags), { stem, beforeVowel, vowels } = grammar.linked;
     const whole = verbs[0]?.stem ?? "";
     if (whole !== stem && !whole.endsWith(` ${stem}`)) return forms;
     const linked = inflect(mainOf(beforeVowel).filter((w) => w.pos === "verb"), tags).filter((form) => vowels.includes(form[beforeVowel.length] ?? "-"));
@@ -4475,7 +4482,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
       // "I have written it" is about writing, and "she is covering it" and "are you following me" about doing so.
       const isAskedDoing = at > 0 && all[at]?.endsWith("ing") && (being.includes(all[0]) || being.includes(all[1])) && !articles.includes(all[at - 1]) && (isPerson(at - 1) || nounEnd === at);
-      if (size === 1 && at < all.length && (isActed === "had" || (found?.pos !== "verb" && (isActed || ((isDoing || isAskedDoing) && (isObjectAt(all, at + 1) || grammar.english.alwaysDoing.includes(all[at]))))))) found = doneVerb(all[at]) ?? found;
+      if (size === 1 && at < all.length && (isActed === "had" || (found?.pos !== "verb" && (isActed || (relative && !relative.isBare && at === relative.at + 1 && all[at].endsWith("ed") && isObjectAt(all, at + 1)) || ((isDoing || isAskedDoing) && (isObjectAt(all, at + 1) || grammar.english.alwaysDoing.includes(all[at]))))))) found = doneVerb(all[at]) ?? found;
       // "Dry your hands" is what to do with them.
       if ((at === 0 ? !followsThe : (wasOrder && all[at - 1] === "and") || all[at - 1] === "please") && size === 1 && found?.pos === "adjective" && afterAction.includes(all[at + 1])) found = searchPhrase(`to ${all[at]}`, all[at]).find((entry) => entry.pos === "verb" && objects.verbs.includes(entry.stem)) ?? found;
       // "Very patient" and "so light" tell how something is.
@@ -4574,6 +4581,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         gives = acts && objects.givers.includes(found.stem);
         if (acts && isTired) takes = "ablative";
         if (acts && whom.ask.includes(found.stem)) takes = isSomeoneAt(at + size) || hasWho(at) ? "ablative" : "accusative";
+        // "He made me beg" is done to me.
+        if (acts && !takes && all[at]?.startsWith("make_")) takes = "accusative";
         const who = acts && hasWho(at) && (takes || gives) ? answers.findLastIndex((answer) => answer?.lemma === whom.who.nominative) : -1;
         if (who >= 0) answers[who] = { ...inWords(whom.who[takes ?? "dative"], ["who", "whom"].includes(all[0]) ? all[0] : all[at - 2]), pos: "pronoun", stem: answers[who].stem };
         // "He left the room" and "he came out of the room" are ئۆيدىن.

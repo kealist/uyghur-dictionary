@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { analyzeText, search } from "../src/index.js";
+import { analyzeText, conjugate, search } from "../src/index.js";
 
 const verbs = `go went gone,eat ate eaten,drink drank drunk,see saw seen,know knew known,write wrote written,read read read,
 buy bought bought,sell sold sold,give gave given,take took taken,find found found,lose lost lost,sleep slept slept,wake woke woken,
@@ -161,5 +161,16 @@ test("what someone is doing to somebody is a verb, in questions too", () => {
         assert.ok(found.some((e) => e.pos === "verb" && e.lemma.includes("ۋات")), `${asked} ${doing} ${whom}`);
       }
     }
+  }
+});
+
+test("verbs that make someone do something have every form, though no dictionary lists them", () => {
+  assert.deepEqual(conjugate("يالۋۇرت", ["past", "3"]), ["يالۋۇرتتى"]);
+  assert.deepEqual(conjugate("يالۋۇرت", ["negative", "present-future", "3"]), ["يالۋۇرتمايدۇ"]);
+  assert.deepEqual(conjugate("كىتاب", ["past", "3"]), []);
+  for (const verb of ["beg", "suffer", "run", "live", "shout", "smile", "climb", "cough", "ask", "return"]) {
+    const found = search(`he made me ${verb}`);
+    assert.ok(/[دت]ى$/.test(found[0].lemma), verb);
+    assert.ok(found.some((e) => e.meanings[0] === "me"), verb);
   }
 });

@@ -13001,6 +13001,11 @@ class UyghurDictionary {
           (isActed == 'had' ||
               found?.pos != 'verb' &&
                   (isActed != null ||
+                      relative != null &&
+                          !relative.$4 &&
+                          at == relative.$1 + 1 &&
+                          all[at].endsWith('ed') &&
+                          _isObjectAt(all, at + 1) ||
                       (isDoing || isAskedDoing) &&
                           (_isObjectAt(all, at + 1) ||
                               (_english['alwaysDoing'] as List)
@@ -13282,6 +13287,10 @@ class UyghurDictionary {
                             ? 'genitive'
                             : null;
         if (acts && isTired) takes = 'ablative';
+        // "He made me beg" is done to me.
+        if (acts && takes == null && all[at].startsWith('make_')) {
+          takes = 'accusative';
+        }
         gives = acts && (objects['givers'] as List).contains(found.stem);
         if (acts && (whom['ask'] as List).contains(found.stem)) {
           takes =
@@ -14169,6 +14178,20 @@ class UyghurDictionary {
     return true;
   }
 
+  /// What يالۋۇرت is built on: يالۋۇر.
+  String? _causativeOf(String word) {
+    for (final end in const ['ماق', 'مەك']) {
+      for (final one in analyze(word + end)) {
+        if (one.entry.pos == 'verb' &&
+            one.tags.join(',') == 'causative,infinitive' &&
+            one.entry.stem != word) {
+          return one.entry.stem;
+        }
+      }
+    }
+    return null;
+  }
+
   /// The forms of a verb carrying exactly these tags,
   /// e.g. `conjugate('كەلمەك', ['past', '1sg'])`.
   List<String> conjugate(String word, List<String> tags) {
@@ -14178,6 +14201,16 @@ class UyghurDictionary {
     if (bareVerb != word && verbs.isEmpty) {
       final before = word.substring(0, word.length - bareVerb.length);
       return [for (final form in conjugate(bareVerb, tags)) before + form];
+    }
+    // "Make beg", يالۋۇرت, is no word of the dictionary, but is built on يالۋۇر.
+    if (verbs.isEmpty) {
+      final on = _causativeOf(word);
+      if (on == null) return const [];
+      final start = word.substring(0, word.length - 1);
+      return conjugate(on, ['causative', ...tags])
+          .where((form) => form.startsWith(start))
+          .take(1)
+          .toList();
     }
     final forms = _inflect(verbs, tags);
     final whole = verbs.firstOrNull?.stem ?? '';

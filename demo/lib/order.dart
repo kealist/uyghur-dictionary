@@ -446,6 +446,14 @@ String? _ordered(String text, List<Entry> parts) {
       return _lemmas([parts[1], parts[0]]);
     }
   }
+  // "The man who is tired" is ھارغىن ئادەم.
+  if (parts.length == 2 &&
+      parts[0].pos == 'adjective' &&
+      parts[1].pos == 'noun' &&
+      RegExp(r'^(the|a|an) [a-z]+ (who|that|which) (is|are) [a-z]+$')
+          .hasMatch(asked)) {
+    return _lemmas(parts);
+  }
   // "In the city center"
   if (parts.length == 2 &&
       parts[0].lemma.endsWith('نىڭ') &&

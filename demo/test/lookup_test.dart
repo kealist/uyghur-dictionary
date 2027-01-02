@@ -2362,6 +2362,31 @@ void main() {
         'I hit him every day',
         'ھەر كۈنى ئۇنى ئۇرىمەن'
       ),
+      (
+        'The man who fixed it',
+        'ئۇنى ئوڭشىغان ئادەم'
+      ),
+      (
+        'The people who separated us',
+        'بىزنى ئايرىغان كىشىلەر'
+      ),
+      (
+        'He made me run',
+        'مېنى يۈگۈرتتى'
+      ),
+      (
+        'He made the child run',
+        'بالىنى يۈگۈرتتى'
+      ),
+      (
+        "Don't make me beg",
+        'مېنى يالۋۇرتماڭ'
+      ),
+      (
+        'He always thanks his mother',
+        'دائىم ئانىسىغا رەھمەت ئېيتىدۇ'
+      ),
+      ('The man who is tired', 'ھارغىن ئادەم'),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

@@ -6279,7 +6279,7 @@ public sealed partial class UyghurDictionary
             }
             // "I have written it" is about writing, and "she is covering it" and "are you following me" about doing so.
             var isAskedDoing = at > 0 && at < all.Length && all[at].EndsWith("ing", StringComparison.Ordinal) && (_being.Contains(all[0]) || _being.Contains(all[1])) && all[at - 1] is not ("a" or "an" or "the") && (_persons.ContainsKey(all[at - 1]) || nounEnd == at);
-            if (size == 1 && (isActed == "had" || (found?.Pos != "verb" && (isActed is not null || ((isDoing || isAskedDoing) && (IsObjectAt(all, at + 1) || _alwaysDoing.Contains(all[at]))))))) found = DoneVerb(all[at]) ?? found;
+            if (size == 1 && (isActed == "had" || (found?.Pos != "verb" && (isActed is not null || (relative is { IsBare: false } told && at == told.At + 1 && all[at].EndsWith("ed", StringComparison.Ordinal) && IsObjectAt(all, at + 1)) || ((isDoing || isAskedDoing) && (IsObjectAt(all, at + 1) || _alwaysDoing.Contains(all[at]))))))) found = DoneVerb(all[at]) ?? found;
             // "Very patient" and "so light" tell how something is.
             if (size == 1 && found?.Pos == "noun" && at > 0 && _asQuality.Contains(all[at]) && _degrees.Contains(all[at - 1]))
                 found = SearchPhrase(all[at], all[at]).FirstOrDefault(entry => entry.Pos == "adjective") ?? found;
@@ -6378,6 +6378,8 @@ public sealed partial class UyghurDictionary
                     // "They prevented the war" is ئۇرۇشنىڭ ئالدىنى ئالدى.
                     : _ownerVerbs.Contains(found.Stem) && !(at + size < all.Length && all[at + size] is "me" or "you" or "us") ? "genitive" : null;
                 if (acts && isTired) takes = "ablative";
+                // "He made me beg" is done to me.
+                if (acts && takes is null && all[at].StartsWith("make_", StringComparison.Ordinal)) takes = "accusative";
                 gives = acts && _givers.Contains(found.Stem);
                 if (acts && _whomAsk.Contains(found.Stem)) takes = IsSomeoneAt(at + size) || HasWho(at) ? "ablative" : "accusative";
                 if (acts && HasWho(at) && (takes is not null || gives) && answers.FindLastIndex(answer => answer?.Lemma == _whomCases["who"]["nominative"]) is >= 0 and var asked1)
@@ -6811,6 +6813,10 @@ public sealed partial class UyghurDictionary
         // "Reread" is no verb of the dictionary, but its forms are those of "read".
         var bareVerb = WithoutBefore(word);
         if (bareVerb != word && verbs.Count == 0) return [.. Conjugate(bareVerb, tags).Select(form => word[..^bareVerb.Length] + form)];
+        // "Make beg", يالۋۇرت, is no word of the dictionary, but is built on يالۋۇر.
+        if (verbs.Count == 0)
+            return new[] { "ماق", "مەك" }.SelectMany(end => Analyze(word + end)).FirstOrDefault(one => one.Entry.Pos == "verb" && string.Join(",", one.Tags) == "causative,infinitive" && one.Entry.Stem != word) is { } made
+                ? [.. Conjugate(made.Entry.Stem, ["causative", .. tags]).Where(form => form.StartsWith(word[..^1], StringComparison.Ordinal)).Take(1)] : [];
         var forms = Inflect(verbs, tags);
         var whole = verbs.Count > 0 ? verbs[0].Stem : "";
         var (stem, before, vowels) = _linked;
