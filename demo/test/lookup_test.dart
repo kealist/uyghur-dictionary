@@ -2395,6 +2395,50 @@ void main() {
       ('He walked past the house', 'ئۆيدىن ئۆتتى'),
       ('Two guards came', 'ئىككى قاراۋۇل كەلدى'),
       ('The past year was good', 'ئۆتكەن يىل ياخشى ئىدى'),
+      (
+        'I am allergic to milk',
+        'سۈتكە ئاللېرگىيەم بار'
+      ),
+      (
+        'Could you take a picture of us?',
+        'بىزنى سۈرەتكە تارتالامسىز'
+      ),
+      (
+        'After eating dinner, we watched TV',
+        'كەچلىك تاماق يېگەندىن كېيىن، تېلېۋىزور كۆردۇق'
+      ),
+      (
+        'After I ate dinner we watched TV',
+        'مەن كەچلىك تاماق يېگەندىن كېيىن، تېلېۋىزور كۆردۇق'
+      ),
+      (
+        'The more I read, the more I understand',
+        'قانچە ئوقۇسام، شۇنچە چۈشىنىمەن'
+      ),
+      (
+        'The person I love most',
+        'مەن ئەڭ بەك ياخشى كۆرىدىغان كىشى'
+      ),
+      (
+        'What I like most is tea',
+        'مەن ئەڭ بەك ياقتۇرىدىغان نەرسە چاي'
+      ),
+      (
+        'I have to wake up early tomorrow',
+        'ئەتە بالدۇر ئويغىنىشىم كېرەك'
+      ),
+      (
+        'Evil is everywhere',
+        'يامانلىق ھەممە يەردە'
+      ),
+      (
+        'Both of them are right',
+        'ئۇلارنىڭ ئىككىسى توغرا'
+      ),
+      (
+        'He does not know who I am',
+        'مېنىڭ كىم ئىكەنلىكىمنى بىلمەيدۇ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

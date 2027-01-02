@@ -192,8 +192,11 @@ String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
         _asOfHim(text.trim().toLowerCase(), parts) ??
         _asClauses(text.trim().toLowerCase(), parts) ??
         _verbLast(parts))
+    // "Early tomorrow" is ئەتە بالدۇر.
+    ?.replaceFirstMapped(RegExp('(^| )بالدۇر (ئەتە|بۈگۈن|تۈنۈگۈن) '),
+        (m) => '${m[1]}${m[2]} بالدۇر ')
     // "Mr. Smith" is Smith ئەپەندى.
-    ?.replaceFirstMapped(
+    .replaceFirstMapped(
         RegExp(r'(^| )(ئەپەندى|خانىم) ([^ ]+?)(نىڭ|نى|مۇ)?(?= |$)'),
         (m) => RegExp(r'\b(mr|mrs|ms|miss)\b', caseSensitive: false)
                     .hasMatch(text) &&
@@ -451,6 +454,47 @@ String? _ordered(String text, List<Entry> parts) {
       parts[0].pos == 'adjective' &&
       parts[1].pos == 'noun' &&
       RegExp(r'^(the|a|an) [a-z]+ (who|that|which) (is|are) [a-z]+$')
+          .hasMatch(asked)) {
+    return _lemmas(parts);
+  }
+  // "After eating dinner we watched TV": the dinner belongs to the eating.
+  final meal = RegExp(
+          r'^(after|before|when|while) (?:(?:i|you|he|she|we|they) )?[a-z]+ (?:my |your |his |her |our |their )?(breakfast|lunch|dinner|supper),? (.+)$')
+      .firstMatch(asked);
+  if (meal != null &&
+      parts.length > 2 &&
+      parts[0].pos == 'verb' &&
+      _meaning(parts[0]).startsWith(meal[1]!) &&
+      parts[1].pos == 'noun' &&
+      parts[1].meanings.any((m) => m.contains(meal[2]!))) {
+    final rest = parts.length == 3
+        ? parts[2].lemma
+        : inUyghurOrder(meal[3]!, parts.sublist(2));
+    final who =
+        RegExp('^(مەن|سىز|ئۇ|بىز|ئۇلار) (.+)').firstMatch(parts[0].lemma);
+    if (rest != null) {
+      return who == null
+          ? '${parts[1].lemma} ${parts[0].lemma}، $rest'
+          : '${who[1]} ${parts[1].lemma} ${who[2]}، $rest';
+    }
+  }
+  // "Both of them are right"
+  if (parts.length == 2 &&
+      parts[1].pos != 'verb' &&
+      RegExp('^both of (them|us|you) (are|were) ').hasMatch(asked)) {
+    return _lemmas(parts);
+  }
+  // "I don't know who he is"
+  if (parts.length == 2 &&
+      parts[1].lemma.endsWith('نى') &&
+      RegExp(r"^(i|we|they|he|she|you) (?:(?:do|does|did)(?: not|n't|n t) |don t )?(know|knows|knew) who .+ (is|are|am|was|were)$")
+          .hasMatch(asked)) {
+    return _lemmas(parts.reversed.toList());
+  }
+  // "What I like most is tea"
+  if (parts.length == 3 &&
+      parts[1].pos == 'noun' &&
+      RegExp('^what (i|you|he|she|we|they) [a-z]+ (the )?most is ')
           .hasMatch(asked)) {
     return _lemmas(parts);
   }
