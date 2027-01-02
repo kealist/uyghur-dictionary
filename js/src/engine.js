@@ -11,7 +11,7 @@ const ARABIC = /^[\u0620-\u06ff]+$/;
 // Between the halves of a word: a hyphen at the end of a line, or one with a space after it.
 const LINE_END = /^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$/, HALVED = /^[-‐‑]\s+$/, SPACED = /^\s+[-‐‑]\s*$/;
 /** Where a name is said to do something, and where something is done with it. */
-const NAMED_IN = [/^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b/i, /\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)/i];
+const NAMED_IN = [/^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b/i, /\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)/i, /^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) ([a-z]+)\b/i];
 const IN_TEXT = /(?!\ufeff)[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+)*/gu;
 /** A letter that English, Russian and Arabic-script keyboards do not have. */
 const SPECIAL_LETTER = /[^\P{L}a-zа-яё\u0600-\u06ff\ufb50-\ufefe]/u;
@@ -1187,6 +1187,12 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return eachSentence(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
   }
 
+  /** Whether "he yawned" is one verb, so that "Kevin yawned" says what Kevin did. */
+  function doesSo(word) {
+    const answers = answersTo(`he ${word}`);
+    return answers.length === 1 && answers[0].pos === "verb" && answers[0].meanings[0] === `he ${word}`;
+  }
+
   /**
    * "John and I are friends", "I went with Kevin" and "Kevin loves music" are said as of "my brother",
    * ئاكام, and the name is put in its place.
@@ -1196,8 +1202,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     for (const shape of NAMED_IN) {
       const typed = shape.exec(said)?.[1];
       if (!typed) continue;
-      const known = answersTo(typed.toLowerCase())[0];
+      const known = answersTo(typed.toLowerCase())[0], did = shape.exec(said)[2];
       if (known ? known.pos !== "name" : !/^[A-Z]/.test(typed)) continue;
+      // "Kevin yawned": whatever verb it is, "he yawned" has an answer.
+      if (did && !doesSo(did.toLowerCase())) continue;
       const name = typed[0].toUpperCase() + typed.slice(1), own = known ?? { lemma: name, latin: name, stem: name };
       const at = shape.exec(said).index + shape.exec(said)[0].indexOf(typed), parts = search(said.slice(0, at) + "my brother" + said.slice(at + typed.length));
       /** The name as said here, or nothing if its ending goes by the sounds of a name that is not known. */

@@ -21,6 +21,30 @@ void main() {
     expect(inScript('Kevinنى', 'arabic'), 'Kevinنى');
   });
 
+  test('who, what, when, where and with whom make a sentence in any combination',
+      () {
+    for (final who in ['I', 'my brother', 'the teacher', 'Kevin']) {
+      for (final did in [
+        'read the book', 'bought bread', 'saw my friend', 'wrote a long letter', //
+        'gave the book to my sister', 'told me the truth', 'closed the door',
+        'opened the window', 'waited for the bus', 'slept'
+      ]) {
+        for (final how in [
+          'yesterday', 'last week', 'at home', 'in the garden', 'at nine', //
+          'in the morning', 'with my friend', 'every day', 'again', 'slowly',
+          'at home yesterday', 'in the kitchen in the morning', 'after work'
+        ]) {
+          final english = '$who $did $how';
+          final said = sentenceShown(english, searchFor(english));
+          expect(said, isNotNull, reason: english);
+          final last = uyghur.analyzeText(said!).last.readings;
+          expect(last.any((r) => r.entry.pos == 'verb' && r.tags.isNotEmpty), isTrue,
+              reason: '$english: $said');
+        }
+      }
+    }
+  });
+
   test('a sentence ends where the dictionary says it does', () {
     final grammar = jsonDecode(File('../data/grammar.json').readAsStringSync());
     expect([for (final end in sentenceEnds) end.pattern],
@@ -1745,6 +1769,9 @@ void main() {
       ('Say sorry to your sister', 'ئاچىڭىزدىن كەچۈرۈم سوراڭ'),
       ('Call me when you get home', 'سىز ئۆيگە كەلگەندە ماڭا تېلېفون قىلىڭ'),
       ('Can you help me with the dishes', 'قاچا يۇيۇشۇمغا ياردەم قىلالامسىز'),
+      ('Kevin yawned', 'Kevin ئەسنىدى'),
+      ('Kevin opens the door', 'Kevin ئىشىكنى ئاچىدۇ'),
+      ('I wrote a long letter in the garden', 'باغدا ئۇزۇن خەت يازدىم'),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

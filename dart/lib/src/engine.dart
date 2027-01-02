@@ -2831,7 +2831,20 @@ class UyghurDictionary {
         r'spoke) with|(?:talk|talked|talking|speak|'
         r'spoke) to) ([a-z]{3,})(?= |\W*$)',
         caseSensitive: false),
+    RegExp(
+        r'^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)'
+        r'([a-z]{3,}) ([a-z]+)\b',
+        caseSensitive: false),
   ];
+
+  /// Whether "he yawned" is one verb, so that "Kevin yawned" says what Kevin did.
+  bool _doesSo(String word) {
+    final answers = _answersTo('he $word');
+    return answers.length == 1 &&
+        answers[0].pos == 'verb' &&
+        answers[0].meanings.first == 'he $word';
+  }
+
   static final _brother = RegExp(r'\bbrother\b', caseSensitive: false);
 
   /// "John and I are friends", "I went with Kevin" and "Kevin loves music" are said as
@@ -2848,6 +2861,8 @@ class UyghurDictionary {
           : !typed.startsWith(RegExp('[A-Z]'))) {
         continue;
       }
+      // "Kevin yawned": whatever verb it is, "he yawned" has an answer.
+      if (found.groupCount > 1 && !_doesSo(found[2]!.toLowerCase())) continue;
       final name = typed[0].toUpperCase() + typed.substring(1);
       final stem = known?.stem ?? name;
       final at = found.start + found[0]!.indexOf(typed);

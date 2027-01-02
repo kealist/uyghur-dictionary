@@ -1110,6 +1110,7 @@ const grammarJson = r'''
       {"said":"^(?:it was )?nice talking (?:to|with) you$","as":"#سىز بىلەن پاراڭلاشقىنىمدىن خۇشالمەن=nice talking to you"},
       {"said":"^(can|could|will) you help me with the dishes$","as":"$1 you help me wash the dishes"},
       {"said":"^give my regards to (me|you|him|her|us|them|(?:my|your|his|her|our|their|the) [a-z]+)$","as":"#سالام ئېيتىڭ=give my regards=verb | =to $1"},
+      {"said":"^(.+ letters?) in ((?:the|a|an|my|your|his|her|our|their|this|that) .+)$","as":"$1 | in $2"},
       {"said":"^(.+) managed to (.+)$","as":"$1 was able to $2","back":[["was able to","managed to"]]},
       {"said":"^(.+) (?:am|is|are) supposed to (.+)$","as":"$1 should $2","back":[["you should","you are supposed to"],["they should","they are supposed to"],["we should","we are supposed to"],["I should","I am supposed to"],["should","is supposed to"]]},
       {"said":"^(.+) (?:was|were) supposed to (.+)$","as":"$1 had to $2","back":[["had to","was supposed to"]]},

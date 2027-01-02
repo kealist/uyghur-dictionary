@@ -1891,7 +1891,12 @@ public sealed partial class UyghurDictionary
     [
         new(@"^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
         new(@"\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        new(@"^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) ([a-z]+)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
     ];
+
+    /// <summary>Whether "he yawned" is one verb, so that "Kevin yawned" says what Kevin did.</summary>
+    private bool DoesSo(string word) =>
+        AnswersTo($"he {word}") is [{ Pos: "verb" } answer] && answer.Meanings[0] == $"he {word}";
 
     /// <summary>
     /// "John and I are friends", "I went with Kevin" and "Kevin loves music" are said as of "my brother",
@@ -1907,6 +1912,8 @@ public sealed partial class UyghurDictionary
             string typed = found.Groups[1].Value, low = typed.ToLowerInvariant();
             var known = AnswersTo(low).FirstOrDefault();
             if (known is not null ? known.Pos != "name" : !char.IsAsciiLetterUpper(typed[0])) continue;
+            // "Kevin yawned": whatever verb it is, "he yawned" has an answer.
+            if (found.Groups.Count > 2 && !DoesSo(found.Groups[2].Value.ToLowerInvariant())) continue;
             var name = char.ToUpperInvariant(typed[0]) + typed[1..];
             var stem = known?.Stem ?? name;
             var at = found.Index + found.Value.IndexOf(typed, StringComparison.Ordinal);
