@@ -478,6 +478,14 @@ String? _ordered(String text, List<Entry> parts) {
       parts[parts.length - 2].lemma == 'بەك') {
     return _lemmas(parts);
   }
+  // "The water will be warm" and "it is getting expensive": the verb is at the end.
+  if (parts.length > 1 &&
+      parts.length < 5 &&
+      RegExp(r' (be|getting|becoming) ').hasMatch(asked) &&
+      parts.last.lemma.startsWith('بول') &&
+      parts.take(parts.length - 1).every((e) => e.pos != 'verb')) {
+    return _lemmas(parts);
+  }
   // "We are out of bread" is نېنىمىز تۈگىدى.
   if (parts.length == 2 &&
       asked.contains(' out of ') &&

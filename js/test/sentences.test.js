@@ -58,3 +58,12 @@ test("after \"is a\" stands what somebody is, not what was done", () => {
     for (const english of [`this is a ${adjective} man`, `he is a ${adjective} man`, `it is a ${adjective} house`, `a ${adjective} man`])
       assert.ok(search(english).length && !search(english).some((entry) => entry.pos === "verb"), english);
 });
+
+test("what somebody will, can and must be has its verb in the right person", () => {
+  const ways = { "i will be": "1sg", "you will be": "2sg-polite", "he will be": "3", "we will be": "1pl", "i won't be": "1sg", "he won't be": "3", "i can be": "1sg" };
+  for (const adjective of "big small young good bad hot clean beautiful strong rich poor happy busy quiet slow empty dry wet calm honest famous useful dangerous".split(" "))
+    for (const [start, person] of Object.entries(ways)) {
+      const answers = search(`${start} ${adjective}`), tags = analyzeText(answers.at(-1)?.lemma ?? "").at(-1)?.readings.flatMap((reading) => reading.tags) ?? [];
+      assert.ok(tags.includes(person), `${start} ${adjective}: ${answers.map((entry) => entry.lemma).join(" ")}`);
+    }
+});
