@@ -426,7 +426,7 @@ void main() {
         ['you (singular, polite)']);
     for (final (english, uyghur) in [
       ('I lost my passport', 'پاسپورتۇمنى يوقاتتىم'),
-      ('my parents live in Kashgar', 'ئاتا-ئانام قەشقەردە ياشايدۇ'),
+      ('my parents live in Kashgar', 'ئاتا-ئانام قەشقەردە تۇرىدۇ'),
       ('the weather is nice today', 'ھاۋا بۈگۈن ئوبدان'),
       ('where can I buy bread', 'نان قەيەردىن سېتىۋالالايمەن'),
       ('I want to go home', 'ئۆيگە قايتىشنى خالايمەن'),
@@ -441,7 +441,7 @@ void main() {
       ('this is my wife', 'بۇ ئايالىم'),
       (
         'my father and my mother live in Kashgar',
-        'ئاتام ۋە ئانام قەشقەردە ياشايدۇ'
+        'ئاتام ۋە ئانام قەشقەردە تۇرىدۇ'
       ),
       ('he came and sat down', 'كېلىپ ئولتۇردى'),
       ('he bought a ring for his wife', 'ئايالى ئۈچۈن ئۈزۈك سېتىۋالدى'),
@@ -554,7 +554,7 @@ void main() {
       ('how much is a kilo of apples', 'بىر كىلو ئالما قانچە پۇل'),
       (
         'I like tea and my brother likes coffee',
-        'چاي ياقتۇرىمەن، ئاكام قەھۋە ياقتۇرىدۇ'
+        'چاي ياخشى كۆرىمەن، ئاكام قەھۋە ياخشى كۆرىدۇ'
       ),
       ('the people I know', 'مەن بىلىدىغان كىشىلەر'),
       ('the first person I met', 'مەن كۆرۈشكەن بىرىنچى ئادەم'),
@@ -707,11 +707,11 @@ void main() {
       ('I only speak a little', 'پەقەت بىر ئاز سۆزلەيمەن'),
       ('I want a room for three nights', 'ئۈچ كېچىلىك ياتاق خالايمەن'),
       ('the man I work with', 'مەن بىلەن ئىشلەيدىغان ئادەم'),
-      ('I met someone I like', 'مەن ياقتۇرىدىغان كىشى بىلەن كۆرۈشتۈم'),
+      ('I met someone I like', 'مەن ياخشى كۆرىدىغان كىشى بىلەن كۆرۈشتۈم'),
       ('I know the man you know', 'سىز بىلىدىغان ئادەمنى تونۇيمەن'),
       ('give me everything you have', 'ماڭا بار نەرسىڭىزنىڭ ھەممىسىنى بېرىڭ'),
       ('I came as soon as I could', 'ئىمكانقەدەر تېز كەلدىم'),
-      ('the woman who lives with me', 'مەن بىلەن ياشايدىغان ئايال'),
+      ('the woman who lives with me', 'مەن بىلەن تۇرىدىغان ئايال'),
       ('English is spoken here', 'ئىنگلىز تىلى بۇ يەردە سۆزلىنىدۇ'),
       ('I am used to getting up early', 'بالدۇر تۇرۇشقا كۆندۈم'),
       ('I know everyone here', 'بۇ يەردىكى ھەممە ئادەمنى تونۇيمەن'),
@@ -801,7 +801,7 @@ void main() {
         'بالىلار ئۆيدە نېمە ئوقۇۋاتىدۇ'
       ),
       ('two of my friends are at home', 'دوستلىرىمنىڭ ئىككىسى ئۆيدە'),
-      ('I like tea more than coffee', 'چاينى قەھۋەدىن بەكرەك ياقتۇرىمەن'),
+      ('I like tea more than coffee', 'چاينى قەھۋەدىن بەكرەك ياخشى كۆرىمەن'),
       ('we ran out of milk', 'سۈتىمىز تۈگەپ قالدى'),
       ('he is old and sick', 'قېرى ۋە كېسەل'),
       ('I made him read the book', 'ئۇنىڭغا كىتابنى ئوقۇتتۇم'),
@@ -850,7 +850,7 @@ void main() {
       ('both my brothers are students', 'ئاكا-ئۇكامنىڭ ئىككىسى ئوقۇغۇچى'),
       (
         'both my sisters live in Kashgar',
-        'ئاچا-سىڭلىمنىڭ ئىككىسى قەشقەردە ياشايدۇ'
+        'ئاچا-سىڭلىمنىڭ ئىككىسى قەشقەردە تۇرىدۇ'
       ),
       ('my alarm clock is broken', 'قوڭغۇراقلىق سائىتىم بۇزۇلدى'),
       ('one day he went to the forest', 'بىر كۈنى ئورمانغا باردى'),
@@ -928,7 +928,7 @@ void main() {
       ('give me my book back', 'كىتابىمنى ماڭا قايتۇرۇڭ'),
       ('i will go home, eat and sleep', 'ئۆيگە قايتىپ، يەپ، ئۇخلايمەن'),
       ('he forced me to eat', 'مېنى يېيىشكە زورلىدى'),
-      ('i like these two books', 'بۇ ئىككى كىتابنى ياقتۇرىمەن'),
+      ('i like these two books', 'بۇ ئىككى كىتابنى ياخشى كۆرىمەن'),
       (
         'i persuaded my father to buy a car',
         'ئاتامنى ماشىنا سېتىۋېلىشقا كۆندۈردۈم'
@@ -957,7 +957,7 @@ void main() {
       ('the shop near my house is closed', 'ئۆيۈمنىڭ يېنىدىكى دۇكان يېپىق'),
       (
         'as far as i know they live in kashgar',
-        'مېنىڭ بىلىشىمچە، قەشقەردە ياشايدۇ'
+        'مېنىڭ بىلىشىمچە، قەشقەردە تۇرىدۇ'
       ),
       ('she earns more than her husband', 'ئېرىدىن كۆپ پۇل تاپىدۇ'),
       ('he is late for school', 'مەكتەپكە كېچىكتى'),
@@ -1010,14 +1010,14 @@ void main() {
       ('the end of this story is sad', 'بۇ ھېكايىنىڭ ئاخىرى غەمكىن'),
       (
         'i do not like the taste of this soup',
-        'بۇ شورپىنىڭ تەمىنى ياقتۇرمايمەن'
+        'بۇ شورپىنىڭ تەمىنى ياخشى كۆرمەيمەن'
       ),
       ('who is the owner of this car', 'بۇ ماشىنىنىڭ ئىگىسى كىم'),
-      ('he lives in a very big house', 'چوپچوڭ ئۆيدە ياشايدۇ'),
+      ('he lives in a very big house', 'چوپچوڭ ئۆيدە تۇرىدۇ'),
       ('he spoke to every student', 'ھەر ئوقۇغۇچىغا سۆز قاتتى'),
       ('she works in another city', 'باشقا شەھەردە ئىشلەيدۇ'),
       ('the door of the biggest house is red', 'ئەڭ چوڭ ئۆينىڭ ئىشىكى قىزىل'),
-      ("he lives in my father's new house", 'ئاتامنىڭ يېڭى ئۆيىدە ياشايدۇ'),
+      ("he lives in my father's new house", 'ئاتامنىڭ يېڭى ئۆيىدە تۇرىدۇ'),
       ('the door of every house is open', 'ھەر ئۆينىڭ ئىشىكى ئوچۇق'),
       ('i went to all the villages', 'ھەممە يېزىلارغا باردىم'),
       ('the man in the car left', 'ماشىنىدىكى ئادەم كەتتى'),
@@ -1092,7 +1092,7 @@ void main() {
         'sorry I do not speak Uyghur well',
         'كەچۈرۈڭ، ئۇيغۇرچە ياخشى سۆزلىمەيمەن'
       ),
-      ('the phone in the office is broken', 'ئىدارىدىكى تېلېفون بۇزۇلدى'),
+      ('the phone in the office is broken', 'ئىشخانىدىكى تېلېفون بۇزۇلدى'),
       ('he always comes home late', 'دائىم ئۆيگە كەچ كېلىدۇ'),
       ('thank you for your help', 'ياردىمىڭىز ئۈچۈن رەھمەت سىزگە'),
       ('he fell in love with a poor girl', 'نامرات قىزغا مۇھەببەت باغلىدى'),
@@ -1180,7 +1180,7 @@ void main() {
       ('I went with him', 'ئۇنىڭ بىلەن كەتتىم'),
       (
         'they lived in the city during the war',
-        'ئۇرۇش جەريانىدا شەھەردە ياشىدى'
+        'ئۇرۇش جەريانىدا شەھەردە تۇردى'
       ),
       ('I bought a car this year', 'بۇ يىل ماشىنا سېتىۋالدىم'),
       ('I saw this film this week', 'بۇ ھەپتە بۇ فىلىمنى كۆردۈم'),
@@ -1209,7 +1209,7 @@ void main() {
         'the children are playing in the garden of the school',
         'بالىلار مەكتەپنىڭ بېغىدا ئويناۋاتىدۇ'
       ),
-      ('I live in the center of the city', 'شەھەرنىڭ مەركىزىدە ياشايمەن'),
+      ('I live in the center of the city', 'شەھەرنىڭ مەركىزىدە تۇرىمەن'),
       ('we sat in the shade of the tree', 'دەرەخنىڭ كۆلەڭگىسىگە ئولتۇردۇق'),
       (
         'I saw him at the gate of the school',
@@ -1398,7 +1398,7 @@ void main() {
       ),
       (
         'the people who live in this city',
-        'بۇ شەھەردە ياشايدىغان كىشىلەر'
+        'بۇ شەھەردە تۇرىدىغان كىشىلەر'
       ),
       (
         'let me know when you arrive',
@@ -1430,11 +1430,11 @@ void main() {
       ),
       (
         'he likes this book',
-        'بۇ كىتابنى ياقتۇرىدۇ'
+        'بۇ كىتابنى ياخشى كۆرىدۇ'
       ),
       (
         'he likes this book best',
-        'بۇ كىتابنى ئەڭ بەك ياقتۇرىدۇ'
+        'بۇ كىتابنى ئەڭ بەك ياخشى كۆرىدۇ'
       ),
       (
         'is this the book you wanted',
@@ -1656,7 +1656,7 @@ void main() {
       ('I saw Kevin yesterday', 'تۈنۈگۈن Kevinنى كۆردۈم'),
       ('Kevin has a car', 'Kevinنىڭ ماشىنىسى بار'),
       ('I went with John', 'جون بىلەن كەتتىم'),
-      ('Kevin lives in Kashgar', 'Kevin قەشقەردە ياشايدۇ'),
+      ('Kevin lives in Kashgar', 'Kevin قەشقەردە تۇرىدۇ'),
       ('John and I are friends', 'جون بىلەن مەن دوستمىز'),
       ('He told me that he would come', 'ماڭا ئۇنىڭ كېلىدىغانلىقىنى ئېيتتى'),
       ('Before I go to bed I read a book', 'مەن يېتىشتىن بۇرۇن، كىتاب ئوقۇيمەن'),
@@ -1673,7 +1673,7 @@ void main() {
       ('I speak Uighur', 'ئۇيغۇرچە سۆزلەيمەن'),
       ('I have lived here since I was a child', 'بۇ يەردە بالىلىقىمدىن بېرى ياشايمەن'),
       ('He explained why he was late', 'ئۇنىڭ نېمىشقا كېچىككەنلىكىنى چۈشەندۈردى'),
-      ('I am sure you will like it', 'سىزنىڭ ئۇنى ياقتۇرىدىغىنىڭىز ئېنىق'),
+      ('I am sure you will like it', 'سىزنىڭ ئۇنى ياخشى كۆرىدىغىنىڭىز ئېنىق'),
       ('You can sit anywhere', 'خالىغان يەرگە ئولتۇرالايسىز'),
       ('How beautiful she is', 'قانداق گۈزەل'),
       ('What a beautiful day', 'نېمانداق گۈزەل كۈن'),
@@ -1714,7 +1714,7 @@ void main() {
       ('During the winter we stay home', 'قىشتا ئۆيدە تۇرىمىز'),
       ('It is twenty degrees today', 'بۈگۈن يىگىرمە دەرىجە'),
       ('What books do you read', 'قايسى كىتابنى ئوقۇيسىز'),
-      ('What color do you like', 'قايسى رەڭنى ياقتۇرىسىز'),
+      ('What color do you like', 'قايسى رەڭنى ياخشى كۆرىسىز'),
       ('Where have you been', 'قەيەردە ئىدىڭىز'),
       ('When was this built', 'بۇ قاچان قۇرۇلدى'),
       ('When was the house built', 'ئۆي قاچان قۇرۇلدى'),
@@ -1730,7 +1730,7 @@ void main() {
       ('Try this food', 'بۇ تاماقنى تېتىپ بېقىڭ'),
       ('He is much older than me', 'مەندىن خېلى چوڭ'),
       ('It is much colder today', 'بۈگۈن خېلى سوغۇقراق'),
-      ('I like this more', 'بۇنى كۆپرەك ياقتۇرىمەن'),
+      ('I like this more', 'بۇنى كۆپرەك ياخشى كۆرىمەن'),
       ('My room is the same as yours', 'ئۆيۈم سىزنىڭكىگە ئوخشاش'),
       ('This is the biggest city in China', 'بۇ جۇڭگودىكى ئەڭ چوڭ شەھەر'),
       ('Which is the longest river', 'قايسى ئەڭ ئۇزۇن دەريا'),
@@ -1748,7 +1748,7 @@ void main() {
       ('Hey, wait!', 'ھەي، ساقلاپ تۇرۇڭ!'),
       ('First wash your hands, then eat', 'ئاۋۋال قوللىرىڭىزنى يۇيۇڭ، ئاندىن يەڭ'),
       ('Maybe he is at home', 'بەلكىم ئۆيدە'),
-      ('I live in the U.S. now', 'ھازىر ئامېرىكىدا ياشايمەن'),
+      ('I live in the U.S. now', 'ھازىر ئامېرىكىدا تۇرىمەن'),
       ('I am learning French', 'فرانسۇزچە ئۆگىنىۋاتىمەن'),
       ('My wife is Japanese', 'ئايالىم ياپون'),
       ('My Japanese friend is here', 'ياپون دوستۇم بۇ يەردە'),
@@ -1769,11 +1769,11 @@ void main() {
       ('My mother helped me cook', 'ئانام ماڭا پىشۇرۇشۇمغا ياردەم بەردى'),
       (
         'I am from America and I live in Kashgar.',
-        'ئامېرىكىدىنمەن، قەشقەردە ياشايمەن.'
+        'ئامېرىكىدىنمەن، قەشقەردە تۇرىمەن.'
       ),
       (
         'Hi, my name is Adam. I am from America and I live in Kashgar.',
-        'سالام، مېنىڭ ئىسمىم Adam. ئامېرىكىدىنمەن، قەشقەردە ياشايمەن.'
+        'سالام، مېنىڭ ئىسمىم Adam. ئامېرىكىدىنمەن، قەشقەردە تۇرىمەن.'
       ),
       ('What plans do you have for tomorrow', 'ئەتە ئۈچۈن نېمە پىلانىڭىز بار'),
       ('I came and he left', 'مەن كەلدىم، ئۇ كەتتى'),
@@ -1999,11 +1999,11 @@ void main() {
       ),
       (
         'Did you use to live in Turkey?',
-        'تۈركىيەدە ياشايتتىڭىزمۇ'
+        'تۈركىيەدە تۇراتتىڭىزمۇ'
       ),
       (
         "I didn't use to live in Turkey",
-        'بۇرۇن تۈركىيەدە ياشىمىدىم'
+        'بۇرۇن تۈركىيەدە تۇرمىدىم'
       ),
       (
         "He didn't say he will come",
@@ -2211,7 +2211,7 @@ void main() {
       ),
       (
         'How many people live in this city?',
-        'بۇ شەھەردە قانچە ئادەم ياشايدۇ'
+        'بۇ شەھەردە قانچە ئادەم تۇرىدۇ'
       ),
       (
         'Can you teach me how to dance?',
@@ -2343,7 +2343,7 @@ void main() {
       ),
       (
         'He lives by himself',
-        'يالغۇز ياشايدۇ'
+        'يالغۇز تۇرىدۇ'
       ),
       (
         'I lost five kilos',
@@ -2444,7 +2444,7 @@ void main() {
       ),
       (
         'What I like most is tea',
-        'مەن ئەڭ بەك ياقتۇرىدىغان نەرسە چاي'
+        'مەن ئەڭ بەك ياخشى كۆرىدىغان نەرسە چاي'
       ),
       (
         'I have to wake up early tomorrow',
@@ -2472,7 +2472,7 @@ void main() {
       ),
       (
         'You like tea, right?',
-        'چاي ياقتۇرىسىز، شۇنداقمۇ'
+        'چاي ياخشى كۆرىسىز، شۇنداقمۇ'
       ),
       (
         'Please, close the window',
@@ -2678,6 +2678,22 @@ void main() {
         'It is the first time I have seen it',
         'تۇنجى قېتىم ئۇنى كۆردۈم'
       ),
+      (
+        'My friend is still a soldier',
+        'دوستۇم تېخى ئەسكەر'
+      ),
+      (
+        'Twelve is an even number',
+        'ئون ئىككى جۈپ سان'
+      ),
+      (
+        'I study at school',
+        'مەكتەپتە ئوقۇيمەن'
+      ),
+      (
+        'He left the office',
+        'ئىشخانىدىن كەتتى'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
@@ -2699,7 +2715,7 @@ void main() {
       ('the bus is too slow', 'ئاپتوبۇس بەك ئاستا'),
       ('he runs too slowly', 'بەك ئاستا يۈگۈرىدۇ'),
       ('she looks very sick', 'بەك كېسەل كۆرۈنىدۇ'),
-      ('I live in a white house', 'ئاق ئۆيدە ياشايمەن'),
+      ('I live in a white house', 'ئاق ئۆيدە تۇرىمەن'),
       ('I know the right answer', 'توغرا جاۋابنى بىلىمەن'),
       ('is your father patient', 'ئاتىڭىز تاقەتلىكمۇ'),
       ('my father became old', 'ئاتام قېرىدى'),
@@ -2713,7 +2729,7 @@ void main() {
         'ئاتامنىڭ ياردىمىسىز ياشىيالمايمىز'
       ),
       ('he is passing the salt', 'تۇزنى بېرىۋاتىدۇ'),
-      ('children like milk', 'بالىلار سۈت ياقتۇرىدۇ'),
+      ('children like milk', 'بالىلار سۈت ياخشى كۆرىدۇ'),
       ('people are good', 'كىشىلەر ياخشى'),
       ('where do birds sleep', 'قۇشلار قەيەردە ئۇخلايدۇ'),
       ('flowers bloom in spring', 'گۈللەر باھاردا ئېچىلىدۇ'),

@@ -222,8 +222,8 @@ String? inUyghurOrder(String text, List<Entry> parts) {
     }
     // "You are not allowed to smoke here": whose doing, where, and what is allowed.
     if (last.startsWith('رۇخسەت قىلىن')) {
-      final doing = before.indexWhere((part) =>
-          RegExp(r'ىش(ى|ىم|ىڭىز|ىمىز)(غا|گە)$').hasMatch(part.lemma));
+      final doing = before.indexWhere(
+          (part) => RegExp(r'ىش(ى|ىم|ىڭىز|ىمىز)(غا|گە)$').hasMatch(part.lemma));
       if (doing > 0) {
         final others = [...before]..removeAt(doing);
         return _lemmas([...others, before[doing], parts.last]);
@@ -3712,7 +3712,8 @@ String? _actions(String text, List<Entry> answers) {
                 .analyze(verb.lemma.split(' ').last)
                 .where((reading) => reading.entry.pos == 'verb')
                 .firstOrNull
-                ?.entry.stem ??
+                ?.entry
+                .stem ??
             verb.stem;
     final converb =
         uyghur.conjugate(stem, const ['converb', 'and-then']).firstOrNull;

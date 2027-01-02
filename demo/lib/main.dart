@@ -16,6 +16,7 @@ import 'english.dart';
 import 'gloss.dart';
 import 'labels.dart';
 import 'order.dart';
+import 'roles.dart';
 import 'phrases.dart';
 import 'practice.dart';
 import 'random.dart';
@@ -962,7 +963,9 @@ String? sentenceShown(String typed, List<Entry> english) {
   // "I am from America and I live in Kashgar": two sentences in one.
   var clauses = text.trim().split(_andThey);
   if (clauses.length != 2) clauses = _twoClauses(text.trim());
-  if (clauses.length != 2) return _twoActions(text.trim(), english);
+  if (clauses.length != 2) {
+    return _twoActions(text.trim(), english) ?? byRole(text, english);
+  }
   // "He came and I left" has to say who: ئۇ كەلدى، مەن كەتتىم.
   const whom = {
     'i': 'مەن', 'you': 'سىز', 'he': 'ئۇ', 'she': 'ئۇ', 'it': 'ئۇ', //
