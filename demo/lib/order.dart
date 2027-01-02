@@ -297,6 +297,14 @@ String? _ordered(String text, List<Entry> parts) {
           RegExp(r'(غان|قان|گەن|كەن)د[اە]$').hasMatch(parts[1].lemma))) {
     return _lemmas([parts[1], parts[0]]);
   }
+  // "Where will your brother be tomorrow" is ئاكىڭىز ئەتە قەيەردە بولىدۇ.
+  if (parts.length > 2 &&
+      asked.startsWith('where will ') &&
+      parts.first.lemma == 'قەيەردە' &&
+      parts.last.lemma.startsWith('بولى')) {
+    return _lemmas(
+        [...parts.sublist(1, parts.length - 1), parts.first, parts.last]);
+  }
   // "In the city center"
   if (parts.length == 2 &&
       parts[0].lemma.endsWith('نىڭ') &&
@@ -638,6 +646,44 @@ String? _ordered(String text, List<Entry> parts) {
       (parts[1].lemma.startsWith('قاپلان') ||
           parts[1].lemma.startsWith('كېچىك') && asked.contains(' hour'))) {
     return _lemmas([parts[0], parts[2], parts[1]]);
+  }
+  // "I need someone to help me" is ماڭا ياردەم بېرىدىغان بىرى كېرەك.
+  if (parts.length > 1 &&
+      parts[0].lemma.endsWith(' بىركىم كېرەك') &&
+      parts[1].lemma.endsWith('دىغان')) {
+    final whom = parts[0].lemma.split(' ').first;
+    return [
+      whom,
+      for (final part in parts.skip(2))
+        if (part.lemma != whom) part.lemma,
+      parts[1].lemma,
+      'بىرى كېرەك'
+    ].join(' ');
+  }
+  // "I am sure he will help us" is ئۇنىڭ بىزگە ياردەم بېرىدىغىنى ئېنىق.
+  if (parts.length == 3 &&
+      parts[0].lemma.startsWith('ئۇنىڭ ') &&
+      parts[0].lemma.endsWith('دىغىنى') &&
+      _takesEnding.hasMatch(parts[1].lemma) &&
+      parts[2].lemma == 'ئېنىق') {
+    return 'ئۇنىڭ ${parts[1].lemma} ${parts[0].lemma.substring(6)} ئېنىق';
+  }
+  // "Most people speak Uyghur here", "I don't know anyone here": where comes first.
+  if (parts.length > 2 &&
+      const ['بۇ يەردە', 'ئۇ يەردە'].contains(parts.last.lemma) &&
+      (asked.startsWith('most people ') || asked.contains(' know any'))) {
+    final rest = parts.sublist(0, parts.length - 1);
+    final said = inUyghurOrder(
+        asked.replaceFirst(RegExp(r' (here|there)$'), ''), rest);
+    if (said != null) return '${parts.last.lemma} $said';
+  }
+  // "Will you be at home tomorrow" is ئەتە ئۆيدە بولامسىز.
+  if (parts.length == 2 &&
+      RegExp(r'^(will|are|is|were|was) .+ (tomorrow|tonight|today|now|yesterday)$')
+          .hasMatch(asked) &&
+      const ['ئەتە', 'بۈگۈن', 'بۈگۈن ئاخشام', 'ھازىر', 'تۈنۈگۈن']
+          .contains(parts[1].lemma)) {
+    return _lemmas([parts[1], parts[0]]);
   }
   // "It is cold, you know": that is said last.
   if (parts.length > 1 &&

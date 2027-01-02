@@ -2098,6 +2098,66 @@ void main() {
         'He works and studies',
         'ئىشلەپ ئۆگىنىدۇ'
       ),
+      (
+        'When will it be ready?',
+        'قاچان تەييار بولىدۇ'
+      ),
+      (
+        'Where will your brother be tomorrow?',
+        'ئاكىڭىز ئەتە قەيەردە بولىدۇ'
+      ),
+      (
+        'Will you be at home tomorrow?',
+        'ئەتە ئۆيدە بولامسىز'
+      ),
+      (
+        'My brother must be sleeping',
+        'ئاكام ئۇخلاۋاتقان بولۇشى كېرەك'
+      ),
+      (
+        'I had my car repaired',
+        'ماشىنامنى رېمونت قىلدۇردۇم'
+      ),
+      (
+        'Something is wrong with my car',
+        'ماشىنامدا چاتاق بار'
+      ),
+      (
+        "I can't make it tomorrow",
+        'ئەتە كېلەلمەيمەن'
+      ),
+      (
+        "He didn't say a word",
+        'بىر سۆزمۇ دېمىدى'
+      ),
+      (
+        "I don't know anyone here",
+        'بۇ يەردە ھېچكىمنى تونۇمايمەن'
+      ),
+      (
+        'I need someone to help me',
+        'ماڭا ياردەم بېرىدىغان بىرى كېرەك'
+      ),
+      (
+        "I'm sure he will help us",
+        'ئۇنىڭ بىزگە ياردەم بېرىدىغىنى ئېنىق'
+      ),
+      (
+        'She put the baby to bed',
+        'بوۋاقنى ئۇخلاتتى'
+      ),
+      (
+        'We ran all the way home',
+        'ئۆيگىچە يۈگۈردۇق'
+      ),
+      (
+        'He stopped working last year',
+        'ئۆتكەن يىل ئىشلەشتىن توختىدى'
+      ),
+      (
+        'My hair is getting long',
+        'چېچىم ئۇزۇن بولۇۋاتىدۇ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
