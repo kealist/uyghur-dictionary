@@ -127,7 +127,9 @@ public sealed partial class UyghurDictionary
     private readonly string[][] _said;
     private readonly Dictionary<string, string> _makes;
     private readonly string _desireStem, _alsoAnd;
-    private readonly Dictionary<string, string> _alsoWhoever;
+    private readonly Dictionary<string, string> _alsoWhoever, _howSoOwn;
+    private readonly string _howSoFrom, _howSoWhy, _howSoHow;
+    private readonly HashSet<string> _howSoNot;
     private readonly Dictionary<string, (string Owner, string End)> _desireEnds;
     private readonly Dictionary<string, string> _desireBeing, _desireWhose;
     private readonly HashSet<string> _notSo, _notAfterNoun, _whole, _notForced;
@@ -424,6 +426,10 @@ public sealed partial class UyghurDictionary
         var desire = english.GetProperty("desire");
         Dictionary<string, string> Desire(string name) => desire.GetProperty(name).EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         (_desireStem, _desireBeing, _desireWhose) = (desire.GetProperty("stem").GetString()!, Desire("being"), Desire("whose"));
+        var howSo = english.GetProperty("howSo");
+        (_howSoFrom, _howSoWhy, _howSoHow) = (howSo.GetProperty("from").GetString()!, howSo.GetProperty("why").GetString()!, howSo.GetProperty("how").GetString()!);
+        _howSoOwn = howSo.GetProperty("own").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+        _howSoNot = [.. howSo.GetProperty("not").EnumerateArray().Select(p => p.GetString()!)];
         var alsoSaid = english.GetProperty("also");
         _alsoAnd = alsoSaid.GetProperty("and").GetString()!;
         _alsoWhoever = alsoSaid.GetProperty("whoever").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
@@ -1941,7 +1947,7 @@ public sealed partial class UyghurDictionary
         var seen = Unseen().Replace(english, "").Replace('\uFEFF', ' ');
         var said = InFull(SimplySaid(Spaces().Replace(seen, " ").Trim()));
         if (AsksSo.Match(said) is { Success: true } asks) return [.. Search(asks.Groups[1].Value), InWords("شۇنداقمۇ", "is that so") with { Pos = "interjection" }];
-        return AsTongues(said, AsChoice(said, AsAlso(said, AsCompared(said, AsGiven(AsDesire(EachSentence(said) ?? CalledOut(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)]))))));
+        return AsTongues(said, AsChoice(said, AsAlso(said, AsCompared(said, AsGiven(AsDesire(AsHowSo(said) ?? EachSentence(said) ?? CalledOut(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)]))))));
     }
 
     [GeneratedRegex(@"\b(?:speak|spoke|know|knew|learn|stud[iy]|read|writ|wrote|teach|taught|underst)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -1949,6 +1955,32 @@ public sealed partial class UyghurDictionary
 
     [GeneratedRegex("^[a-z]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OpeningWord();
+
+    [GeneratedRegex(@"^(.+) why ((?:(?:the|this|that|my|your|his|her|our|their) )?[a-z]+) (is|was|are|were|am) ([a-z]+)[.?!]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex WhySo();
+
+    [GeneratedRegex(@"^(.*(?:know|knows|knew|see|sees|saw|understand|remember|forgot|(?:tell|told|ask|asked) (?:me|him|her|us|them|you))) how ([a-z]+) ((?:(?:the|this|that|my|your|his|her|our|their) )?[a-z]+) (is|was|are|were|am)[.?!]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex HowSo();
+
+    /// <summary>"I know why she is sad" is نېمىشقا كۆڭلى يېرىم ئىكەنلىكىنى, as "where she is" is قەيەردە ئىكەنلىكىنى; "how big it is" قانچىلىك چوڭ.</summary>
+    private IReadOnlyList<Entry>? AsHowSo(string said)
+    {
+        var why = WhySo().Match(said);
+        var how = why.Success ? Match.Empty : HowSo().Match(said);
+        if (!why.Success && !how.Success) return null;
+        var (teller, who, isSo, so) = why.Success ? (why.Groups[1].Value, why.Groups[2].Value, why.Groups[3].Value, why.Groups[4].Value)
+            : (how.Groups[1].Value, how.Groups[3].Value, how.Groups[4].Value, how.Groups[2].Value);
+        var small = so.ToLowerInvariant();
+        if (_howSoNot.Contains(small)) return null;
+        var own = how.Success ? _howSoOwn.GetValueOrDefault(small) : null;
+        var first = own is not null ? null : AnswersTo(small).FirstOrDefault();
+        if (own is null && first?.Pos != "adjective") return null;
+        var parts = AnswersTo($"{teller} where {who} {isSo}");
+        if (parts.Count < 2 || parts[^1].Lemma.IndexOf(_howSoFrom, StringComparison.Ordinal) is var at && at < 0) return null;
+        var last = parts[^1];
+        var asked = own ?? $"{(why.Success ? _howSoWhy : _howSoHow)} {first!.Lemma}";
+        return [.. parts.Take(parts.Count - 1), InWords($"{last.Lemma[..at]}{asked} ئىكەن{last.Lemma[(at + _howSoFrom.Length)..]}", why.Success ? $"why {who} {isSo} {so}" : $"how {so} {who} {isSo}") with { Pos = last.Pos, Stem = last.Stem }];
+    }
 
     /// <summary>"He speaks English and Uyghur" says both alike: ئىنگلىزچە ۋە ئۇيغۇرچە.</summary>
     private IReadOnlyList<Entry> AsTongues(string said, IReadOnlyList<Entry> parts)

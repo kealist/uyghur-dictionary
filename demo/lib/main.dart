@@ -930,7 +930,8 @@ String? sentenceShown(String typed, List<Entry> english) {
   final said = _sentenceShown(typed, english) ?? _asBeside(typed, english);
   if (said != null) {
     // "I think Tom is at home" is توم ئۆيدە دەپ ئويلايمەن.
-    final known = said.replaceFirst(RegExp(r'(?<=.) مەن بىلىمەن$'), ' بىلىمەن');
+    final known = said.replaceFirst(
+        RegExp(r'(?<=.) مەن (?=(?:بىلىمەن|بىلمەيمەن)$)'), ' ');
     final thought = _thinks.hasMatch(typed.trim()) && !said.contains('دەپ')
         ? said.replaceFirst(RegExp(r' ئويلايمەن$'), ' دەپ ئويلايمەن')
         : known;
@@ -983,6 +984,27 @@ final _honestly = RegExp(r'^(?:to be honest|honestly|after all),? (.+)$',
     caseSensitive: false);
 final _in = RegExp(r'[دت][اە]$');
 
+final _howVery = RegExp(r'^how ([a-z]+) (.+) (is|are|was|were|am)[.!]*$',
+    caseSensitive: false);
+final _twoOfThem = RegExp(
+    r'^(?!.*\b(?:has|have|had)\b)(.+) (an?|the) ([a-z]+) ([a-z]+) and (?:an?|the) ([a-z]+) \4([.!?]*)$',
+    caseSensitive: false);
+
+/// "I bought a red apple and a green apple": قىزىل ۋە يېشىل ئالما سېتىۋالدىم.
+String? _twoKinds(RegExpMatch found) {
+  String? of(String kind) =>
+      _together(['${found[1]} ${found[2]} $kind ${found[4]}${found[6]}']);
+  final one = of(found[3]!)?.split(' '), other = of(found[5]!)?.split(' ');
+  if (one == null || other == null || one.length != other.length) return null;
+  final differ = [
+    for (var i = 0; i < one.length; i++)
+      if (one[i] != other[i]) i
+  ];
+  if (differ.length != 1) return null;
+  final at = differ.single;
+  return [...one.take(at + 1), 'ۋە', ...other.skip(at)].join(' ');
+}
+
 /// A whole sentence with something said about it: "it seems that he came" is
 /// قارىغاندا ئۇ كەلدى, "there are only books on the shelf" تەكچىدە پەقەت كىتابلار بار.
 String? _asFramed(String typed, List<Entry> english) {
@@ -1001,6 +1023,23 @@ String? _asFramed(String typed, List<Entry> english) {
         ? null
         : '$lemma${lemma.contains(' ') ? '،' : ''} $said';
   }
+  // "How beautiful this city is" is بۇ شەھەر نېمىدېگەن گۈزەل.
+  final how = _howVery.firstMatch(text);
+  if (how != null && lemma == 'نېمىدېگەن') {
+    final said = _together(['${how[2]} ${how[3]} ${how[1]}'])?.split(' ');
+    return said == null
+        ? null
+        : [...said.take(said.length - 1), lemma, said.last].join(' ');
+  }
+  // "Who did you give it to" is ئۇنى كىمگە بەردىڭىز.
+  if (english.length == 3 &&
+      lemma == 'كىمگە' &&
+      english[1].pos == 'verb' &&
+      english[2].lemma.endsWith('نى')) {
+    return '${english[2].lemma} $lemma ${english[1].lemma}';
+  }
+  final twice = _twoOfThem.firstMatch(text);
+  if (twice != null) return _twoKinds(twice);
   final only = _onlyThere.firstMatch(text);
   if (only != null && (lemma == 'پەقەت' || lemma == 'بىر')) {
     final there = only[2]!.toLowerCase() == 'one' ? 'a ' : '';
@@ -1091,6 +1130,13 @@ String? _asBeside(String typed, List<Entry> english) {
       english[1].lemma == 'تېخى' &&
       _in.hasMatch(english[2].lemma)) {
     return english.map((e) => e.lemma).join(' ');
+  }
+  // "My brother may be at home"
+  if (english.length == 2 &&
+      const ['noun', 'name'].contains(english[0].pos) &&
+      RegExp(r' (مۇمكىن|كېرەك)$').hasMatch(english[1].lemma) &&
+      RegExp(r'^[^,]+ (may|might|must) (not )?be ').hasMatch(text)) {
+    return '${english[0].lemma} ${english[1].lemma}';
   }
   // "I speak English and Uyghur"
   if (english.length > 2 &&

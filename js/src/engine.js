@@ -24,6 +24,8 @@ const NAME_ENDINGS = [
 ];
 /** A name that is called out: "Helen, this is my cousin". */
 const CALLED = /^([A-Z][a-z]{2,}), (?!(?:and|or|but|who|whose|which|where|the|a|an) |[A-Z][a-z]+(?:,| (?:and|or)\b))([^,]+ [^,]+)$/;
+/** "I know why she is sad", "I know how big it is". */
+const WHY_SO = /^(.+) why ((?:(?:the|this|that|my|your|his|her|our|their) )?[a-z]+) (is|was|are|were|am) ([a-z]+)[.?!]*$/i, HOW_SO = /^(.*(?:know|knows|knew|see|sees|saw|understand|remember|forgot|(?:tell|told|ask|asked) (?:me|him|her|us|them|you))) how ([a-z]+) ((?:(?:the|this|that|my|your|his|her|our|their) )?[a-z]+) (is|was|are|were|am)[.?!]*$/i;
 /** "He came too", "he also came". */
 const ALSO = /^(?!.*\b(?:and|but|because|if|when|or|only|not also)\b)([^,;]+?)(?:,? (?:too|also|as well)| also ([^,;]+?))[.?!]*$/i;
 /** Whoever it is about. */
@@ -1229,7 +1231,21 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const said = inFull(simplySaid(seen.replace(/\s+/g, " ").trim()));
     const asks = ASKS_SO.exec(said);
     if (asks) return [...search(asks[1]), { ...inWords("شۇنداقمۇ", "is that so"), pos: "interjection" }];
-    return asTongues(asChoice(asAlso(asCompared(asGiven(asDesire(eachSentence(said) ?? calledOut(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed))), said), said), said), said);
+    return asTongues(asChoice(asAlso(asCompared(asGiven(asDesire(asHowSo(said) ?? eachSentence(said) ?? calledOut(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed))), said), said), said), said);
+  }
+
+  /** "I know why she is sad" is نېمىشقا كۆڭلى يېرىم ئىكەنلىكىنى, as "where she is" is قەيەردە ئىكەنلىكىنى; "how big it is" قانچىلىك چوڭ. */
+  function asHowSo(said) {
+    const why = WHY_SO.exec(said), how = why ? null : HOW_SO.exec(said), rules = grammar.english.howSo;
+    if (!why && !how) return undefined;
+    const [, teller, who, is, so] = why ?? [how[0], how[1], how[3], how[4], how[2]], small = so.toLowerCase();
+    if (rules.not.includes(small)) return undefined;
+    const own = how && Object.hasOwn(rules.own, small) ? rules.own[small] : undefined, first = own ? undefined : answersTo(small)[0];
+    if (!own && first?.pos !== "adjective") return undefined;
+    const parts = answersTo(`${teller} where ${who} ${is}`), last = parts.at(-1);
+    if (parts.length < 2 || !last.lemma.includes(rules.from)) return undefined;
+    const asked = own ?? `${why ? rules.why : rules.how} ${first.lemma}`, meaning = why ? `why ${who} ${is} ${so}` : `how ${so} ${who} ${is}`;
+    return [...parts.slice(0, -1), { ...inWords(last.lemma.replace(rules.from, `${asked} ئىكەن`), meaning), pos: last.pos, stem: last.stem }];
   }
 
   /** "He speaks English and Uyghur" says both alike: ئىنگلىزچە ۋە ئۇيغۇرچە. */

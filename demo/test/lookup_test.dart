@@ -1676,7 +1676,7 @@ void main() {
       ('He explained why he was late', 'ئۇنىڭ نېمىشقا كېچىككەنلىكىنى چۈشەندۈردى'),
       ('I am sure you will like it', 'سىزنىڭ ئۇنى ياخشى كۆرىدىغىنىڭىز ئېنىق'),
       ('You can sit anywhere', 'خالىغان يەرگە ئولتۇرالايسىز'),
-      ('How beautiful she is', 'قانداق چىرايلىق'),
+      ('How beautiful she is', 'ئۇ نېمىدېگەن چىرايلىق'),
       ('What a beautiful day', 'نېمانداق گۈزەل كۈن'),
       ('Be careful with the knife', 'پىچاققا دىققەت قىلىڭ'),
       ('We are out of bread', 'نېنىمىز تۈگىدى'),
@@ -2135,7 +2135,7 @@ void main() {
       ),
       (
         'My brother must be sleeping',
-        'ئاكام ئۇخلاۋاتقان بولۇشى كېرەك'
+        'ئاكام ئۇخلاۋاتقان بولسا كېرەك'
       ),
       (
         'I had my car repaired',
@@ -3177,6 +3177,66 @@ void main() {
       (
         'She is at home resting',
         'ئۇ ئۆيدە ئارام ئېلىۋاتىدۇ'
+      ),
+      (
+        'I bought a red apple and a green apple',
+        'قىزىل ۋە يېشىل ئالما سېتىۋالدىم'
+      ),
+      (
+        "I don't know what to do",
+        'نېمە قىلىشنى بىلمەيمەن'
+      ),
+      (
+        'I have the right to speak',
+        'سۆزلەيدىغان ھوقۇقۇم بار'
+      ),
+      (
+        'I have time to help you',
+        'سىزگە ياردەم بېرىدىغان ۋاقتىم بار'
+      ),
+      (
+        'I know why she is angry',
+        'ئۇنىڭ نېمىشقا خاپا ئىكەنلىكىنى بىلىمەن'
+      ),
+      (
+        "I don't know how big it is",
+        'ئۇنىڭ قانچىلىك چوڭ ئىكەنلىكىنى بىلمەيمەن'
+      ),
+      (
+        'Do you know how old she is?',
+        'ئۇنىڭ نەچچە ياشتا ئىكەنلىكىنى بىلەمسىز'
+      ),
+      (
+        'He must be tired',
+        'ئۇ ھېرىپ كەتكەن بولسا كېرەك'
+      ),
+      (
+        'My brother may be at home',
+        'ئاكام ئۆيدە بولۇشى مۇمكىن'
+      ),
+      (
+        'Tom must be sleeping',
+        'توم ئۇخلاۋاتقان بولسا كېرەك'
+      ),
+      (
+        'How beautiful this city is!',
+        'بۇ شەھەر نېمىدېگەن گۈزەل'
+      ),
+      (
+        'Learning a language is not easy',
+        'تىل ئۆگىنىش ئاسان ئەمەس'
+      ),
+      (
+        'Smoking is bad for your health',
+        'تاماكا چېكىش سالامەتلىككە زىيانلىق'
+      ),
+      (
+        'Swimming is fun',
+        'سۇ ئۈزۈش قىزىق'
+      ),
+      (
+        'Who did you give it to?',
+        'ئۇنى كىمگە بەردىڭىز'
       ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە بارالمايمىز'),

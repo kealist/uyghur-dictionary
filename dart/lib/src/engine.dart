@@ -2871,7 +2871,8 @@ class UyghurDictionary {
                 said,
                 _asCompared(
                     said,
-                    _asGiven(_asDesire(_eachSentence(said) ??
+                    _asGiven(_asDesire(_asHowSo(said) ??
+                        _eachSentence(said) ??
                         _calledOut(said) ??
                         _asBrother(said) ??
                         _keepingName(said) ??
@@ -2879,6 +2880,41 @@ class UyghurDictionary {
                           for (final answer in _answersTo(_joinedByAnd(said)))
                             _asNamed(answer)
                         ]))))));
+  }
+
+  static final _whySo = RegExp(
+      r'^(.+) why ((?:(?:the|this|that|my|your|his|her|our|their) )?[a-z]+) (is|was|are|were|am) ([a-z]+)[.?!]*$',
+      caseSensitive: false);
+  static final _howSo = RegExp(
+      r'^(.*(?:know|knows|knew|see|sees|saw|understand|remember|forgot|(?:tell|told|ask|asked) (?:me|him|her|us|them|you))) how ([a-z]+) ((?:(?:the|this|that|my|your|his|her|our|their) )?[a-z]+) (is|was|are|were|am)[.?!]*$',
+      caseSensitive: false);
+
+  /// "I know why she is sad" is نېمىشقا كۆڭلى يېرىم ئىكەنلىكىنى, as "where she is" is
+  /// قەيەردە ئىكەنلىكىنى; "how big it is" قانچىلىك چوڭ.
+  List<Entry>? _asHowSo(String said) {
+    final why = _whySo.firstMatch(said);
+    final how = why == null ? _howSo.firstMatch(said) : null;
+    if (why == null && how == null) return null;
+    final rules = _english['howSo'] as Map, from = rules['from'] as String;
+    final teller = (why ?? how)![1]!, so = (why?[4] ?? how?[2])!;
+    final who = (why?[2] ?? how?[3])!, isSo = (why?[3] ?? how?[4])!;
+    final small = so.toLowerCase();
+    if ((rules['not'] as List).contains(small)) return null;
+    final own = how == null ? null : (rules['own'] as Map)[small] as String?;
+    final first = own != null ? null : _answersTo(small).firstOrNull;
+    if (own == null && first?.pos != 'adjective') return null;
+    final parts = _answersTo('$teller where $who $isSo');
+    if (parts.length < 2 || !parts.last.lemma.contains(from)) return null;
+    final asked =
+        own ?? '${rules[why != null ? 'why' : 'how']} ${first!.lemma}';
+    return [
+      ...parts.take(parts.length - 1),
+      _inWords(
+          parts.last.lemma.replaceFirst(from, '$asked ئىكەن'),
+          why != null ? 'why $who $isSo $so' : 'how $so $who $isSo',
+          parts.last.pos,
+          parts.last.stem)
+    ];
   }
 
   static final _tongueVerb = RegExp(
