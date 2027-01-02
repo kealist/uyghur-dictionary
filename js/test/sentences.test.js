@@ -129,3 +129,9 @@ test("an idiom is the same idiom in every tense", () => {
     for (const sentence of [`he will ${now}`, `he won't ${now}`, `will he ${now}?`, `he can ${now}`, `he can't ${now}`, `he must ${now}`, `he wants to ${now}`, `he ${does}`, `he doesn't ${now}`, `don't ${now}`])
       assert.match(verb(sentence), new RegExp(stem), sentence);
 });
+
+test("what he does, my brother does in the same words", () => {
+  const said = (sentence) => search(sentence).map((part) => part.lemma).filter((lemma) => lemma !== "ئاكام");
+  for (const does of ["failed the exam", "will fail the exam", "got a good mark", "missed the bus", "will miss the bus", "went up the stairs", "goes up the stairs", "made me eat bread", "is late for school", "hit the nail", "knows me very well", "took it two days ago", "is never late", "has been here for an hour"])
+    assert.deepEqual(said(`my brother ${does}`), said(`he ${does}`), does);
+});

@@ -2030,6 +2030,42 @@ void main() {
         'Go up the stairs',
         'پەلەمپەيدىن چىقىڭ'
       ),
+      (
+        'My brother has my book',
+        'ئاكامدا كىتابىم بار'
+      ),
+      (
+        'My father had the key',
+        'ئاتامدا ئاچقۇچ بار ئىدى'
+      ),
+      (
+        'My father got a new job',
+        'ئاتام يېڭى خىزمەت ئالدى'
+      ),
+      (
+        'My son failed the exam',
+        'ئوغلۇم ئىمتىھاندىن ئۆتمىدى'
+      ),
+      (
+        'My mother will miss the bus',
+        'ئانام ئاپتوبۇسقا ئۈلگۈرەلمەي قالىدۇ'
+      ),
+      (
+        'The girl wants to go up the stairs',
+        'قىز پەلەمپەيدىن چىقىشنى خالايدۇ'
+      ),
+      (
+        'My son is late for school',
+        'ئوغلۇم مەكتەپكە كېچىكتى'
+      ),
+      (
+        'My brother was given a book',
+        'ئاكامغا كىتاب بېرىلدى'
+      ),
+      (
+        'My brother has long black hair',
+        'ئاكامنىڭ ئۇزۇن قارا چېچى بار'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
