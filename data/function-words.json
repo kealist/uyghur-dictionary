@@ -589,6 +589,7 @@
 {"stem":"قانچىكىن","pos":"determiner","harmony":"back","lemma":"قانچە","tags":["wondering"],"start":"wondering","meanings":["how many, I wonder"]},
 {"stem":"قانچىلاپ","pos":"adverb","harmony":"back","meanings":["how many (at a time)"]},
 {"stem":"قانچىلىك","pos":"determiner","harmony":"back","meanings":["how much"],"common":5},
+{"stem":"قانچىلىق","pos":"determiner","harmony":"back","lemma":"قانچىلىك","tags":["old-spelling"],"meanings":["how much"]},
 {"stem":"قانچىلىكتۇ","pos":"determiner","harmony":"back","lemma":"قانچىلىك","tags":["certainly-or-some","spoken"],"fixed":true,"meanings":["how much"]},
 {"stem":"قانچىلىككىن","pos":"determiner","harmony":"back","lemma":"قانچىلىك","tags":["wondering"],"start":"wondering","meanings":["how much, I wonder"]},
 {"stem":"قانچە","pos":"determiner","harmony":"front","meanings":["how many","how much"],"common":7},

@@ -1,6 +1,11 @@
 {
   "note": "Shared by every port. conjugate (cases) or decline (nouns): word + tags must give form. analyze: form must have a reading with that lemma and those tags.",
   "cases": [
+    ["ئۇخلىماق","ئۇخلىماپتىسەن",["negative","past","reported","2sg"]],
+    ["بارماق","بېرىپتىسەن",["past","reported","2sg"]],
+    ["كەلمەك","كەلمەپتىسىز",["negative","past","reported","2sg-polite"]],
+    ["كەلمەك","كېلىپتىسىلەر",["past","reported","2pl"]],
+    ["كەلمەك","كەلمىگۈدەكسىلەر",["negative","converb","enough-to","is","2pl"]],
     ["ئەسقاتماق","ئەسقېتىپ",["converb","and-then"]],
     ["ئەپكەلمەك","ئەپكېلىپ",["converb","and-then"]],
     ["ھاڭۋاقماق","ھاڭۋېقىپ",["converb","and-then"]],
@@ -80,6 +85,7 @@
     ["بولماق", "بوپتۇ", ["past", "reported", "3"]]
   ],
   "nouns": [
+    ["گۈگۈت","گۈگۈتنى",["accusative"]],
     ["زىيالىي","زىيالىيسى",["his-her-its-their"]],
     ["داھىي","داھىيسىنىڭ",["his-her-its-their","genitive"]],
     ["چاي","چېيى",["his-her-its-their"]],
@@ -1215,6 +1221,11 @@
     ["بۇلار", "بۇ"]
   ],
   "spellings": [
+    ["كۆرسېتىپ","كۆرسەتمەك",["old-spelling","converb","and-then"]],
+    ["مىنۇتتۇن","مىنۇت",["old-spelling","ablative"]],
+    ["ئوقۇتقۇچۇم","ئوقۇتقۇچى",["old-spelling","my"]],
+    ["قاراياغاچ","قارىياغاچ",["old-spelling"]],
+    ["قانچىلىق","قانچىلىك",["old-spelling"]],
     ["بولىشى","بولۇش",["old-spelling","his-her-its-their"]],
     ["ئويلىۋاتىمەن","ئويلىماق",["old-spelling","progressive","present-future","1sg"]],
     ["ياپۇنىيەدە","ياپونىيە",["old-spelling","locative"]],

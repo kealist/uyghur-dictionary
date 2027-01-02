@@ -4480,7 +4480,10 @@
     [["(?<=^[^aeouöüéi]*)é","i"]],
     [["(?<=[aeouöüéi].*)u(?=[^aeouöüéi])","o"]],
     [["(?<=[iu]p)(?=(?:ket|qal|kel|qoy|ber)(?:t|d|s|g|ğ|m))"," "]],
-    [["(?<=^(?:her|héc))(?=[^'i].{2})"," "]]
+    [["(?<=^(?:her|héc))(?=[^'i].{2})"," "]],
+    [["(?<=[aeouöüéi][^aeouöüéi]*s)é(?=ti)","i"]],
+    [["(?<=[td])[uü]n$","in"]],
+    [["(?<=[aeouöüéi][^aeouöüéi]+)[uü](?=(?:m|ñ|miz|ñiz|ñlar|ñler)$)","i"]]
   ],
 "citation": "mAQ",
 "start": {
@@ -4785,7 +4788,13 @@
  {"form": "ptuq", "tags": ["past", "reported", "1pl"], "drop": true, "harmony": "back", "to": "finite"},
  {"form": "(I)ptuq", "tags": ["past", "reported", "1pl"], "harmony": "back", "to": "finite"},
  {"form": "(I)pmen", "tags": ["past", "reported", "old-form", "1sg"], "to": "finite"},
- {"form": "(I)pdur", "tags": ["past", "reported", "old-form", "3"], "to": "finite"}
+ {"form": "(I)pdur", "tags": ["past", "reported", "old-form", "3"], "to": "finite"},
+ {"form": "ptisen", "tags": ["past", "reported", "2sg"], "drop": true, "to": "finite"},
+ {"form": "(I)ptisen", "tags": ["past", "reported", "2sg"], "to": "finite"},
+ {"form": "ptisiz", "tags": ["past", "reported", "2sg-polite"], "drop": true, "to": "finite"},
+ {"form": "(I)ptisiz", "tags": ["past", "reported", "2sg-polite"], "to": "finite"},
+ {"form": "ptisiler", "tags": ["past", "reported", "2pl"], "drop": true, "harmony": "front", "to": "finite"},
+ {"form": "(I)ptisiler", "tags": ["past", "reported", "2pl"], "harmony": "front", "to": "finite"}
 ],
 "habitual": [
  {"form": "Ztti", "tags": ["past-habitual", "3"], "to": "finite"},
@@ -4887,7 +4896,8 @@
  {"form": "men", "tags": ["is", "1sg"], "to": "finite"},
  {"form": "sen", "tags": ["is", "2sg"], "to": "finite"},
  {"form": "siz", "tags": ["is", "2sg-polite"], "to": "finite"},
- {"form": "miz", "tags": ["is", "1pl"], "to": "finite"}
+ {"form": "miz", "tags": ["is", "1pl"], "to": "finite"},
+ {"form": "siler", "tags": ["is", "2pl"], "harmony": "front", "to": "finite"}
 ],
 "verbalNouns": [
  {"form": "(I)š", "tags": ["verbal-noun"], "long": true, "to": "nominal"},
