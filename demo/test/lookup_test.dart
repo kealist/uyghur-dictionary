@@ -1950,6 +1950,54 @@ void main() {
         'Is the boy boiling water?',
         'ئوغۇل سۇ قاينىتىۋاتامدۇ'
       ),
+      (
+        'Are these books yours?',
+        'بۇ كىتابلار سىزنىڭكىمۇ'
+      ),
+      (
+        'The water was not drunk',
+        'سۇ ئىچىلمىدى'
+      ),
+      (
+        "He didn't walk into the room",
+        'ئۆيگە كىرمىدى'
+      ),
+      (
+        'Did she go up the stairs?',
+        'پەلەمپەيدىن چىقتىمۇ'
+      ),
+      (
+        "I didn't catch the bus",
+        'ئاپتوبۇسقا ئۈلگۈرمىدىم'
+      ),
+      (
+        'Did the plane take off?',
+        'ئايروپىلان ئۇچتىمۇ'
+      ),
+      (
+        'Did you use to live in Turkey?',
+        'تۈركىيەدە ياشايتتىڭىزمۇ'
+      ),
+      (
+        "I didn't use to live in Turkey",
+        'بۇرۇن تۈركىيەدە ياشىمىدىم'
+      ),
+      (
+        "He didn't say he will come",
+        'كېلىدىغانلىقىنى ئېيتمىدى'
+      ),
+      (
+        "I didn't do what you said",
+        'سىز دېگەن نەرسىنى قىلمىدىم'
+      ),
+      (
+        'Is my brother still learning English?',
+        'ئاكام تېخى ئىنگلىزچە ئۆگىنىۋاتامدۇ'
+      ),
+      (
+        'Is he your best friend?',
+        'ئەڭ ياخشى دوستىڭىزمۇ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
