@@ -449,6 +449,21 @@ String? _ordered(String text, List<Entry> parts) {
   if (parts.length == 2 && parts[1].lemma == 'بىرىنچى قېتىم كېلىشىڭىزمۇ') {
     return _lemmas(parts);
   }
+  // "We have a table for four" is تۆت كىشىلىك ئۈستىلىمىز بار.
+  if (parts.length > 1 && parts[0].lemma.endsWith(' كىشىلىك')) {
+    final rest = parts.length == 2
+        ? parts[1].lemma
+        : inUyghurOrder(
+            asked.replaceFirst(RegExp(r' for [a-z]+( people| persons)?,?( please)?$'), ''),
+            parts.sublist(1));
+    if (rest != null) return '${parts[0].lemma} $rest';
+  }
+  // "What time is the last bus" is ئاخىرقى ئاپتوبۇس سائەت قانچىدە.
+  if (parts.length > 1 &&
+      asked.startsWith('what time is ') &&
+      parts[0].lemma == 'سائەت قانچىدە') {
+    return _lemmas([...parts.skip(1), parts[0]]);
+  }
   // "We are out of bread" is نېنىمىز تۈگىدى.
   if (parts.length == 2 &&
       asked.contains(' out of ') &&

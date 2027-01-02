@@ -2928,7 +2928,7 @@ public sealed partial class UyghurDictionary
             var at = parts.FindIndex(part => part.Lemma.StartsWith("ئۈستەل", StringComparison.Ordinal));
             if (at < 0 || CountOf(table.Groups[2].Value) <= 0) return null;
             parts[at] = InWords($"{AnswersTo(table.Groups[2].Value)[0].Lemma} كىشىلىك {parts[at].Lemma}", "table for " + table.Groups[2].Value) with { Pos = "noun", Stem = parts[at].Stem };
-            return table.Groups[1].Success || table.Groups[3].Success ? parts : [parts[0]];
+            return table.Groups[1].Length > 0 || table.Groups[3].Success ? parts : [parts[0]];
         }
         if (Regex.Match(said, @"^(.+) (fits?|suits?) (me|you|him|her|us|them)$") is { Success: true } suits)
         {
