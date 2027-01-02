@@ -2618,6 +2618,66 @@ void main() {
         'She made tea and told me not to worry',
         'چاي تەييارلىدى، ماڭا ئەنسىرىمەسلىكىمنى ئېيتتى'
       ),
+      (
+        'Open your mouth and say "ah"',
+        'ئاغزىڭىزنى ئېچىپ «ئاھ» دەڭ'
+      ),
+      (
+        'Did you sleep well last night?',
+        'ئاخشام ياخشى ئۇخلىدىڭىزمۇ'
+      ),
+      (
+        'Do not drink anything cold',
+        'سوغۇق نەرسە ئىچمەڭ'
+      ),
+      (
+        "If you don't feel better in two days, come back",
+        'ئەگەر ئىككى كۈن ئىچىدە ياخشى بولۇپ قالمىسىڭىز، قايتىڭ'
+      ),
+      (
+        'Fry the onions until they are golden',
+        'پىيازلارنى سارغايغۇچە قورۇڭ'
+      ),
+      (
+        'Add the meat and a little salt',
+        'گۆشنى ۋە ئازراق تۇز قوشۇڭ'
+      ),
+      (
+        'Those who are late will not be allowed to enter',
+        'كېچىككەن كىشى كىرەلمەيدۇ'
+      ),
+      (
+        'You are not allowed to smoke here',
+        'سىزنىڭ بۇ يەردە تاماكا چېكىشىڭىزگە رۇخسەت قىلىنمايدۇ'
+      ),
+      (
+        'The fire was put out within an hour',
+        'ئوت بىر سائەت ئىچىدە ئۆچۈرۈلدى'
+      ),
+      (
+        'More than a thousand people came to the festival',
+        'مىڭدىن ئارتۇق كىشى بايرامغا كەلدى'
+      ),
+      (
+        'The weather is expected to improve',
+        'ھاۋا ياخشىلىنىدۇ دەپ كۈتۈلۈۋاتىدۇ'
+      ),
+      (
+        'The road will be closed until the end of March',
+        'يول مارتنىڭ ئاخىرىغا قەدەر يېپىلىدۇ'
+      ),
+      (
+        'Who is responsible for this?',
+        'بۇنىڭ ئۈچۈن كىم مەسئۇل'
+      ),
+      (
+        'What would you do if you were me?',
+        'ئورنۇمدا بولسىڭىز، نېمە قىلاتتىڭىز'
+      ),
+      (
+        'It is the first time I have seen it',
+        'تۇنجى قېتىم ئۇنى كۆردۈم'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

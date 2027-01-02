@@ -210,6 +210,70 @@ String? inUyghurOrder(String text, List<Entry> parts) {
         : inUyghurOrder(said.substring(0, asks), before);
     if (first != null) return '$first، شۇنداقمۇ';
   }
+  final whole = said.toLowerCase();
+  if (parts.length > 1) {
+    final last = parts.last.lemma, before = parts.sublist(0, parts.length - 1);
+    // "The weather is expected to improve"
+    if (last.startsWith('دەپ كۈتۈل')) {
+      final first = _half(
+          whole.replaceFirst(RegExp(' (is|are) expected to '), ' will '),
+          before);
+      if (first != null) return '$first $last';
+    }
+    // "You are not allowed to smoke here": whose doing, where, and what is allowed.
+    if (last.startsWith('رۇخسەت قىلىن')) {
+      final doing = before.indexWhere((part) =>
+          RegExp(r'ىش(ى|ىم|ىڭىز|ىمىز)(غا|گە)$').hasMatch(part.lemma));
+      if (doing > 0) {
+        final others = [...before]..removeAt(doing);
+        return _lemmas([...others, before[doing], parts.last]);
+      }
+    }
+    // "Fry the onions until they are golden"
+    if (last.endsWith('غۇچە') && parts[0].pos == 'verb') {
+      return _lemmas([...before.sublist(1), parts.last, parts[0]]);
+    }
+    if (parts.length == 2) {
+      // "Who is responsible for this", "wait until it is ready", "if you were me"
+      if (parts[0].lemma == 'كىم مەسئۇل') {
+        return _lemmas([parts[1], parts[0]]);
+      }
+      if (parts[0].lemma.endsWith('غۇچە') && last == 'كۈتۈڭ') {
+        return _lemmas(parts);
+      }
+      if (parts[0].lemma == 'ئورنۇمدا بولسىڭىز') {
+        return '${parts[0].lemma}، $last';
+      }
+    }
+    // "It is the first time I have seen it"
+    if (parts[0].lemma == 'تۇنجى قېتىم' && whole.contains('the first time ')) {
+      final what = whole
+          .split('the first time ')
+          .last
+          .replaceFirst(RegExp(' (have|has) (ever )?'), ' had ');
+      final rest = _half(what, parts.sublist(1));
+      if (rest != null) return '${parts[0].lemma} $rest';
+    }
+    // "If you don't feel better in two days, come back"
+    final comma = whole.indexOf(', ');
+    if (whole.startsWith('if ') &&
+        comma > 0 &&
+        parts.length > 2 &&
+        parts.last.pos == 'verb' &&
+        RegExp(r'^[a-z]+( [a-z]+)?$').hasMatch(whole.substring(comma + 2))) {
+      final first = inUyghurOrder(whole.substring(0, comma), before) ??
+          (parts.length == 3 ? _lemmas(before) : null);
+      if (first != null) return '$first، $last';
+    }
+    // "Did you sleep well last night": when, and then how.
+    if (parts.length == 3 &&
+        parts[0].pos == 'verb' &&
+        parts[1].lemma == 'ياخشى' &&
+        RegExp(r'^(did|do) (you|he|she|they|we|i) [a-z]+ well (last night|yesterday|today|at night)$')
+            .hasMatch(whole)) {
+      return _lemmas([parts[2], parts[1], parts[0]]);
+    }
+  }
   // "The older one is taller than me"
   final one =
       parts.indexWhere((part) => const ['چوڭى', 'كىچىكى'].contains(part.lemma));
@@ -3641,8 +3705,17 @@ String? _actions(String text, List<Entry> answers) {
       said.add(one);
       continue;
     }
+    // A phrase such as "open your mouth" is its own stem: its last word has the verb's.
+    final stem = verb.stem != verb.lemma || !verb.lemma.contains(' ')
+        ? verb.stem
+        : uyghur
+                .analyze(verb.lemma.split(' ').last)
+                .where((reading) => reading.entry.pos == 'verb')
+                .firstOrNull
+                ?.entry.stem ??
+            verb.stem;
     final converb =
-        uyghur.conjugate(verb.stem, const ['converb', 'and-then']).firstOrNull;
+        uyghur.conjugate(stem, const ['converb', 'and-then']).firstOrNull;
     if (converb == null) return null;
     // "I got up" is ئورنۇمدىن تۇردۇم, though the dictionary has ئورنىدىن تۇرماق.
     said.add([
