@@ -78,3 +78,12 @@ test("what somebody is and has is theirs: I am a cook, she had two watches", () 
       for (const many of [`a ${thing}`, `two ${thing === "watch" ? "watches" : `${thing}s`}`])
         assert.ok(tagsOf(`${start} ${many}`).includes(owner), `${start} ${many}`);
 });
+
+test("me, you, him, us and them are never left out", () => {
+  const whom = { me: /^(مې|ما|مەن)/, you: /^(سى|سې)/, him: /^ئۇ/, us: /^بىز/, them: /^ئۇلار/ };
+  for (const did of "saw,helped,told,asked,called,met,loved,knew,forgot,believed,thanked,visited,followed,found,taught,answered,left,waited for,looked at,listened to,talked to,talked about,thought about,laughed at,shouted at,argued with,went with,wrote to,worried about,cared for,took care of,looked for,sat beside,bought it for,gave it to".split(","))
+    for (const [who, written] of Object.entries(whom)) {
+      const words = search(`he ${did} ${who}`).flatMap((entry) => entry.lemma.split(" "));
+      assert.ok(words.some((word) => written.test(word)), `he ${did} ${who}: ${words.join(" ")}`);
+    }
+});
