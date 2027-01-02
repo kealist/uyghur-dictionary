@@ -71,15 +71,14 @@ String _lately(String verb) => RegExp(r'^[^ ]+[گغقك][اە] [^ ]+$').hasMatch
     : 'كەچ $verb';
 
 const _between = {
-  'ئەمما',
   'لېكىن',
   'بىراق',
   'چۈنكى',
-  'ئەمما مەن',
-  'ئەمما سىز',
-  'ئەمما ئۇ',
-  'ئەمما بىز',
-  'ئەمما ئۇلار'
+  'لېكىن مەن',
+  'لېكىن سىز',
+  'لېكىن ئۇ',
+  'لېكىن بىز',
+  'لېكىن ئۇلار'
 };
 
 /// "And" and "or" between two things, which stay together.
@@ -457,7 +456,7 @@ String? inUyghurOrder(String text, List<Entry> parts) {
 
 /// "I make mistakes, but nobody laughs": each half in its own order, with the word between.
 String? _asHalves(String asked, List<Entry> parts) {
-  for (final (word, joined) in const [('but', 'ئەمما'), ('because', 'چۈنكى')]) {
+  for (final (word, joined) in const [('but', 'لېكىن'), ('because', 'چۈنكى')]) {
     final halves = asked.split(RegExp(',? $word '));
     final at = parts.indexWhere((part) => part.lemma == joined);
     if (halves.length != 2 ||

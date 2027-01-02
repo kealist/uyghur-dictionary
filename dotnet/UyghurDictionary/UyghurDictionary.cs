@@ -2393,7 +2393,7 @@ public sealed partial class UyghurDictionary
             // "My father" stands in for "everyone", and "him" for "everyone" too.
             var isThing = said.Contains("everything");
             var parts = AnswersTo(first.Success ? "my father " + first.Groups[2].Value : last.Groups[1].Value + " him").ToList();
-            var at = parts.FindIndex(part => part.Lemma == (first.Success ? "ئاتام" : "ئۇنى"));
+            var at = parts.FindIndex(part => part.Lemma == (first.Success ? "دادام" : "ئۇنى"));
             if (at < 0 || parts.Count < 2) return null;
             var where = Regex.IsMatch(said, @" there\b") ? "there" : "here";
             var what = isThing ? (first.Success ? "نەرسە" : "نەرسىنى") : first.Success ? "ئادەم" : "ئادەمنى";
@@ -2723,7 +2723,7 @@ public sealed partial class UyghurDictionary
         if (Regex.Match(said, @"^(?!(?:if|when|because|after|before|while|until|since|although|even if|even though) )(.+?)(?<! that),? (?:and )?(so|then|because|but|or|and) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+|(?:give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b.*)$") is { Success: true } middle && (middle.Groups[2].Value is "so" or "then" or "because" or "but" || !IsWhole(Usual())))
         {
             var join = middle.Groups[2].Value;
-            var lemma = join switch { "so" => "شۇڭا", "then" => "ئاندىن", "because" => "چۈنكى", "but" => "ئەمما", "or" => "ياكى", _ => null };
+            var lemma = join switch { "so" => "شۇڭا", "then" => "ئاندىن", "because" => "چۈنكى", "but" => "لېكىن", "or" => "ياكى", _ => null };
             Entry[] how = lemma is null ? [] : [InWords(lemma, join) with { Pos = join == "then" ? "adverb" : "conjunction" }];
             if (middle.Groups[1].Value.Contains(' ') && Both(middle.Groups[1].Value, middle.Groups[3].Value, how, join is not ("and" or "or") || Regex.IsMatch(middle.Groups[1].Value, @"^(?!let\b)(?:please )?(?:give|tell|call|come|go|open|close|take|bring|wait|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|stay)\b")) is { } found) return found;
         }
@@ -4544,7 +4544,7 @@ public sealed partial class UyghurDictionary
         if (!Regex.IsMatch(" " + wanted, " not only .* but also ")) return;
         var at = -1;
         for (var i = 0; i + 1 < parts.Count && at < 0; i++) if (parts[i]?.Lemma == "ئەمەس" && parts[i + 1]?.Lemma == "پەقەت") at = i;
-        var but = parts.FindIndex(part => part?.Lemma == "ئەمما");
+        var but = parts.FindIndex(part => part?.Lemma == "لېكىن");
         if (at < 0 || but < at + 3 || parts[but - 1] is not { } one || one.Pos == "verb") return;
         var also = but + 1 < parts.Count && parts[but + 1]?.Lemma == "ھەم" ? 2 : 1;
         parts.RemoveRange(but - 1, also + 1);

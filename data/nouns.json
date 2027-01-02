@@ -4853,6 +4853,7 @@
 {"stem":"باشقارما","pos":"noun","harmony":"back","meanings":["bureau","head office"],"common":3},
 {"stem":"باشقىرت","pos":"noun","harmony":"back","meanings":["Bashkir"]},
 {"stem":"باشقىرتچە","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["Bashkir (language)"]},
+{"stem":"باشقىلار","pos":"noun","harmony":"back","fixedGuessed":true,"meanings":["others, other people"]},
 {"stem":"باشقىچە","pos":"adjective","harmony":"front","fixedGuessed":true,"meanings":["different, otherwise"],"common":5},
 {"stem":"باشقۇرت","pos":"name","harmony":"back","meanings":["Bashkir (person)"]},
 {"stem":"باشقۇرتىستان","pos":"name","harmony":"back","fixedGuessed":true,"meanings":["Bashkortostan"]},

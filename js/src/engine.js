@@ -1505,7 +1505,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const first = /^(everyone|everybody|everything) (?:here|there) (.+)$/.exec(said), last = first ? null : /^(.+) (?:everyone|everybody|everything) (here|there)$/.exec(said);
     if (first || last) {
       // "My father" stands in for "everyone", and "him" for "everyone" too.
-      const isThing = said.includes("everything"), parts = answersTo(first ? `my father ${first[2]}` : `${last[1]} him`), at = parts.findIndex((part) => part.lemma === (first ? "ئاتام" : "ئۇنى"));
+      const isThing = said.includes("everything"), parts = answersTo(first ? `my father ${first[2]}` : `${last[1]} him`), at = parts.findIndex((part) => part.lemma === (first ? "دادام" : "ئۇنى"));
       if (at < 0 || parts.length < 2) return undefined;
       const where = / there\b/.test(said) ? "there" : "here", lemma = `${where === "here" ? "بۇ" : "ئۇ"} يەردىكى ھەممە ${isThing ? (first ? "نەرسە" : "نەرسىنى") : first ? "ئادەم" : "ئادەمنى"}`;
       const all = { ...inWords(lemma, `${isThing ? "everything" : "everyone"} ${where}`), pos: "noun", stem: isThing ? "نەرسە" : "ئادەم" }, rest = parts.filter((_, i) => i !== at);
@@ -1749,7 +1749,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     }
     const middle = /^(?!(?:if|when|because|after|before|while|until|since|although|even if|even though) )(.+?)(?<! that),? (?:and )?(so|then|because|but|or|and) ((?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+|(?:give|tell|call|come|go|open|close|take|bring|wait|let|please|do not|don't|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|sleep|stay|be careful)\b.*)$/.exec(said);
     if (middle && (["so", "then", "because", "but"].includes(middle[2]) || !isWhole(usual()))) {
-      const lemma = { so: "شۇڭا", then: "ئاندىن", because: "چۈنكى", but: "ئەمما", or: "ياكى" }[middle[2]];
+      const lemma = { so: "شۇڭا", then: "ئاندىن", because: "چۈنكى", but: "لېكىن", or: "ياكى" }[middle[2]];
       const found = middle[1].includes(" ") && both(middle[1], middle[3], lemma ? [{ ...inWords(lemma, middle[2]), pos: middle[2] === "then" ? "adverb" : "conjunction" }] : [], !["and", "or"].includes(middle[2]) || /^(?!let\b)(?:please )?(?:give|tell|call|come|go|open|close|take|bring|wait|help|ask|eat|drink|write|read|look|sit|stop|show|buy|put|turn|leave|send|say|drive|stay)\b/.test(middle[1]));
       if (found) return found;
     }
@@ -3546,7 +3546,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
   /** "He is not only rich but also kind" is باي بولۇپلا قالماستىن، بەلكى مېھرىبان. */
   function notOnly(parts, wanted) {
-    const at = parts.findIndex((part, i) => part?.lemma === "ئەمەس" && parts[i + 1]?.lemma === "پەقەت"), but = parts.findIndex((part) => part?.lemma === "ئەمما");
+    const at = parts.findIndex((part, i) => part?.lemma === "ئەمەس" && parts[i + 1]?.lemma === "پەقەت"), but = parts.findIndex((part) => part?.lemma === "لېكىن");
     if (at < 0 || but < at + 3 || !/ not only .* but also /.test(` ${wanted}`) || !parts[but - 1] || parts[but - 1].pos === "verb") return;
     const one = parts[but - 1], also = parts[but + 1]?.lemma === "ھەم" ? 2 : 1;
     parts.splice(but - 1, also + 1, { ...inWords(`${one.lemma} بولۇپلا قالماستىن`, `not only ${one.meanings[0]}`), pos: one.pos, stem: one.stem }, { ...inWords("بەلكى", "but also"), pos: "conjunction" });

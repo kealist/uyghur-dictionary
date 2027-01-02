@@ -3674,7 +3674,7 @@ class UyghurDictionary {
       final parts = _answersTo(
           first != null ? 'my father ${first[2]}' : '${last![1]} him');
       final at = parts.indexWhere(
-          (part) => part.lemma == (first != null ? 'ئاتام' : 'ئۇنى'));
+          (part) => part.lemma == (first != null ? 'دادام' : 'ئۇنى'));
       if (at < 0 || parts.length < 2) return null;
       final where = RegExp(r' there\b').hasMatch(said) ? 'there' : 'here';
       final what = isThing
@@ -4530,7 +4530,7 @@ class UyghurDictionary {
         'so': 'شۇڭا',
         'then': 'ئاندىن',
         'because': 'چۈنكى',
-        'but': 'ئەمما',
+        'but': 'لېكىن',
         'or': 'ياكى'
       };
       final lemma = joins[middle[2]];
@@ -7119,7 +7119,7 @@ class UyghurDictionary {
     for (var i = 0; i + 1 < parts.length && at < 0; i++) {
       if (parts[i]?.lemma == 'ئەمەس' && parts[i + 1]?.lemma == 'پەقەت') at = i;
     }
-    final but = parts.indexWhere((part) => part?.lemma == 'ئەمما');
+    final but = parts.indexWhere((part) => part?.lemma == 'لېكىن');
     if (at < 0 || but < at + 3) return;
     final one = parts[but - 1];
     if (one == null || one.pos == 'verb') return;

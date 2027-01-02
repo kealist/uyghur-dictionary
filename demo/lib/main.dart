@@ -935,13 +935,13 @@ final _elseOf = RegExp(
     r"^\W*([a-z]+) [^,.?!]*,? (but|because) (i|you|he|she|we|they)\b[^,.?!]*[.!]*$",
     caseSensitive: false);
 
-/// "I went, but he did not" has to say who did not: باردىم، ئەمما ئۇ بارمىدى.
+/// "I went, but he did not" has to say who did not: باردىم، لېكىن ئۇ بارمىدى.
 String _saysWhoElse(String typed, String uyghur) {
   final found = _elseOf.firstMatch(typed);
   if (found == null) return uyghur;
   final who = found[3]!.toLowerCase();
   if (found[1]!.toLowerCase() == who) return uyghur;
-  final joined = found[2]!.toLowerCase() == 'but' ? '، ئەمما ' : '، چۈنكى ';
+  final joined = found[2]!.toLowerCase() == 'but' ? '، لېكىن ' : '، چۈنكى ';
   final halves = uyghur.split(joined);
   if (halves.length != 2) return uyghur;
   const people = {
