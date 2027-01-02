@@ -1819,6 +1819,30 @@ void main() {
         'While my father was sleeping she cried',
         'ئاتام ئۇخلاۋاتقاندا، يىغلىدى'
       ),
+      (
+        'With whom did you study Uyghur?',
+        'كىم بىلەن ئۇيغۇرچە ئۆگەندىڭىز'
+      ),
+      (
+        'With whom did your brother buy the book?',
+        'ئاكىڭىز كىم بىلەن كىتابنى سېتىۋالدى'
+      ),
+      (
+        'Which car is yours?',
+        'قايسى ماشىنا سىزنىڭكى'
+      ),
+      (
+        'Why did Kevin leave?',
+        'Kevin نېمىشقا كەتتى'
+      ),
+      (
+        'What did Kevin say?',
+        'Kevin نېمە دېدى'
+      ),
+      (
+        'What time should Kevin work?',
+        'Kevin سائەت قانچىدە ئىشلىشى كېرەك'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

@@ -2835,6 +2835,10 @@ class UyghurDictionary {
         r'^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)'
         r'([a-z]{3,}) ([a-z]+)\b',
         caseSensitive: false),
+    RegExp(
+        r'\b(?:did|does|will|can|could|should|would|is|was|has) '
+        r'(?!there\b|this\b|that\b)([a-z]{3,})(?= [a-z])',
+        caseSensitive: false),
   ];
 
   /// Whether "he yawned" is one verb, so that "Kevin yawned" says what Kevin did.

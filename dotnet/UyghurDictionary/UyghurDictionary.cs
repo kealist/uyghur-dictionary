@@ -1892,6 +1892,7 @@ public sealed partial class UyghurDictionary
         new(@"^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
         new(@"\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
         new(@"^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) ([a-z]+)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        new(@"\b(?:did|does|will|can|could|should|would|is|was|has) (?!there\b|this\b|that\b)([a-z]{3,})(?= [a-z])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
     ];
 
     /// <summary>Whether "he yawned" is one verb, so that "Kevin yawned" says what Kevin did.</summary>

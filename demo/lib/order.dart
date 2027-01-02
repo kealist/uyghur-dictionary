@@ -545,6 +545,20 @@ String? _ordered(String text, List<Entry> parts) {
       parts.take(parts.length - 1).every((e) => e.pos != 'verb')) {
     return _lemmas(parts);
   }
+  // "With whom did your brother buy the book" is ئاكىڭىز كىم بىلەن كىتابنى سېتىۋالدى.
+  if (parts.length > 2 &&
+      parts[0].lemma == 'كىم بىلەن' &&
+      RegExp(r'^(with who|who .* with$)').hasMatch(asked)) {
+    final did = parts.indexWhere((e) => e.pos == 'verb');
+    if (did > 0 && parts.where((e) => e.pos == 'verb').length == 1) {
+      return _lemmas([
+        ...parts.sublist(1, did),
+        parts[0],
+        ...parts.skip(did + 1),
+        parts[did]
+      ]);
+    }
+  }
   // "We are out of bread" is نېنىمىز تۈگىدى.
   if (parts.length == 2 &&
       asked.contains(' out of ') &&

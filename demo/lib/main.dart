@@ -955,7 +955,9 @@ String? sentenceShown(String typed, List<Entry> english) {
       english.any((e) => e.meanings.any((m) => m.contains(asked)))) {
     return null;
   }
-  final ordered = inUyghurOrder(text, english);
+  // The order of a question does not hang on its mark.
+  final ordered =
+      inUyghurOrder(text.replaceFirst(RegExp(r'[\s.?!]+$'), ''), english);
   if (ordered != null) return ordered;
   // "I am from America and I live in Kashgar": two sentences in one.
   final clauses = text.trim().split(_andThey);
