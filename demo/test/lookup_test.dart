@@ -1850,6 +1850,34 @@ void main() {
       ('He worked it out', 'ئۇنى ھەل قىلدى'),
       ('Cheer her up', 'ئۇنى خۇشال قىلىڭ'),
       ('Let me in', 'مېنى كىرگۈزۈڭ'),
+      (
+        'This is not mine',
+        'بۇ مېنىڭكى ئەمەس'
+      ),
+      (
+        'The book is not yours',
+        'كىتاب سىزنىڭكى ئەمەس'
+      ),
+      (
+        'The car is not his',
+        'ماشىنا ئۇنىڭكى ئەمەس'
+      ),
+      (
+        'This house was not ours',
+        'بۇ ئۆي بىزنىڭكى ئەمەس ئىدى'
+      ),
+      (
+        'The book on the table',
+        'ئۈستەلدىكى كىتاب'
+      ),
+      (
+        'I know the man who came yesterday',
+        'تۈنۈگۈن كەلگەن ئادەمنى تونۇيمەن'
+      ),
+      (
+        'The woman who helped me was my teacher',
+        'ماڭا ياردەم بەرگەن ئايال ئوقۇتقۇچىم'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

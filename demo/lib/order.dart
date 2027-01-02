@@ -559,6 +559,48 @@ String? _ordered(String text, List<Entry> parts) {
       ]);
     }
   }
+  // "The food on the table is not mine" goes as "… is mine".
+  final notMine = RegExp(r" (is|are|was|were)( not|n't) (mine|yours|his|hers|ours|theirs)$")
+      .firstMatch(asked);
+  if (notMine != null &&
+      parts.length > 1 &&
+      parts.last.lemma.contains('نىڭكى ئەمەس')) {
+    return inUyghurOrder(
+        '${asked.substring(0, notMine.start)} is ${notMine[3]}', parts) ??
+        (parts.length == 2 ? _lemmas(parts) : null);
+  }
+  // "The book on the table" is ئۈستەلدىكى كىتاب.
+  if (parts.length == 2 &&
+      RegExp(r'^the [a-z]+ ((that|which|who) (is|are) )?(on|in|at|under|near|behind) (the|my|your|his|her|our|their) [a-z]+$')
+          .hasMatch(asked) &&
+      parts[0].pos == 'noun' &&
+      RegExp(r'(دا|تا|دە|تە)$').hasMatch(parts[1].lemma)) {
+    final where = parts[1].lemma;
+    return '${where.substring(0, where.length - 1)}ىكى ${parts[0].lemma}';
+  }
+  // "I know the man who came yesterday": what belongs to "who came" goes before it.
+  final does = RegExp(r'(غان|قان|گەن|كەن|دىغان| بار)$');
+  if (parts.length == 4 &&
+      RegExp(r'^i [a-z]+ the [a-z]+ (who|that|which) ').hasMatch(asked) &&
+      does.hasMatch(parts[1].lemma) &&
+      parts[2].lemma.endsWith('نى')) {
+    return _lemmas([parts[3], parts[1], parts[2], parts[0]]);
+  }
+  if (parts.length > 2 &&
+      RegExp(r'^the [a-z]+ (who|that|which) ').hasMatch(asked) &&
+      does.hasMatch(parts[0].lemma) &&
+      parts[1].pos == 'noun' &&
+      !_takesEnding.hasMatch(parts[1].lemma)) {
+    if (parts.length == 3 &&
+            const ['adjective', 'verb'].contains(parts[2].pos) ||
+        parts[0].lemma.endsWith(' بار')) {
+      return _lemmas(parts);
+    }
+    if (parts.length == 4 && _takesEnding.hasMatch(parts[2].lemma) ||
+        parts.length == 4 && parts[2].lemma == 'ماڭا') {
+      return _lemmas([parts[2], parts[0], parts[1], parts[3]]);
+    }
+  }
   // "We are out of bread" is نېنىمىز تۈگىدى.
   if (parts.length == 2 &&
       asked.contains(' out of ') &&

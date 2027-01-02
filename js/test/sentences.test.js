@@ -112,3 +112,12 @@ test("what is said of him is said of her in the same words", () => {
   }
   assert.ok(compared > 300);
 });
+
+test("what is not mine is no mine for coal", () => {
+  const whose = { mine: "مېنىڭكى", yours: "سىزنىڭكى", his: "ئۇنىڭكى", hers: "ئۇنىڭكى", ours: "بىزنىڭكى", theirs: "ئۇلارنىڭكى" };
+  for (const thing of ["this", "the book", "this house", "my brother's car", "it"])
+    for (const [english, uyghur] of Object.entries(whose)) {
+      assert.equal(search(`${thing} is ${english}`).at(-1).lemma, uyghur, `${thing} is ${english}`);
+      assert.equal(search(`${thing} is not ${english}`).at(-1).lemma, `${uyghur} ئەمەس`, `${thing} is not ${english}`);
+    }
+});
