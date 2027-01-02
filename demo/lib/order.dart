@@ -229,6 +229,37 @@ String? inUyghurOrder(String text, List<Entry> parts) {
         rest.length == 1 ? rest.first.lemma : inUyghurOrder(text, rest);
     return said == null ? null : '${parts[over].lemma} $said';
   }
+  // "It is about five kilometres", "how about a cup of tea", "he acts as if he were a child"
+  final asHe = parts.indexWhere((e) => e.lemma.endsWith('دەك'));
+  if (parts.length == 2 &&
+      (parts.first.lemma == 'تەخمىنەن' &&
+              RegExp(r'^\W*it(.s| is| was) ', caseSensitive: false)
+                  .hasMatch(text) ||
+          parts.last.lemma == 'قانداق' ||
+          asHe == 0 &&
+              RegExp(r'^\W*as ', caseSensitive: false).hasMatch(text))) {
+    return _lemmas(parts);
+  }
+  if (parts.length == 2 &&
+      asHe == 1 &&
+      RegExp(' as (if|though) ', caseSensitive: false).hasMatch(text)) {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  if (parts.length == 3 &&
+      parts.last.lemma == 'قانداق' &&
+      RegExp(r'^\W*(how|what) about ', caseSensitive: false).hasMatch(text)) {
+    return _lemmas(parts);
+  }
+  // "The film was better than I expected"
+  if (parts.length > 2 &&
+      parts.length < 5 &&
+      parts[1].pos == 'noun' &&
+      const {'ئويلىغىنىمدىن', 'كۈتكىنىمدىن'}.contains(parts[0].lemma) &&
+      RegExp(r'^\W*(the|my|your|his|her|our|their) [a-z]+ (is|was|are|were) ',
+              caseSensitive: false)
+          .hasMatch(text)) {
+    return _lemmas([parts[1], parts[0], ...parts.skip(2)]);
+  }
   // "Who is the oldest in your family"
   if (parts.length == 3 &&
       parts[0].lemma == 'كىم' &&

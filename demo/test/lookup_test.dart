@@ -1236,7 +1236,7 @@ void main() {
       ),
       (
         "why don't we eat together",
-        'نېمىشقا بىللە يېمەيمىز'
+        'بىللە يېسەك قانداق'
       ),
       (
         'why did he leave early',
@@ -2812,6 +2812,38 @@ void main() {
         'He has a headache',
         'ئۇنىڭ بېشى ئاغرىيدۇ'
       ),
+      (
+        'How about a cup of tea?',
+        'بىر پىيالە چاي قانداق'
+      ),
+      (
+        'How about going to the cinema tonight?',
+        'كىنوخانىغا بۈگۈن ئاخشام بارساق قانداق'
+      ),
+      (
+        'He speaks as if he knew everything',
+        'ئۇ ھەممىنى بىلىدىغاندەك سۆزلەيدۇ'
+      ),
+      (
+        'He spends money as if he were rich',
+        'ئۇ بايدەك پۇل خەجلەيدۇ'
+      ),
+      (
+        'The city is much bigger than I thought',
+        'شەھەر ئويلىغىنىمدىن خېلى چوڭراق'
+      ),
+      (
+        'It is about five kilometres',
+        'تەخمىنەن بەش كىلومېتىر'
+      ),
+      (
+        'As I said, I am busy',
+        'دېگىنىمدەك ئالدىراشمەن'
+      ),
+      (
+        'I have never been abroad',
+        'چەتئەلگە بېرىپ باقمىغانمەن'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
@@ -2882,7 +2914,7 @@ void main() {
       ),
       (
         'he acts as if he knows everything',
-        'ئۇ ھەممىنى بىلىدىغان كىشىدەك ھەرىكەت قىلىدۇ'
+        'ئۇ ھەممىنى بىلىدىغاندەك ھەرىكەت قىلىدۇ'
       ),
       ('I would like to reserve a room', 'ئۆي زاكاز قىلىشنى خالايمەن'),
       ('can I leave a message', 'ئۇچۇر قالدۇرالامدىمەن'),
