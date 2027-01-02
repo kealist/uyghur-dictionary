@@ -1898,9 +1898,25 @@ public sealed partial class UyghurDictionary
     {
         // Marks that are not seen come along from web pages: a soft hyphen, or one that turns the writing round.
         var seen = Unseen().Replace(english, "").Replace('\uFEFF', ' ');
-        var said = InFull(Spaces().Replace(seen, " ").Trim());
+        var said = InFull(SimplySaid(Spaces().Replace(seen, " ").Trim()));
+        if (AsksSo.Match(said) is { Success: true } asks) return [.. Search(asks.Groups[1].Value), InWords("شۇنداقمۇ", "is that so") with { Pos = "interjection" }];
         return EachSentence(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)];
     }
+
+    /// <summary>"He is here, right?" and "he is here, isn't he?"</summary>
+    private static readonly Regex AsksSo = new(@"^([^ ]+ .+?), ?(?:right|correct|is that right|am i right|huh|eh|(?:is|are|was|were|do|does|did|can|could|will|would|should|has|have|had|wo|ca)n['’]?t (?:i|you|he|she|it|we|they))\?*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly (Regex Pattern, string Put)[] Simpler =
+    [
+        (new(@"^[""“”«»]([^""“”«»]+)[""“”«»]([.?!]*)$", RegexOptions.CultureInvariant), "$1$2"),
+        (new(@"^please, ?(?=[a-z])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "please "),
+        (new(@"^and,? (?=[^ ]+ [^ ]+ [^ ])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), ""),
+        (new(@"(^(?:why )?|, )(is|are|was|were|do|does|did|could|would|should|has|have|had) not (?=(?:i|you|he|she|it|we|they)(?: |\?*$))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "$1$2n't "),
+        (new(@"^((?:why )?)(is|are|was|were|does|did) not (?=(?:my|your|his|her|our|their|the|this|that) )", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "$1$2n't "),
+    ];
+
+    /// <summary>Without what changes nothing: the marks of a quotation, the comma of "please, sit", the "and" a sentence begins with, and "is not he" for "isn't he".</summary>
+    private static string SimplySaid(string said) => Simpler.Aggregate(said, (all, each) => each.Pattern.Replace(all, each.Put));
 
     /// <summary>Where a name is said to do something, and where something is done with it.</summary>
     private static readonly Regex[] NamedIn =

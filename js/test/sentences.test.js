@@ -183,3 +183,15 @@ test("words that are things and say what something is like take the ending of a 
     }
   }
 });
+
+test("how a sentence is typed does not change its answer", () => {
+  const shared = JSON.parse(readFileSync(new URL("../../tests/cases.json", import.meta.url), "utf8"));
+  const show = (english) => search(english).map((entry) => entry.lemma);
+  for (const [english] of shared.search.filter(([english], i) => i % 3 === 0 && /^[a-z][a-z' ]+ [a-z]+[.?!]?$/i.test(english))) {
+    const plain = show(english);
+    for (const typed of [`"${english}"`, `“${english}”`, `  ${english.replaceAll(" ", "  ")} `, english.replaceAll("'", "’")]) assert.deepEqual(show(typed), plain, typed);
+    if (/^please /i.test(english)) assert.deepEqual(show(english.replace(/^please /i, "Please, ")), plain, english);
+    if (english.split(" ").length > 2 && !/^and /i.test(english)) assert.deepEqual(show(`And ${english}`), plain, `And ${english}`);
+    assert.equal(show(`${english.replace(/[.?!]$/, "")}, right?`).at(-1), english.includes(" ") ? "شۇنداقمۇ" : show(`${english}, right?`).at(-1), english);
+  }
+});

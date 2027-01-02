@@ -2439,6 +2439,34 @@ void main() {
         'He does not know who I am',
         'مېنىڭ كىم ئىكەنلىكىمنى بىلمەيدۇ'
       ),
+      (
+        'I need a doctor who speaks English',
+        'ماڭا ئىنگلىزچە سۆزلەيدىغان دوختۇر كېرەك'
+      ),
+      (
+        'We need a driver who knows the city',
+        'بىزگە شەھەرنى بىلىدىغان شوپۇر كېرەك'
+      ),
+      (
+        'You like tea, right?',
+        'چاي ياقتۇرىسىز، شۇنداقمۇ'
+      ),
+      (
+        'Please, close the window',
+        'دېرىزىنى يېپىڭ'
+      ),
+      (
+        'And my father works in a bank',
+        'ئاتام بانكىدا ئىشلەيدۇ'
+      ),
+      (
+        'My mom and dad came',
+        'ئاتا-ئانام كەلدى'
+      ),
+      (
+        '"She is afraid of dogs"',
+        'ئىتتىن قورقىدۇ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

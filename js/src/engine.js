@@ -11,6 +11,8 @@ const ARABIC = /^[\u0620-\u06ff]+$/;
 // Between the halves of a word: a hyphen at the end of a line, or one with a space after it.
 const LINE_END = /^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$/, HALVED = /^[-‐‑]\s+$/, SPACED = /^\s+[-‐‑]\s*$/;
 /** Where a name is said to do something, and where something is done with it. */
+// "He is here, right?" and "he is here, isn't he?"
+const ASKS_SO = /^([^ ]+ .+?), ?(?:right|correct|is that right|am i right|huh|eh|(?:is|are|was|were|do|does|did|can|could|will|would|should|has|have|had|wo|ca)n['’]?t (?:i|you|he|she|it|we|they))\?*$/i;
 const NAMED_IN = [/^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b/i, /\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)/i, /^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) ([a-z]+)\b/i, /\b(?:did|does|will|can|could|should|would|is|was|has) (?!there\b|this\b|that\b)([a-z]{3,})(?= [a-z])/i];
 const IN_TEXT = /(?!\ufeff)[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+)*/gu;
 /** A letter that English, Russian and Arabic-script keyboards do not have. */
@@ -1190,8 +1192,16 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function search(english) {
     // Marks that are not seen come along from web pages: a soft hyphen, or one that turns the writing round.
     const seen = english.replace(/[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\u00ad]/g, "").replace(/\ufeff/g, " ");
-    const said = inFull(seen.replace(/\s+/g, " ").trim());
+    const said = inFull(simplySaid(seen.replace(/\s+/g, " ").trim()));
+    const asks = ASKS_SO.exec(said);
+    if (asks) return [...search(asks[1]), { ...inWords("شۇنداقمۇ", "is that so"), pos: "interjection" }];
     return eachSentence(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
+  }
+
+  /** Without what changes nothing: the marks of a quotation, the comma of "please, sit", the "and" a sentence begins with, and "is not he" for "isn't he". */
+  function simplySaid(said) {
+    return said.replace(/^["“”«»]([^"“”«»]+)["“”«»]([.?!]*)$/, "$1$2").replace(/^please, ?(?=[a-z])/i, "please ").replace(/^and,? (?=[^ ]+ [^ ]+ [^ ])/i, "")
+      .replace(/(^(?:why )?|, )(is|are|was|were|do|does|did|could|would|should|has|have|had) not (?=(?:i|you|he|she|it|we|they)(?: |\?*$))/i, "$1$2n't ").replace(/^((?:why )?)(is|are|was|were|does|did) not (?=(?:my|your|his|her|our|their|the|this|that) )/i, "$1$2n't ");
   }
 
   /** Whether "he yawned" is one verb, so that "Kevin yawned" says what Kevin did. */

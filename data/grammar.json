@@ -131,6 +131,18 @@
       ]
     },
     "plainer": [
+      {"said":"^((?:help|ask|tell|call|write|show|give|bring) .+) please$","as":"please $1","back":[["please ",""]]},
+      {"said":"^(?:me and my|my) (?:mom|mum|mother) and (?:my )?(?:dad|father) (.+)$","as":"my parents $1","back":[["my parents","my mother and father"]]},
+      {"said":"^((?:my|your|his|her|our|their)) (?:dad|daddy) (.+)$","as":"$1 father $2"},
+      {"said":"^((?:my|your|his|her|our|their)) (?:mom|mum|mommy) (.+)$","as":"$1 mother $2"},
+      {"said":"^how far (?:is it|is that) from here$","as":"#بۇ يەردىن قانچە يىراق=how far is it from here"},
+      {"said":"^where are you$","as":"#قەيەردىسىز=where are you"},
+      {"said":"^where am i$","as":"#مەن قەيەردە=where am i"},
+      {"said":"^where are we$","as":"#بىز قەيەردە=where are we"},
+      {"said":"^i need (?:a|an) (doctor|teacher|guide|driver|nurse|lawyer|translator|person|friend|waiter|cook|worker) (who|that) (.+)$","as":"the $1 who $3 | #ماڭا كېرەك=I need","back":[["the ",""]]},
+      {"said":"^you need (?:a|an) (doctor|teacher|guide|driver|nurse|lawyer|translator|person|friend|waiter|cook|worker) (who|that) (.+)$","as":"the $1 who $3 | #سىزگە كېرەك=you need","back":[["the ",""]]},
+      {"said":"^we need (?:a|an) (doctor|teacher|guide|driver|nurse|lawyer|translator|person|friend|waiter|cook|worker) (who|that) (.+)$","as":"the $1 who $3 | #بىزگە كېرەك=we need","back":[["the ",""]]},
+      {"said":"^they need (?:a|an) (doctor|teacher|guide|driver|nurse|lawyer|translator|person|friend|waiter|cook|worker) (who|that) (.+)$","as":"the $1 who $3 | #ئۇلارغا كېرەك=they need","back":[["the ",""]]},
       {"said":"^(.*\\b(?:i am|you are|he is|she is|we are|they are|is he|is she|are they)) allergic to (milk|fish|rice|meat|bread|honey|soy|corn)$","as":"$1 allergic to the $2","back":[["the ",""]]},
       {"said":"^(?:please )?turn up (?:the |your )?music(?: please)?$|^(?:please )?turn (?:the |your )?music up(?: please)?$","as":"#مۇزىكىنىڭ ئاۋازىنى كۆتۈرۈڭ=turn up the music"},
       {"said":"^(?:please )?turn up (?:the |your )?radio(?: please)?$|^(?:please )?turn (?:the |your )?radio up(?: please)?$","as":"#رادىئونىڭ ئاۋازىنى كۆتۈرۈڭ=turn up the radio"},

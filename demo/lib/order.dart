@@ -186,7 +186,30 @@ String? _asOfHim(String asked, List<Entry> parts) {
   return rest == null ? null : '${parts[0].lemma} $rest';
 }
 
-String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
+/// What changes nothing in the order: quotation marks, the comma of "please, sit" and the
+/// "and" a sentence begins with.
+String _plainly(String text) => text
+    .trim()
+    .replaceAll(RegExp('["“”«»]'), '')
+    .replaceFirst(RegExp('^please, ?', caseSensitive: false), 'please ')
+    .replaceFirst(
+        RegExp('^and,? (?=[^ ]+ [^ ]+ [^ ])', caseSensitive: false), '');
+
+String? inUyghurOrder(String text, List<Entry> parts) {
+  final said = _plainly(text);
+  // "He is here, right?" and "you are tired, aren't you?"
+  final asks = said.lastIndexOf(',');
+  if (asks > 0 && parts.length > 1 && parts.last.lemma == 'شۇنداقمۇ') {
+    final before = parts.sublist(0, parts.length - 1);
+    final first = before.length == 1
+        ? before.first.lemma
+        : inUyghurOrder(said.substring(0, asks), before);
+    if (first != null) return '$first، شۇنداقمۇ';
+  }
+  return _inUyghurOrder(said, parts);
+}
+
+String? _inUyghurOrder(String text, List<Entry> parts) => (_ordered(
             text, parts) ??
         _asItStands(text.trim().toLowerCase(), parts) ??
         _asOfHim(text.trim().toLowerCase(), parts) ??
@@ -497,6 +520,18 @@ String? _ordered(String text, List<Entry> parts) {
       RegExp('^what (i|you|he|she|we|they) [a-z]+ (the )?most is ')
           .hasMatch(asked)) {
     return _lemmas(parts);
+  }
+  // "I need a doctor who speaks English"
+  if (parts.length > 2 &&
+      parts.last.lemma.endsWith(' كېرەك') &&
+      RegExp('^(i|you|we|they) need an? [a-z]+ (who|that) ').hasMatch(asked)) {
+    final who = inUyghurOrder(
+        asked.replaceFirst(RegExp('^[a-z]+ need an? '), 'the '),
+        parts.sublist(0, parts.length - 1));
+    final needs = parts.last.lemma.split(' ');
+    if (who != null && needs.length == 2) {
+      return '${needs[0]} $who ${needs[1]}';
+    }
   }
   // "In the city center"
   if (parts.length == 2 &&

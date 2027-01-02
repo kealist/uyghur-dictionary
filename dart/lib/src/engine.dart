@@ -2808,12 +2808,43 @@ class UyghurDictionary {
     // Marks that are not seen come along from web pages: a soft hyphen, or one that
     // turns the writing round.
     final seen = english.replaceAll(_unseen, '').replaceAll('\ufeff', ' ');
-    final said = inFull(seen.replaceAll(_spaces, ' ').trim());
+    final said = inFull(_simplySaid(seen.replaceAll(_spaces, ' ').trim()));
+    final asks = _asksSo.firstMatch(said);
+    if (asks != null) {
+      return [
+        ...search(asks[1]!),
+        _inWords('شۇنداقمۇ', 'is that so', 'interjection')
+      ];
+    }
     return _eachSentence(said) ??
         _asBrother(said) ??
         _keepingName(said) ??
         [for (final answer in _answersTo(_joinedByAnd(said))) _asNamed(answer)];
   }
+
+  /// "He is here, right?" and "he is here, isn't he?"
+  static final _asksSo = RegExp(
+      r'''^([^ ]+ .+?), ?(?:right|correct|is that right|am i right|huh|eh|(?:is|are|was|were|do|does|did|can|could|will|would|should|has|have|had|wo|ca)n['’]?t (?:i|you|he|she|it|we|they))\?*$''',
+      caseSensitive: false);
+
+  static final _quoted = RegExp(r'''^["“”«»]([^"“”«»]+)["“”«»]([.?!]*)$''');
+  static final _pleaseComma = RegExp(r'^please, ?(?=[a-z])', caseSensitive: false);
+  static final _andFirst = RegExp(r'^and,? (?=[^ ]+ [^ ]+ [^ ])', caseSensitive: false);
+  static final _notFirst = RegExp(
+      r'(^(?:why )?|, )(is|are|was|were|do|does|did|could|would|should|has|have|had) not (?=(?:i|you|he|she|it|we|they)(?: |\?*$))',
+      caseSensitive: false);
+  static final _notFirstOf = RegExp(
+      r'^((?:why )?)(is|are|was|were|does|did) not (?=(?:my|your|his|her|our|their|the|this|that) )',
+      caseSensitive: false);
+
+  /// Without what changes nothing: the marks of a quotation, the comma of "please, sit",
+  /// the "and" a sentence begins with, and "is not he" for "isn't he".
+  static String _simplySaid(String said) => said
+      .replaceFirstMapped(_quoted, (m) => '${m[1]}${m[2]}')
+      .replaceFirst(_pleaseComma, 'please ')
+      .replaceFirst(_andFirst, '')
+      .replaceFirstMapped(_notFirst, (m) => "${m[1]}${m[2]}n't ")
+      .replaceFirstMapped(_notFirstOf, (m) => "${m[1]}${m[2]}n't ");
 
   /// Where a name is said to do something, and where something is done with it.
   static final _namedIn = [
