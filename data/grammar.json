@@ -131,6 +131,13 @@
       ]
     },
     "plainer": [
+      {"said":"^((?:.+ )?(?:drive|drives|drove|driving)(?: (?:very )?(?:fast|slowly|well|carefully))?) in (the (?:city|town|village|country|rain|snow|dark|winter|mountains|morning|evening)(?: .+)?)$","as":"$1 | =in $2"},
+      {"said":"^(?:the )?two of us (?!who\\b|have\\b|had\\b)(.+)$","as":"#ئىككىمىز=two of us=pronoun | we $1"},
+      {"said":"^(?:the )?three of us (?!who\\b|have\\b|had\\b)(.+)$","as":"#ئۈچىمىز=three of us=pronoun | we $1"},
+      {"said":"^(?:the )?four of us (?!who\\b|have\\b|had\\b)(.+)$","as":"#تۆتىمىز=four of us=pronoun | we $1"},
+      {"said":"^(?:the )?five of us (?!who\\b|have\\b|had\\b)(.+)$","as":"#بەشىمىز=five of us=pronoun | we $1"},
+      {"said":"^((?:i|you|he|she|it|we|they) (?!am\\b|is\\b|are\\b|was\\b|were\\b|look|seem|feel|felt|has\\b|have\\b|had\\b)(?:[a-z]+ ){0,2}?[a-z]+) very little((?: (?:about|at|in|on|yesterday|today|last|these|every|now|here) ?.*)?)$","as":"$1$2 | #بەك ئاز=very little=adverb"},
+      {"said":"^i hope (?:that )?you(?: are|'re) (?:well|doing well)$","as":"#ياخشى تۇرۇۋاتىسىز دەپ ئۈمىد قىلىمەن=I hope you are well=verb"},
       {"said":"^all of us (?!who\\b|have\\b|had\\b)(.+)$","as":"#ھەممىمىز=all of us=pronoun | we $1"},
       {"said":"^both of us (?!who\\b|have\\b|had\\b)(.+)$","as":"#ئىككىمىز=both of us=pronoun | we $1"},
       {"said":"^most of us (?!who\\b|have\\b|had\\b)(.+)$","as":"#كۆپچىلىكىمىز=most of us=pronoun | we $1"},

@@ -935,6 +935,13 @@ String? sentenceShown(String typed, List<Entry> english) {
     final thought = _thinks.hasMatch(typed.trim()) && !said.contains('دەپ')
         ? said.replaceFirst(RegExp(r' ئويلايمەن$'), ' دەپ ئويلايمەن')
         : known;
+    // "I think he is a teacher" is ئۇ ئوقۇتقۇچى دەپ ئويلايمەن.
+    final hopes = _hopes.firstMatch(typed.trim());
+    final end =
+        RegExp(r' دەپ (?:ئويلايمەن|ئۈمىد قىلىمەن)$').firstMatch(thought);
+    if (hopes != null && end != null) {
+      return '${_saysWho(hopes[1]!, thought.substring(0, end.start))}${end[0]}';
+    }
     return _saysWhoElse(typed, _saysWho(typed, thought));
   }
   // "He is stubborn" has one answer, which does not say who.
@@ -980,6 +987,9 @@ final _seems = RegExp(
 final _onlyThere = RegExp(r'^(there (?:is|are|was|were)) (only|one) (.+)$',
     caseSensitive: false);
 final _thinks = RegExp(r'^I think (?:that )?(.+)$', caseSensitive: false);
+final _hopes = RegExp(
+    r'^I (?:think|hope) (?:that )?((?:he|she|they)\b.+?)[.!]*$',
+    caseSensitive: false);
 final _honestly = RegExp(r'^(?:to be honest|honestly|after all),? (.+)$',
     caseSensitive: false);
 final _in = RegExp(r'[دت][اە]$');
@@ -1041,6 +1051,25 @@ String? _asFramed(String typed, List<Entry> english) {
     final verb = does.substring(falls.length);
     return '${said.substring(0, said.length - verb.length)}كۆپ $verb';
   }
+  // "Every child needs love" is ھەر بالىغا مۇھەببەت كېرەك.
+  if (english.length == 3 &&
+      lemma == 'ھەر' &&
+      english[2].lemma.endsWith(' كېرەك')) {
+    return english.map((e) => e.lemma).join(' ');
+  }
+  // "He came late to school" is ئۇ مەكتەپكە كەچ كەلدى: how stands by what is done.
+  final manner = _howDone.firstMatch(text);
+  if (manner != null) {
+    final rest = '${manner[1]}${manner[4] ?? ''}', said = _together([rest]);
+    // "He lives in Kashgar" has another verb than "he lives" alone.
+    final does = [...english, ...searchFor(rest)]
+        .where((e) => e.pos == 'verb' && (said?.endsWith(e.lemma) ?? false))
+        .firstOrNull
+        ?.lemma;
+    if (does == null || rest.contains(' walk')) return null;
+    return '${said!.substring(0, said.length - does.length)}'
+        '${manner[2] != null ? 'بەك ' : ''}${_howWords[manner[3]!.toLowerCase()]} $does';
+  }
   // "How beautiful this city is" is بۇ شەھەر نېمىدېگەن گۈزەل.
   final how = _howVery.firstMatch(text);
   if (how != null && lemma == 'نېمىدېگەن') {
@@ -1070,7 +1099,17 @@ String? _asFramed(String typed, List<Entry> english) {
 }
 
 final _whoStands = RegExp(
-    r'^(the [a-z]+) standing ((?!here\b|there\b).+ (?:is|are|was|were) [^.?!]+)[.!]*$',
+    r'^(the [a-z]+) standing (.+ (?:is|are|was|were) [^.?!]+)[.!]*$',
+    caseSensitive: false);
+const _howWords = {
+  'late': 'كەچ', 'early': 'بالدۇر', 'fast': 'تېز', 'quickly': 'تېز', //
+  'slowly': 'ئاستا', 'well': 'ياخشى', 'happily': 'خۇشال', 'little': 'ئاز'
+};
+final _howDone = RegExp(
+    r'^((?:i|you|he|she|we|they|(?:my|your|his|her|our|their|the) [a-z]+) '
+    r"(?:always |often |usually |never |sometimes )?(?!am |is |are |was |were |feel|felt|look|has |have |had |do|did|can|could|will|would)[a-z]+) "
+    r'(very )?(late|early|fast|quickly|slowly|well|happily|(?<=very )little)'
+    r'( (?:to|at|in|on|from|into|about|every|yesterday|today|last|this|here|there)\b[^,.?!]*)[.!]*$',
     caseSensitive: false);
 final _aLot = RegExp(
     r'^([^,]+) a lot((?! (?:of|to|more|less|about)\b) [^,.?!]+)[.!]*$',

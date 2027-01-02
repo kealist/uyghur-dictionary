@@ -2713,11 +2713,11 @@ String? _inOrder(String text, List<Entry> parts) {
   }
   // "My father and I went to the city" is ئاتام بىلەن مەن شەھەرگە باردۇق.
   final we = RegExp(
-          r'^(both )?([a-z]+ )?[a-z]+ and i |^we (both|all) |^(all|both|most|many|some|none) of us ')
+          r'^(both )?([a-z]+ )?[a-z]+ and i |^we (both|all) |^(the )?(all|both|most|many|some|none|two|three|four|five) of us ')
       .firstMatch(text.toLowerCase());
   if (we != null &&
       parts.length > 1 &&
-      RegExp(r' بىلەن مەن$|^(ئىككى|ھەممى|كۆپچىلىكى|نۇرغۇنلىرى|بەزىلىرى|ھېچقايسى)مىز$')
+      RegExp(r' بىلەن مەن$|^(ئىككى|ئۈچى|تۆتى|بەشى|ھەممى|كۆپچىلىكى|نۇرغۇنلىرى|بەزىلىرى|ھېچقايسى)مىز$')
           .hasMatch(parts[0].lemma)) {
     final rest = parts.sublist(1);
     final then = rest.length == 1

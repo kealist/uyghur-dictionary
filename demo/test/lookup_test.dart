@@ -3274,6 +3274,54 @@ void main() {
         'The girl standing near the door is my friend',
         'ئىشىكنىڭ يېنىدا تۇرغان قىز دوستۇم'
       ),
+      (
+        'He sleeps very little',
+        'ئۇ بەك ئاز ئۇخلايدۇ'
+      ),
+      (
+        'I know very little about him',
+        'ئۇنىڭ ھەققىدە بەك ئاز بىلىمەن'
+      ),
+      (
+        'He always comes late to school.',
+        'ئۇ دائىم مەكتەپكە كەچ كېلىدۇ'
+      ),
+      (
+        'He drives very fast in the city',
+        'ئۇ شەھەردە بەك تېز ھەيدەيدۇ'
+      ),
+      (
+        'She sings well at school',
+        'ئۇ مەكتەپتە ياخشى ناخشا ئېيتىدۇ'
+      ),
+      (
+        'They live happily in Kashgar',
+        'ئۇلار قەشقەردە خۇشال تۇرىدۇ'
+      ),
+      (
+        'Every child needs love',
+        'ھەر بالىغا مۇھەببەت كېرەك'
+      ),
+      (
+        'Two of us went',
+        'ئىككىمىز باردۇق'
+      ),
+      (
+        'The man standing there is my father',
+        'شۇ ئورۇندا تۇرغان ئادەم دادام'
+      ),
+      (
+        'The girl standing there is my friend',
+        'شۇ ئورۇندا تۇرغان قىز دوستۇم'
+      ),
+      (
+        'I think he is a teacher',
+        'ئۇ ئوقۇتقۇچى دەپ ئويلايمەن'
+      ),
+      (
+        'I hope they come tomorrow',
+        'ئۇلار ئەتە كېلىدۇ دەپ ئۈمىد قىلىمەن'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە بارالمايمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
@@ -3513,7 +3561,6 @@ void main() {
     // Several clauses, or parts that this order would tear apart.
     for (final english in [
       'he is good at maths and works at home',
-      'the man standing there is my father',
       'a cup of hot tea',
       'the man with my father is a doctor',
       'I hope you get well soon',
