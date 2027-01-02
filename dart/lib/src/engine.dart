@@ -4386,6 +4386,139 @@ class UyghurDictionary {
     return null;
   }
 
+  late final _tellings = _english['retold'] as Map;
+  late final _addedTo = RegExp(_tellings['added'] as String);
+  late final _tenseIdioms = [
+    for (final idiom in (_tellings['idioms'] as List).cast<Map>())
+      (
+        idiom,
+        RegExp('^(?:(.+) )?(${idiom['now']}|${idiom['does']}|${idiom['doing']}) '
+            '(${idiom['tail']})\$')
+      )
+  ];
+  late final _frames = [
+    for (final frame in (_tellings['frames'] as List).cast<Map>())
+      (frame, RegExp(frame['head'] as String))
+  ];
+
+  /// "He will walk into the room" is "he walked into the room" with its verb in
+  /// another tense: كىردى is كىرىدۇ.
+  List<Entry>? _retold(String english) {
+    final said = _withoutMarks(english)
+        .trim()
+        .toLowerCase()
+        .replaceFirst(RegExp(r'[.?!]+$'), '');
+    if (said.contains('  ') ||
+        !_tenseIdioms.any((idiom) => idiom.$2.hasMatch(said))) {
+      return null;
+    }
+    // "When will the plane take off", "I always keep my word": what was added is
+    // asked by itself.
+    final added = _addedTo.firstMatch(said);
+    if (added == null) return _toldAs(said, false);
+    final rest = _toldAs(
+        said.replaceFirst(added[0]!, added[2] == null ? '' : ' ').trim(),
+        added[1] != null);
+    return rest == null
+        ? null
+        : [..._answersTo(added[1] ?? added[2]!).take(1), ...rest];
+  }
+
+  /// "Told" is that a question word asks already, so that the verb does not:
+  /// "when will he come" is قاچان كېلىدۇ.
+  List<Entry>? _toldAs(String said, bool told) {
+    for (final (idiom, pattern) in _tenseIdioms) {
+      final found = pattern.firstMatch(said);
+      if (found == null) continue;
+      for (final (frame, headed) in _frames) {
+        if (found[2] != idiom[frame['form'] ?? 'now']) continue;
+        final head = headed.firstMatch(found[1] ?? '');
+        final isOrder = frame['order'] == true;
+        if (head == null ||
+            isOrder && idiom['noOrder'] == true ||
+            idiom['who'] != null &&
+                (isOrder || !RegExp('^(?:${idiom['who']})\$').hasMatch(head[1]!))) {
+          continue;
+        }
+        final who = isOrder ? 'you' : head[1]!, tail = found[3]!;
+        final parts = _answersTo('$who ${idiom['was']} $tail');
+        for (var i = 0; i < parts.length; i++) {
+          final part = parts[i];
+          final lemma = _inTense(
+              part.lemma,
+              idiom['stem'] as String? ?? (part.pos == 'verb' ? part.stem : ''),
+              frame,
+              told);
+          if (lemma == null) continue;
+          final meaning = part.meanings.first;
+          final now = (frame['shown'] as String)
+              .replaceFirstMapped(
+                  RegExp('now|does|doing'), (form) => idiom[form[0]] as String)
+              .replaceFirst(
+                  RegExp('^is '),
+                  who == 'i'
+                      ? 'am '
+                      : const ['you', 'we', 'they'].contains(who)
+                          ? 'are '
+                          : 'is ');
+          final wished = frame['wish'] as String?;
+          final person = isOrder || wished != null
+              ? ''
+              : RegExp('^(?:I|you|he|she|it|we|they) ').stringMatch(meaning) ??
+                  '';
+          final first = ' ${tail.split(' ').first}';
+          final object = meaning.contains(tail.split(' ').last)
+              ? ' $tail'
+              : meaning.endsWith(first)
+                  ? first
+                  : '';
+          final wish = [
+            if (wished != null)
+              for (final one in _answersTo('${found[1]} come'))
+                if (one.lemma.startsWith(wished)) one
+          ];
+          if (wished != null && wish.isEmpty) return null;
+          return [
+            ...parts.take(i),
+            ...wish,
+            _inWords(lemma, '$person$now$object', 'verb', part.stem),
+            ...parts.skip(i + 1)
+          ];
+        }
+      }
+    }
+    return null;
+  }
+
+  /// كىردى in the tense of a frame, for whom it was said: كىرىدۇ, كىرەلەيدۇ,
+  /// كىرىشى كېرەك.
+  String? _inTense(String lemma, String stem, Map frame, bool told) {
+    final verb = stem.split(' ').last;
+    if (verb.isEmpty) return null;
+    for (final one in _tellings['before'] as List) {
+      final before = (one as List).cast<String>();
+      for (final person in _tellings['people'] as List) {
+        final who = person[0] as String, whose = person[1] as String;
+        final was = conjugate(verb, [...before, 'past', who]).firstOrNull;
+        if (was == null || !(lemma == was || lemma.endsWith(' $was'))) continue;
+        final now = conjugate(verb, [
+          ...before,
+          for (final tag in (frame['tense'] as List).cast<String>())
+            if (!(told && tag == 'question'))
+              tag == 'who'
+                  ? who
+                  : tag == 'whose'
+                      ? whose
+                      : tag
+        ]).firstOrNull;
+        return now == null
+            ? null
+            : '${lemma.substring(0, lemma.length - was.length)}$now${frame['end'] ?? ''}';
+      }
+    }
+    return null;
+  }
+
   List<Entry>? _smoothed(String english) {
     final said = _withoutMarks(english)
         .trim()
@@ -5557,7 +5690,8 @@ class UyghurDictionary {
     final question = english.toLowerCase().replaceFirst(_endMarks, '');
     if (_waiting.length > 8 || !_waiting.add(question)) return null;
     try {
-      return _smoothed(english) ??
+      return _retold(english) ??
+          _smoothed(english) ??
           _numbered(english) ??
           _everyday(english) ??
           _plainer(english) ??

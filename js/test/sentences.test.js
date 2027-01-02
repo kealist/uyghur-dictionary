@@ -121,3 +121,11 @@ test("what is not mine is no mine for coal", () => {
       assert.equal(search(`${thing} is not ${english}`).at(-1).lemma, `${uyghur} ئەمەس`, `${thing} is not ${english}`);
     }
 });
+
+test("an idiom is the same idiom in every tense", () => {
+  const verb = (sentence) => search(sentence).map((part) => part.lemma).join(" ");
+  const idioms = [["walk into the room", "walks into the room", "كىر"], ["keep his word", "keeps his word", "تۇر"], ["miss the bus", "misses the bus", "قال|قېلى"], ["run away", "runs away", "قاچ|قېچ"], ["have a shower", "has a shower", "يۇيۇن"]];
+  for (const [now, does, stem] of idioms)
+    for (const sentence of [`he will ${now}`, `he won't ${now}`, `will he ${now}?`, `he can ${now}`, `he can't ${now}`, `he must ${now}`, `he wants to ${now}`, `he ${does}`, `he doesn't ${now}`, `don't ${now}`])
+      assert.match(verb(sentence), new RegExp(stem), sentence);
+});

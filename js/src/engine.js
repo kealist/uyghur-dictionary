@@ -1731,6 +1731,58 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return undefined;
   }
 
+  const { retold: tellings } = grammar.english, idioms = tellings.idioms.map((idiom) => ({ ...idiom, pattern: new RegExp(`^(?:(.+) )?(${idiom.now}|${idiom.does}|${idiom.doing}) (${idiom.tail})$`) })), frames = tellings.frames.map((frame) => ({ ...frame, pattern: new RegExp(frame.head) })), addedTo = new RegExp(tellings.added);
+
+  /** "He will walk into the room" is "he walked into the room" with its verb in another tense: كىردى is كىرىدۇ. */
+  function retold(english) {
+    const said = withoutMarks(english).trim().toLowerCase().replace(/[.?!]+$/, "");
+    if (said.includes("  ") || !idioms.some((idiom) => idiom.pattern.test(said))) return undefined;
+    // "When will the plane take off", "I always keep my word": what was added is asked by itself.
+    const added = addedTo.exec(said);
+    if (added) {
+      const rest = toldAs(said.replace(added[0], added[2] ? " " : "").trim(), !!added[1]);
+      return rest && [...answersTo(added[1] ?? added[2]).slice(0, 1), ...rest];
+    }
+    return toldAs(said, false);
+  }
+
+  /** "Told" is that a question word asks already, so that the verb does not: "when will he come" is قاچان كېلىدۇ. */
+  function toldAs(said, told) {
+    for (const idiom of idioms) {
+      const found = idiom.pattern.exec(said);
+      if (!found) continue;
+      for (const frame of frames) {
+        const head = found[2] === idiom[frame.form ?? "now"] && frame.pattern.exec(found[1] ?? "");
+        if (!head || (frame.order && idiom.noOrder) || (idiom.who && (frame.order || !new RegExp(`^(?:${idiom.who})$`).test(head[1])))) continue;
+        const who = frame.order ? "you" : head[1], parts = answersTo(`${who} ${idiom.was} ${found[3]}`);
+        for (let i = 0; i < parts.length; i++) {
+          const lemma = inTense(parts[i].lemma, idiom.stem ?? (parts[i].pos === "verb" ? parts[i].stem : ""), frame, told);
+          if (!lemma) continue;
+          const meaning = parts[i].meanings[0], now = frame.shown.replace(/now|does|doing/, (form) => idiom[form]).replace(/^is /, who === "i" ? "am " : /^(?:you|we|they)$/.test(who) ? "are " : "is ");
+          const person = /^(?:I|you|he|she|it|we|they) /.exec(meaning)?.[0] ?? "";
+          const object = meaning.includes(found[3].split(" ").at(-1)) ? ` ${found[3]}` : meaning.endsWith(` ${found[3].split(" ")[0]}`) ? ` ${found[3].split(" ")[0]}` : "";
+          const verb = { ...inWords(lemma, (frame.order || frame.wish ? "" : person) + now + object), pos: "verb", stem: parts[i].stem };
+          const wish = frame.wish ? answersTo(`${found[1]} come`).filter((part) => part.lemma.startsWith(frame.wish)) : [];
+          return frame.wish && !wish.length ? undefined : [...parts.slice(0, i), ...wish, verb, ...parts.slice(i + 1)];
+        }
+      }
+    }
+    return undefined;
+  }
+
+  /** كىردى in the tense of a frame, for whom it was said: كىرىدۇ, كىرەلەيدۇ, كىرىشى كېرەك. */
+  function inTense(lemma, stem, { tense, end = "" }, told) {
+    const verb = (stem ?? "").split(" ").at(-1);
+    if (!verb) return undefined;
+    for (const before of tellings.before) for (const [who, whose] of tellings.people) {
+      const was = conjugate(verb, [...before, "past", who])[0];
+      if (!was || !(lemma === was || lemma.endsWith(` ${was}`))) continue;
+      const is = conjugate(verb, [...before, ...tense.filter((tag) => !(told && tag === "question")).map((tag) => (tag === "who" ? who : tag === "whose" ? whose : tag))])[0];
+      return is && lemma.slice(0, -was.length) + is + end;
+    }
+    return undefined;
+  }
+
   function smoothed(english) {
     const said = withoutMarks(english).trim().toLowerCase().replace(/[.?!]+$/, "");
     if (said.includes("  ")) return undefined;
@@ -2074,7 +2126,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (waiting.size > 8 || waiting.has(question)) return undefined;
     waiting.add(question);
     try {
-      return smoothed(english) ?? numbered(english) ?? everyday(english) ?? plainer(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
+      return retold(english) ?? smoothed(english) ?? numbered(english) ?? everyday(english) ?? plainer(english) ?? weighed(english) ?? questioned(english) ?? halved(english) ?? shortTime(english) ?? unwell(english) ?? holding(english) ?? handed(english) ?? travelled(english) ?? ordered(english) ?? visiting(english) ?? aboutWhom(english) ?? helpedTo(english) ?? allowedTo(english) ?? thusSaid(english) ?? keptObject(english) ?? countedOnes(english) ?? saidOtherwise(english) ?? feelsSo(english);
     } finally {
       waiting.delete(question);
     }

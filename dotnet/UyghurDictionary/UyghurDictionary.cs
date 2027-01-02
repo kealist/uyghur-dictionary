@@ -580,6 +580,21 @@ public sealed partial class UyghurDictionary
         _whetherLone = whether.GetProperty("lone").EnumerateObject().ToDictionary(p => p.Name, p => (p.Value[0].GetString()!, p.Value[1].GetString()!, p.Value.GetArrayLength() > 2 ? p.Value[2].GetString()! : p.Name));
         _whetherBeing = [.. whether.GetProperty("being").EnumerateArray().Select(pair => (pair[0].GetString()!, pair[1].GetString()!))];
         (_whetherBefore, _whetherTenses, _whetherOwners) = (WhetherAll("before"), WhetherAll("tenses"), WhetherAll("owners"));
+        var tellings = english.GetProperty("retold");
+        static string? TextIn(JsonElement element, string name) => element.TryGetProperty(name, out var value) ? value.GetString() : null;
+        static string[] AllIn(JsonElement element) => [.. element.EnumerateArray().Select(one => one.GetString()!)];
+        _addedTo = new Regex(tellings.GetProperty("added").GetString()!, RegexOptions.CultureInvariant);
+        _toldBefore = [.. tellings.GetProperty("before").EnumerateArray().Select(AllIn)];
+        _toldPeople = [.. tellings.GetProperty("people").EnumerateArray().Select(one => (one[0].GetString()!, one[1].GetString()!))];
+        _frames = [.. tellings.GetProperty("frames").EnumerateArray().Select(frame => new Frame(
+            new Regex(frame.GetProperty("head").GetString()!, RegexOptions.CultureInvariant), TextIn(frame, "form") ?? "now", AllIn(frame.GetProperty("tense")),
+            TextIn(frame, "end") ?? "", TextIn(frame, "wish"), frame.GetProperty("shown").GetString()!, frame.TryGetProperty("order", out _)))];
+        _idioms = [.. tellings.GetProperty("idioms").EnumerateArray().Select(idiom =>
+        {
+            var (now, was, does, doing, tail) = (TextIn(idiom, "now")!, TextIn(idiom, "was")!, TextIn(idiom, "does")!, TextIn(idiom, "doing")!, TextIn(idiom, "tail")!);
+            return new Idiom(new Regex($"^(?:(.+) )?({now}|{does}|{doing}) ({tail})$", RegexOptions.CultureInvariant), now, was, does, doing,
+                TextIn(idiom, "who") is { } who ? new Regex($"^(?:{who})$", RegexOptions.CultureInvariant) : null, TextIn(idiom, "stem"), idiom.TryGetProperty("noOrder", out _));
+        })];
         _smoother = [.. english.GetProperty("plainer").EnumerateArray().Select(rule => (
             PlainTextOf(rule.GetProperty("said").GetString()!),
             MadeWhenNeeded(rule.GetProperty("said").GetString()!),
@@ -2653,6 +2668,74 @@ public sealed partial class UyghurDictionary
         return null;
     }
 
+    private sealed record Frame(Regex Head, string Form, string[] Tags, string End, string? Wish, string Shown, bool IsOrder);
+    private sealed record Idiom(Regex Said, string Now, string Was, string Does, string Doing, Regex? Who, string? Stem, bool NoOrder)
+    {
+        public string In(string form) => form switch { "does" => Does, "doing" => Doing, _ => Now };
+    }
+    private readonly Regex _addedTo;
+    private readonly List<string[]> _toldBefore;
+    private readonly List<(string Who, string Whose)> _toldPeople;
+    private readonly List<Frame> _frames;
+    private readonly List<Idiom> _idioms;
+
+    // "He will walk into the room" is "he walked into the room" with its verb in another tense: كىردى is كىرىدۇ.
+    private List<Entry>? Retold(string english)
+    {
+        var said = WithoutMarks(english).Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
+        if (said.Contains("  ") || !_idioms.Any(idiom => idiom.Said.IsMatch(said))) return null;
+        // "When will the plane take off", "I always keep my word": what was added is asked by itself.
+        if (_addedTo.Match(said) is not { Success: true } added) return ToldAs(said, false);
+        var (asks, often) = (added.Groups[1], added.Groups[2]);
+        var rest = ToldAs((said[..added.Index] + (often.Success ? " " : "") + said[(added.Index + added.Length)..]).Trim(), asks.Success);
+        return rest is null ? null : [.. AnswersTo(asks.Success ? asks.Value : often.Value).Take(1), .. rest];
+    }
+
+    // "Told" is that a question word asks already, so that the verb does not: "when will he come" is قاچان كېلىدۇ.
+    private List<Entry>? ToldAs(string said, bool told)
+    {
+        foreach (var idiom in _idioms)
+        {
+            if (idiom.Said.Match(said) is not { Success: true } found) continue;
+            foreach (var frame in _frames)
+            {
+                if (found.Groups[2].Value != idiom.In(frame.Form) || frame.Head.Match(found.Groups[1].Value) is not { Success: true } head) continue;
+                if ((frame.IsOrder && idiom.NoOrder) || (idiom.Who is not null && (frame.IsOrder || !idiom.Who.IsMatch(head.Groups[1].Value)))) continue;
+                var (who, tail) = (frame.IsOrder ? "you" : head.Groups[1].Value, found.Groups[3].Value);
+                var parts = AnswersTo($"{who} {idiom.Was} {tail}");
+                for (var i = 0; i < parts.Count; i++)
+                {
+                    var part = parts[i];
+                    if (InTense(part.Lemma, idiom.Stem ?? (part.Pos == "verb" ? part.Stem : ""), frame, told) is not { } lemma) continue;
+                    var meaning = part.Meanings[0];
+                    var now = new Regex("now|does|doing").Replace(frame.Shown, form => idiom.In(form.Value), 1);
+                    if (now.StartsWith("is ", StringComparison.Ordinal)) now = (who == "i" ? "am" : who is "you" or "we" or "they" ? "are" : "is") + now[2..];
+                    var person = frame.IsOrder || frame.Wish is not null ? "" : Regex.Match(meaning, "^(?:I|you|he|she|it|we|they) ").Value;
+                    var whole = meaning.Contains(tail.Split(' ')[^1], StringComparison.Ordinal) ? " " + tail : meaning.EndsWith(" " + tail.Split(' ')[0], StringComparison.Ordinal) ? " " + tail.Split(' ')[0] : "";
+                    List<Entry> wish = frame.Wish is null ? [] : [.. AnswersTo($"{found.Groups[1].Value} come").Where(one => one.Lemma.StartsWith(frame.Wish, StringComparison.Ordinal))];
+                    if (frame.Wish is not null && wish.Count == 0) return null;
+                    return [.. parts.Take(i), .. wish, InWords(lemma, person + now + whole) with { Pos = "verb", Stem = part.Stem }, .. parts.Skip(i + 1)];
+                }
+            }
+        }
+        return null;
+    }
+
+    // كىردى in the tense of a frame, for whom it was said: كىرىدۇ, كىرەلەيدۇ, كىرىشى كېرەك.
+    private string? InTense(string lemma, string stem, Frame frame, bool told)
+    {
+        var verb = stem.Split(' ')[^1];
+        if (verb.Length == 0) return null;
+        foreach (var before in _toldBefore)
+            foreach (var (who, whose) in _toldPeople)
+            {
+                if (Conjugate(verb, [.. before, "past", who]).FirstOrDefault() is not { } was || !(lemma == was || lemma.EndsWith(" " + was, StringComparison.Ordinal))) continue;
+                var now = Conjugate(verb, [.. before, .. frame.Tags.Where(tag => !(told && tag == "question")).Select(tag => tag == "who" ? who : tag == "whose" ? whose : tag)]).FirstOrDefault();
+                return now is null ? null : lemma[..^was.Length] + now + frame.End;
+            }
+        return null;
+    }
+
     private IReadOnlyList<Entry>? Smoothed(string english)
     {
         var said = WithoutMarks(english).Trim().ToLowerInvariant().TrimEnd('.', '?', '!');
@@ -3102,7 +3185,7 @@ public sealed partial class UyghurDictionary
         if (waiting.Count > 8 || !waiting.Add(question)) return null;
         try
         {
-            return Smoothed(english) ?? Numbered(english) ?? Everyday(english) ?? Plainer(english) ?? Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english);
+            return Retold(english) ?? Smoothed(english) ?? Numbered(english) ?? Everyday(english) ?? Plainer(english) ?? Weighed(english) ?? Questioned(english) ?? Halved(english) ?? ShortTime(english) ?? Unwell(english) ?? Holding(english) ?? Handed(english) ?? Travelled(english) ?? Ordered(english) ?? Visiting(english) ?? AboutWhom(english) ?? HelpedTo(english) ?? AllowedTo(english) ?? ThusSaid(english) ?? KeptObject(english) ?? CountedOnes(english) ?? SaidOtherwise(english) ?? FeelsSo(english);
         }
         finally
         {

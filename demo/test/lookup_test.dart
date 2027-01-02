@@ -1998,6 +1998,38 @@ void main() {
         'Is he your best friend?',
         'ئەڭ ياخشى دوستىڭىزمۇ'
       ),
+      (
+        'He will walk into the room',
+        'ئۆيگە كىرىدۇ'
+      ),
+      (
+        'I want to walk into the room',
+        'ئۆيگە كىرىشنى خالايمەن'
+      ),
+      (
+        "Don't walk into the room",
+        'ئۆيگە كىرمەڭ'
+      ),
+      (
+        'You can catch the bus',
+        'ئاپتوبۇسقا ئۈلگۈرەلەيسىز'
+      ),
+      (
+        'The plane is taking off',
+        'ئايروپىلان ئۇچۇۋاتىدۇ'
+      ),
+      (
+        'When will the plane take off?',
+        'ئايروپىلان قاچان ئۇچىدۇ'
+      ),
+      (
+        'He makes me eat bread',
+        'ماڭا ناننى يېگۈزىدۇ'
+      ),
+      (
+        'Go up the stairs',
+        'پەلەمپەيدىن چىقىڭ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
