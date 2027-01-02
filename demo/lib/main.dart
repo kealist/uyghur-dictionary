@@ -1004,7 +1004,9 @@ String _saysWho(String typed, String uyghur) {
       .hasMatch(uyghur);
   final has =
       owns && RegExp('(بار|يوق)(مۇ| ئىدى| ئىدىمۇ)?[.!؟]?\$').hasMatch(uyghur) ||
-          RegExp('(ئاللېرگىيىسى) (بار|يوق)').hasMatch(uyghur);
+          RegExp('(ئاللېرگىيىسى) (بار|يوق)').hasMatch(uyghur) ||
+          // "He wants to go" is ئۇنىڭ بارغۇسى بار.
+          RegExp('[غقگك][ۇۈ]سى (بار|يوق)').hasMatch(uyghur);
   return has || hurts
       ? '${they ? 'ئۇلارنىڭ' : 'ئۇنىڭ'} $uyghur'
       : '${they ? 'ئۇلار' : 'ئۇ'} $uyghur';
@@ -1096,13 +1098,16 @@ String? _sentenceShown(String typed, List<Entry> english) {
     for (final clause in clauses) _together([clause])
   ];
   if (said.contains(null)) return null;
+  // "I want to go and he wants to stay" is مېنىڭ بارغۇم بار.
+  const whose = {'i': 'مېنىڭ', 'you': 'سىزنىڭ', 'we': 'بىزنىڭ'};
+  final wanted = RegExp('[غقگك][ۇۈ](م|ڭىز|مىز) (بار|يوق)');
   return [
     for (final (i, one) in said.indexed)
       who[0] == who[1] ||
               !whom.containsKey(who[i]) ||
               one!.startsWith(whom[who[i]]!)
           ? one!
-          : '${whom[who[i]]} $one'
+          : '${wanted.hasMatch(one) ? whose[who[i]] ?? whom[who[i]] : whom[who[i]]} $one'
   ].join('، ');
 }
 

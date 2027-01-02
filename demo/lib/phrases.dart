@@ -84,7 +84,7 @@ const phrases = {
     ('I will take it', 'ئۇنى ئالىمەن'),
     ('Can I pay by card', 'كارت بىلەن تۆلىيەلەمدىمەن'),
     ('Where can I change money', 'قەيەردە پۇل ئالماشتۇرالايمەن'),
-    ('I want to return this', 'بۇنى قايتۇرۇشنى خالايمەن'),
+    ('I want to return this', 'بۇنى قايتۇرغۇم بار'),
   ],
   'Hotel': [
     ('A room for two nights please', 'ماڭا ئىككى كېچىلىك ياتاق بېرىڭ'),

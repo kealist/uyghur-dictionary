@@ -2863,11 +2863,92 @@ class UyghurDictionary {
         _inWords('شۇنداقمۇ', 'is that so', 'interjection')
       ];
     }
-    return _eachSentence(said) ??
+    return _asDesire(_eachSentence(said) ??
         _calledOut(said) ??
         _asBrother(said) ??
         _keepingName(said) ??
-        [for (final answer in _answersTo(_joinedByAnd(said))) _asNamed(answer)];
+        [
+          for (final answer in _answersTo(_joinedByAnd(said))) _asNamed(answer)
+        ]);
+  }
+
+  late final _desire = _english['desire'] as Map;
+  static final _wishedThing = RegExp(r'^(?:not )?to ');
+  static final _wishedForm = RegExp(r'(?:ش|لىق|لىك)(?:نى)?$');
+  static final _wishWho =
+      RegExp(r'\b(?:i|you|he|she|it|we|they)\b', caseSensitive: false);
+  static final _toAtEnd = RegExp(r' to$');
+  static final _openEnd = RegExp(r'(?<=..)[اە]$');
+
+  /// "I want to go" is بارغۇم بار, and "my son wants to go" ئوغلۇمنىڭ بارغۇسى بار, if each
+  /// wish is for one thing.
+  List<Entry> _asDesire(List<Entry> parts) {
+    final ends = _desire['ends'] as Map, being = _desire['being'] as Map;
+    bool isWish(Entry part) =>
+        part.stem == _desire['stem'] && ends.containsKey(part.lemma);
+    final at = parts.indexWhere(isWish);
+    if (at < 0 || at + 1 >= parts.length) return parts;
+    bool isDone(Entry part) =>
+        part.meanings.isNotEmpty &&
+        _wishedThing.hasMatch(part.meanings.first) &&
+        _wishedForm.hasMatch(part.lemma);
+    final wish = parts[at], next = parts[at + 1];
+    if (!isDone(next)) return parts;
+    for (final (i, part) in parts.indexed) {
+      if (isDone(part) && (i == 0 || !isWish(parts[i - 1]))) return parts;
+    }
+    final [owner as String, end as String] = ends[wish.lemma] as List;
+    final said = '${wish.meanings.first.replaceFirst(_toAtEnd, '')} '
+        '${next.meanings.first}';
+    final rest = parts.sublist(0, at);
+    if (next.lemma.endsWith('بولۇشنى')) {
+      final will = being[wish.lemma] as String?;
+      if (will == null) return parts;
+      final what =
+          next.lemma.substring(0, next.lemma.length - 'بولۇشنى'.length);
+      return [
+        ...rest,
+        _inWords(what + will, said, 'verb', next.stem),
+        ..._asDesire(parts.sublist(at + 2))
+      ];
+    }
+    if (next.pos != 'verb') return parts;
+    final plain =
+        conjugate(next.stem, const ['verbal-noun', 'accusative']).firstOrNull;
+    final form = conjugate(next.stem, ['desire', owner]).firstOrNull;
+    if (plain == null || form == null || !next.lemma.endsWith(plain)) {
+      return parts;
+    }
+    // Whoever wants it owns the wish.
+    final whose = _desire['whose'] as Map;
+    var who = at - 1;
+    while (who > 0 && parts[who].pos == 'adverb') {
+      who--;
+    }
+    if (who >= 0 &&
+        (whose.containsKey(parts[who].lemma.split(' ').last) ||
+            const ['noun', 'name', 'pronoun'].contains(parts[who].pos) &&
+                !_wishWho.hasMatch(wish.meanings.first))) {
+      final one = parts[who], words = one.lemma.split(' ');
+      final last = words.removeLast();
+      final of = whose[last] as String? ??
+          '${one.pos == 'noun' ? last.replaceFirst(_openEnd, 'ى') : last}نىڭ';
+      final owned = _inWords([...words, of].join(' '), '', one.pos, one.stem);
+      rest[who] = Entry(
+          pos: one.pos,
+          lemma: owned.lemma,
+          latin: owned.latin,
+          ipa: owned.ipa,
+          stem: one.stem,
+          meanings: one.meanings,
+          uncertain: false);
+    }
+    final before = next.lemma.substring(0, next.lemma.length - plain.length);
+    return [
+      ...rest,
+      _inWords('$before$form $end', said, 'verb', next.stem),
+      ..._asDesire(parts.sublist(at + 2))
+    ];
   }
 
   /// "He is here, right?" and "he is here, isn't he?"

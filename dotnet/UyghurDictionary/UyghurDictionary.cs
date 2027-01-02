@@ -126,6 +126,9 @@ public sealed partial class UyghurDictionary
     private readonly string _allowed;
     private readonly string[][] _said;
     private readonly Dictionary<string, string> _makes;
+    private readonly string _desireStem;
+    private readonly Dictionary<string, (string Owner, string End)> _desireEnds;
+    private readonly Dictionary<string, string> _desireBeing, _desireWhose;
     private readonly HashSet<string> _notSo, _notAfterNoun, _whole, _notForced;
     private readonly Dictionary<string, HashSet<string>> _actedOn, _thingAfter, _howItIs;
     private readonly Dictionary<string, string> _months;
@@ -416,6 +419,10 @@ public sealed partial class UyghurDictionary
         _objectPronouns = objects.GetProperty("pronouns").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _sourceVerbs = Objects("sourceVerbs");
         _anyObject = Objects("anyObject");
+        var desire = english.GetProperty("desire");
+        Dictionary<string, string> Desire(string name) => desire.GetProperty(name).EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+        (_desireStem, _desireBeing, _desireWhose) = (desire.GetProperty("stem").GetString()!, Desire("being"), Desire("whose"));
+        _desireEnds = desire.GetProperty("ends").EnumerateObject().ToDictionary(p => p.Name, p => (p.Value[0].GetString()!, p.Value[1].GetString()!), StringComparer.Ordinal);
         _ownerVerbs = Objects("ownerVerbs");
         _tiredOf = Objects("tiredOf");
         _sources = objects.GetProperty("sources").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -1929,7 +1936,54 @@ public sealed partial class UyghurDictionary
         var seen = Unseen().Replace(english, "").Replace('\uFEFF', ' ');
         var said = InFull(SimplySaid(Spaces().Replace(seen, " ").Trim()));
         if (AsksSo.Match(said) is { Success: true } asks) return [.. Search(asks.Groups[1].Value), InWords("شۇنداقمۇ", "is that so") with { Pos = "interjection" }];
-        return EachSentence(said) ?? CalledOut(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)];
+        return AsDesire(EachSentence(said) ?? CalledOut(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)]);
+    }
+
+    [GeneratedRegex("^(?:not )?to ")]
+    private static partial Regex WishedThing();
+
+    [GeneratedRegex("(?:ش|لىق|لىك)(?:نى)?$")]
+    private static partial Regex WishedForm();
+
+    [GeneratedRegex(@"\b(?:i|you|he|she|it|we|they)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex WishWho();
+
+    [GeneratedRegex("(?<=..)[اە]$")]
+    private static partial Regex OpenEnd();
+
+    /// <summary>"I want to go" is بارغۇم بار, and "my son wants to go" ئوغلۇمنىڭ بارغۇسى بار, if each wish is for one thing.</summary>
+    private IReadOnlyList<Entry> AsDesire(IReadOnlyList<Entry> parts)
+    {
+        bool IsWish(Entry part) => part.Stem == _desireStem && _desireEnds.ContainsKey(part.Lemma);
+        var at = 0;
+        while (at < parts.Count && !IsWish(parts[at])) at++;
+        if (at + 1 >= parts.Count) return parts;
+        static bool IsDone(Entry part) => part.Meanings.Count > 0 && WishedThing().IsMatch(part.Meanings[0]) && WishedForm().IsMatch(part.Lemma);
+        Entry wish = parts[at], next = parts[at + 1];
+        if (!IsDone(next) || parts.Where((part, i) => IsDone(part) && (i == 0 || !IsWish(parts[i - 1]))).Any()) return parts;
+        var (owner, end) = _desireEnds[wish.Lemma];
+        var wanting = wish.Meanings[0];
+        var said = $"{(wanting.EndsWith(" to", StringComparison.Ordinal) ? wanting[..^3] : wanting)} {next.Meanings[0]}";
+        List<Entry> rest = [.. parts.Take(at)];
+        const string be = "بولۇشنى";
+        if (next.Lemma.EndsWith(be, StringComparison.Ordinal))
+            return _desireBeing.TryGetValue(wish.Lemma, out var will) ? [.. rest, InWords(next.Lemma[..^be.Length] + will, said) with { Pos = "verb", Stem = next.Stem }, .. AsDesire([.. parts.Skip(at + 2)])] : parts;
+        if (next.Pos != "verb") return parts;
+        var plain = Conjugate(next.Stem, "verbal-noun", "accusative").FirstOrDefault();
+        var form = Conjugate(next.Stem, "desire", owner).FirstOrDefault();
+        if (plain is null || form is null || !next.Lemma.EndsWith(plain, StringComparison.Ordinal)) return parts;
+        // Whoever wants it owns the wish.
+        var who = at - 1;
+        while (who > 0 && parts[who].Pos == "adverb") who--;
+        if (who >= 0 && (_desireWhose.ContainsKey(parts[who].Lemma.Split(' ')[^1]) || (parts[who].Pos is "noun" or "name" or "pronoun" && !WishWho().IsMatch(wanting))))
+        {
+            var one = parts[who];
+            var words = one.Lemma.Split(' ');
+            var last = words[^1];
+            words[^1] = _desireWhose.TryGetValue(last, out var of) ? of : (one.Pos == "noun" ? OpenEnd().Replace(last, "ى") : last) + "نىڭ";
+            rest[who] = InWords(string.Join(' ', words), "") with { Pos = one.Pos, Stem = one.Stem, Meanings = one.Meanings };
+        }
+        return [.. rest, InWords($"{next.Lemma[..^plain.Length]}{form} {end}", said) with { Pos = "verb", Stem = next.Stem }, .. AsDesire([.. parts.Skip(at + 2)])];
     }
 
     /// <summary>"He is here, right?" and "he is here, isn't he?"</summary>

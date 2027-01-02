@@ -273,6 +273,19 @@ String? inUyghurOrder(String text, List<Entry> parts) {
       parts[2].lemma == 'سوۋغا') {
     return _lemmas([parts[0], parts[2], parts[1]]);
   }
+  // "My friend and I want to go" is دوستۇم بىلەن مېنىڭ بارغۇمىز بار.
+  final both = RegExp(r'^(?:my|your|his|her|our|the) [a-z]+ and i (.+)$',
+          caseSensitive: false)
+      .firstMatch(text.trim());
+  if (both != null &&
+      parts.length > 1 &&
+      parts.first.lemma.endsWith(' مېنىڭ')) {
+    final rest = parts.sublist(1);
+    final said = rest.length == 1
+        ? rest.first.lemma
+        : inUyghurOrder('we ${both[1]}', rest);
+    if (said != null) return '${parts.first.lemma} $said';
+  }
   // "It has been three years since we met"
   if (parts.length > 2 &&
       parts.length < 5 &&

@@ -1225,7 +1225,29 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const said = inFull(simplySaid(seen.replace(/\s+/g, " ").trim()));
     const asks = ASKS_SO.exec(said);
     if (asks) return [...search(asks[1]), { ...inWords("شۇنداقمۇ", "is that so"), pos: "interjection" }];
-    return eachSentence(said) ?? calledOut(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
+    return asDesire(eachSentence(said) ?? calledOut(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed));
+  }
+
+  /** "I want to go" is بارغۇم بار, and "my son wants to go" ئوغلۇمنىڭ بارغۇسى بار, if each wish is for one thing. */
+  function asDesire(parts) {
+    const { stem, ends, being, whose } = grammar.english.desire;
+    const isWish = (part) => part?.stem === stem && Object.hasOwn(ends, part.lemma), at = parts.findIndex(isWish), wish = parts[at], next = parts[at + 1];
+    const isDone = (part) => /^(?:not )?to /.test(part.meanings[0] ?? "") && /(?:ش|لىق|لىك)(?:نى)?$/.test(part.lemma);
+    if (!wish || !next || !isDone(next) || parts.some((part, i) => isDone(part) && !isWish(parts[i - 1]))) return parts;
+    const [owner, end] = ends[wish.lemma], said = `${wish.meanings[0].replace(/ to$/, "")} ${next.meanings[0]}`, rest = [...parts.slice(0, at)];
+    const put = (lemma) => ({ ...inWords(lemma, said), pos: "verb", stem: next.stem });
+    if (next.lemma.endsWith("بولۇشنى")) return being[wish.lemma] ? [...rest, put(next.lemma.slice(0, -"بولۇشنى".length) + being[wish.lemma]), ...asDesire(parts.slice(at + 2))] : parts;
+    const plain = next.pos === "verb" ? conjugate(next.stem, ["verbal-noun", "accusative"])[0] : undefined, form = plain && conjugate(next.stem, ["desire", owner])[0];
+    if (!form || !next.lemma.endsWith(plain)) return parts;
+    // Whoever wants it owns the wish.
+    let who = at - 1;
+    while (who > 0 && parts[who].pos === "adverb") who--;
+    if (who >= 0 && (Object.hasOwn(whose, parts[who].lemma.split(" ").at(-1)) || (["noun", "name", "pronoun"].includes(parts[who].pos) && !/\b(?:i|you|he|she|it|we|they)\b/i.test(wish.meanings[0])))) {
+      const one = parts[who], words = one.lemma.split(" "), last = words.pop();
+      const of = whose[last] ?? (one.pos === "noun" ? last.replace(/(?<=..)[اە]$/, "ى") : last) + "نىڭ";
+      rest[who] = { ...inWords([...words, of].join(" "), one.meanings[0]), pos: one.pos, stem: one.stem, meanings: one.meanings };
+    }
+    return [...rest, put(`${next.lemma.slice(0, next.lemma.length - plain.length)}${form} ${end}`), ...asDesire(parts.slice(at + 2))];
   }
 
   /** Without what changes nothing: the marks of a quotation, the comma of "please, sit", the "and" a sentence begins with, and "is not he" for "isn't he". */
