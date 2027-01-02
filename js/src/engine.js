@@ -1225,7 +1225,29 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const said = inFull(simplySaid(seen.replace(/\s+/g, " ").trim()));
     const asks = ASKS_SO.exec(said);
     if (asks) return [...search(asks[1]), { ...inWords("شۇنداقمۇ", "is that so"), pos: "interjection" }];
-    return asDesire(eachSentence(said) ?? calledOut(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed));
+    return asCompared(asGiven(asDesire(eachSentence(said) ?? calledOut(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed))), said);
+  }
+
+  /** "He told Mary his age" is مارىيەگە يېشىنى: whoever is told or given something, before what it is. */
+  function asGiven(parts) {
+    return parts.map((part, i) => {
+      const verb = parts[i - 1], next = parts[i + 1], meaning = part.meanings[0] ?? "", isOwn = /^(?:my|your|his|her|our|their) /.test(meaning);
+      if (!verb || !next || verb.pos !== "verb" || !grammar.english.objects.givesTo.includes(verb.stem) || !["noun", "name"].includes(part.pos)) return part;
+      if (/(?:نى|نىڭ|[غقگك][اە]|[دت][اە]|[دت]ىن)$/.test(part.lemma) || !(next.lemma.endsWith("نى") || ((isOwn || part.pos === "name") && next.lemma.endsWith(" ھەققىدە")))) return part;
+      const to = answersTo(`to ${isOwn || part.pos === "name" ? "" : "the "}${meaning.split(",")[0]}`).find((one) => one.stem === part.stem && /[غقگك][اە]$/.test(one.lemma));
+      return to ? { ...to, pos: part.pos, meanings: part.meanings } : part;
+    });
+  }
+
+  /** "Taller than you" is سىزدىن ئېگىز: where something is compared with something, ئېگىزرەك says no more. */
+  function asCompared(parts, said) {
+    if (!/ than /i.test(said) || !parts.some((part) => /[دت]ىن$/.test(part.lemma))) return parts;
+    return parts.map((part) => {
+      const [, base, rest] = ["adjective", "adverb"].includes(part.pos) ? /^(.+)(?:راق|رەك)(مەن|سىز|سىلەر|مىز|مۇ|مۇسىز|دۇر| .+)?$/.exec(part.lemma) ?? [] : [];
+      if (!base || !part.stem || base.length < part.stem.length) return part;
+      const plain = base.slice(0, base.length - part.stem.length) + part.stem;
+      return { ...part, ...inWords(`${plain}${rest ?? ""}`, ""), pos: part.pos, stem: part.stem, meanings: part.meanings };
+    });
   }
 
   /** "I want to go" is بارغۇم بار, and "my son wants to go" ئوغلۇمنىڭ بارغۇسى بار, if each wish is for one thing. */

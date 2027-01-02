@@ -432,7 +432,7 @@ void main() {
       ('the weather is nice today', 'ھاۋا بۈگۈن ئوبدان'),
       ('where can I buy bread', 'نان قەيەردىن سېتىۋالالايمەن'),
       ('the city where I was born is small', 'مەن تۇغۇلغان شەھەر كىچىك'),
-      ('he is taller than his brother', 'ئۇ ئاكىسىدىن ئېگىزرەك'),
+      ('he is taller than his brother', 'ئۇ ئاكىسىدىن ئېگىز'),
       ('who is your teacher', 'ئوقۇتقۇچىڭىز كىم'),
       ('when he comes I will tell him', 'ئۇ كەلگەندە، ئۇنىڭغا ئېيتىمەن'),
       ('I will go if you come', 'ئەگەر كەلسىڭىز، بارىمەن'),
@@ -590,7 +590,7 @@ void main() {
       ('it depends on the weather', 'ھاۋاغا باغلىق'),
       ('this is the biggest city in the world', 'بۇ دۇنيادىكى ئەڭ چوڭ شەھەر'),
       ('the tallest building in the city', 'شەھەردىكى ئەڭ ئېگىز بىنا'),
-      ('my sister is younger than me', 'سىڭلىم مەندىن ياشراق'),
+      ('my sister is younger than me', 'سىڭلىم مەندىن كىچىك'),
       (
         'he is not only a teacher but also a writer',
         'ئۇ ئوقۇتقۇچى بولۇپلا قالماستىن، بەلكى يازغۇچى'
@@ -1137,7 +1137,7 @@ void main() {
       ('he is very tired today', 'ئۇ بۈگۈن بەك ھارغىن'),
       (
         'I bought bread at the market yesterday',
-        'تۈنۈگۈن بازاردا نان سېتىۋالدىم'
+        'تۈنۈگۈن بازاردىن نان سېتىۋالدىم'
       ),
       (
         'I met my friend in the city last week',
@@ -1556,7 +1556,7 @@ void main() {
       ),
       (
         'this lesson is harder than that lesson',
-        'بۇ دەرس شۇ دەرستىن تەسرەك'
+        'بۇ دەرس شۇ دەرستىن تەس'
       ),
       (
         'learning Uyghur is easy',
@@ -1576,7 +1576,7 @@ void main() {
       ),
       (
         'my dog is older than your dog',
-        'ئىتىم ئىتىڭىزدىن قېرىراق'
+        'ئىتىم ئىتىڭىزدىن قېرى'
       ),
       (
         'she raised three children',
@@ -2576,7 +2576,7 @@ void main() {
       ),
       (
         'The older one is already taller than me',
-        'چوڭى مەندىن ئاللىقاچان ئېگىزرەك'
+        'چوڭى مەندىن ئاللىقاچان ئېگىز'
       ),
       (
         'The hotel was full, so we had to find another one',
@@ -2828,7 +2828,7 @@ void main() {
       ),
       (
         'The city is much bigger than I thought',
-        'شەھەر ئويلىغىنىمدىن خېلى چوڭراق'
+        'شەھەر ئويلىغىنىمدىن خېلى چوڭ'
       ),
       (
         'It is about five kilometres',
@@ -3001,6 +3001,54 @@ void main() {
       (
         'My boyfriend is tall',
         'ئوغۇل دوستۇم ئېگىز'
+      ),
+      (
+        'He is smarter than her',
+        'ئۇ ئۇنىڭدىن ئەقىللىق'
+      ),
+      (
+        'My sister is younger than me',
+        'سىڭلىم مەندىن كىچىك'
+      ),
+      (
+        'This restaurant has pilaf',
+        'بۇ ئاشخانىدا پولۇ بار'
+      ),
+      (
+        'The shop has no bread',
+        'دۇكاندا نان يوق'
+      ),
+      (
+        'I bought a sheep at the market',
+        'بازاردىن قوي سېتىۋالدىم'
+      ),
+      (
+        'I heard it on the radio',
+        'ئۇنى رادىئودىن ئاڭلىدىم'
+      ),
+      (
+        'Father bought me a book',
+        'دادام ماڭا كىتاب سېتىۋالدى'
+      ),
+      (
+        'Tom told Mary not to be late',
+        'توم مارىيەگە كېچىكمەسلىكىنى ئېيتتى'
+      ),
+      (
+        'He showed Mary his house',
+        'ئۇ مارىيەگە ئۆيىنى كۆرسەتتى'
+      ),
+      (
+        'I saw it with my own eyes',
+        'ئۇنى ئۆز كۆزۈم بىلەن كۆردۈم'
+      ),
+      (
+        'He talked to me',
+        'ئۇ مەن بىلەن گەپ قىلدى'
+      ),
+      (
+        'He never gave money to anybody',
+        'ئۇ ھەرگىز ھېچكىمگە پۇل بەرمىدى'
       ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە بارالمايمىز'),
@@ -3218,7 +3266,7 @@ void main() {
       ('the shop is across from the bank', 'دۇكان بانكىنىڭ ئۇدۇلىدا'),
       ("I didn't mean to hurt you", 'سىزنى ئەتەي زەخىملەندۈرمىدىم'),
       ('my wife gave birth to twins', 'ئايالىم قوشكېزەك تۇغدى'),
-      ('he runs faster than me', 'ئۇ مەندىن تېزرەك يۈگۈرىدۇ'),
+      ('he runs faster than me', 'ئۇ مەندىن تېز يۈگۈرىدۇ'),
       ('she earns a lot of money', 'ئۇ كۆپ پۇل تاپىدۇ'),
       ('I got up and washed my face', 'ئورنۇمدىن تۇرۇپ يۈزۈمنى يۇدۇم'),
       ('come and sit down', 'كېلىپ ئولتۇرۇڭ'),

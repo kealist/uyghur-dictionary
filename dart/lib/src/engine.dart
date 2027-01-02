@@ -2863,13 +2863,98 @@ class UyghurDictionary {
         _inWords('شۇنداقمۇ', 'is that so', 'interjection')
       ];
     }
-    return _asDesire(_eachSentence(said) ??
-        _calledOut(said) ??
-        _asBrother(said) ??
-        _keepingName(said) ??
-        [
-          for (final answer in _answersTo(_joinedByAnd(said))) _asNamed(answer)
-        ]);
+    return _asCompared(
+        said,
+        _asGiven(_asDesire(_eachSentence(said) ??
+            _calledOut(said) ??
+            _asBrother(said) ??
+            _keepingName(said) ??
+            [
+              for (final answer in _answersTo(_joinedByAnd(said)))
+                _asNamed(answer)
+            ])));
+  }
+
+  static final _hasEnding = RegExp(r'(?:نى|نىڭ|[غقگك][اە]|[دت][اە]|[دت]ىن)$');
+  static final _toEnding = RegExp(r'[غقگك][اە]$');
+  static final _ownOne = RegExp(r'^(?:my|your|his|her|our|their) ');
+
+  /// "He told Mary his age" is مارىيەگە يېشىنى: whoever is told or given something,
+  /// before what it is.
+  List<Entry> _asGiven(List<Entry> parts) {
+    final givesTo = (_english['objects'] as Map)['givesTo'] as List;
+    return [
+      for (final (i, part) in parts.indexed)
+        i == 0 || i + 1 >= parts.length
+            ? part
+            : _givenTo(part, parts[i - 1], parts[i + 1], givesTo) ?? part
+    ];
+  }
+
+  Entry? _givenTo(Entry part, Entry verb, Entry next, List givesTo) {
+    final meaning = part.meanings.firstOrNull ?? '';
+    final isOwn = _ownOne.hasMatch(meaning), isName = part.pos == 'name';
+    if (verb.pos != 'verb' ||
+        !givesTo.contains(verb.stem) ||
+        !(part.pos == 'noun' || isName) ||
+        _hasEnding.hasMatch(part.lemma) ||
+        !(next.lemma.endsWith('نى') ||
+            (isOwn || isName) && next.lemma.endsWith(' ھەققىدە'))) {
+      return null;
+    }
+    final to = _answersTo(
+            'to ${isOwn || isName ? '' : 'the '}${meaning.split(',').first}')
+        .where((one) => one.stem == part.stem && _toEnding.hasMatch(one.lemma))
+        .firstOrNull;
+    return to == null
+        ? null
+        : Entry(
+            pos: part.pos,
+            lemma: to.lemma,
+            latin: to.latin,
+            ipa: to.ipa,
+            stem: to.stem,
+            meanings: part.meanings,
+            uncertain: to.uncertain);
+  }
+
+  static final _than = RegExp(' than ', caseSensitive: false);
+  static final _fromEnd = RegExp(r'[دت]ىن$');
+  static final _moreSo =
+      RegExp(r'^(.+)(?:راق|رەك)(مەن|سىز|سىلەر|مىز|مۇ|مۇسىز|دۇر| .+)?$');
+
+  /// "Taller than you" is سىزدىن ئېگىز: where something is compared with something,
+  /// ئېگىزرەك says no more.
+  List<Entry> _asCompared(String said, List<Entry> parts) {
+    if (!_than.hasMatch(said) ||
+        !parts.any((part) => _fromEnd.hasMatch(part.lemma))) {
+      return parts;
+    }
+    return [
+      for (final part in parts)
+        switch (const ['adjective', 'adverb'].contains(part.pos)
+            ? _moreSo.firstMatch(part.lemma)
+            : null) {
+          final more?
+              when part.stem.isNotEmpty &&
+                  more[1]!.length >= part.stem.length =>
+            _asPlain(part, more[1]!, more[2] ?? ''),
+          _ => part,
+        }
+    ];
+  }
+
+  Entry _asPlain(Entry part, String base, String rest) {
+    final before = base.substring(0, base.length - part.stem.length);
+    final plain = _inWords('$before${part.stem}$rest', '', part.pos, part.stem);
+    return Entry(
+        pos: part.pos,
+        lemma: plain.lemma,
+        latin: plain.latin,
+        ipa: plain.ipa,
+        stem: part.stem,
+        meanings: part.meanings,
+        uncertain: false);
   }
 
   late final _desire = _english['desire'] as Map;

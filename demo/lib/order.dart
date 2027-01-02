@@ -501,6 +501,10 @@ String? _inUyghurOrder(String text, List<Entry> parts) => (_ordered(
     .replaceFirstMapped(
         RegExp('(^| )(قانچە سائەت) (ھەر كۈنى|ھەر ھەپتە|كۈندە) '),
         (m) => '${m[1]}${m[3]} ${m[2]} ')
+    // "I bought bread at the market yesterday" is تۈنۈگۈن بازاردىن نان سېتىۋالدىم.
+    .replaceFirstMapped(
+        RegExp(r'^(تۈنۈگۈن|بۈگۈن|ئەتە) (\S+) (\S+[دت]ىن) (سېتىۋال\S*)$'),
+        (m) => '${m[1]} ${m[3]} ${m[2]} ${m[4]}')
     // "He earns ten dollars an hour" and "he stayed home because of the rain"
     .replaceFirstMapped(
         RegExp(r'^(\S+ \S+) سائىتىگە '), (m) => 'سائىتىگە ${m[1]} ')

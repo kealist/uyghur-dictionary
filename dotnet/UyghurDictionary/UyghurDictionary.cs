@@ -178,7 +178,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Amount> _amountWords;
     private readonly Dictionary<string, string> _singular;
     private readonly HashSet<string> _mass;
-    private readonly HashSet<string> _states, _sourceVerbs, _anyObject, _ownerVerbs, _tiredOf, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
+    private readonly HashSet<string> _states, _sourceVerbs, _anyObject, _givesTo, _ownerVerbs, _tiredOf, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
     private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany, _notWhole, _rightWords, _rightBetween, _rightModes, _rightAfter, _howAsks, _howObject, _whomAsk, _whomAsks, _whomAfter, _oppositeHelpers, _requests, _cost, _costNot;
@@ -419,6 +419,7 @@ public sealed partial class UyghurDictionary
         _objectPronouns = objects.GetProperty("pronouns").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _sourceVerbs = Objects("sourceVerbs");
         _anyObject = Objects("anyObject");
+        _givesTo = Objects("givesTo");
         var desire = english.GetProperty("desire");
         Dictionary<string, string> Desire(string name) => desire.GetProperty(name).EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         (_desireStem, _desireBeing, _desireWhose) = (desire.GetProperty("stem").GetString()!, Desire("being"), Desire("whose"));
@@ -1936,7 +1937,45 @@ public sealed partial class UyghurDictionary
         var seen = Unseen().Replace(english, "").Replace('\uFEFF', ' ');
         var said = InFull(SimplySaid(Spaces().Replace(seen, " ").Trim()));
         if (AsksSo.Match(said) is { Success: true } asks) return [.. Search(asks.Groups[1].Value), InWords("شۇنداقمۇ", "is that so") with { Pos = "interjection" }];
-        return AsDesire(EachSentence(said) ?? CalledOut(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)]);
+        return AsCompared(said, AsGiven(AsDesire(EachSentence(said) ?? CalledOut(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)])));
+    }
+
+    [GeneratedRegex("(?:نى|نىڭ|[غقگك][اە]|[دت][اە]|[دت]ىن)$")]
+    private static partial Regex HasEnding();
+
+    [GeneratedRegex("[غقگك][اە]$")]
+    private static partial Regex ToEnding();
+
+    [GeneratedRegex("^(?:my|your|his|her|our|their) ")]
+    private static partial Regex OwnOne();
+
+    /// <summary>"He told Mary his age" is مارىيەگە يېشىنى: whoever is told or given something, before what it is.</summary>
+    private IReadOnlyList<Entry> AsGiven(IReadOnlyList<Entry> parts) => [.. parts.Select((part, i) =>
+    {
+        if (i == 0 || i + 1 >= parts.Count) return part;
+        Entry verb = parts[i - 1], next = parts[i + 1];
+        var meaning = part.Meanings.Count > 0 ? part.Meanings[0] : "";
+        bool isOwn = OwnOne().IsMatch(meaning), isName = part.Pos == "name";
+        if (verb.Pos != "verb" || !_givesTo.Contains(verb.Stem) || !(part.Pos == "noun" || isName) || HasEnding().IsMatch(part.Lemma)) return part;
+        if (!(next.Lemma.EndsWith("نى", StringComparison.Ordinal) || ((isOwn || isName) && next.Lemma.EndsWith(" ھەققىدە", StringComparison.Ordinal)))) return part;
+        var to = AnswersTo($"to {(isOwn || isName ? "" : "the ")}{meaning.Split(',')[0]}").FirstOrDefault(one => one.Stem == part.Stem && ToEnding().IsMatch(one.Lemma));
+        return to is null ? part : to with { Pos = part.Pos, Meanings = part.Meanings };
+    })];
+
+    [GeneratedRegex("^(.+)(?:راق|رەك)(مەن|سىز|سىلەر|مىز|مۇ|مۇسىز|دۇر| .+)?$")]
+    private static partial Regex MoreSo();
+
+    /// <summary>"Taller than you" is سىزدىن ئېگىز: where something is compared with something, ئېگىزرەك says no more.</summary>
+    private IReadOnlyList<Entry> AsCompared(string said, IReadOnlyList<Entry> parts)
+    {
+        if (!said.Contains(" than ", StringComparison.OrdinalIgnoreCase) || !parts.Any(part => part.Lemma.EndsWith("دىن", StringComparison.Ordinal) || part.Lemma.EndsWith("تىن", StringComparison.Ordinal))) return parts;
+        return [.. parts.Select(part =>
+        {
+            if (part.Pos is not ("adjective" or "adverb") || string.IsNullOrEmpty(part.Stem) || MoreSo().Match(part.Lemma) is not { Success: true } more) return part;
+            var before = more.Groups[1].Value;
+            return before.Length < part.Stem.Length ? part
+                : InWords(before[..^part.Stem.Length] + part.Stem + more.Groups[2].Value, "") with { Pos = part.Pos, Stem = part.Stem, Meanings = part.Meanings };
+        })];
     }
 
     [GeneratedRegex("^(?:not )?to ")]
