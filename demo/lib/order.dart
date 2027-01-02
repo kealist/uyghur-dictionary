@@ -220,6 +220,43 @@ String _plainly(String text) => text
     .replaceFirst(RegExp(r'(?<=^.+ )just (?=(before|after) )'), '');
 
 String? inUyghurOrder(String text, List<Entry> parts) {
+  if (parts.isEmpty) return null;
+  // "I would rather walk than take the bus": what is not wanted opens the sentence.
+  final over = parts.indexWhere((e) => e.lemma.endsWith('تىن كۆرە'));
+  if (over > 0) {
+    final rest = [...parts]..removeAt(over);
+    final said =
+        rest.length == 1 ? rest.first.lemma : inUyghurOrder(text, rest);
+    return said == null ? null : '${parts[over].lemma} $said';
+  }
+  // "Who is the oldest in your family"
+  if (parts.length == 3 &&
+      parts[0].lemma == 'كىم' &&
+      RegExp('^(ئەڭ |كەنجى)').hasMatch(parts[1].lemma) &&
+      parts[2].lemma.endsWith('دە') | parts[2].lemma.endsWith('دا') &&
+      RegExp(r'^\W*who is the [a-z]+ (in|at|on|among) ', caseSensitive: false)
+          .hasMatch(text)) {
+    return _lemmas([parts[2], parts[1], parts[0]]);
+  }
+  // "I am bored with this game", "can you help me with this": one piece is the whole deed.
+  final deed = parts.first.lemma;
+  if (parts.length > 1 &&
+      parts.length < 4 &&
+      (deed == 'ئىچىم پۇشتى' || deed.startsWith('ياردەم قىل')) &&
+      RegExp(r'\b(bored|help me) (with|of|in) ', caseSensitive: false)
+          .hasMatch(text) &&
+      RegExp('(دىن|تىن|دا|دە|تا|تە)\$').hasMatch(parts.last.lemma)) {
+    return _lemmas([...parts.skip(1), parts.first]);
+  }
+  // "Who is the best student in your class"
+  if (parts.length == 4 &&
+      parts[0].lemma == 'كىم' &&
+      parts[1].lemma.startsWith('ئەڭ ') &&
+      RegExp('[دت][اە]\$').hasMatch(parts[3].lemma) &&
+      RegExp(r'^\W*who is the [a-z]+ [a-z]+ (in|at|on) ', caseSensitive: false)
+          .hasMatch(text)) {
+    return _lemmas([parts[3], parts[1], parts[2], parts[0]]);
+  }
   final said = _plainly(text);
   // "He is here, right?" and "you are tired, aren't you?"
   final asks = said.lastIndexOf(',');

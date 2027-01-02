@@ -2784,6 +2784,34 @@ void main() {
         'He called me yesterday',
         'ئۇ تۈنۈگۈن ماڭا تېلېفون قىلدى'
       ),
+      (
+        'I would rather walk than take the bus',
+        'ئاپتوبۇسقا چىقىشتىن كۆرە يۈرسەم ياخشى بولاتتى'
+      ),
+      (
+        'Who is the oldest in your family?',
+        'ئائىلىڭىزدە ئەڭ چوڭ كىم'
+      ),
+      (
+        'Who is the best student in your class?',
+        'سىنىپىڭىزدا ئەڭ ياخشى ئوقۇغۇچى كىم'
+      ),
+      (
+        'I am bored with this game',
+        'بۇ ئويۇندىن ئىچىم پۇشتى'
+      ),
+      (
+        'Can you help me with my homework?',
+        'تاپشۇرۇقۇمدا ياردەم قىلالامسىز'
+      ),
+      (
+        'She broke her arm last week',
+        'ئۇنىڭ ئۆتكەن ھەپتە قولى سۇندى'
+      ),
+      (
+        'He has a headache',
+        'ئۇنىڭ بېشى ئاغرىيدۇ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

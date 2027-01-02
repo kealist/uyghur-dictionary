@@ -973,7 +973,14 @@ String _saysWho(String typed, String uyghur) {
       RegExp(r"\b(do|does|did|has|have|had)(n['’]t)? (he|she|they)( still| even| also| ever)? (have|got)\b",
               caseSensitive: false)
           .hasMatch(typed);
-  return owns && RegExp('(بار|يوق)(مۇ| ئىدى| ئىدىمۇ)?[.!؟]?\$').hasMatch(uyghur)
+  // "She broke her arm" is ئۇنىڭ قولى سۇندى, and "he has a headache" ئۇنىڭ بېشى ئاغرىيدۇ.
+  final hurts = RegExp(
+          '(^| )(قولى|پۇتى|بارمىقى|بۇرنى|چىشى|بېشى|قورسىقى|كۆزى|بېلى|گېلى|قۇلىقى|بىلىكى) (بەك |قاتتىق )?(سۇن|ئاغرى)[^ ]*\$')
+      .hasMatch(uyghur);
+  final has =
+      owns && RegExp('(بار|يوق)(مۇ| ئىدى| ئىدىمۇ)?[.!؟]?\$').hasMatch(uyghur) ||
+          RegExp('(ئاللېرگىيىسى) (بار|يوق)').hasMatch(uyghur);
+  return has || hurts
       ? '${they ? 'ئۇلارنىڭ' : 'ئۇنىڭ'} $uyghur'
       : '${they ? 'ئۇلار' : 'ئۇ'} $uyghur';
 }
