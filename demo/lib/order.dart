@@ -92,6 +92,64 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 String? _half(String text, List<Entry> parts) =>
     parts.length == 1 ? parts[0].lemma : inUyghurOrder(text, parts);
 
+const _joining = '(?:even if|even though|as soon as|if|when|whenever|while|before|'
+    'after|because|although|since|until)';
+final _clauseFirst = RegExp('^$_joining ');
+
+/// Two clauses that are ordered one by one, the one with "when" or "if" first: "call me
+/// when you come", "while my father was sleeping she cried".
+String? _asClauses(String asked, List<Entry> parts) {
+  String? inOrder(String text, List<Entry> some) => some.length == 1
+      ? some[0].lemma
+      : some.isEmpty
+          ? null
+          : inUyghurOrder(text.trim().replaceAll(RegExp(r'^,|,$'), '').trim(), some);
+  String? joined(String? first, String? then) =>
+      first == null || then == null ? null : '$first، $then';
+  if (parts.length < 2) return null;
+  // "Call me" is one answer, wherever it stands.
+  const calling = 'ماڭا تېلېفون قىلىڭ';
+  final call = parts.indexWhere((e) => e.lemma == calling);
+  if (call >= 0 && RegExp(r'^call me | call me$').hasMatch(asked)) {
+    final clause = asked.replaceFirst(RegExp(r'^call me |,? call me$'), '');
+    if (_clauseFirst.hasMatch(clause)) {
+      return joined(
+          inOrder(clause, [...parts]..removeAt(call)), calling);
+    }
+  }
+  // "He went home although I was sick"
+  final though = parts.indexWhere((e) => e.lemma == 'گەرچە');
+  final at = asked.indexOf(' although ');
+  if (though > 0 && at > 0) {
+    final clause = inOrder(asked.substring(at + 10), parts.sublist(though + 1));
+    return joined(clause == null ? null : 'گەرچە $clause',
+        inOrder(asked.substring(0, at), parts.sublist(0, though)));
+  }
+  for (final (i, part) in parts.indexed) {
+    final said = part.meanings.first.toLowerCase();
+    if (!_clauseFirst.hasMatch(said)) continue;
+    // "My father" stands before "while my father was sleeping".
+    final from = i > 0 &&
+            parts[i - 1].pos == 'noun' &&
+            said.contains(parts[i - 1].meanings.first.toLowerCase())
+        ? i - 1
+        : i;
+    final clause = [for (final e in parts.sublist(from, i + 1)) e.lemma].join(' ');
+    if (from == 0 && asked.startsWith(said)) {
+      return joined(clause, inOrder(asked.substring(said.length), parts.sublist(i + 1)));
+    }
+    if (i == parts.length - 1 && asked.endsWith(said)) {
+      return joined(
+          clause,
+          inOrder(asked.substring(0, asked.length - said.length),
+              parts.sublist(0, from)));
+    }
+    // "After I finished the work I will help you": the work belongs to the clause.
+    if (i == 0 && asked.startsWith(said) && parts.length > 2) return null;
+  }
+  return null;
+}
+
 /// "My friend helped me find a job" goes as "he helped me find a job", after my friend.
 String? _asOfHim(String asked, List<Entry> parts) {
   final who = RegExp(r'^(?:my|your|his|her|our|their|the) [a-z]+ (?=[a-z]+ )')
@@ -110,7 +168,8 @@ String? _asOfHim(String asked, List<Entry> parts) {
 String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
             text, parts) ??
         _asItStands(text.trim().toLowerCase(), parts) ??
-        _asOfHim(text.trim().toLowerCase(), parts))
+        _asOfHim(text.trim().toLowerCase(), parts) ??
+        _asClauses(text.trim().toLowerCase(), parts))
     // "Mr. Smith" is Smith ئەپەندى.
     ?.replaceFirstMapped(RegExp(r'(^| )(ئەپەندى|خانىم) ([^ ]+?)(نىڭ|نى|مۇ)?(?= |$)'),
         (m) => RegExp(r'\b(mr|mrs|ms|miss)\b', caseSensitive: false)

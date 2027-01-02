@@ -1799,6 +1799,26 @@ void main() {
       ('I will leave you', 'سىزنى تاشلىۋېتىمەن'),
       ('He cared for me', 'مېنى ئاسرىدى'),
       ("She didn't leave me", 'مېنى تاشلىۋەتمىدى'),
+      (
+        "If I work hard don't open the window",
+        'ئەگەر جاپالىق ئىشلىسەم، دېرىزىنى ئاچماڭ'
+      ),
+      (
+        'call me when I saw the dog',
+        'مەن ئىتنى كۆرگەندە، ماڭا تېلېفون قىلىڭ'
+      ),
+      (
+        'he went home although I was sick',
+        'گەرچە كېسەل بولساممۇ، ئۆيگە قايتتى'
+      ),
+      (
+        'After you left we will wait',
+        'سىز كەتكەندىن كېيىن، كۈتىمىز'
+      ),
+      (
+        'While my father was sleeping she cried',
+        'ئاتام ئۇخلاۋاتقاندا، يىغلىدى'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
