@@ -2033,7 +2033,9 @@ public sealed partial class UyghurDictionary
     {
         static string Own(Dictionary<string, string> words, string word) => words.GetValueOrDefault(word.ToLowerInvariant(), word);
         if (!SeveralWords().IsMatch(english)) return TypedWord().Replace(english, word => Own(_casualAlone, word.Value), 1);
-        var said = WholeWord().Replace(english, word => Own(_casualWords, word.Value));
+        // "WHERE ARE YOU" is not shouted here.
+        var calm = english.Any(char.IsAsciiLetterLower) ? english : english.ToLowerInvariant();
+        var said = WholeWord().Replace(calm, word => Own(_casualWords, word.Value));
         return _casualPhrases.Aggregate(said, (text, pair) => pair.Said.Replace(text, pair.As));
     }
 

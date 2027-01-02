@@ -87,3 +87,14 @@ test("me, you, him, us and them are never left out", () => {
       assert.ok(words.some((word) => written.test(word)), `he ${did} ${who}: ${words.join(" ")}`);
     }
 });
+
+test("a contraction, a curly apostrophe and capitals change no answer", () => {
+  const same = (one, other) => assert.deepEqual(search(one).map((entry) => entry.lemma), search(other).map((entry) => entry.lemma), `${one} / ${other}`);
+  for (const rest of ["hungry", "a teacher", "in a hurry", "at home", "almost ready", "sorry", "going home", "afraid of dogs", "not ill", "very tired"]) {
+    same(`I'm ${rest}`, `I am ${rest}`);
+    same(`he's ${rest}`, `he is ${rest}`);
+    same(`they’re ${rest}`, `they are ${rest}`);
+  }
+  for (const rest of ["tell anyone", "worry about me", "leave me", "open the door", "forget"]) same(`don’t ${rest}`, `don't ${rest}`);
+  for (const english of ["Where is the station", "I am very tired", "My brother bought a car", "I saw Kevin yesterday"]) same(english.toUpperCase(), english);
+});

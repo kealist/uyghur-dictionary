@@ -1276,7 +1276,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function inFull(english) {
     const own = (words, word) => (Object.hasOwn(words, word.toLowerCase()) ? words[word.toLowerCase()] : word);
     if (!/\S\s+\S/.test(english)) return english.replace(/[a-z]+/i, (word) => own(casual.alone, word));
-    const said = english.replace(/(?<![a-z'’])[a-z]+(?![a-z'’])/gi, (word) => own(casual.words, word));
+    // "WHERE ARE YOU" is not shouted here.
+    const calm = /[a-z]/.test(english) ? english : english.toLowerCase();
+    const said = calm.replace(/(?<![a-z'’])[a-z]+(?![a-z'’])/gi, (word) => own(casual.words, word));
     return casualPhrases.reduce((text, [pattern, as]) => text.replace(pattern, as), said);
   }
 

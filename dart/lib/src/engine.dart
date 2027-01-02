@@ -13873,6 +13873,7 @@ class UyghurDictionary {
   ];
   static final _severalWords = RegExp(r'\S\s+\S');
   static final _typedWord = RegExp('[a-z]+', caseSensitive: false);
+  static final _smallLetter = RegExp('[a-z]');
   static final _wholeWord =
       RegExp("(?<![a-z'’])[a-z]+(?![a-z'’])", caseSensitive: false);
 
@@ -13886,7 +13887,10 @@ class UyghurDictionary {
       return english.replaceFirstMapped(
           _typedWord, (word) => own('alone', word[0]!));
     }
-    final said = english.replaceAllMapped(
+    // "WHERE ARE YOU" is not shouted here.
+    final calm =
+        english.contains(_smallLetter) ? english : english.toLowerCase();
+    final said = calm.replaceAllMapped(
         _wholeWord, (word) => own('words', word[0]!));
     return _casualPhrases.fold(
         said, (text, pair) => text.replaceAll(pair.$1, pair.$2));
