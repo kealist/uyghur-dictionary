@@ -146,7 +146,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, string> _stillSo, _heldWith, _heldWhat, _wholly, _aboutWho, _aboutBy, _aboutOwn, _aboutTo, _makesDo, _selves;
     private readonly HashSet<string> _ownThings;
     private readonly HashSet<string> _heldNot, _handedNot;
-    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _justDoing, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _likings, _beforeLike, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
+    private readonly HashSet<string> _subjects, _being, _wishes, _degrees, _beforeThing, _afterAction, _justDoing, _alwaysDoing, _splitIt, _splitAnywhere, _splitLast, _splitVerbs, _splitWhose, _notBefore, _pointers, _likings, _beforeLike, _motion, _manyWords, _times, _dayNames, _genitiveFirst, _measures, _spans, _helping, _saidAdverbs, _notAfter, _sameInPast, _short, _notPassive, _toSomeone;
     private readonly Dictionary<string, List<string>> _whomDone;
     private readonly Dictionary<string, string> _whomWith, _tongues, _takes, _moves, _asksThat, _gets, _breaks;
     private readonly HashSet<string> _oftenPer;
@@ -363,6 +363,7 @@ public sealed partial class UyghurDictionary
         _handedNot = ListIn(english.GetProperty("handed"), "not");
         (_heldWith, _heldWhat, _heldNot) = (Pairs(held.GetProperty("with")), Pairs(held.GetProperty("what")), ListIn(held, "not"));
         _stillSo = english.GetProperty("stillSo").EnumerateObject().ToDictionary(verb => verb.Name, verb => verb.Value.GetString()!);
+        _alwaysDoing = english.GetProperty("alwaysDoing").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _justDoing = english.GetProperty("justDoing").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _afterAction = english.GetProperty("afterAction").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
         _degrees = english.GetProperty("degrees").EnumerateArray().Select(w => w.GetString()!).ToHashSet();
@@ -5301,7 +5302,7 @@ public sealed partial class UyghurDictionary
                 return (last - at, InWords($"{Spell(CountOf(string.Join(' ', words[next..(next + many)])))} {Decline("ياش", _reportedOwners[person], "locative")[0]}", AsSaid(words[(at - 1)..last])) with { Pos = "noun", Stem = "ياش" });
         }
         // "She is covering it" is about doing so.
-        if (next < words.Length && words[next].EndsWith("ing", StringComparison.Ordinal) && IsObjectAt(words, next + 1) && DoneVerb(words[next]) is not null) return null;
+        if (next < words.Length && words[next].EndsWith("ing", StringComparison.Ordinal) && (IsObjectAt(words, next + 1) || _alwaysDoing.Contains(words[next])) && DoneVerb(words[next]) is not null) return null;
         if (next >= words.Length || _smallWords.Contains(words[next]) || (afterNoun ? _notAfterNoun.Contains(words[next]) : who is not ("it" or "this" or "that") && _notSo.Contains(words[next]))) return null;
         var word = words[next];
         // "It will be built" is what is done, and "he will be tired" has a verb of its own.
@@ -6276,8 +6277,9 @@ public sealed partial class UyghurDictionary
                     found = (found!.Pos == "adjective" && !hasCooked && !hasClosed ? [Spelt(_irregular[all[at]])] : FormsOf(all[at]).Skip(asked.Length > 0 || isAction || isMany ? 0 : 1)).Select(form => SearchPhrase("to " + form, form).FirstOrDefault())
                         .FirstOrDefault(entry => entry?.Pos == "verb") ?? found;
             }
-            // "I have written it" is about writing, and "she is covering it" about covering.
-            if (size == 1 && (isActed == "had" || (found?.Pos != "verb" && (isActed is not null || (isDoing && IsObjectAt(all, at + 1)))))) found = DoneVerb(all[at]) ?? found;
+            // "I have written it" is about writing, and "she is covering it" and "are you following me" about doing so.
+            var isAskedDoing = at > 0 && at < all.Length && all[at].EndsWith("ing", StringComparison.Ordinal) && (_being.Contains(all[0]) || _being.Contains(all[1])) && all[at - 1] is not ("a" or "an" or "the") && (_persons.ContainsKey(all[at - 1]) || nounEnd == at);
+            if (size == 1 && (isActed == "had" || (found?.Pos != "verb" && (isActed is not null || ((isDoing || isAskedDoing) && (IsObjectAt(all, at + 1) || _alwaysDoing.Contains(all[at]))))))) found = DoneVerb(all[at]) ?? found;
             // "Very patient" and "so light" tell how something is.
             if (size == 1 && found?.Pos == "noun" && at > 0 && _asQuality.Contains(all[at]) && _degrees.Contains(all[at - 1]))
                 found = SearchPhrase(all[at], all[at]).FirstOrDefault(entry => entry.Pos == "adjective") ?? found;

@@ -70,7 +70,8 @@
   "english": {
     "alsoHow": ["slow","slowly","sick","patient","wrong","light"],
     "asQuality": ["patient","light"],
-    "justDoing": ["worrying","leading","following","enjoying","floating","covering"],
+    "alwaysDoing": ["trembling","rolling","blinking","stuttering","sparkling","shimmering","glittering","gushing","perishing","twisting","robbing","plundering","mocking","stroking","encountering","thumping","following","overflowing"],
+      "justDoing": ["worrying","leading","following","enjoying","floating","covering"],
     "whether": {"about":"'I do not know if he will come' is ئۇنىڭ كېلىدىغان-كەلمەيدىغانلىقىنى بىلمەيمەن: that he will come or not. The first form is as it is, the second denied.","pattern":"^((?!let |if |as )(?:(?! if | whether )[^,])*\\b(?:ask|asks|asked|asking|know|knows|knew|sure|remember)(?: (?:me|you|him|her|us|them|(?:the|my|your|his|her|our|their) [a-z]+))?) (?:if|whether) ([^,]+?)(?: or not)?$","lone":{"do you know":["بىلەمسىز","بىل"],"i know":["بىلىمەن","بىل","I know"],"i don't know":["بىلمەيمەن","بىل","I don't know"]},"told":"they know that ","teller":"بىلىدۇ","being":[["ئىكەنلىك","ئىكەن-ئەمەسلىك"],["بارلىقى","بار-يوقلۇقى"]],"before":["","progressive","ability"],"tenses":["past","present-future"],"ending":"having-or-being","owners":["my","your-polite","his-her-its-their","our"]},
     "retold": {
       "added": "^(when|why|where|how) (?=will |do |does |is |are |can )| (always|often|usually|sometimes) ",
@@ -130,6 +131,9 @@
       ]
     },
     "plainer": [
+      {"said":"^where is (?:the )?(happiness|kindness|illness|sadness|madness|loneliness|laziness|patience|silence|foundation)$","as":"#قەيەردە=where=adverb | =$1"},
+      {"said":"^is (?:the )?(happiness|kindness|illness|sadness|madness|loneliness|laziness|patience|silence|foundation) ([a-z]+)$","as":"=$1 | is it $2","back":[["is it","is"]]},
+      {"said":"^(i|we|they) beat (me|you|him|her|us|them)$","as":"$1 hit $2","back":[["hit","beat"]]},
       {"said":"^it was me$","as":"#مەن=me=pronoun | #ئىدىم=it was=verb"},
       {"said":"^it (?:is not|isn't) me$","as":"#مەن=me=pronoun | #ئەمەس=it is not=copula"},
       {"said":"^it (?:was not|wasn't) me$","as":"#مەن=me=pronoun | #ئەمەس ئىدىم=it was not=verb"},
@@ -2877,7 +2881,7 @@
       "ill": ["fever","cold","flu"],
       "joinedAbout": "In 'he came and sat down' the subject goes on: 'he came and he sat down'. A noun goes on as '=', which nobody types and which is left out of what is shown. After one of these words another sentence has begun, and it may not be the first subject's.",
       "joinedNot": ["i","he","she","we","they","that","who","whom","which","whose","when","if","because","while","what","where","how","why","after","before","until","than","between","both","let"],
-      "time": "چاغ", "askingDone": ["have","has","had"], "doneAlike": ["come","become","run"], "nowToo": ["read","put","cut","set","let"], "staying": ["stay","stays","stayed","staying","am","is","are","was","were"],
+      "time": "چاغ", "askingDone": ["have","has","had"], "doneAlike": ["come","become","run"], "nowToo": ["beat", "hit", "read","put","cut","set","let"], "staying": ["stay","stays","stayed","staying","am","is","are","was","were"],
       "toldTo": {"about":"'I was told' is ماڭا ئېيتىلدى, 'he was asked' ئۇنىڭدىن سورالدى.","verbs":["told","given","shown","taught","promised","offered"],"asked":["asked"],
         "whom":{"i":"ماڭا","you":"سىزگە","he":"ئۇنىڭغا","she":"ئۇنىڭغا","we":"بىزگە","they":"ئۇلارغا"},"from":{"i":"مەندىن","you":"سىزدىن","he":"ئۇنىڭدىن","she":"ئۇنىڭدىن","we":"بىزدىن","they":"ئۇلاردىن"}},
       "toSomeone": ["told","given","asked","shown","taught","promised","offered","paid","sent","said"],
@@ -2916,7 +2920,7 @@
       "asking": {"do":"do","does":"does","did":"did","will":"will","can":"can","could":"can","am":"am","is":"is","are":"are","was":"was","were":"were"},
       "yet": ["although","even_if"], "mayI": ["may","shall"], "allowed": "بولامدۇ",
       "notAfter": ["although","even_if","if=","if_had","as_soon_as","every_time","whenever","since","so_that","by_the_time","if","when","before","after","until","till","while","unless","that","who","which"],
-      "sameInPast": ["put","cut","hit","let","set","read","cost","hurt","shut","quit","bet","spread","split","burst"],
+      "sameInPast": ["put","cut","hit","let","set","read","cost","hurt","shut","quit","bet","spread","split","burst","beat","knit"],
       "short": ["d","s","t","m","re","ve","ll"]
     },
     "alsoThings": ["general","official","major","stable"],

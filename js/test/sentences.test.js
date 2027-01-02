@@ -152,3 +152,14 @@ test("it was him, and it was not, always have an answer", () => {
     }
   }
 });
+
+test("what someone is doing to somebody is a verb, in questions too", () => {
+  for (const doing of ["following", "leading", "mocking", "robbing", "insulting", "opposing", "covering"]) {
+    for (const whom of ["me", "him", "us", "the man"]) {
+      for (const asked of ["are you", "is he", "why are you"]) {
+        const found = search(`${asked} ${doing} ${whom}`);
+        assert.ok(found.some((e) => e.pos === "verb" && e.lemma.includes("ۋات")), `${asked} ${doing} ${whom}`);
+      }
+    }
+  }
+});

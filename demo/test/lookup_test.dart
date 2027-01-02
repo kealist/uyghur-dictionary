@@ -2338,6 +2338,30 @@ void main() {
         'Good luck with your exam',
         'ئىمتىھانىڭىزغا ئۇتۇق تىلەيمەن'
       ),
+      (
+        'Are you following me?',
+        'ماڭا ئەگىشىۋاتامسىز'
+      ),
+      (
+        'Is he mocking me?',
+        'مېنى زاڭلىق قىلىۋاتامدۇ'
+      ),
+      (
+        'Are they robbing the bank?',
+        'بانكىنى بۇلاۋاتامدۇ'
+      ),
+      (
+        'My hands are trembling',
+        'قوللىرىم تىترەۋاتىدۇ'
+      ),
+      (
+        'The stars are sparkling',
+        'يۇلتۇزلار چاقناۋاتىدۇ'
+      ),
+      (
+        'I hit him every day',
+        'ھەر كۈنى ئۇنى ئۇرىمەن'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

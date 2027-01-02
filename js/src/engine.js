@@ -2862,7 +2862,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         return { size: end - at, drops: true, entry: { ...inWords(`${spell(count(words.slice(next, next + size).join(" ")))} ${decline("ياش", [reported.owners[person], "locative"])[0]}`, asSaid(words.slice(at - 1, end))), pos: "noun", stem: "ياش" } };
     }
     // "She is covering it" is about doing so.
-    if (word?.endsWith("ing") && isObjectAt(words, next + 1) && doneVerb(word)) return undefined;
+    if (word?.endsWith("ing") && (isObjectAt(words, next + 1) || grammar.english.alwaysDoing.includes(word)) && doneVerb(word)) return undefined;
     if (next >= words.length || skip.includes(word) || (afterNoun ? saysWhat.notAfterNoun : ["it", "this", "that"].includes(who) ? [] : saysWhat.notSo).includes(word)) return undefined;
     // "It will be built" is what is done, and "he will be tired" has a verb of its own.
     if (later && (wasDone(word) || !how && (saysWhat.persons[who] ?? (afterNoun || ["it", "this", "that"].includes(who) ? undefined : who)) && ((verb) => verb?.pos === "verb" && !verb.stem.endsWith(` ${saysWhat.become}`))(searchPhrase(`to be ${word}`, word)[0]))) return undefined;
@@ -4473,8 +4473,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         if (((asked || isAfterNoun || isAction) && found?.pos === "noun") || (asked && (mode || isGone || isPerson(at - 1)) && found?.pos === "adjective" && (Object.hasOwn(grammar.english.irregular, all[at]) || hasCooked(at))) || hasClosed)
           found = (found.pos === "adjective" && !hasCooked(at) && !hasClosed ? [spelt(grammar.english.irregular[all[at]])] : formsOf(all[at]).slice(asked || isAction || isMany ? 0 : 1)).map((form) => searchPhrase(`to ${form}`, form)[0]).find((entry) => entry?.pos === "verb") ?? found;
       }
-      // "I have written it" is about writing, and "she is covering it" about covering.
-      if (size === 1 && at < all.length && (isActed === "had" || (found?.pos !== "verb" && (isActed || (isDoing && isObjectAt(all, at + 1)))))) found = doneVerb(all[at]) ?? found;
+      // "I have written it" is about writing, and "she is covering it" and "are you following me" about doing so.
+      const isAskedDoing = at > 0 && all[at]?.endsWith("ing") && (being.includes(all[0]) || being.includes(all[1])) && !articles.includes(all[at - 1]) && (isPerson(at - 1) || nounEnd === at);
+      if (size === 1 && at < all.length && (isActed === "had" || (found?.pos !== "verb" && (isActed || ((isDoing || isAskedDoing) && (isObjectAt(all, at + 1) || grammar.english.alwaysDoing.includes(all[at]))))))) found = doneVerb(all[at]) ?? found;
       // "Dry your hands" is what to do with them.
       if ((at === 0 ? !followsThe : (wasOrder && all[at - 1] === "and") || all[at - 1] === "please") && size === 1 && found?.pos === "adjective" && afterAction.includes(all[at + 1])) found = searchPhrase(`to ${all[at]}`, all[at]).find((entry) => entry.pos === "verb" && objects.verbs.includes(entry.stem)) ?? found;
       // "Very patient" and "so light" tell how something is.

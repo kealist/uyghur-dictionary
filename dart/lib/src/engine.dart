@@ -388,8 +388,8 @@ class _Word {
       _Word(pos, code, stem, harmony, json,
           short: short, fixed: fixed, root: root);
 
-  List<String> strings(String key) =>
-      List<String>.unmodifiable(((json[key] as List?) ?? const []).cast<String>());
+  List<String> strings(String key) => List<String>.unmodifiable(
+      ((json[key] as List?) ?? const []).cast<String>());
 }
 
 /// A dictionary entry.
@@ -2812,9 +2812,7 @@ class UyghurDictionary {
     return _eachSentence(said) ??
         _asBrother(said) ??
         _keepingName(said) ??
-        [
-          for (final answer in _answersTo(_joinedByAnd(said))) _asNamed(answer)
-        ];
+        [for (final answer in _answersTo(_joinedByAnd(said))) _asNamed(answer)];
   }
 
   /// Where a name is said to do something, and where something is done with it.
@@ -2890,8 +2888,8 @@ class UyghurDictionary {
         return Entry(
             pos: part.pos == 'noun' ? 'name' : part.pos,
             lemma: form?.lemma ?? (known?.lemma ?? name) + ending,
-            latin: form?.latin ??
-                (known?.latin ?? name) + part.latin.substring(4),
+            latin:
+                form?.latin ?? (known?.latin ?? name) + part.latin.substring(4),
             ipa: '',
             stem: stem,
             meanings: [part.meanings.first.replaceFirst('my brother', name)],
@@ -2900,9 +2898,9 @@ class UyghurDictionary {
 
       bool isBrother(Entry part) =>
           part.stem == 'ئاكا' && part.lemma.startsWith('ئاكام');
-      final all = [
-        for (final part in parts) isBrother(part) ? put(part) : part
-      ].nonNulls.toList();
+      final all = [for (final part in parts) isBrother(part) ? put(part) : part]
+          .nonNulls
+          .toList();
       if (parts.any(isBrother) && all.isNotEmpty) return all;
     }
     return null;
@@ -2968,7 +2966,8 @@ class UyghurDictionary {
             ? part
             : Entry(
                 pos: part.pos,
-                lemma: isMe(part) ? 'مەن $lemma' : lemma + part.lemma.substring(3),
+                lemma:
+                    isMe(part) ? 'مەن $lemma' : lemma + part.lemma.substring(3),
                 latin: isMe(part) ? 'men $latin' : latin + endings[part.lemma]!,
                 ipa: endings[part.lemma] == '' ? own?.ipa ?? '' : '',
                 stem: own?.stem ?? name,
@@ -2977,8 +2976,8 @@ class UyghurDictionary {
     ];
   }
 
-  static final _unseen = RegExp(
-      '[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\u00ad]');
+  static final _unseen =
+      RegExp('[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\u00ad]');
   static final _listed = RegExp(
       r'^ *(i|you|he|she|we|they|(my|your|his|her|our|their|the) [a-z]+) '
       r'[^?]*, .*\band ',
@@ -4392,7 +4391,8 @@ class UyghurDictionary {
     for (final idiom in (_tellings['idioms'] as List).cast<Map>())
       (
         idiom,
-        RegExp('^(?:(.+) )?(${idiom['now']}|${idiom['does']}|${idiom['doing']}) '
+        RegExp(
+            '^(?:(.+) )?(${idiom['now']}|${idiom['does']}|${idiom['doing']}) '
             '(${idiom['tail']})\$')
       )
   ];
@@ -4437,7 +4437,8 @@ class UyghurDictionary {
         if (head == null ||
             isOrder && idiom['noOrder'] == true ||
             idiom['who'] != null &&
-                (isOrder || !RegExp('^(?:${idiom['who']})\$').hasMatch(head[1]!))) {
+                (isOrder ||
+                    !RegExp('^(?:${idiom['who']})\$').hasMatch(head[1]!))) {
           continue;
         }
         final who = isOrder ? 'you' : head[1]!, tail = found[3]!;
@@ -10296,7 +10297,8 @@ class UyghurDictionary {
     }
     // "She is covering it" is about doing so.
     if (word.endsWith('ing') &&
-        _isObjectAt(words, next + 1) &&
+        (_isObjectAt(words, next + 1) ||
+            (_english['alwaysDoing'] as List).contains(word)) &&
         _doneVerb(word) != null) {
       return null;
     }
@@ -12553,8 +12555,8 @@ class UyghurDictionary {
                 !skip.contains(part[0]) &&
                     (RegExp(r'(ed|[^s]s)$').hasMatch(part[0]) ||
                         _isPastForm(part[0]))) &&
-            !found!.meanings.any((meaning) =>
-                meaning.toLowerCase().startsWith('${part[0]} '))) {
+            !found!.meanings.any(
+                (meaning) => meaning.toLowerCase().startsWith('${part[0]} '))) {
           found = null;
         }
         // "I want a clean house" is not about cleaning it.
@@ -12987,11 +12989,22 @@ class UyghurDictionary {
               found;
         }
       }
-      // "I have written it" is about writing, and "she is covering it" about covering.
+      // "I have written it" is about writing, and "she is covering it" and "are you following me"
+      // about doing so.
+      final isAskedDoing = at > 0 &&
+          at < all.length &&
+          all[at].endsWith('ing') &&
+          (being.contains(all[0]) || being.contains(all[1])) &&
+          !_article.hasMatch(all[at - 1]) &&
+          (persons.containsKey(all[at - 1]) || nounEnd == at);
       if (size == 1 &&
           (isActed == 'had' ||
               found?.pos != 'verb' &&
-                  (isActed != null || isDoing && _isObjectAt(all, at + 1)))) {
+                  (isActed != null ||
+                      (isDoing || isAskedDoing) &&
+                          (_isObjectAt(all, at + 1) ||
+                              (_english['alwaysDoing'] as List)
+                                  .contains(all[at]))))) {
         found = _doneVerb(all[at]) ?? found;
       }
       // "Dry your hands" is what to do with them.
@@ -14038,8 +14051,8 @@ class UyghurDictionary {
     // "WHERE ARE YOU" is not shouted here.
     final calm =
         english.contains(_smallLetter) ? english : english.toLowerCase();
-    final said = calm.replaceAllMapped(
-        _wholeWord, (word) => own('words', word[0]!));
+    final said =
+        calm.replaceAllMapped(_wholeWord, (word) => own('words', word[0]!));
     return _casualPhrases.fold(
         said, (text, pair) => text.replaceAll(pair.$1, pair.$2));
   }
