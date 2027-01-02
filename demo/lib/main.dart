@@ -924,11 +924,36 @@ String? _together(List<String> sentences) {
 /// The whole sentence in Uyghur that is shown above the answers for its parts, or null.
 String? sentenceShown(String typed, List<Entry> english) {
   final said = _sentenceShown(typed, english);
-  if (said != null) return _saysWho(typed, said);
+  if (said != null) return _saysWhoElse(typed, _saysWho(typed, said));
   // "He is stubborn" has one answer, which does not say who.
   if (english.length != 1 || missingIn(typed, english).isNotEmpty) return null;
   final one = english.first.lemma, whole = _saysWho(typed, one);
   return whole == one ? null : whole;
+}
+
+final _elseOf = RegExp(
+    r"^\W*([a-z]+) [^,.?!]*,? (but|because) (i|you|he|she|we|they)\b[^,.?!]*[.!]*$",
+    caseSensitive: false);
+
+/// "I went, but he did not" has to say who did not: باردىم، ئەمما ئۇ بارمىدى.
+String _saysWhoElse(String typed, String uyghur) {
+  final found = _elseOf.firstMatch(typed);
+  if (found == null) return uyghur;
+  final who = found[3]!.toLowerCase();
+  if (found[1]!.toLowerCase() == who) return uyghur;
+  final joined = found[2]!.toLowerCase() == 'but' ? '، ئەمما ' : '، چۈنكى ';
+  final halves = uyghur.split(joined);
+  if (halves.length != 2) return uyghur;
+  const people = {
+    'i': ('مەن', 'مېنىڭ'), 'you': ('سىز', 'سىزنىڭ'), 'he': ('ئۇ', 'ئۇنىڭ'), //
+    'she': ('ئۇ', 'ئۇنىڭ'), 'we': ('بىز', 'بىزنىڭ'),
+    'they': ('ئۇلار', 'ئۇلارنىڭ')
+  };
+  final (does, has) = people[who]!;
+  if (RegExp('(^| )($does|$has)( |\$)').hasMatch(halves[1])) return uyghur;
+  final owns =
+      RegExp(r'(^| )(بار|يوق|كېرەك)( ئىدى)?[.!]?$').hasMatch(halves[1]);
+  return '${halves[0]}$joined${owns ? has : does} ${halves[1]}';
 }
 
 /// "I wonder where he lives": ئۇ قەيەردە ياشايدىكىن.
