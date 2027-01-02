@@ -131,6 +131,14 @@
       ]
     },
     "plainer": [
+      {"said":"^((?:my|your|his|her|our) (?!house|car|city|country|school|book)[a-z]+) is (?:just |exactly )?as old as (me|you|him|her|i am|you are|he is|she is|(?:my|your|his|her|our|their) [a-z]+)$","as":"=$1 | he is the same age as $2","back":[["the same age as","as old as"]]},
+      {"said":"^i(?: am|'m) (?:just |exactly )?as old as (you|him|her|them|you are|he is|she is|(?:my|your|his|her|our|their) (?!house|car|city|country|school|book)[a-z]+)$","as":"he is the same age as $1","cut":"تەڭتۇش","put":"تەڭتۇشمەن"},
+      {"said":"^can i ((?:please )?(?:use|sit|ask|take|open|close|shut|go|leave|borrow|come|pay|see (?:your|the menu|the room)|have|try|eat|drink|smoke|stay|park|look|touch|play|watch|turn|keep|join|bring|call|speak|talk|wait|rely|sleep)\\b(?! for a living).*)$","as":"may i $1","back":[["may I","can I"]]},
+      {"said":"^i said (?:that )?i (was|did not|didn't) (?!born\\b)(.+)$","as":"i told him that i $1 $2","drop":"ئۇنىڭغا","back":[["told","said"]]},
+      {"said":"^(he|she|they|we|you) said (?:that )?\\1 (was|were|did not|didn't) (?!born\\b)(.+)$","as":"$1 told me that $1 $2 $3","drop":"ماڭا","back":[["told","said"]]},
+      {"said":"^(i|he|she|they|we|you) told (me|you|him|her|us|them) (i|he|she|they|we|you) (was|were|did not|didn't) (?!born\\b)(.+)$","as":"$1 told $2 that $3 $4 $5"},
+      {"said":"^(he|she) (is|was) (?:just |exactly )?as old as (me|you|him|her|us|them|i am|you are|he is|she is|(?:my|your|his|her|our|their) (?!house|car|city|country|school|book)[a-z]+)$","as":"$1 $2 the same age as $3","back":[["the same age as","as old as"]]},
+      {"said":"^((?:.+ )?(?:use|uses|used|using)) ((?!to\\b).+?) as an? ([a-z]+)$","as":"$1 $2 | =$3 | #قىلىپ=as (a)=adverb"},
       {"said":"^((?:.+ )?(?:drive|drives|drove|driving)(?: (?:very )?(?:fast|slowly|well|carefully))?) in (the (?:city|town|village|country|rain|snow|dark|winter|mountains|morning|evening)(?: .+)?)$","as":"$1 | =in $2"},
       {"said":"^(?:the )?two of us (?!who\\b|have\\b|had\\b)(.+)$","as":"#ئىككىمىز=two of us=pronoun | we $1"},
       {"said":"^(?:the )?three of us (?!who\\b|have\\b|had\\b)(.+)$","as":"#ئۈچىمىز=three of us=pronoun | we $1"},

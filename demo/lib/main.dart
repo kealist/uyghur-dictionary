@@ -935,6 +935,14 @@ String? sentenceShown(String typed, List<Entry> english) {
     final thought = _thinks.hasMatch(typed.trim()) && !said.contains('دەپ')
         ? said.replaceFirst(RegExp(r' ئويلايمەن$'), ' دەپ ئويلايمەن')
         : known;
+    // "He said he was ill" is ئۇ ئۆزىنىڭ كېسەل ئىكەنلىكىنى ئېيتتى.
+    if (_ofHimself.hasMatch(typed.trim())) {
+      final own = thought
+          .replaceFirst(RegExp('(?<=^| )ئۇنىڭ '), 'ئۆزىنىڭ ')
+          .replaceFirst(RegExp('(?<=^| )ئۇلارنىڭ '), 'ئۆزلىرىنىڭ ')
+          .replaceFirst(RegExp('(?<=^| )مېنىڭ '), 'ئۆزۈمنىڭ ');
+      return _saysWho(typed, own);
+    }
     // "I think he is a teacher" is ئۇ ئوقۇتقۇچى دەپ ئويلايمەن.
     final hopes = _hopes.firstMatch(typed.trim());
     final end =
@@ -987,6 +995,9 @@ final _seems = RegExp(
 final _onlyThere = RegExp(r'^(there (?:is|are|was|were)) (only|one) (.+)$',
     caseSensitive: false);
 final _thinks = RegExp(r'^I think (?:that )?(.+)$', caseSensitive: false);
+final _ofHimself = RegExp(
+    r'^(he|she|they|I) (?:said|told (?:me|you|him|her|us|them)) (?:that )?\1 ',
+    caseSensitive: false);
 final _hopes = RegExp(
     r'^I (?:think|hope) (?:that )?((?:he|she|they)\b.+?)[.!]*$',
     caseSensitive: false);
@@ -1058,6 +1069,27 @@ String? _asFramed(String typed, List<Entry> english) {
     return english.map((e) => e.lemma).join(' ');
   }
   // "He came late to school" is ئۇ مەكتەپكە كەچ كەلدى: how stands by what is done.
+  // "He used the box as a chair" is قۇتىنى ئورۇندۇق قىلىپ ئىشلەتتى.
+  final used = _usedAs.firstMatch(text);
+  if (used != null && english.last.lemma == 'قىلىپ') {
+    final said = _together([used[1]!])?.split(' ');
+    return said == null
+        ? null
+        : [
+            ...said.take(said.length - 1),
+            english[english.length - 2].lemma,
+            'قىلىپ',
+            said.last
+          ].join(' ');
+  }
+  // "It often rains here" is بۇ يەردە دائىم يامغۇر ياغىدۇ.
+  if (_oftenFalls.hasMatch(text) && english.first.pos == 'adverb') {
+    final said = _sentenceShown(typed, english);
+    final falls = said?.indexOf(RegExp('(يامغۇر|قار) ')) ?? -1;
+    return falls > 0 && said!.startsWith('$lemma ')
+        ? '${said.substring(lemma.length + 1, falls)}$lemma ${said.substring(falls)}'
+        : null;
+  }
   final manner = _howDone.firstMatch(text);
   if (manner != null) {
     final rest = '${manner[1]}${manner[4] ?? ''}', said = _together([rest]);
@@ -1098,6 +1130,11 @@ String? _asFramed(String typed, List<Entry> english) {
   return null;
 }
 
+final _usedAs =
+    RegExp(r'^(.*\buse[sd]? .+?) as an? [a-z]+[.!]*$', caseSensitive: false);
+final _oftenFalls = RegExp(
+    r'^it (?:always|often|sometimes|never|usually|rarely) (?:rain|snow)s? ',
+    caseSensitive: false);
 final _whoStands = RegExp(
     r'^(the [a-z]+) standing (.+ (?:is|are|was|were) [^.?!]+)[.!]*$',
     caseSensitive: false);

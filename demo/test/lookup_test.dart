@@ -488,7 +488,7 @@ void main() {
       ('the red one is mine', 'قىزىلى مېنىڭكى'),
       ('is the museum open today', 'بۈگۈن مۇزېي ئوچۇقمۇ'),
       ('I have been ill for three days', 'ئۈچ كۈندىن بېرى كېسەلمەن'),
-      ('can I pay by card', 'كارت بىلەن تۆلىيەلەمدىمەن'),
+      ('can I pay by card', 'كارت بىلەن تۆلىسەم بولامدۇ'),
       (
         'I wake up at seven every morning',
         'ھەر كۈنى ئەتىگەندە سائەت يەتتىدە ئويغىنىمەن'
@@ -677,7 +677,7 @@ void main() {
       ('he knows I am here', 'ئۇ مېنىڭ بۇ يەردە ئىكەنلىكىمنى بىلىدۇ'),
       ('he told me the truth', 'ئۇ ماڭا راست ئېيتتى'),
       ('he sent me money', 'ئۇ ماڭا پۇل يوللىدى'),
-      ('can I ask you a question', 'سىزدىن سوئال سورىيالامدىمەن'),
+      ('can I ask you a question', 'سىزدىن سوئال سورىسام بولامدۇ'),
       ('ask me anything', 'مەندىن ھەرقانداق نەرسىنى سوراڭ'),
       ('take a taxi to the airport', 'تاكسىدا ئايرودرومغا بېرىڭ'),
       ('I took the train to Urumqi', 'پويىزدا ئۈرۈمچىگە باردىم'),
@@ -700,7 +700,7 @@ void main() {
       ('my name is Alim', 'مېنىڭ ئىسمىم ئالىم'),
       ('what time is breakfast', 'ناشتا سائەت قانچىدە'),
       ('can you take a photo of us', 'بىزنى سۈرەتكە تارتالامسىز'),
-      ('can I take a photo here', 'بۇ يەردە سۈرەتكە تارتالامدىمەن'),
+      ('can I take a photo here', 'بۇ يەردە سۈرەتكە تارتسام بولامدۇ'),
       (
         'how many times a day should I take this',
         'كۈندە قانچە قېتىم بۇنى ئېلىشىم كېرەك'
@@ -1659,7 +1659,7 @@ void main() {
       ('I went with John', 'جون بىلەن باردىم'),
       ('Kevin lives in Kashgar', 'كېۋىن قەشقەردە تۇرىدۇ'),
       ('John and I are friends', 'جون بىلەن مەن دوستمىز'),
-      ('He told me that he would come', 'ئۇ ماڭا ئۇنىڭ كېلىدىغانلىقىنى ئېيتتى'),
+      ('He told me that he would come', 'ئۇ ماڭا ئۆزىنىڭ كېلىدىغانلىقىنى ئېيتتى'),
       ('Before I go to bed I read a book', 'مەن يېتىشتىن بۇرۇن، كىتاب ئوقۇيمەن'),
       ('I am looking forward to seeing you', 'سىز بىلەن كۆرۈشۈشكە تەقەززا بولۇۋاتىمەن'),
       ('I learned it by reading books', 'كىتاب ئوقۇش ئارقىلىق ئۇنى ئۆگەندىم'),
@@ -3322,6 +3322,42 @@ void main() {
         'I hope they come tomorrow',
         'ئۇلار ئەتە كېلىدۇ دەپ ئۈمىد قىلىمەن'
       ),
+      (
+        'It often rains here',
+        'بۇ يەردە دائىم يامغۇر ياغىدۇ'
+      ),
+      (
+        'It never snows here',
+        'بۇ يەردە ھەرگىز قار ياغمايدۇ'
+      ),
+      (
+        'Can I use your phone?',
+        'تېلېفونىڭىزنى ئىشلەتسەم بولامدۇ'
+      ),
+      (
+        'Can I sit here?',
+        'بۇ يەرگە ئولتۇرسام بولامدۇ'
+      ),
+      (
+        'He said that he was ill',
+        'ئۇ ئۆزىنىڭ كېسەل ئىكەنلىكىنى ئېيتتى'
+      ),
+      (
+        'I told him I was tired',
+        'ئۇنىڭغا ئۆزۈمنىڭ ھېرىپ كەتكەنلىكىمنى ئېيتتىم'
+      ),
+      (
+        'He is as old as me',
+        'ئۇ مەن بىلەن تەڭتۇش'
+      ),
+      (
+        'I am as old as your brother',
+        'ئاكىڭىز بىلەن تەڭتۇشمەن'
+      ),
+      (
+        'He used the box as a chair',
+        'ئۇ قۇتىنى ئورۇندۇق قىلىپ ئىشلەتتى'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە بارالمايمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
@@ -3395,7 +3431,7 @@ void main() {
         'ئۇ ھەممىنى بىلىدىغاندەك ھەرىكەت قىلىدۇ'
       ),
       ('I would like to reserve a room', 'ئۆي زاكاز قىلغۇم بار'),
-      ('can I leave a message', 'ئۇچۇر قالدۇرالامدىمەن'),
+      ('can I leave a message', 'ئۇچۇر قالدۇرسام بولامدۇ'),
       ('leave the bag here', 'خالتىنى بۇ يەردە قالدۇرۇڭ'),
       ('he left the house', 'ئۇ ئۆيدىن كەتتى'),
       ('who is calling please', 'كىم تېلېفون قىلىۋاتىدۇ'),
