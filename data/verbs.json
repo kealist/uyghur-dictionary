@@ -344,6 +344,8 @@
 {"stem":"ئاۋاز بەر","harmony":"front","meanings":["to vote"],"start":"verb-guz","common":4},
 {"stem":"ئاۋاز قوش","harmony":"back","meanings":["to join in the singing, to chime in"],"common":4},
 {"stem":"ئاۋاز چىقار","harmony":"back","meanings":["to make a sound, to speak up"],"start":"verb-guz","common":4},
+{"stem":"ئاۋازنى كۆتۈر","harmony":"front","meanings":["to turn up the volume"],"start":"verb-guz","common":4},
+{"stem":"ئاۋازنى پەسەيت","harmony":"front","meanings":["to turn down the volume"],"start":"verb-guz","common":4},
 {"stem":"ئاۋازى بوغۇل","harmony":"back","meanings":["for one's voice to choke"],"common":4},
 {"stem":"ئاۋازىنى كۆتۈر","harmony":"front","meanings":["to raise one's voice"],"start":"verb-guz","common":4},
 {"stem":"ئاۋازىنى پەسەيت","harmony":"front","meanings":["to lower one's voice"],"start":"verb-guz","common":4},

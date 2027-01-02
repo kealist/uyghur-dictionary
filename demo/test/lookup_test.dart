@@ -1843,6 +1843,13 @@ void main() {
         'What time should Kevin work?',
         'Kevin سائەت قانچىدە ئىشلىشى كېرەك'
       ),
+      ('Wake him up', 'ئۇنى ئويغىتىڭ'),
+      ('She woke me up at six', 'سائەت ئالتىدە مېنى ئويغاتتى'),
+      ('Put it back', 'ئۇنى جايىغا قويۇڭ'),
+      ('Please call me back', 'ماڭا قايتا تېلېفون قىلىڭ'),
+      ('He worked it out', 'ئۇنى ھەل قىلدى'),
+      ('Cheer her up', 'ئۇنى خۇشال قىلىڭ'),
+      ('Let me in', 'مېنى كىرگۈزۈڭ'),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
