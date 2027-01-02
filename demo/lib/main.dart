@@ -923,12 +923,106 @@ String? _together(List<String> sentences) {
 
 /// The whole sentence in Uyghur that is shown above the answers for its parts, or null.
 String? sentenceShown(String typed, List<Entry> english) {
-  final said = _sentenceShown(typed, english);
+  final also = _asAlso(typed, english);
+  if (also != null) return also;
+  final said = _sentenceShown(typed, english) ?? _asBeside(typed, english);
   if (said != null) return _saysWhoElse(typed, _saysWho(typed, said));
   // "He is stubborn" has one answer, which does not say who.
   if (english.length != 1 || missingIn(typed, english).isNotEmpty) return null;
   final one = english.first.lemma, whole = _saysWho(typed, one);
   return whole == one ? null : whole;
+}
+
+final _alsoOf = RegExp(
+    r'^(?!.*\b(?:and|but|because|if|when|or|only|not also)\b)([^,;]+?)(?:,? (?:too|also|as well)| also ([^,;]+?))([.?!]*)$',
+    caseSensitive: false);
+final _alsoSaid = RegExp(r' (?:too|also|as well)$');
+
+/// "My brother came too": what "my brother came" is, with مۇ on my brother.
+String? _asAlso(String typed, List<Entry> english) {
+  final found = _alsoOf.firstMatch(typed.trim());
+  if (found == null) return null;
+  final part = english
+      .where((e) =>
+          e.lemma.contains('مۇ') &&
+          _alsoSaid.hasMatch(e.meanings.firstOrNull ?? ''))
+      .firstOrNull;
+  if (part == null || missingIn(typed, english).isNotEmpty) return null;
+  final rest = found[2] == null ? found[1]! : '${found[1]} ${found[2]}';
+  final plain = _together(['$rest${found[3]}']);
+  if (plain == null) return null;
+  final words = part.lemma.split(' ');
+  final marked =
+      words.take(words.indexWhere((word) => word.endsWith('مۇ')) + 1).join(' ');
+  String also(String one) =>
+      '${one.replaceFirst(RegExp(r'(?<=..)[اە]$'), 'ى')}مۇ';
+  final said = plain.split(' '), size = marked.split(' ').length;
+  for (var i = 0; i + size <= said.length; i++) {
+    if (also(said.skip(i).take(size).join(' ')) != marked) continue;
+    return [...said.take(i), marked, ...said.skip(i + size)].join(' ');
+  }
+  return part.pos == 'pronoun' && size == 1 ? '$marked $plain' : null;
+}
+
+final _besideFirst = RegExp(
+    r'^(for example|but|oh|now|then|so|today|tomorrow|yesterday|of course),? (.+)$',
+    caseSensitive: false);
+final _besideLast = RegExp(
+    r'^([^,]+?),? (now|today|tomorrow|yesterday)([.?!]*)$',
+    caseSensitive: false);
+final _ofSomebody = RegExp(
+    r"^((?:he|she|it|this|that) (?:is|was)) ([A-Z][a-z]+)['’]s ([a-z]+)([.?!]*)$",
+    caseSensitive: false);
+
+/// What is in pieces only for a word beside it, or for how it is put: "but he is my
+/// brother", "I do not need money now", "he is Tom's brother", "this is a Chinese book".
+String? _asBeside(String typed, List<Entry> english) {
+  const beside = {
+    'for example': 'مەسىلەن،', 'but': 'لېكىن', 'oh': 'ۋاي،', 'now': 'ھازىر', //
+    'then': 'ئاندىن', 'so': 'شۇڭا', 'today': 'بۈگۈن', 'tomorrow': 'ئەتە',
+    'yesterday': 'تۈنۈگۈن', 'of course': 'ئەلۋەتتە،'
+  };
+  final text = typed.trim();
+  if (english.length < 2 || missingIn(text, english).isNotEmpty) return null;
+  final first = _besideFirst.firstMatch(text),
+      last = _besideLast.firstMatch(text);
+  if (first != null || last != null) {
+    final rest = first != null ? first[2]! : '${last![1]}${last[3]}';
+    final said = rest.contains(' ') ? _together([rest]) : null;
+    return said == null
+        ? null
+        : '${beside[(first?[1] ?? last![2])!.toLowerCase()]} '
+            '${said.replaceFirst(RegExp('^قېنى '), '')}';
+  }
+  final whose = _ofSomebody.firstMatch(text);
+  if (whose != null) {
+    return _together(['${whose[1]} the ${whose[3]} of ${whose[2]}${whose[4]}']);
+  }
+  // A Chinese book is one thing.
+  for (var i = 0; i + 1 < english.length; i++) {
+    final tongue = english[i], thing = english[i + 1];
+    if (tongue.lemma.endsWith('چە') &&
+        (tongue.meanings.firstOrNull ?? '').contains('anguage') &&
+        thing.pos == 'noun') {
+      final what = RegExp(r'\b(?:a|an|the) ([a-z]+) ([a-z]+)[.?!]*$',
+              caseSensitive: false)
+          .firstMatch(text);
+      if (what == null) return null;
+      return _sentenceShown(text, [
+        ...english.take(i),
+        Entry(
+            pos: 'noun',
+            lemma: '${tongue.lemma} ${thing.lemma}',
+            latin: '${tongue.latin} ${thing.latin}',
+            ipa: '${tongue.ipa} ${thing.ipa}',
+            stem: thing.stem,
+            meanings: ['${what[1]} ${what[2]}'],
+            uncertain: false),
+        ...english.skip(i + 2)
+      ]);
+    }
+  }
+  return null;
 }
 
 final _elseOf = RegExp(

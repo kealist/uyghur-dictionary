@@ -24,6 +24,10 @@ const NAME_ENDINGS = [
 ];
 /** A name that is called out: "Helen, this is my cousin". */
 const CALLED = /^([A-Z][a-z]{2,}), (?!(?:and|or|but|who|whose|which|where|the|a|an) |[A-Z][a-z]+(?:,| (?:and|or)\b))([^,]+ [^,]+)$/;
+/** "He came too", "he also came". */
+const ALSO = /^(?!.*\b(?:and|but|because|if|when|or|only|not also)\b)([^,;]+?)(?:,? (?:too|also|as well)| also ([^,;]+?))[.?!]*$/i;
+/** Whoever it is about. */
+const ALSO_WHO = /^(?:(?:is|are|am|was|were|do|does|did|can|could|will|would|should|has|have) )?(?:(i|you|he|she|it|we|they)|(?:there (?:is|are|was|were) )?((?:(?:the|a|an|some|my|your|his|her|our|their|this|that|these|those) )?[a-z']+))\b/i;
 const NAMED_IN = [/^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b/i, /\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)/i, /^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) ([a-z]+)\b/i, /\b(?:did|does|will|can|could|should|would|is|was|has) (?!there\b|this\b|that\b)([a-z]{3,})(?= [a-z])/i];
 const IN_TEXT = /(?!\ufeff)[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+(?:(?:['’ʼ‘`\-_‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+)*/gu;
 /** A letter that English, Russian and Arabic-script keyboards do not have. */
@@ -1225,7 +1229,19 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const said = inFull(simplySaid(seen.replace(/\s+/g, " ").trim()));
     const asks = ASKS_SO.exec(said);
     if (asks) return [...search(asks[1]), { ...inWords("شۇنداقمۇ", "is that so"), pos: "interjection" }];
-    return asCompared(asGiven(asDesire(eachSentence(said) ?? calledOut(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed))), said);
+    return asAlso(asCompared(asGiven(asDesire(eachSentence(said) ?? calledOut(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed))), said), said);
+  }
+
+  /** "My brother came too" is ئاكاممۇ كەلدى: whoever it is true of takes مۇ. */
+  function asAlso(parts, said) {
+    const { and, whoever } = grammar.english.also, so = / as well[.?!]*$/i.test(said) || parts.some((part) => part.lemma === and) ? ALSO.exec(said) : null;
+    if (!so) return parts;
+    const rest = so[2] ? `${so[1]} ${so[2]}` : so[1], of = ALSO_WHO.exec(rest), known = search(rest), word = /(too|as well)[.?!]*$/i.exec(said)?.[1].toLowerCase() ?? "also";
+    if (!of || known.some((part) => part.lemma === and)) return parts;
+    const one = of[1] ? whoever[of[1].toLowerCase()] : answersTo(of[2]).findLast((each) => known.some((part) => part.lemma === each.lemma || part.lemma.startsWith(`${each.lemma} `)))?.lemma, at = known.findIndex((part) => one && (part.lemma === one || part.lemma.startsWith(`${one} `)));
+    const put = (lemma, part) => ({ ...inWords(lemma, ""), pos: part.pos, stem: part.stem, meanings: [`${part.meanings[0]} ${word}`, ...part.meanings.slice(1)] });
+    if (at >= 0) return known.map((part, i) => (i === at ? put(one.replace(/(?<=..)[اە]$/, "ى") + "مۇ" + part.lemma.slice(one.length), part) : part));
+    return !of[1] || /^(?:ماڭا|سىزگە|ئۇنىڭ|بىزگە|ئۇلار|مېنىڭ|سىزنىڭ|بىزنىڭ)/.test(known[0]?.lemma ?? "") || !known.length ? parts : [put(one + "مۇ", { pos: "pronoun", stem: one, meanings: [of[1].toLowerCase() === "i" ? "I" : of[1]] }), ...known];
   }
 
   /** "He told Mary his age" is مارىيەگە يېشىنى: whoever is told or given something, before what it is. */
@@ -1400,7 +1416,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (!/\S\s+\S/.test(english)) return english.replace(/[a-z]+/i, (word) => own(casual.alone, word));
     // "WHERE ARE YOU" is not shouted here.
     const calm = /[a-z]/.test(english) ? english : english.toLowerCase();
-    const said = calm.replace(/(?<![a-z'’])[a-z]+(?![a-z'’])/gi, (word) => own(casual.words, word));
+    // "1,500 books" is one number.
+    const said = calm.replace(/(?<=\b[0-9]{1,3}(?:,[0-9]{3})*),(?=[0-9]{3}\b)/g, "").replace(/(?<![a-z'’])[a-z]+(?![a-z'’])/gi, (word) => own(casual.words, word));
     return casualPhrases.reduce((text, [pattern, as]) => text.replace(pattern, as), said);
   }
 

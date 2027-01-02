@@ -3050,6 +3050,70 @@ void main() {
         'He never gave money to anybody',
         'ئۇ ھەرگىز ھېچكىمگە پۇل بەرمىدى'
       ),
+      (
+        'My brother can swim too',
+        'ئاكاممۇ ئۈزەلەيدۇ'
+      ),
+      (
+        'I can also swim',
+        'مەنمۇ ئۈزەلەيمەن'
+      ),
+      (
+        'You should go too',
+        'سىزمۇ بېرىشىڭىز كېرەك'
+      ),
+      (
+        'There is also water in the city',
+        'شەھەردە سۇمۇ بار'
+      ),
+      (
+        'My mother also knows him',
+        'ئاناممۇ ئۇنى تونۇيدۇ'
+      ),
+      (
+        'This book is also good',
+        'بۇ كىتابمۇ ياخشى'
+      ),
+      (
+        'He is a doctor as well',
+        'ئۇمۇ دوختۇر'
+      ),
+      (
+        'I am a teacher too',
+        'مەنمۇ ئوقۇتقۇچى'
+      ),
+      (
+        'I do not need money now',
+        'ھازىر ماڭا پۇل كېرەك ئەمەس'
+      ),
+      (
+        'But now I live in Tokyo',
+        'لېكىن ھازىر توكيودا تۇرىمەن'
+      ),
+      (
+        'For example, I am a teacher',
+        'مەسىلەن، مەن ئوقۇتقۇچى'
+      ),
+      (
+        "He is Tom's brother",
+        'ئۇ تومنىڭ ئاكىسى'
+      ),
+      (
+        'This is a Chinese book',
+        'بۇ خەنزۇچە كىتاب'
+      ),
+      (
+        'She is a bus driver',
+        'ئۇ ئاپتوبۇس شوپۇرى'
+      ),
+      (
+        'I bought 1,500 books',
+        'مىڭ بەش يۈز كىتاب سېتىۋالدىم'
+      ),
+      (
+        'My brother has two thousand books',
+        'ئاكامنىڭ ئىككى مىڭ كىتابى بار'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە بارالمايمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

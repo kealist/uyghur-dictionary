@@ -126,7 +126,8 @@ public sealed partial class UyghurDictionary
     private readonly string _allowed;
     private readonly string[][] _said;
     private readonly Dictionary<string, string> _makes;
-    private readonly string _desireStem;
+    private readonly string _desireStem, _alsoAnd;
+    private readonly Dictionary<string, string> _alsoWhoever;
     private readonly Dictionary<string, (string Owner, string End)> _desireEnds;
     private readonly Dictionary<string, string> _desireBeing, _desireWhose;
     private readonly HashSet<string> _notSo, _notAfterNoun, _whole, _notForced;
@@ -423,6 +424,9 @@ public sealed partial class UyghurDictionary
         var desire = english.GetProperty("desire");
         Dictionary<string, string> Desire(string name) => desire.GetProperty(name).EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         (_desireStem, _desireBeing, _desireWhose) = (desire.GetProperty("stem").GetString()!, Desire("being"), Desire("whose"));
+        var alsoSaid = english.GetProperty("also");
+        _alsoAnd = alsoSaid.GetProperty("and").GetString()!;
+        _alsoWhoever = alsoSaid.GetProperty("whoever").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         _desireEnds = desire.GetProperty("ends").EnumerateObject().ToDictionary(p => p.Name, p => (p.Value[0].GetString()!, p.Value[1].GetString()!), StringComparer.Ordinal);
         _ownerVerbs = Objects("ownerVerbs");
         _tiredOf = Objects("tiredOf");
@@ -1937,7 +1941,48 @@ public sealed partial class UyghurDictionary
         var seen = Unseen().Replace(english, "").Replace('\uFEFF', ' ');
         var said = InFull(SimplySaid(Spaces().Replace(seen, " ").Trim()));
         if (AsksSo.Match(said) is { Success: true } asks) return [.. Search(asks.Groups[1].Value), InWords("شۇنداقمۇ", "is that so") with { Pos = "interjection" }];
-        return AsCompared(said, AsGiven(AsDesire(EachSentence(said) ?? CalledOut(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)])));
+        return AsAlso(said, AsCompared(said, AsGiven(AsDesire(EachSentence(said) ?? CalledOut(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)]))));
+    }
+
+    /// <summary>The comma of "1,500 books", which is one number.</summary>
+    [GeneratedRegex(@"(?<=\b[0-9]{1,3}(?:,[0-9]{3})*),(?=[0-9]{3}\b)")]
+    private static partial Regex InNumber();
+
+    /// <summary>"He came too", "he also came".</summary>
+    [GeneratedRegex(@"^(?!.*\b(?:and|but|because|if|when|or|only|not also)\b)([^,;]+?)(?:,? (?:too|also|as well)| also ([^,;]+?))[.?!]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Also();
+
+    [GeneratedRegex(" (too|as well)[.?!]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TooOr();
+
+    /// <summary>Whoever it is about.</summary>
+    [GeneratedRegex(@"^(?:(?:is|are|am|was|were|do|does|did|can|could|will|would|should|has|have) )?(?:(i|you|he|she|it|we|they)|(?:there (?:is|are|was|were) )?((?:(?:the|a|an|some|my|your|his|her|our|their|this|that|these|those) )?[a-z']+))\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AlsoWho();
+
+    [GeneratedRegex("^(?:ماڭا|سىزگە|ئۇنىڭ|بىزگە|ئۇلار|مېنىڭ|سىزنىڭ|بىزنىڭ)")]
+    private static partial Regex Owned();
+
+    /// <summary>"My brother came too" is ئاكاممۇ كەلدى: whoever it is true of takes مۇ.</summary>
+    private IReadOnlyList<Entry> AsAlso(string said, IReadOnlyList<Entry> parts)
+    {
+        var tooOr = TooOr().Match(said);
+        if ((!tooOr.Value.StartsWith(" as well", StringComparison.OrdinalIgnoreCase) && !parts.Any(part => part.Lemma == _alsoAnd)) || Also().Match(said) is not { Success: true } so) return parts;
+        var rest = so.Groups[2].Success ? $"{so.Groups[1].Value} {so.Groups[2].Value}" : so.Groups[1].Value;
+        var of = AlsoWho().Match(rest);
+        var known = Search(rest);
+        if (!of.Success || known.Any(part => part.Lemma == _alsoAnd)) return parts;
+        var word = tooOr.Success ? tooOr.Groups[1].Value.ToLowerInvariant() : "also";
+        var person = of.Groups[1].Success ? of.Groups[1].Value : null;
+        var one = person is not null ? _alsoWhoever[person.ToLowerInvariant()] : AnswersTo(of.Groups[2].Value).LastOrDefault(each => known.Any(part => part.Lemma == each.Lemma || part.Lemma.StartsWith(each.Lemma + " ", StringComparison.Ordinal)))?.Lemma;
+        Entry Put(string lemma, string pos, string stem, IReadOnlyList<string> meanings) => InWords(lemma, "") with { Pos = pos, Stem = stem, Meanings = [$"{meanings[0]} {word}", .. meanings.Skip(1)] };
+        for (var at = 0; one is not null && at < known.Count; at++)
+        {
+            var part = known[at];
+            if (part.Lemma != one && !part.Lemma.StartsWith(one + " ", StringComparison.Ordinal)) continue;
+            return [.. known.Take(at), Put(OpenEnd().Replace(one, "ى") + "مۇ" + part.Lemma[one.Length..], part.Pos, part.Stem, part.Meanings), .. known.Skip(at + 1)];
+        }
+        if (person is null || known.Count == 0 || Owned().IsMatch(known[0].Lemma)) return parts;
+        return [Put(one + "مۇ", "pronoun", one!, [person is "i" or "I" ? "I" : person]), .. known];
     }
 
     [GeneratedRegex("(?:نى|نىڭ|[غقگك][اە]|[دت][اە]|[دت]ىن)$")]
@@ -2241,7 +2286,7 @@ public sealed partial class UyghurDictionary
         if (!SeveralWords().IsMatch(english)) return TypedWord().Replace(english, word => Own(_casualAlone, word.Value), 1);
         // "WHERE ARE YOU" is not shouted here.
         var calm = english.Any(char.IsAsciiLetterLower) ? english : english.ToLowerInvariant();
-        var said = WholeWord().Replace(calm, word => Own(_casualWords, word.Value));
+        var said = WholeWord().Replace(InNumber().Replace(calm, ""), word => Own(_casualWords, word.Value));
         return _casualPhrases.Aggregate(said, (text, pair) => pair.Said.Replace(text, pair.As));
     }
 

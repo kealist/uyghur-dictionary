@@ -2863,16 +2863,88 @@ class UyghurDictionary {
         _inWords('شۇنداقمۇ', 'is that so', 'interjection')
       ];
     }
-    return _asCompared(
+    return _asAlso(
         said,
-        _asGiven(_asDesire(_eachSentence(said) ??
-            _calledOut(said) ??
-            _asBrother(said) ??
-            _keepingName(said) ??
-            [
-              for (final answer in _answersTo(_joinedByAnd(said)))
-                _asNamed(answer)
-            ])));
+        _asCompared(
+            said,
+            _asGiven(_asDesire(_eachSentence(said) ??
+                _calledOut(said) ??
+                _asBrother(said) ??
+                _keepingName(said) ??
+                [
+                  for (final answer in _answersTo(_joinedByAnd(said)))
+                    _asNamed(answer)
+                ]))));
+  }
+
+  /// "He came too", "he also came".
+  static final _also = RegExp(
+      r"^(?!.*\b(?:and|but|because|if|when|or|only|not also)\b)([^,;]+?)(?:,? (?:too|also|as well)| also ([^,;]+?))[.?!]*$",
+      caseSensitive: false);
+
+  static final _asWell = RegExp(r' as well[.?!]*$', caseSensitive: false);
+  static final _tooOr = RegExp(r'(too|as well)[.?!]*$', caseSensitive: false);
+
+  /// Whoever it is about.
+  static final _alsoWho = RegExp(
+      r"^(?:(?:is|are|am|was|were|do|does|did|can|could|will|would|should|has|have) )?(?:(i|you|he|she|it|we|they)|(?:there (?:is|are|was|were) )?((?:(?:the|a|an|some|my|your|his|her|our|their|this|that|these|those) )?[a-z']+))\b",
+      caseSensitive: false);
+
+  static final _ofWhom =
+      RegExp('^(?:ماڭا|سىزگە|ئۇنىڭ|بىزگە|ئۇلار|مېنىڭ|سىزنىڭ|بىزنىڭ)');
+
+  /// "My brother came too" is ئاكاممۇ كەلدى: whoever it is true of takes مۇ.
+  List<Entry> _asAlso(String said, List<Entry> parts) {
+    final also = _english['also'] as Map, and = also['and'] as String;
+    final so = _asWell.hasMatch(said) || parts.any((part) => part.lemma == and)
+        ? _also.firstMatch(said)
+        : null;
+    if (so == null) return parts;
+    final rest = so[2] == null ? so[1]! : '${so[1]} ${so[2]}';
+    final of = _alsoWho.firstMatch(rest), known = search(rest);
+    if (of == null || known.any((part) => part.lemma == and)) return parts;
+    final word = _tooOr.firstMatch(said)?[1]!.toLowerCase() ?? 'also';
+    final person = of[1]?.toLowerCase();
+    final one = person != null
+        ? (also['whoever'] as Map)[person] as String?
+        : _answersTo(of[2]!)
+            .where((each) => known.any((part) =>
+                part.lemma == each.lemma ||
+                part.lemma.startsWith('${each.lemma} ')))
+            .lastOrNull
+            ?.lemma;
+    Entry put(String lemma, String pos, String stem, List<String> meanings) {
+      final plain = _inWords(lemma, '', pos, stem);
+      return Entry(
+          pos: pos,
+          lemma: plain.lemma,
+          latin: plain.latin,
+          ipa: plain.ipa,
+          stem: stem,
+          meanings: ['${meanings.first} $word', ...meanings.skip(1)],
+          uncertain: false);
+    }
+
+    final at = known.indexWhere((part) =>
+        one != null && (part.lemma == one || part.lemma.startsWith('$one ')));
+    if (at >= 0) {
+      final part = known[at];
+      return [
+        ...known.take(at),
+        put('${one!.replaceFirst(_openEnd, 'ى')}مۇ${part.lemma.substring(one.length)}',
+            part.pos, part.stem, part.meanings),
+        ...known.skip(at + 1)
+      ];
+    }
+    if (person == null ||
+        known.isEmpty ||
+        _ofWhom.hasMatch(known.first.lemma)) {
+      return parts;
+    }
+    return [
+      put('${one}مۇ', 'pronoun', one!, [person == 'i' ? 'I' : of[1]!]),
+      ...known
+    ];
   }
 
   static final _hasEnding = RegExp(r'(?:نى|نىڭ|[غقگك][اە]|[دت][اە]|[دت]ىن)$');
@@ -14430,6 +14502,9 @@ class UyghurDictionary {
   /// An English text as it is typed in a hurry, written in full: "im hungry" is
   /// "i am hungry", and "how r u" is "how are you". Any other text is returned as it
   /// is. [search] does this by itself.
+  static final _inNumber =
+      RegExp(r'(?<=\b[0-9]{1,3}(?:,[0-9]{3})*),(?=[0-9]{3}\b)');
+
   String inFull(String english) {
     String own(String list, String word) =>
         (_casual[list] as Map)[word.toLowerCase()] as String? ?? word;
@@ -14441,7 +14516,10 @@ class UyghurDictionary {
     final calm =
         english.contains(_smallLetter) ? english : english.toLowerCase();
     final said =
-        calm.replaceAllMapped(_wholeWord, (word) => own('words', word[0]!));
+        // "1,500 books" is one number.
+        calm
+            .replaceAll(_inNumber, '')
+            .replaceAllMapped(_wholeWord, (word) => own('words', word[0]!));
     return _casualPhrases.fold(
         said, (text, pair) => text.replaceAll(pair.$1, pair.$2));
   }
