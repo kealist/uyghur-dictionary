@@ -67,3 +67,14 @@ test("what somebody will, can and must be has its verb in the right person", () 
       assert.ok(tags.includes(person), `${start} ${adjective}: ${answers.map((entry) => entry.lemma).join(" ")}`);
     }
 });
+
+test("what somebody is and has is theirs: I am a cook, she had two watches", () => {
+  const tagsOf = (english) => search(english).flatMap((entry) => analyzeText(entry.lemma)).flatMap((word) => word.readings.flatMap((reading) => reading.tags));
+  for (const job of "teacher student doctor driver cook writer engineer soldier policeman journalist guest friend foreigner vegetarian Christian fool".split(" "))
+    for (const [start, person] of Object.entries({ "are you a": "2sg-polite", "I was a": "1sg", "I am not a": "1sg", "I will be a": "1sg" }))
+      assert.ok(tagsOf(`${start} ${job}`).includes(person), `${start} ${job}`);
+  for (const thing of "book car house dog phone key ticket brother daughter friend question problem job meeting shirt watch ring".split(" "))
+    for (const [start, owner] of Object.entries({ "I have": "my", "he has": "his-her-its-their", "we have": "our", "do you have": "your-polite", "I don't have": "my" }))
+      for (const many of [`a ${thing}`, `two ${thing === "watch" ? "watches" : `${thing}s`}`])
+        assert.ok(tagsOf(`${start} ${many}`).includes(owner), `${start} ${many}`);
+});
