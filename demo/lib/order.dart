@@ -8,6 +8,8 @@ final _tied = RegExp(
     r'ش(نى|قا|كە|تىن)$|م[اە]سلى(ققا|ككە)$|[قكغگ]ىن[ىۇ](م|ڭىز|مىز)?نى$|ش[ىۇۈ](م|ڭىز|مىز)?نى$|لى[قك]ى(م|ڭىز|مىز)?نى$|'
     r'[ۇۈ]دەك$|[ىۇۈاە][شپ]$|(^| )دەپ$');
 
+const _whose = '(my|your|his|her|our|their|the)';
+
 final _participle = RegExp(r'(غان|قان|گەن|كەن)$');
 
 const _person = '(I|you|he|she|it|we|they)';
@@ -606,6 +608,68 @@ String? _ordered(String text, List<Entry> parts) {
       parts[2].lemma.endsWith('نى') &&
       RegExp(r'^(nobody|no one) (knew|knows) who ').hasMatch(asked)) {
     return _lemmas([parts[0], parts[2], parts[1]]);
+  }
+  // "I am a student at the university"
+  if (parts.length == 2 &&
+      parts[0].lemma.startsWith('مەن ') &&
+      RegExp('^i am an? [a-z]+ (at|in) ').hasMatch(asked)) {
+    return 'مەن ${parts[1].lemma} ${parts[0].lemma.substring(4)}';
+  }
+  // "He went out to smoke"
+  if (parts.length == 2 &&
+      parts[0].pos == 'verb' &&
+      parts[1].lemma.endsWith('چەككىلى')) {
+    return _lemmas([parts[1], parts[0]]);
+  }
+  // "The youngest was the most beautiful"
+  if (parts.length == 2 &&
+      const ['ئەڭ كىچىكى', 'ئەڭ چوڭى'].contains(parts[0].lemma)) {
+    final was = asked.contains(' was ') && !parts[1].lemma.endsWith('ئىدى');
+    return '${_lemmas(parts)}${was ? ' ئىدى' : ''}';
+  }
+  // "The king gave him a place to sleep"
+  if (parts.length > 2 &&
+      parts.last.lemma.endsWith('دىغان ئورۇن') &&
+      RegExp(r' (gave|gives?) (me|you|him|her|us|them) ').hasMatch(asked)) {
+    final gave = parts.indexWhere((part) => part.pos == 'verb');
+    if (gave == 0 || gave == 1) {
+      return _lemmas([...[...parts]..removeAt(gave), parts[gave]]);
+    }
+  }
+  // "The children went outside to play"
+  if (parts.length == 3 &&
+      parts[1].pos == 'verb' &&
+      RegExp('[قكغگ]ىلى\$').hasMatch(parts[2].lemma) &&
+      RegExp('^(the|my|your|his|her|our|their) [a-z]+ (went|came|go|come) ')
+          .hasMatch(asked)) {
+    return _lemmas([parts[0], parts[2], parts[1]]);
+  }
+  // "I live with my mother and my sister", "I saw the old city and the big mosque": all
+  // that is named goes before the verb.
+  if (parts.length > 3 && !asked.contains(',')) {
+    final does = parts.indexWhere((part) => part.pos == 'verb');
+    final others = [...parts]..removeAt(does < 0 ? 0 : does);
+    if (does >= 0 && does < 2 && others.every((part) => part.pos != 'verb')) {
+      if (RegExp('(with|met) $_whose [a-z]+ and $_whose [a-z ]+\$').hasMatch(asked)) {
+        return _lemmas([...others, parts[does]]);
+      }
+      final two = RegExp(
+              '^(i|you|he|she|we|they|$_whose [a-z]+) [a-z]+ ([a-z]+ )?((me|you|him|her|us|them) )?'
+              '(the|an?) [a-z]+ [a-z]+ and (the|an?) [a-z]+ [a-z]+\$')
+          .hasMatch(asked);
+      final at = others.length - 2;
+      if (two &&
+          at > 1 &&
+          others[at].pos == 'adjective' &&
+          others[at - 2].pos == 'adjective') {
+        return '${_lemmas(others.sublist(0, at))} ۋە '
+            '${_lemmas(others.sublist(at))} ${parts[does].lemma}';
+      }
+      if (RegExp('(gave|give|gives) (me|you|him|her|us|them) [a-z]+ and a place to ')
+          .hasMatch(asked)) {
+        return _lemmas([...others, parts[does]]);
+      }
+    }
   }
   // "In the city center"
   if (parts.length == 2 &&

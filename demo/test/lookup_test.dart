@@ -2538,6 +2538,42 @@ void main() {
         'The grapes there are famous',
         'ئۇ يەردىكى ئۈزۈملەر مەشھۇر'
       ),
+      (
+        'In the evening we sat by the fire and my grandfather told us a story',
+        'كەچقۇرۇن ئوتنىڭ يېنىغا ئولتۇردۇق، بوۋام بىزگە ھېكايە ئېيتتى'
+      ),
+      (
+        'My name is Aynur and I am a student at the university',
+        'مېنىڭ ئىسمىم ئاينۇر، مەن ئۇنىۋېرسىتېتتا ئوقۇغۇچى'
+      ),
+      (
+        'I live with my parents and my younger brother',
+        'ئاتا-ئانام ۋە ئۇكام بىلەن ياشايمەن'
+      ),
+      (
+        'I will show you the old city and the big mosque',
+        'سىزگە كونا شەھەرنى ۋە چوڭ مەسچىتنى كۆرسىتىمەن'
+      ),
+      (
+        'After the rain stopped, the children went outside to play',
+        'يامغۇر توختىغاندىن كېيىن، بالىلار ئوينىغىلى تالاغا چىقتى'
+      ),
+      (
+        'The king had three daughters, and the youngest was the most beautiful',
+        'پادىشاھنىڭ ئۈچ قىزى بار ئىدى، ئەڭ كىچىكى ئەڭ گۈزەل ئىدى'
+      ),
+      (
+        'The king gave him bread and a place to sleep',
+        'پادىشاھ ئۇنىڭغا نان ۋە ئۇخلايدىغان ئورۇن بەردى'
+      ),
+      (
+        'He went outside to smoke',
+        'تاماكا چەككىلى تالاغا چىقتى'
+      ),
+      (
+        'I love my mother and my father',
+        'ئانامنى ۋە ئاتامنى ياخشى كۆرىمەن'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

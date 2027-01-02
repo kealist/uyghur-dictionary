@@ -960,7 +960,8 @@ String? sentenceShown(String typed, List<Entry> english) {
       inUyghurOrder(text.replaceFirst(RegExp(r'[\s.?!]+$'), ''), english);
   if (ordered != null) return ordered;
   // "I am from America and I live in Kashgar": two sentences in one.
-  final clauses = text.trim().split(_andThey);
+  var clauses = text.trim().split(_andThey);
+  if (clauses.length != 2) clauses = _twoClauses(text.trim());
   if (clauses.length != 2) return null;
   // "He came and I left" has to say who: ئۇ كەلدى، مەن كەتتىم.
   const whom = {
@@ -979,6 +980,33 @@ String? sentenceShown(String typed, List<Entry> english) {
           : '${whom[who[i]]} $one'
   ].join('، ');
 }
+
+/// "We sat by the fire and my grandfather told a story": where the second sentence begins
+/// with somebody else, and has a verb of its own. Otherwise the text as it is.
+List<String> _twoClauses(String text) {
+  if (RegExp(r'^(if|when|after|before)\b|\b(that|think|say|says|said|know|knew|who)\b',
+          caseSensitive: false)
+      .hasMatch(text)) {
+    return [text];
+  }
+  for (final match in _newClause.allMatches(text)) {
+    final clauses = [text.substring(0, match.start), text.substring(match.end)];
+    if (clauses.every((clause) =>
+        RegExp(r'\b(am|is|are|was|were|have|has|had|thank)\b', caseSensitive: false)
+            .hasMatch(clause) ||
+        searchFor(clause).any((part) =>
+            part.pos == 'verb' &&
+            !RegExp(r'(ماق|مەك|لىق|لىك)$').hasMatch(part.lemma)))) {
+      return clauses;
+    }
+  }
+  return [text];
+}
+
+final _newClause = RegExp(
+    r',? and (?=(?:my|your|his|her|our|their|the) [a-z]+ )|'
+    r', (?=(?:i|you|he|she|it|we|they) [a-z]+)',
+    caseSensitive: false);
 
 final _andThey = RegExp(
     r'(?<=^(?:i|you|he|she|it|we|they|my|your|his|her|our|their|the) .+) and '
