@@ -1,6 +1,7 @@
 // "He didn't eat" has to be in the third person and negative, whatever the verb is: every
 // subject with every verb and tense below, read back from the Uyghur that search gives.
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { analyzeText, search } from "../src/index.js";
 
@@ -97,4 +98,17 @@ test("a contraction, a curly apostrophe and capitals change no answer", () => {
   }
   for (const rest of ["tell anyone", "worry about me", "leave me", "open the door", "forget"]) same(`don’t ${rest}`, `don't ${rest}`);
   for (const english of ["Where is the station", "I am very tired", "My brother bought a car", "I saw Kevin yesterday"]) same(english.toUpperCase(), english);
+});
+
+test("what is said of him is said of her in the same words", () => {
+  const shared = JSON.parse(readFileSync(new URL("../../tests/cases.json", import.meta.url), "utf8"));
+  let compared = 0;
+  for (const [english] of shared.search) {
+    // "It is his" would be "it is hers".
+    if (/\b(she|her|hers|herself)\b|\bhis$/i.test(english) || !/\b(he|him|his|himself)\b/i.test(english)) continue;
+    const other = english.replace(/\bhe\b/g, "she").replace(/\bHe\b/g, "She").replace(/\bhi[ms]\b/g, "her").replace(/\bHis\b/g, "Her").replace(/\bhimself\b/g, "herself");
+    assert.deepEqual(search(other).map((entry) => entry.lemma), search(english).map((entry) => entry.lemma), other);
+    compared++;
+  }
+  assert.ok(compared > 300);
 });
