@@ -52,3 +52,9 @@ for (const [way, say] of Object.entries(ways))
         assert.ok(fits, `${english}: ${answer?.lemma}`);
       }
   });
+
+test("after \"is a\" stands what somebody is, not what was done", () => {
+  for (const adjective of "cold happy sad tired hungry thirsty angry kind quick full closed broken free ready late rude proud careful patient useful tight bitter good big old".split(" "))
+    for (const english of [`this is a ${adjective} man`, `he is a ${adjective} man`, `it is a ${adjective} house`, `a ${adjective} man`])
+      assert.ok(search(english).length && !search(english).some((entry) => entry.pos === "verb"), english);
+});

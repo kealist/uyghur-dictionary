@@ -465,6 +465,19 @@ String? _ordered(String text, List<Entry> parts) {
       parts[0].lemma == 'سائەت قانچىدە') {
     return _lemmas([...parts.skip(1), parts[0]]);
   }
+  // "He is a sick man"
+  if (parts.length == 2 &&
+      parts[0].lemma == 'كېسەل' &&
+      asked.contains(' a sick ')) {
+    return _lemmas(parts);
+  }
+  // "My dog is very sick": sick is a noun too.
+  if ((parts.length == 2 || parts.length == 3) &&
+      RegExp(r' (is|are) very (sick|ill)$').hasMatch(asked) &&
+      parts.last.lemma == 'كېسەل' &&
+      parts[parts.length - 2].lemma == 'بەك') {
+    return _lemmas(parts);
+  }
   // "We are out of bread" is نېنىمىز تۈگىدى.
   if (parts.length == 2 &&
       asked.contains(' out of ') &&
