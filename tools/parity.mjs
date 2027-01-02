@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { withMeanings } from "../js/src/index.js";
 
 const [input, output, extra] = process.argv.slice(2);
-const { analyze, analyzeText, browse, guess, suggest, suggestEnglish, conjugate, convert, decline, search } = withMeanings(extra ? JSON.parse(readFileSync(extra, "utf8")) : {});
+const { analyze, analyzeText, browse, guess, suggest, suggestEnglish, correctEnglish, conjugate, convert, decline, search } = withMeanings(extra ? JSON.parse(readFileSync(extra, "utf8")) : {});
 let out = "";
 const raw = readFileSync(input, "utf8").replace(/\r\n/g, "\n").replace(/\n$/, "");
 for (const line of raw ? raw.split("\n") : []) {
@@ -21,7 +21,7 @@ for (const line of raw ? raw.split("\n") : []) {
     continue;
   }
   if (line.startsWith("!")) {
-    out += `${line} = ${suggestEnglish(line.slice(1)).join(" ")}\n`;
+    out += `${line} = ${suggestEnglish(line.slice(1)).join(" ")} ${correctEnglish(line.slice(1))}\n`;
     continue;
   }
   if (line.startsWith("^")) {

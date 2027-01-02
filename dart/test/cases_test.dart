@@ -158,6 +158,11 @@ void main() {
     });
   }
 
+  for (final [String typed, String meant] in shared['correctEnglish']) {
+    test('puts the slips of "$typed" right',
+        () => expect(uyghur.correctEnglish(typed), meant));
+  }
+
   for (final [String typed, String best] in shared['suggestEnglish']) {
     test('suggests "$best" for the English "$typed"', () {
       expect(uyghur.suggestEnglish(typed).firstOrNull ?? '', best);

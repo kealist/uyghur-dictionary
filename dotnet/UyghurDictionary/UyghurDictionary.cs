@@ -252,6 +252,9 @@ public sealed partial class UyghurDictionary
     private readonly Lazy<(Dictionary<string, List<int>> Places, HashSet<string> Whole, HashSet<string> Paired)> _meaningPlaces;
     private readonly Lazy<Dictionary<string, int>> _englishWords;
 
+    // Those of them that are the whole meaning of a common Uyghur word.
+    private readonly HashSet<string> _everyday = new(StringComparer.Ordinal);
+
     private readonly Dictionary<string, string> _startStates;
 
     /// <summary>The built-in dictionary, loaded on first use.</summary>
@@ -6718,22 +6721,22 @@ public sealed partial class UyghurDictionary
         return IsExact(again) && SearchPhrase(again, again).FirstOrDefault() is { Pos: "adjective" } quality ? Made($"{quality.Lemma} {_derived["not"]}", "adjective") : null;
     }
 
-    // What it costs to turn one English word into another: 2 for a letter too many,
-    // too few or wrong, but 1 for the usual slips: a doubled letter, a vowel for
+    // What it costs to turn one English word into another: 2 for a letter too many or
+    // a wrong one, but 1 for the usual slips: a letter left out, a doubled letter, a vowel for
     // another, two letters in the wrong order. Stops once it must be over the limit.
     private static int Misspelling(string typed, string known, int limit)
     {
         static bool IsVowel(char ch) => "aeiouy".Contains(ch);
         var cost = new int[typed.Length + 1, known.Length + 1];
         for (var i = 0; i <= typed.Length; i++) cost[i, 0] = 2 * i;
-        for (var j = 0; j <= known.Length; j++) cost[0, j] = 2 * j;
+        for (var j = 0; j <= known.Length; j++) cost[0, j] = j;
         var within = limit / 2; // the last row that is not all over the limit
         for (var i = 1; i <= typed.Length; i++)
         for (var j = 1; j <= known.Length; j++)
         {
             if (i > within + 2) return limit + 1;
             char a = typed[i - 1], b = known[j - 1];
-            var least = Math.Min(cost[i - 1, j] + (i > 1 && a == typed[i - 2] ? 1 : 2), cost[i, j - 1] + (j > 1 && b == known[j - 2] ? 1 : 2));
+            var least = Math.Min(cost[i - 1, j] + (i > 1 && a == typed[i - 2] ? 1 : 2), cost[i, j - 1] + 1);
             least = Math.Min(least, cost[i - 1, j - 1] + (a == b ? 0 : IsVowel(a) && IsVowel(b) ? 1 : 2));
             if (i > 1 && j > 1 && a == known[j - 2] && typed[i - 2] == b) least = Math.Min(least, cost[i - 2, j - 2] + 1);
             cost[i, j] = least;
@@ -6765,13 +6768,27 @@ public sealed partial class UyghurDictionary
     private Dictionary<string, int> CountEnglish()
     {
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var word in _meaningParts.Value.SelectMany(m => m.Parts).SelectMany(part => part.Split(' ')))
-            if (EnglishWord().IsMatch(word)) counts[word] = counts.GetValueOrDefault(word) + 1;
+        foreach (var (entry, parts) in _meaningParts.Value)
+        foreach (var part in parts)
+        foreach (var word in part.Split(' '))
+        {
+            if (!EnglishWord().IsMatch(word)) continue;
+            counts[word] = counts.GetValueOrDefault(word) + 1;
+            if (part == word && entry.Common > 0) _everyday.Add(word);
+        }
         foreach (var (form, word) in _irregular)
-            if (counts.ContainsKey(word)) counts.TryAdd(form, 1);
+            if (counts.ContainsKey(word))
+            {
+                counts.TryAdd(form, 1);
+                if (_everyday.Contains(word)) _everyday.Add(form);
+            }
         // Those with an answer chosen by hand are the everyday ones.
         foreach (var word in _bestAnswers.Keys.Concat(_smallWords))
-            if (counts.TryGetValue(word, out var count)) counts[word] = count + 20;
+            if (counts.TryGetValue(word, out var count))
+            {
+                counts[word] = count + 20;
+                _everyday.Add(word);
+            }
         return counts;
     }
 
@@ -6787,11 +6804,52 @@ public sealed partial class UyghurDictionary
         var typed = Bare(english);
         if (!EnglishWord().IsMatch(typed) || typed.Length > Longest || Search(english).Count > 0) return [];
         var limit = typed.Length < 4 ? 1 : typed.Length < 7 ? 2 : 4;
-        return _englishWords.Value.Where(w => Math.Abs(w.Key.Length - typed.Length) <= limit)
-            .Select(w => (Word: w.Key, Count: w.Value, Cost: Misspelling(typed, w.Key, limit))).Where(w => w.Cost <= limit)
-            .OrderBy(w => 2 * w.Cost + (w.Word[0] == typed[0] ? 0 : 1)).ThenByDescending(w => w.Count).ThenBy(w => w.Word, StringComparer.Ordinal)
-            .Take(most).Select(w => w.Word).ToList();
+        List<(string Word, int Count, int Cost)> found = [.. _englishWords.Value.Where(w => Math.Abs(w.Key.Length - typed.Length) <= limit)
+            .Select(w => (Word: w.Key, Count: w.Value, Cost: Misspelling(typed, w.Key, limit))).Where(w => w.Cost <= limit)];
+        // "Arrrived" is "arrived", though only "arrive" is listed.
+        if (EndedWord.Match(typed) is { Success: true } ended)
+        {
+            var ending = ended.Groups[2].Value;
+            bool isMany = ending == "s", isY = ending is "ied" or "ies";
+            var stem = isY ? ended.Groups[1].Value + "y" : ended.Groups[1].Value;
+            foreach (var word in _englishWords.Value.Keys)
+            {
+                var start = !isMany && word.EndsWith('e') && !word.EndsWith("ee", StringComparison.Ordinal) ? word[..^1] : word;
+                if ((isMany ? word.EndsWith('s') : word.Length < 4) || Math.Abs(start.Length - stem.Length) > 1) continue;
+                var cost = Misspelling(stem, start, 2);
+                var form = (isY && start.EndsWith('y') ? start[..^1] : start) + ending;
+                if (cost <= Math.Min(2, limit) && !_englishWords.Value.ContainsKey(form) && form != typed
+                    && (isMany ? Search(word).FirstOrDefault()?.Pos != "adjective" && !word.EndsWith("ed", StringComparison.Ordinal) : Search("to " + word).FirstOrDefault()?.Pos == "verb")
+                    && Search(form).Count > 0) found.Add((form, 1, cost));
+            }
+        }
+        return found.OrderBy(w => 2 * w.Cost + (w.Word[0] == typed[0] ? 0 : 1)).ThenByDescending(w => w.Count).ThenBy(w => w.Word, StringComparer.Ordinal)
+            .Select(w => w.Word).Distinct().Take(most).ToList();
     }
+
+    private static readonly Regex EndedWord = new(@"^(.{3,}?)(ied|ies|ing|ed|s)\z", RegexOptions.CultureInvariant);
+    private static readonly Regex TypedEnglish = new("(?<![a-z'’])[a-z]{4,40}(?![a-z'’])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex ShortNot = new(@"^(ca|do|does|did|is|are|was|were|wo|would|could|should|have|has|had)nt\z", RegexOptions.CultureInvariant);
+    private static readonly Regex InsideSentence = new(@"[a-z0-9,;:] *\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>An English sentence with its slips put right: "where is my broter" is "where is my brother". Only a word that
+    /// nothing is found for is changed, and only for an everyday one that is a letter or two away and begins alike.
+    /// What is written with a capital inside a sentence is a name, and stays.</summary>
+    public string CorrectEnglish(string english) => TypedEnglish.Replace(english, match =>
+    {
+        var word = match.Value;
+        // Only plain letters: ignoring case would let a Kelvin sign through as a "k".
+        if (word.Any(ch => !char.IsAsciiLetter(ch)) || word.Skip(1).Any(char.IsAsciiLetterUpper) || (char.IsAsciiLetterUpper(word[0]) && InsideSentence.IsMatch(english[..match.Index]))) return word;
+        var typed = word.ToLowerInvariant();
+        if (typed is "cannot" or "borne" || ShortNot.IsMatch(typed)) return word;
+        // "Wanna" is understood as it is.
+        if (!InFull($"i {typed} go").Contains(typed, StringComparison.Ordinal)) return word;
+        var likely = SuggestEnglish(typed, 1).FirstOrDefault();
+        if (likely is null || likely[0] != typed[0] || FormsOf(typed).Exists(_englishWords.Value.ContainsKey) || Misspelling(typed, likely, 2) > 2) return word;
+        // A rare word is no better than what was typed: "kevin" is no "kelvin".
+        if (!FormsOf(likely).Exists(_everyday.Contains)) return word;
+        return word[0] == typed[0] ? likely : char.ToUpperInvariant(likely[0]) + likely[1..];
+    });
 
     private List<string> PartsOf(string[] meanings) =>
         meanings.SelectMany(m => (m.Contains('(') ? Brackets().Replace(m, " ") : m).Split(',', ';', '/')).Select(Bare).ToList();

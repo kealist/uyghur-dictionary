@@ -4757,18 +4757,18 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   /**
-   * What it costs to turn one English word into another: 2 for a letter too many,
-   * too few or wrong, but 1 for the usual slips: a doubled letter, a vowel for
+   * What it costs to turn one English word into another: 2 for a letter too many or
+   * a wrong one, but 1 for the usual slips: a letter left out, a doubled letter, a vowel for
    * another, two letters in the wrong order. Stops once it must be over the limit.
    */
   function misspelling(typed, known, limit) {
     const isVowel = (ch) => "aeiouy".includes(ch);
-    const rows = [Array.from({ length: known.length + 1 }, (_, j) => 2 * j)];
+    const rows = [Array.from({ length: known.length + 1 }, (_, j) => j)];
     for (let i = 1; i <= typed.length; i++) {
       const a = typed[i - 1], before = typed[i - 2], row = [2 * i];
       for (let j = 1; j <= known.length; j++) {
         const b = known[j - 1], last = known[j - 2];
-        row[j] = Math.min(rows[i - 1][j] + (a === before ? 1 : 2), row[j - 1] + (b === last ? 1 : 2),
+        row[j] = Math.min(rows[i - 1][j] + (a === before ? 1 : 2), row[j - 1] + 1,
           rows[i - 1][j - 1] + (a === b ? 0 : isVowel(a) && isVowel(b) ? 1 : 2),
           i > 1 && j > 1 && a === last && before === b ? rows[i - 2][j - 2] + 1 : Infinity);
       }
@@ -4779,6 +4779,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   }
 
   let vocabulary; // the English words of all meanings, with how many meanings have them
+  let usedDaily; // those of them that are the whole meaning of a common Uyghur word
 
   /**
    * Known English words for a misspelt one, likeliest first: receive for recieve.
@@ -4789,22 +4790,63 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const typed = bare(english);
     if (!most || !/^[a-z]{3,40}$/.test(typed) || search(english).length) return [];
     if (!vocabulary) {
-      vocabulary = new Map();
-      for (const { parts } of meaningParts) for (const word of parts.flatMap((part) => part.split(" ")))
-        if (/^[a-z]{3,}$/.test(word)) vocabulary.set(word, (vocabulary.get(word) ?? 0) + 1);
+      vocabulary = new Map(), usedDaily = new Set();
+      for (const { word: entry, parts } of meaningParts) for (const part of parts) for (const word of part.split(" "))
+        if (/^[a-z]{3,}$/.test(word)) {
+          vocabulary.set(word, (vocabulary.get(word) ?? 0) + 1);
+          if (part === word && entry.common) usedDaily.add(word);
+        }
       for (const [form, word] of Object.entries(grammar.english.irregular))
-        if (!vocabulary.has(form) && vocabulary.has(word)) vocabulary.set(form, 1);
+        if (vocabulary.has(word)) {
+          if (!vocabulary.has(form)) vocabulary.set(form, 1);
+          if (usedDaily.has(word)) usedDaily.add(form);
+        }
       // Those with an answer chosen by hand are the everyday ones.
       for (const word of [...Object.keys(grammar.english.first), ...grammar.english.skip])
-        if (vocabulary.has(word)) vocabulary.set(word, vocabulary.get(word) + 20);
+        if (vocabulary.has(word)) {
+          vocabulary.set(word, vocabulary.get(word) + 20);
+          usedDaily.add(word);
+        }
     }
     const limit = typed.length < 4 ? 1 : typed.length < 7 ? 2 : 4, found = [];
+    const add = (word, count, slips) => found.push({ word, count, cost: 2 * slips + (word[0] === typed[0] ? 0 : 1) });
     for (const [word, count] of vocabulary) {
       if (Math.abs(word.length - typed.length) > limit) continue;
       const cost = misspelling(typed, word, limit);
-      if (cost <= limit) found.push({ word, count, cost: 2 * cost + (word[0] === typed[0] ? 0 : 1) });
+      if (cost <= limit) add(word, count, cost);
     }
-    return found.sort((a, b) => a.cost - b.cost || b.count - a.count || (a.word < b.word ? -1 : 1)).slice(0, most).map(({ word }) => word);
+    // "Arrrived" is "arrived", though only "arrive" is listed.
+    const [, start, ending] = /^(.{3,}?)(ied|ies|ing|ed|s)$/.exec(typed) ?? [];
+    if (start) {
+      const stem = ending.startsWith("ie") ? `${start}y` : start;
+      for (const [word, count] of vocabulary) {
+        const base = ending === "s" ? word : word.replace(/(?<!e)e$/, "");
+        if ((ending === "s" ? word.endsWith("s") : word.length < 4) || Math.abs(base.length - stem.length) > 1) continue;
+        const cost = misspelling(stem, base, 2), form = (ending.startsWith("ie") ? base.replace(/y$/, "") : base) + ending;
+        if (cost <= Math.min(2, limit) && !vocabulary.has(form) && form !== typed && (ending === "s" ? search(word)[0]?.pos !== "adjective" && !word.endsWith("ed") : search(`to ${word}`)[0]?.pos === "verb") && search(form).length) add(form, 1, cost);
+      }
+    }
+    return found.sort((a, b) => a.cost - b.cost || b.count - a.count || (a.word < b.word ? -1 : 1)).map(({ word }) => word).filter((word, i, all) => all.indexOf(word) === i).slice(0, most);
+  }
+
+  /**
+   * An English sentence with its slips put right: "where is my broter" is "where is my brother".
+   * Only a word that nothing is found for is changed, and only for an everyday one that is a letter or
+   * two away and begins alike. What is written with a capital inside a sentence is a name, and stays.
+   */
+  function correctEnglish(english) {
+    return english.replace(/(?<![a-z'’])[a-z]{4,40}(?![a-z'’])/gi, (word, at, all) => {
+      if (/[A-Z]/.test(word.slice(1)) || (/^[A-Z]/.test(word) && /[a-z0-9,;:] *$/i.test(all.slice(0, at)))) return word;
+      const typed = word.toLowerCase();
+      if (["cannot", "borne"].includes(typed) || /^(ca|do|does|did|is|are|was|were|wo|would|could|should|have|has|had)nt$/.test(typed)) return word;
+      // "Wanna" is understood as it is.
+      if (!inFull(`i ${typed} go`).includes(typed)) return word;
+      const likely = suggestEnglish(typed, 1)[0];
+      if (!likely || likely[0] !== typed[0] || formsOf(typed).some((form) => vocabulary.has(form)) || misspelling(typed, likely, 2) > 2) return word;
+      // A rare word is no better than what was typed: "kevin" is no "kelvin".
+      if (!formsOf(likely).some((form) => usedDaily.has(form))) return word;
+      return word[0] === typed[0] ? likely : likely[0].toUpperCase() + likely.slice(1);
+    });
   }
 
   /**
@@ -4840,5 +4882,5 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return rewrite(text, to, best === "latin" ? undefined : best, spell);
   }
 
-  return { analyze, analyzeText, guess, suggest, suggestEnglish, inFull, lookup, search, browse, conjugate, decline, convert, size: words.length };
+  return { analyze, analyzeText, guess, suggest, suggestEnglish, correctEnglish, inFull, lookup, search, browse, conjugate, decline, convert, size: words.length };
 }

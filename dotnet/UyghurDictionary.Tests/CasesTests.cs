@@ -174,6 +174,8 @@ public class CasesTests
     [Fact]
     public void SuggestsEnglishSpellings()
     {
+        foreach (var c in Shared.GetProperty("correctEnglish").EnumerateArray())
+            Assert.Equal(c[1].GetString(), Dictionary.CorrectEnglish(c[0].GetString()!));
         foreach (var c in Shared.GetProperty("suggestEnglish").EnumerateArray())
             Assert.Equal(c[1].GetString(), Dictionary.SuggestEnglish(c[0].GetString()!).FirstOrDefault() ?? "");
     }

@@ -144,6 +144,13 @@ list is empty if the word can be found, or if there are several words.
 uyghur.suggestEnglish('recieve').first; // → "receive"
 ```
 
+`correctEnglish` puts the slips of a whole sentence right. `search` does not do so by itself: a word
+it has nothing for is left out of the answer, so correct a sentence first if it was typed by hand.
+
+```dart
+uyghur.correctEnglish('where is my broter?'); // → "where is my brother?"
+```
+
 Texts typed in a hurry are understood: "im hungry", "pls help me", "how r u". `inFull` gives
 the text that is looked up.
 

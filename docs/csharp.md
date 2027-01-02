@@ -142,6 +142,13 @@ list is empty if the word can be found, or if there are several words.
 uyghur.SuggestEnglish("recieve")[0]; // → "receive"
 ```
 
+`CorrectEnglish` puts the slips of a whole sentence right. `Search` does not do so by itself: a word
+it has nothing for is left out of the answer, so correct a sentence first if it was typed by hand.
+
+```csharp
+uyghur.CorrectEnglish("where is my broter?"); // → "where is my brother?"
+```
+
 Texts typed in a hurry are understood: "im hungry", "pls help me", "how r u". `InFull` gives
 the text that is looked up.
 

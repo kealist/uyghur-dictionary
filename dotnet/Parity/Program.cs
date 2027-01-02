@@ -21,7 +21,7 @@ foreach (var line in File.ReadAllLines(args[0]))
     }
     if (line.StartsWith('!'))
     {
-        output.Append($"{line} = {string.Join(' ', dictionary.SuggestEnglish(line[1..]))}\n");
+        output.Append($"{line} = {string.Join(' ', dictionary.SuggestEnglish(line[1..]))} {dictionary.CorrectEnglish(line[1..])}\n");
         continue;
     }
     if (line.StartsWith('~'))

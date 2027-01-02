@@ -2165,6 +2165,22 @@ class _LookupPageState extends State<LookupPage> {
     var asked = said, english = searchFor(said);
     final matches = matchesFor(text), endings = endingsFor(text);
     var unknown = const <String>[];
+    // "Where is my broter" has an answer for "where is" alone, so what was meant is asked.
+    if (english.isNotEmpty &&
+        text.trim().contains(' ') &&
+        missingIn(said, english).isNotEmpty &&
+        uyghur
+                    .analyzeText(text)
+                    .where((word) => word.readings.isNotEmpty)
+                    .length *
+                2 <
+            RegExp(r'\S+').allMatches(text).length) {
+      final meant = uyghur.correctEnglish(said);
+      if (meant != said) {
+        final better = searchFor(meant);
+        if (better.isNotEmpty) (asked, english) = (meant, better);
+      }
+    }
     // For "recieve", which is no Uyghur either, the answers for "receive".
     if (english.isEmpty && matches.isEmpty && endings.isEmpty) {
       final words = uyghur.analyzeText(text);
@@ -2288,13 +2304,22 @@ class _LookupPageState extends State<LookupPage> {
           ),
       ],
     );
-    if (ordered == null) return parts;
+    // What was meant is named above the sentence, unless the title below does so.
+    final isNamed = ordered == null && !isByWord;
+    if (ordered == null && (!meant || isNamed)) return parts;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _InOrder(ordered, script: widget.script, onOpen: (sentence) {
-        _word.text = sentence;
-        _changed();
-      }),
-      const SizedBox(height: 28),
+      if (meant)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          child: Text('If you meant “$text”'),
+        ),
+      if (ordered != null) ...[
+        _InOrder(ordered, script: widget.script, onOpen: (sentence) {
+          _word.text = sentence;
+          _changed();
+        }),
+        const SizedBox(height: 28),
+      ],
       parts,
     ]);
   }

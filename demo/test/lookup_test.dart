@@ -316,12 +316,14 @@ void main() {
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
     await type('My freind bought red apples');
-    expect(find.text('Nothing for “freind”'), findsOneWidget);
-    await tester.ensureVisible(find.text('Try “friend”'));
-    await tester.tap(find.text('Try “friend”'));
-    await tester.pumpAndSettle();
-    expect(find.text('My friend bought red apples'), findsOneWidget);
+    // A slip is put right at once, and the answer says so.
+    expect(find.text('If you meant “My friend bought red apples”'),
+        findsOneWidget);
     expect(find.textContaining('Nothing for'), findsNothing);
+    await type('Where is my broter?');
+    expect(find.text('ئاكام قەيەردە'), findsOneWidget);
+    await type('My friend loves tiramisu');
+    expect(find.textContaining('If you meant'), findsNothing);
     await type('my freind');
     expect(find.textContaining('If you meant “my friend”'), findsOneWidget);
     await type('men bazardin alma aldim');

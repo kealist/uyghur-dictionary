@@ -21,7 +21,7 @@ void main(List<String> args) {
       continue;
     }
     if (line.startsWith('!')) {
-      out.write('$line = ${uyghur.suggestEnglish(line.substring(1)).join(' ')}\n');
+      out.write('$line = ${uyghur.suggestEnglish(line.substring(1)).join(' ')} ${uyghur.correctEnglish(line.substring(1))}\n');
       continue;
     }
     if (line.startsWith('~')) {

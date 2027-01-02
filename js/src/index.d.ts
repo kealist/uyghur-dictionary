@@ -71,6 +71,11 @@ export interface Dictionary {
    */
   suggestEnglish(english: string, most?: number): string[];
   /**
+   * An English sentence with its slips put right: "where is my broter" is "where is my brother".
+   * Words that are found, names and words that are like no everyday one stay as they are.
+   */
+  correctEnglish(english: string): string;
+  /**
    * An English text as it is typed in a hurry, written in full: "im hungry" is "i am hungry".
    * Any other text is returned as it is. `search` does this by itself.
    */
@@ -99,6 +104,7 @@ export const suggest: Dictionary["suggest"];
 export const lookup: Dictionary["lookup"];
 export const search: Dictionary["search"];
 export const suggestEnglish: Dictionary["suggestEnglish"];
+export const correctEnglish: Dictionary["correctEnglish"];
 export const inFull: Dictionary["inFull"];
 export const browse: Dictionary["browse"];
 export const conjugate: Dictionary["conjugate"];

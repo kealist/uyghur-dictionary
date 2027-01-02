@@ -18,7 +18,7 @@ list is 3.6 MB, about 560 KB compressed.
 ## Quick start
 
 ```js
-import { analyze, analyzeText, browse, conjugate, convert, decline, guess, lookup, inFull, search, suggest, suggestEnglish, withMeanings } from "uyghur-dictionary";
+import { analyze, analyzeText, browse, conjugate, convert, decline, guess, lookup, inFull, search, suggest, suggestEnglish, correctEnglish, withMeanings } from "uyghur-dictionary";
 
 const reading = analyze("كەلدۇق")[0];
 reading.lemma; // → "كەلمەك"
@@ -137,6 +137,13 @@ list is empty if the word can be found, or if there are several words.
 
 ```js
 suggestEnglish("recieve")[0]; // → "receive"
+```
+
+`correctEnglish` puts the slips of a whole sentence right. `search` does not do so by itself: a word
+it has nothing for is left out of the answer, so correct a sentence first if it was typed by hand.
+
+```js
+correctEnglish("where is my broter?"); // → "where is my brother?"
 ```
 
 Texts typed in a hurry are understood: "im hungry", "pls help me", "how r u". `inFull` gives

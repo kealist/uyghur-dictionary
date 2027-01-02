@@ -2828,8 +2828,10 @@ class UyghurDictionary {
       caseSensitive: false);
 
   static final _quoted = RegExp(r'''^["“”«»]([^"“”«»]+)["“”«»]([.?!]*)$''');
-  static final _pleaseComma = RegExp(r'^please, ?(?=[a-z])', caseSensitive: false);
-  static final _andFirst = RegExp(r'^and,? (?=[^ ]+ [^ ]+ [^ ])', caseSensitive: false);
+  static final _pleaseComma =
+      RegExp(r'^please, ?(?=[a-z])', caseSensitive: false);
+  static final _andFirst =
+      RegExp(r'^and,? (?=[^ ]+ [^ ]+ [^ ])', caseSensitive: false);
   static final _notFirst = RegExp(
       r'(^(?:why )?|, )(is|are|was|were|do|does|did|could|would|should|has|have|had) not (?=(?:i|you|he|she|it|we|they)(?: |\?*$))',
       caseSensitive: false);
@@ -13971,7 +13973,7 @@ class UyghurDictionary {
   static int _misspelling(String typed, String known, int limit) {
     bool isVowel(String ch) => 'aeiouy'.contains(ch);
     final rows = [
-      [for (var j = 0; j <= known.length; j++) 2 * j]
+      [for (var j = 0; j <= known.length; j++) j]
     ];
     for (var i = 1; i <= typed.length; i++) {
       final a = typed[i - 1], before = i > 1 ? typed[i - 2] : '';
@@ -13980,7 +13982,7 @@ class UyghurDictionary {
         final b = known[j - 1], last = j > 1 ? known[j - 2] : '';
         row.add([
           rows[i - 1][j] + (a == before ? 1 : 2),
-          row[j - 1] + (b == last ? 1 : 2),
+          row[j - 1] + 1,
           rows[i - 1][j - 1] +
               (a == b
                   ? 0
@@ -14000,26 +14002,41 @@ class UyghurDictionary {
   }
 
   /// The English words of all meanings, with how many meanings have them.
-  late final Map<String, int> _vocabulary = () {
+  late final Map<String, int> _vocabulary = _countEnglish();
+
+  /// Those of them that are the whole meaning of a common Uyghur word.
+  final _usedDaily = <String>{};
+
+  Map<String, int> _countEnglish() {
     final counts = <String, int>{};
-    for (final (_, parts) in _meaningParts) {
-      for (final word in parts.expand((part) => part.split(' '))) {
-        if (_englishWord.hasMatch(word)) counts[word] = (counts[word] ?? 0) + 1;
+    for (final (entry, parts) in _meaningParts) {
+      for (final part in parts) {
+        for (final word in part.split(' ')) {
+          if (!_englishWord.hasMatch(word)) continue;
+          counts[word] = (counts[word] ?? 0) + 1;
+          if (part == word && entry.common > 0) _usedDaily.add(word);
+        }
       }
     }
     for (final MapEntry(key: form, value: word)
         in (_english['irregular'] as Map).entries) {
-      if (counts.containsKey(word)) counts.putIfAbsent(form as String, () => 1);
+      if (counts.containsKey(word)) {
+        counts.putIfAbsent(form as String, () => 1);
+        if (_usedDaily.contains(word)) _usedDaily.add(form);
+      }
     }
     // Those with an answer chosen by hand are the everyday ones.
     for (final word in [
       ...(_english['first'] as Map).keys,
       ..._english['skip'] as List
     ]) {
-      if (counts[word] case final count?) counts[word as String] = count + 20;
+      if (counts[word] case final count?) {
+        counts[word as String] = count + 20;
+        _usedDaily.add(word);
+      }
     }
     return counts;
-  }();
+  }
 
   static final _englishWord = RegExp(r'^[a-z]{3,}$');
 
@@ -14115,13 +14132,84 @@ class UyghurDictionary {
           if (_misspelling(typed, word, limit) case final cost
               when cost <= limit)
             (word, count, 2 * cost + (word[0] == typed[0] ? 0 : 1)),
-    ]..sort((a, b) => a.$3 != b.$3
+    ];
+    // "Arrrived" is "arrived", though only "arrive" is listed.
+    if (_endedWord.firstMatch(typed) case final match?) {
+      final ending = match[2]!,
+          isMany = ending == 's',
+          isY = ending[0] == 'i' && ending != 'ing';
+      final stem = isY ? '${match[1]}y' : match[1]!;
+      for (final word in _vocabulary.keys) {
+        final base = isMany ? word : word.replaceFirst(_silentE, '');
+        if ((isMany ? word.endsWith('s') : word.length < 4) ||
+            (base.length - stem.length).abs() > 1) {
+          continue;
+        }
+        final cost = _misspelling(stem, base, 2);
+        final form =
+            (isY ? base.replaceFirst(RegExp(r'y$'), '') : base) + ending;
+        if (cost <= (limit < 2 ? limit : 2) &&
+            !_vocabulary.containsKey(form) &&
+            form != typed &&
+            (isMany
+                ? search(word).firstOrNull?.pos != 'adjective' &&
+                    !word.endsWith('ed')
+                : search('to $word').firstOrNull?.pos == 'verb') &&
+            search(form).isNotEmpty) {
+          found.add((form, 1, 2 * cost + (word[0] == typed[0] ? 0 : 1)));
+        }
+      }
+    }
+    found.sort((a, b) => a.$3 != b.$3
         ? a.$3 - b.$3
         : a.$2 != b.$2
             ? b.$2 - a.$2
             : a.$1.compareTo(b.$1));
-    return [for (final (word, _, _) in found.take(most)) word];
+    return {for (final (word, _, _) in found) word}.take(most).toList();
   }
+
+  static final _endedWord = RegExp(r'^(.{3,}?)(ied|ies|ing|ed|s)$');
+  static final _silentE = RegExp(r'(?<!e)e$');
+  static final _typedEnglish =
+      RegExp("(?<![a-z'’])[a-z]{4,40}(?![a-z'’])", caseSensitive: false);
+  static final _shortNot = RegExp(
+      r'^(ca|do|does|did|is|are|was|were|wo|would|could|should|have|has|had)nt$');
+  static final _capital = RegExp('[A-Z]');
+  static final _insideSentence =
+      RegExp(r'[a-z0-9,;:] *$', caseSensitive: false);
+
+  /// An English sentence with its slips put right: "where is my broter" is
+  /// "where is my brother". Only a word that nothing is found for is changed, and only
+  /// for an everyday one that is a letter or two away and begins alike. What is written
+  /// with a capital inside a sentence is a name, and stays.
+  String correctEnglish(String english) =>
+      english.replaceAllMapped(_typedEnglish, (match) {
+        final word = match[0]!, isCapital = word.startsWith(_capital);
+        if (word.substring(1).contains(_capital) ||
+            isCapital &&
+                _insideSentence.hasMatch(english.substring(0, match.start))) {
+          return word;
+        }
+        final typed = word.toLowerCase();
+        if (const ['cannot', 'borne'].contains(typed) ||
+            _shortNot.hasMatch(typed)) {
+          return word;
+        }
+        // "Wanna" is understood as it is.
+        if (!inFull('i $typed go').contains(typed)) return word;
+        final likely = suggestEnglish(typed, most: 1).firstOrNull;
+        if (likely == null ||
+            likely[0] != typed[0] ||
+            _formsOf(typed).any(_vocabulary.containsKey) ||
+            _misspelling(typed, likely, 2) > 2) {
+          return word;
+        }
+        // A rare word is no better than what was typed: "kevin" is no "kelvin".
+        if (!_formsOf(likely).any(_usedDaily.contains)) return word;
+        return isCapital
+            ? likely[0].toUpperCase() + likely.substring(1)
+            : likely;
+      });
 
   final Map<String, dynamic> _linked;
   final Map<String, dynamic> _english;
