@@ -556,7 +556,7 @@ void main() {
       ('how much is a kilo of apples', 'بىر كىلو ئالما قانچە پۇل'),
       (
         'I like tea and my brother likes coffee',
-        'چاي ياخشى كۆرىمەن، ئاكام قەھۋە ياخشى كۆرىدۇ'
+        'چاينى ياخشى كۆرىمەن، ئاكام قەھۋەنى ياخشى كۆرىدۇ'
       ),
       ('the people I know', 'مەن بىلىدىغان كىشىلەر'),
       ('the first person I met', 'مەن كۆرۈشكەن بىرىنچى ئادەم'),
@@ -967,7 +967,7 @@ void main() {
       ('the fire is smoking', 'ئوتتىن ئىس چىقىۋاتىدۇ'),
       (
         'i prefer reading to watching television',
-        'تېلېۋىزور كۆرۈشتىن ئوقۇش ئەۋزەل كۆرىمەن'
+        'تېلېۋىزور كۆرۈشتىن ئوقۇشنى ئەۋزەل كۆرىمەن'
       ),
       (
         'the woman who lives next door is a doctor',
@@ -1754,7 +1754,7 @@ void main() {
       ('I am learning French', 'فرانسۇزچە ئۆگىنىۋاتىمەن'),
       ('My wife is Japanese', 'ئايالىم ياپون'),
       ('My Japanese friend is here', 'ياپون دوستۇم بۇ يەردە'),
-      ('I love Japanese food', 'ياپون تاماق ياخشى كۆرىمەن'),
+      ('I love Japanese food', 'ياپون تاماقنى ياخشى كۆرىمەن'),
       ('I read an English book', 'ئىنگلىزچە كىتاب ئوقۇدۇم'),
       ('He is an English teacher', 'ئۇ ئىنگلىز تىلى ئوقۇتقۇچىسى'),
       ('I am an English teacher', 'مەن ئىنگلىز تىلى ئوقۇتقۇچىسى'),
@@ -2474,7 +2474,7 @@ void main() {
       ),
       (
         'You like tea, right?',
-        'چاي ياخشى كۆرىسىز، شۇنداقمۇ'
+        'چاينى ياخشى كۆرىسىز، شۇنداقمۇ'
       ),
       (
         'Please, close the window',
@@ -2844,6 +2844,50 @@ void main() {
         'I have never been abroad',
         'چەتئەلگە بېرىپ باقمىغانمەن'
       ),
+      (
+        'I like tea and coffee',
+        'چاي ۋە قەھۋەنى ياخشى كۆرىمەن'
+      ),
+      (
+        'I love Japanese food',
+        'ياپون تاماقنى ياخشى كۆرىمەن'
+      ),
+      (
+        'I want to know where she went',
+        'ئۇنىڭ قەيەرگە كەتكەنلىكىنى بىلگۈم بار'
+      ),
+      (
+        'Since it was late, we took a taxi',
+        'تاكسىغا مىندۇق، چۈنكى كەچ ئىدى'
+      ),
+      (
+        'She was so happy that she cried',
+        'ئۇ شۇنچىلىك خۇشال ئىدىكى، يىغلىدى'
+      ),
+      (
+        'It has been three years since we met',
+        'بىز كۆرۈشكىلى ئۈچ يىل بولدى'
+      ),
+      (
+        'Suddenly the lights went out',
+        'تۇيۇقسىز چىراغ ئۆچۈپ قالدى'
+      ),
+      (
+        'He worked hard so that his children could go to school',
+        'ئۇ بالىلىرى مەكتەپكە بارالىشى ئۈچۈن جاپالىق ئىشلىدى'
+      ),
+      (
+        'By the time we arrived, the film had started',
+        'بىز يېتىپ كەلگۈچە، فىلىم باشلاندى'
+      ),
+      (
+        'The letter written by him arrived today',
+        'ئۇ يازغان خەت بۈگۈن يېتىپ كەلدى'
+      ),
+      (
+        'The children got presents',
+        'بالىلار سوۋغا ئالدى'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
@@ -2879,7 +2923,7 @@ void main() {
         'ئاتامنىڭ ياردىمىسىز ياشىيالمايمىز'
       ),
       ('he is passing the salt', 'ئۇ تۇزنى بېرىۋاتىدۇ'),
-      ('children like milk', 'بالىلار سۈت ياخشى كۆرىدۇ'),
+      ('children like milk', 'بالىلار سۈتنى ياخشى كۆرىدۇ'),
       ('people are good', 'كىشىلەر ياخشى'),
       ('where do birds sleep', 'قۇشلار قەيەردە ئۇخلايدۇ'),
       ('flowers bloom in spring', 'گۈللەر باھاردا ئېچىلىدۇ'),

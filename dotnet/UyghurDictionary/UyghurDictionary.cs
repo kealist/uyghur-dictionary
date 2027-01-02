@@ -175,7 +175,7 @@ public sealed partial class UyghurDictionary
     private readonly Dictionary<string, Amount> _amountWords;
     private readonly Dictionary<string, string> _singular;
     private readonly HashSet<string> _mass;
-    private readonly HashSet<string> _states, _sourceVerbs, _ownerVerbs, _tiredOf, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
+    private readonly HashSet<string> _states, _sourceVerbs, _anyObject, _ownerVerbs, _tiredOf, _timeTo, _timeAlone, _goneAfter, _leaving, _leftPlaces;
     private readonly HashSet<string> _toldTo, _askedOf, _askingDone, _doneAlike, _nowToo, _staying;
     private readonly Dictionary<string, string> _reported, _reportedOwners, _reportedWhose;
     private readonly HashSet<string> _somewhere, _going, _ill, _joinedNot, _noObject, _still, _foldMuch, _agedPeople, _former, _agedBetween, _partMany, _notWhole, _rightWords, _rightBetween, _rightModes, _rightAfter, _howAsks, _howObject, _whomAsk, _whomAsks, _whomAfter, _oppositeHelpers, _requests, _cost, _costNot;
@@ -415,6 +415,7 @@ public sealed partial class UyghurDictionary
         (_objectPointers, _objectVerbs, _goalVerbs, _givers) = (Objects("pointers"), Objects("verbs"), Objects("goalVerbs"), Objects("givers"));
         _objectPronouns = objects.GetProperty("pronouns").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
         _sourceVerbs = Objects("sourceVerbs");
+        _anyObject = Objects("anyObject");
         _ownerVerbs = Objects("ownerVerbs");
         _tiredOf = Objects("tiredOf");
         _sources = objects.GetProperty("sources").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
@@ -5881,7 +5882,7 @@ public sealed partial class UyghurDictionary
         // The ending that the verb before this gives its object, whether it can give, and whether a "the" came after it.
         int helpFrom = 0, helpTo = 0; // where the last helper stands
         string? takes = null;
-        bool gives = false, isPointed = false;
+        bool gives = false, isPointed = false, takesAny = false;
         // "She looks very tired" is how she seems, not what she looks at. And "too" is "also" but for "too salty".
         string Meant(string word, int i)
         {
@@ -6456,7 +6457,10 @@ public sealed partial class UyghurDictionary
             var isObject = false;
             var given = IsGiven(at + size);
             var whole = string.Join(' ', all[at..(at + size)]);
-            if (found is not null && (takes is not null || (gives && given)) && ((found.Pos == "numeral" && found.Lemma.Contains(' ') && ((at > 0 && _objectPointers.Contains(all[at - 1])) || (takes is not null && takes != "accusative"))) || ((isPointed || (takes is not null && takes != "accusative")) && found.Pos == "noun") || found.Pos == "name" || whole is "everything" or "everything=" or "something=" || _people.Contains(whole)) && EndsHere(at + size)) (found, isObject) = (AsObject(found, at + size), true);
+            // "I like tea and coffee" is چاي ۋە قەھۋەنى: the ending waits for the last of them, as it does in "Japanese food".
+            var isAnyThing = takesAny && takes == "accusative" && !isPointed && (found?.Pos is "noun" or "name");
+            var waits = !isAnyThing ? null : IsAnd(at + size) ? (NounAt(all, at + size + 1, true) is not null ? "and" : null) : at + size < all.Length && NounAt(all, at + size, true) is not null ? "thing" : null;
+            if (found is not null && waits is null && (takes is not null || (gives && given)) && ((found.Pos == "numeral" && found.Lemma.Contains(' ') && ((at > 0 && _objectPointers.Contains(all[at - 1])) || (takes is not null && takes != "accusative"))) || ((isPointed || (takes is not null && (takes != "accusative" || (takesAny && whole != "each other")))) && found.Pos == "noun") || found.Pos == "name" || whole is "everything" or "everything=" or "something=" || _people.Contains(whole)) && EndsHere(at + size)) (found, isObject) = (AsObject(found, at + size), true);
             // "He spoke to every student": the ending is for what comes next.
             var isWhich = size == 1 && _whichOnes.ContainsKey(all[at]) && (takes is not null || gives) && !isObject && at + 1 < all.Length;
             if (isWhich) isPointed |= _wholeOnes.Contains(all[at]);
@@ -6477,6 +6481,9 @@ public sealed partial class UyghurDictionary
                 // "He made me beg" is done to me.
                 if (acts && takes is null && all[at].StartsWith("make_", StringComparison.Ordinal)) takes = "accusative";
                 gives = acts && _givers.Contains(found.Stem);
+                // "I like cats" is مۈشۈكنى ياخشى كۆرىمەن, any cats at all.
+                takesAny = waits is not null || (acts && _anyObject.Contains(found.Stem));
+                if (waits == "thing") takes = "accusative";
                 if (acts && _whomAsk.Contains(found.Stem)) takes = IsSomeoneAt(at + size) || HasWho(at) ? "ablative" : "accusative";
                 if (acts && HasWho(at) && (takes is not null || gives) && answers.FindLastIndex(answer => answer?.Lemma == _whomCases["who"]["nominative"]) is >= 0 and var asked1)
                     answers[asked1] = InWords(_whomCases["who"][takes ?? "dative"], all[0] is "who" or "whom" ? all[0] : all[at - 2]) with { Pos = "pronoun", Stem = answers[asked1]!.Stem };
@@ -6485,7 +6492,7 @@ public sealed partial class UyghurDictionary
                 if (acts && ((_leaving.Contains(all[at + size - 1]) && target is not null && _leftPlaces.Contains(target))
                     || (all[at + size - 1] == "out" && at + size < all.Length && all[at + size] == "of"))) takes = "ablative";
             }
-            joined = isObject && IsAnd(at + size) ? had : null;
+            joined = (isObject && IsAnd(at + size)) || waits == "and" ? had : null;
             if (found?.Pos is "noun" or "name" || _someone.Contains(whole)) (nounFrom, nounEnd) = (at, at + size);
             if (size == 1 && _clauses.ContainsKey(all[at])) clausePlace = answers.Count;
             answers.Add(found);

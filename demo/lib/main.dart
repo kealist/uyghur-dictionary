@@ -986,6 +986,26 @@ String _saysWho(String typed, String uyghur) {
 }
 
 String? _sentenceShown(String typed, List<Entry> english) {
+  // "I want to know where she went" is said as "I don't know where she went" is.
+  const wants = 'بىلگۈم بار', knows = 'مەن بىلمەيمەن';
+  final wish = english.indexWhere((e) => e.lemma == wants);
+  final wishes = RegExp(r'^\W*i want to know ', caseSensitive: false);
+  if (wish >= 0 && english.length > 1 && wishes.hasMatch(typed)) {
+    final own = english[wish];
+    final said = _sentenceShown(typed.replaceFirst(wishes, "I don't know "), [
+      ...english.take(wish),
+      Entry(
+          pos: own.pos,
+          lemma: knows,
+          latin: own.latin,
+          ipa: own.ipa,
+          stem: 'بىل',
+          meanings: const ["I don't know"],
+          uncertain: own.uncertain),
+      ...english.skip(wish + 1)
+    ]);
+    return said?.replaceFirst(knows, wants);
+  }
   // "Helen, come here"
   final called =
       RegExp(r'^\s*[A-Z][a-z]{2,}, ([^,]+ [^,]+)$').firstMatch(typed);

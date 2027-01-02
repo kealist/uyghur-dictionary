@@ -260,6 +260,53 @@ String? inUyghurOrder(String text, List<Entry> parts) {
           .hasMatch(text)) {
     return _lemmas([parts[1], parts[0], ...parts.skip(2)]);
   }
+  // "Since it was late, we took a taxi" gives the reason, as "because" does.
+  final why = RegExp(r'^\W*since ([^,]+), (.+)$', caseSensitive: false)
+      .firstMatch(text);
+  if (why != null && parts.any((e) => e.lemma == 'چۈنكى')) {
+    return inUyghurOrder('${why[2]} because ${why[1]}', parts);
+  }
+  // "The children got presents": سوۋغا only looks as if it had the ending غا.
+  if (parts.length == 3 &&
+      parts[1].pos == 'verb' &&
+      parts[0].pos == 'noun' &&
+      parts[2].lemma == 'سوۋغا') {
+    return _lemmas([parts[0], parts[2], parts[1]]);
+  }
+  // "It has been three years since we met"
+  if (parts.length > 2 &&
+      parts.length < 5 &&
+      parts.last.lemma == 'بولدى' &&
+      RegExp('[گكغق]ىلى\$').hasMatch(parts.first.lemma)) {
+    return _lemmas(
+        parts.length == 3 ? parts : [parts[1], parts[0], parts[2], parts[3]]);
+  }
+  // "Suddenly the lights went out"
+  if (parts.length == 2 && parts.first.lemma == 'تۇيۇقسىز') {
+    return _lemmas(parts);
+  }
+  // "He worked hard so that his children could go to school"
+  if (parts.length > 2 &&
+      parts.last.lemma.endsWith('ى ئۈچۈن') &&
+      parts.first.pos == 'verb' &&
+      text.contains(' so that ')) {
+    return parts.length == 3 ? _lemmas([parts[1], parts[2], parts[0]]) : null;
+  }
+  // "By the time we arrived, the film had started"
+  if (parts.length == 3 &&
+      parts.first.lemma.endsWith('چە') &&
+      parts.last.pos == 'verb' &&
+      RegExp(r'^\W*by the time ', caseSensitive: false).hasMatch(text)) {
+    return '${parts[0].lemma}، ${parts[1].lemma} ${parts[2].lemma}';
+  }
+  // "The reason why he left is unknown"
+  if (parts.length == 3 &&
+      parts[1].lemma == 'سەۋەب' &&
+      parts.last.pos == 'adjective' &&
+      RegExp(r'^\W*the reason (why|that) ', caseSensitive: false)
+          .hasMatch(text)) {
+    return _lemmas(parts);
+  }
   // "Who is the oldest in your family"
   if (parts.length == 3 &&
       parts[0].lemma == 'كىم' &&

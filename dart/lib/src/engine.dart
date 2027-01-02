@@ -11780,7 +11780,7 @@ class UyghurDictionary {
     // whether a "the" came after it.
     final none = _english['none'] as Map;
     String? takes;
-    var gives = false, isPointed = false;
+    var gives = false, isPointed = false, takesAny = false;
     final followsThe = article != null && article != 'to';
     final definite = _english['definite'] as List;
     // Whether a passive came before, so that "by" says who did it, and whether a
@@ -13405,9 +13405,26 @@ class UyghurDictionary {
       }
       final given = isGiven(at + size);
       final whole = all.sublist(at, at + size).join(' ');
+      // "I like tea and coffee" is چاي ۋە قەھۋەنى: the ending waits for the last of
+      // them, as it does in "Japanese food".
+      final isAnyThing = takesAny &&
+          takes == 'accusative' &&
+          !isPointed &&
+          (found?.pos == 'noun' || found?.pos == 'name');
+      final waits = !isAnyThing
+          ? null
+          : isAnd(at + size)
+              ? (_nounAt(all, at + size + 1, true) != null ? 'and' : null)
+              : at + size < all.length && _nounAt(all, at + size, true) != null
+                  ? 'thing'
+                  : null;
       if (found != null &&
+          waits == null &&
           (takes != null || gives && given) &&
-          ((isPointed || takes != null && takes != 'accusative') &&
+          ((isPointed ||
+                      takes != null &&
+                          (takes != 'accusative' ||
+                              takesAny && whole != 'each other')) &&
                   found.pos == 'noun' ||
               // "Compare the two books" is ئىككى كىتابنى.
               found.pos == 'numeral' &&
@@ -13470,6 +13487,10 @@ class UyghurDictionary {
           takes = 'accusative';
         }
         gives = acts && (objects['givers'] as List).contains(found.stem);
+        // "I like cats" is مۈشۈكنى ياخشى كۆرىمەن, any cats at all.
+        takesAny = waits != null ||
+            acts && (objects['anyObject'] as List).contains(found.stem);
+        if (waits == 'thing') takes = 'accusative';
         if (acts && (whom['ask'] as List).contains(found.stem)) {
           takes =
               isSomeoneAt(at + size) || hasWho(at) ? 'ablative' : 'accusative';
@@ -13498,7 +13519,7 @@ class UyghurDictionary {
           takes = 'ablative';
         }
       }
-      joined = isObject && isAnd(at + size) ? had : null;
+      joined = isObject && isAnd(at + size) || waits == 'and' ? had : null;
       if (size == 1 && clauses.containsKey(all[at])) {
         clausePlace = answers.length;
       }

@@ -4179,7 +4179,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     let clauseEnd = 0; // where the last of those ended
     let relative; // the clause that began last, as in "the man who": where, and the place of its noun among the answers
     let helpFrom = 0, helpTo = 0; // where the last helper stands
-    let takes, gives = false, isPointed = false; // the ending that the verb before this gives its object, whether it can give, and whether a "the" came after it
+    let takes, gives = false, isPointed = false, takesAny = false; // the ending that the verb before this gives its object, whether it can give, and whether a "the" came after it
     /** "I saw the man" is about him; in "I know the man came", he came. */
     // "I bought a car this year" says when.
     const isThisYear = (at) => all[at] === "this" && grammar.english.spans.includes(all[at + 1]);
@@ -4633,7 +4633,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       // "Compare the two books" is ئىككى كىتابنى.
       if (found?.pos === "numeral" && !answers.includes(found)) found = pointed(found, all[at - 1]);
       const isCounted = found?.pos === "numeral" && found.lemma.includes(" ") && objects.pointers.includes(all[at - 1]);
-      if ((takes || (gives && isGiven(at + size))) && (isCounted || (found?.pos === "numeral" && found.lemma.includes(" ") && takes && takes !== "accusative") || ((isPointed || (takes && takes !== "accusative")) && found?.pos === "noun") || found?.pos === "name" || isSomeone) && endsHere(at + size)) {
+      // "I like tea and coffee" is چاي ۋە قەھۋەنى: the ending waits for the last of them, as it does in "Japanese food".
+      const isAnyThing = takesAny && takes === "accusative" && !isPointed && ["noun", "name"].includes(found?.pos), waits = !isAnyThing ? undefined : all[at + size] === "and" ? (nounAt(all, at + size + 1, true) ? "and" : undefined) : at + size < all.length && nounAt(all, at + size, true) ? "thing" : undefined;
+      if (!waits && (takes || (gives && isGiven(at + size))) && (isCounted || (found?.pos === "numeral" && found.lemma.includes(" ") && takes && takes !== "accusative") || ((isPointed || (takes && (takes !== "accusative" || (takesAny && phrase !== "each other")))) && found?.pos === "noun") || found?.pos === "name" || isSomeone) && endsHere(at + size)) {
         found = asObject(found, at + size);
         isObject = true;
       }
@@ -4650,6 +4652,9 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
           // "They prevented the war" is ئۇرۇشنىڭ ئالدىنى ئالدى.
           : objects.ownerVerbs.includes(found.stem) && !["me", "you", "us"].includes(all[at + size]) ? "genitive" : undefined;
         gives = acts && objects.givers.includes(found.stem);
+        // "I like cats" is مۈشۈكنى ياخشى كۆرىمەن, any cats at all.
+        takesAny = Boolean(waits) || (acts && objects.anyObject.includes(found.stem));
+        if (waits === "thing") takes = "accusative";
         if (acts && isTired) takes = "ablative";
         if (acts && whom.ask.includes(found.stem)) takes = isSomeoneAt(at + size) || hasWho(at) ? "ablative" : "accusative";
         // "He made me beg" is done to me.
@@ -4660,7 +4665,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
         const target = all.slice(at + size).findIndex((word) => !beforeThing.includes(word));
         if (acts && ((leaving.includes(all[at + size - 1]) && target >= 0 && places.includes(all[at + size + target])) || (all[at + size - 1] === "out" && all[at + size] === "of"))) takes = "ablative";
       }
-      joined = isObject && all[at + size] === "and" ? had : undefined;
+      joined = (isObject && all[at + size] === "and") || waits === "and" ? had : undefined;
       if (["noun", "name"].includes(found?.pos) || someone.includes(phrase)) [nounFrom, nounEnd] = [at, at + size];
       if (size === 1 && Object.hasOwn(clauses, all[at])) clausePlace = answers.length;
       answers.push(found);
