@@ -13,6 +13,17 @@ const LINE_END = /^(?:\u00ad|[-‐‑\u00ad]\s*[\r\n]\s*)$/, HALVED = /^[-‐‑
 /** Where a name is said to do something, and where something is done with it. */
 // "He is here, right?" and "he is here, isn't he?"
 const ASKS_SO = /^([^ ]+ .+?), ?(?:right|correct|is that right|am i right|huh|eh|(?:is|are|was|were|do|does|did|can|could|will|would|should|has|have|had|wo|ca)n['’]?t (?:i|you|he|she|it|we|they))\?*$/i;
+/** The endings that go by the sounds of a name: as on جون, and then on a name with back vowels, back and hard (ماكس), front, front and hard (كەيت). */
+const NAME_ENDINGS = [
+  [["غا","gha"],["غا","gha"],["قا","qa"],["گە","ge"],["كە","ke"]],
+  [["غىچە","ghiche"],["غىچە","ghiche"],["قىچە","qiche"],["گىچە","giche"],["كىچە","kiche"]],
+  [["دىكى","diki"],["دىكى","diki"],["تىكى","tiki"],["دىكى","diki"],["تىكى","tiki"]],
+  [["دىن","din"],["دىن","din"],["تىن","tin"],["دىن","din"],["تىن","tin"]],
+  [["دەك","dek"],["دەك","dek"],["تەك","tek"],["دەك","dek"],["تەك","tek"]],
+  [["دا","da"],["دا","da"],["تا","ta"],["دە","de"],["تە","te"]],
+];
+/** A name that is called out: "Helen, this is my cousin". */
+const CALLED = /^([A-Z][a-z]{2,}), (?!(?:and|or|but|who|whose|which|where|the|a|an) |[A-Z][a-z]+(?:,| (?:and|or)\b))([^,]+ [^,]+)$/;
 const NAMED_IN = [/^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) (?:and i|loves|likes|lives|works|wants|knows|studies|teaches|speaks|reads|writes|plays|eats|drinks|goes|comes|needs|sleeps|sings|cooks|went|came|said|met|saw|bought|ate|drank|gave|told|read|wrote)\b/i, /\b(?:met|meet|help|helped|tell|told|ask|asked|(?:go|going|went|come|came|play|played|live|work|worked|talk|talked|talking|speak|spoke) with|(?:talk|talked|talking|speak|spoke) to) ([a-z]{3,})(?= |\W*$)/i, /^(?!(?:whoever|whichever|wherever|whenever|thus|furthermore|guys|gentlemen)\b)([a-z]{3,}) ([a-z]+)\b/i, /\b(?:did|does|will|can|could|should|would|is|was|has) (?!there\b|this\b|that\b)([a-z]{3,})(?= [a-z])/i];
 const IN_TEXT = /(?!\ufeff)[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+(?:(?:['’ʼ‘`\-_‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+)*/gu;
 /** A letter that English, Russian and Arabic-script keyboards do not have. */
@@ -1214,7 +1225,7 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const said = inFull(simplySaid(seen.replace(/\s+/g, " ").trim()));
     const asks = ASKS_SO.exec(said);
     if (asks) return [...search(asks[1]), { ...inWords("شۇنداقمۇ", "is that so"), pos: "interjection" }];
-    return eachSentence(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
+    return eachSentence(said) ?? calledOut(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed);
   }
 
   /** Without what changes nothing: the marks of a quotation, the comma of "please, sit", the "and" a sentence begins with, and "is not he" for "isn't he". */
@@ -1227,6 +1238,31 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
   function doesSo(word) {
     const answers = answersTo(`he ${word}`);
     return answers.length === 1 && answers[0].pos === "verb" && answers[0].meanings[0] === `he ${word}`;
+  }
+
+  /**
+   * An ending on a name that no entry has, and that in Latin letters: غا is قا after Mark and كە after Kate.
+   * English spelling tells the sounds of a name only roughly. Nothing if it is no ending of a name.
+   */
+  function onName(name, ending, latin) {
+    if (["", "نى", "نىڭ", "مۇ"].includes(ending) || ending.startsWith(" ")) return [ending, latin];
+    const found = NAME_ENDINGS.find(([[as]]) => ending.startsWith(as) && /^(?:مەن|سىز|مىز|مۇ)*$/.test(ending.slice(as.length)));
+    if (!found) return undefined;
+    const low = name.toLowerCase(), isSilent = /[aeiouy][^aeiouy]+e$/.test(low), said = isSilent ? low.slice(0, -1) : low;
+    const isHard = /(?:[ptksfxcq]|[cstp]h)$/.test(said), last = /[aeou]+[iy]?(?=[^aeou]*$)/.exec(said)?.[0];
+    const isBack = isSilent ? !/(?:a[iy]?|e[aeiy]?)[^aeiouy]+$/.test(said) : last !== undefined && !/(?:e|[ae][iy]|ea)$/.test(last);
+    const [[as, asLatin]] = found, [put, putLatin] = found[1 + (isBack ? 0 : 2) + (isHard ? 1 : 0)];
+    return [put + ending.slice(as.length), (said.endsWith("n") && putLatin.startsWith("g") ? "'" : "") + putLatin + latin.replace("'", "").slice(asLatin.length)];
+  }
+
+  /** "Helen, this is my cousin": the name, and then what is said. */
+  function calledOut(said) {
+    const [, name, rest] = CALLED.exec(said) ?? [];
+    if (!name) return undefined;
+    const known = answersTo(name.toLowerCase())[0];
+    if (known && known.pos !== "name") return undefined;
+    const answers = search(rest), best = bestOf(rest, answers);
+    return answers.length ? [known ?? { lemma: name, latin: name, ipa: "", pos: "name", stem: name, tags: [], meanings: [name] }, ...(best ? [best] : answers)] : undefined;
   }
 
   /**
@@ -1244,12 +1280,13 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       if (did && !doesSo(did.toLowerCase())) continue;
       const name = typed[0].toUpperCase() + typed.slice(1), own = known ?? { lemma: name, latin: name, stem: name };
       const at = shape.exec(said).index + shape.exec(said)[0].indexOf(typed), parts = search(said.slice(0, at) + "my brother" + said.slice(at + typed.length));
-      /** The name as said here, or nothing if its ending goes by the sounds of a name that is not known. */
+      /** The name as said here, or nothing if it cannot take this ending. */
       const put = (part) => {
         const ending = part.lemma.slice(5), asked = { "غا": "to", "دىن": "from" }[ending];
         const form = asked && known ? answersTo(`${asked} ${typed.toLowerCase()}`).find((entry) => entry.stem === own.stem) : undefined;
-        if (!form && !["", "نى", "نىڭ", "مۇ"].includes(ending) && !ending.startsWith(" ")) return undefined;
-        return { ...part, pos: part.pos === "noun" ? "name" : part.pos, lemma: form?.lemma ?? own.lemma + ending, latin: form?.latin ?? own.latin + part.latin.slice(4), ipa: "", stem: own.stem, meanings: [part.meanings[0].replace("my brother", name)] };
+        const [put, latin] = form ? [] : known && asked ? [] : onName(own.latin, ending, part.latin.slice(4)) ?? [];
+        if (!form && put === undefined) return undefined;
+        return { ...part, pos: part.pos === "noun" ? "name" : part.pos, lemma: form?.lemma ?? own.lemma + put, latin: form?.latin ?? own.latin + latin, ipa: "", stem: own.stem, meanings: [part.meanings[0].replace("my brother", name)] };
       };
       const isBrother = (part) => part.stem === "ئاكا" && part.lemma.startsWith("ئاكام");
       const all = parts.map((part) => (isBrother(part) ? put(part) : part)).filter(Boolean);
@@ -1268,14 +1305,19 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     if (!typed) return undefined;
     const known = told ? answersTo(typed.toLowerCase()) : [];
     if (known[0]?.pos === "name" || (known.length && known[0].pos !== "noun" && !/^[A-Z]/.test(typed))) return undefined;
-    const name = typed[0].toUpperCase() + typed.slice(1), parts = search(said.replace(new RegExp(`\\b${typed}\\b`), "John"));
+    // A second name needs another to stand in for it: "Brenda and Keisha".
+    const [stand, as] = [["John", "جون"], ["Tom", "توم"]].find(([one]) => !new RegExp(`\\b${one}\\b`).test(said)) ?? [];
+    if (!stand) return undefined;
+    const name = typed[0].toUpperCase() + typed.slice(1), parts = search(said.replace(new RegExp(`\\b${typed}\\b`), stand));
     // Mark is a sign first, but there is a name too. "I am Adam" is مەن Adam, with no ending on the name.
     const own = known.find((entry) => entry.pos === "name" && entry.meanings[0].startsWith(name)) ?? { lemma: name, latin: name, ipa: "", stem: name };
-    const isMe = (part) => part.lemma === "جونمەن";
-    // These endings are the same after any name; to, in and from go by its sounds, which its English spelling does not tell.
-    const endings = { "جون": "", "جونمەن": "", "جوننى": "ni", "جوننىڭ": "ning", "جونمۇ": "mu" }, isName = (part) => Object.hasOwn(endings, part.lemma);
-    if (!parts.some(isName)) return undefined;
-    return parts.map((part) => (isName(part) ? { ...part, lemma: isMe(part) ? `مەن ${own.lemma}` : own.lemma + part.lemma.slice(3), latin: isMe(part) ? `men ${own.latin}` : own.latin + endings[part.lemma], ipa: endings[part.lemma] ? "" : own.ipa, stem: own.stem, meanings: [part.meanings[0].replace("John", name)] } : part));
+    const isMe = (part) => part.lemma === `${as}مەن`;
+    const tail = (part) => (!part.lemma.startsWith(as) || !part.meanings[0]?.includes(stand) ? undefined : isMe(part) ? ["", ""] : onName(own.latin, part.lemma.slice(3), part.latin.slice(3)));
+    if (!parts.some(tail)) return undefined;
+    return parts.map((part) => {
+      const on = tail(part);
+      return on ? { ...part, lemma: isMe(part) ? `مەن ${own.lemma}` : own.lemma + on[0], latin: isMe(part) ? `men ${own.latin}` : own.latin + on[1], ipa: on[0] ? "" : own.ipa, stem: own.stem, meanings: [part.meanings[0].replace(stand, name)] } : part;
+    });
   }
 
   const sentenceEnds = grammar.english.sentences.ends.map((end) => new RegExp(end, "i"));

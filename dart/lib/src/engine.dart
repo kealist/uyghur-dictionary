@@ -2864,6 +2864,7 @@ class UyghurDictionary {
       ];
     }
     return _eachSentence(said) ??
+        _calledOut(said) ??
         _asBrother(said) ??
         _keepingName(said) ??
         [for (final answer in _answersTo(_joinedByAnd(said))) _asNamed(answer)];
@@ -2929,6 +2930,104 @@ class UyghurDictionary {
 
   static final _brother = RegExp(r'\bbrother\b', caseSensitive: false);
 
+  /// The endings that go by the sounds of a name: as on جون, and then on a name with
+  /// back vowels, back and hard (ماكس), front, front and hard (كەيت).
+  static const _nameEndings = [
+    [('غا', 'gha'), ('غا', 'gha'), ('قا', 'qa'), ('گە', 'ge'), ('كە', 'ke')],
+    [
+      ('غىچە', 'ghiche'),
+      ('غىچە', 'ghiche'),
+      ('قىچە', 'qiche'),
+      ('گىچە', 'giche'),
+      ('كىچە', 'kiche')
+    ],
+    [
+      ('دىكى', 'diki'),
+      ('دىكى', 'diki'),
+      ('تىكى', 'tiki'),
+      ('دىكى', 'diki'),
+      ('تىكى', 'tiki')
+    ],
+    [
+      ('دىن', 'din'),
+      ('دىن', 'din'),
+      ('تىن', 'tin'),
+      ('دىن', 'din'),
+      ('تىن', 'tin')
+    ],
+    [
+      ('دەك', 'dek'),
+      ('دەك', 'dek'),
+      ('تەك', 'tek'),
+      ('دەك', 'dek'),
+      ('تەك', 'tek')
+    ],
+    [('دا', 'da'), ('دا', 'da'), ('تا', 'ta'), ('دە', 'de'), ('تە', 'te')],
+  ];
+  static final _onNameAfter = RegExp(r'^(?:مەن|سىز|مىز|مۇ)*$');
+  static final _unsaidE = RegExp(r'[aeiouy][^aeiouy]+e$');
+  static final _hardEnd = RegExp(r'(?:[ptksfxcq]|[cstp]h)$');
+  static final _lastVowels = RegExp(r'[aeou]+[iy]?(?=[^aeou]*$)');
+  static final _frontBeforeSilent = RegExp(r'(?:a[iy]?|e[aeiy]?)[^aeiouy]+$');
+  static final _frontVowels = RegExp(r'(?:e|[ae][iy]|ea)$');
+
+  /// An ending on a name that no entry has, and that in Latin letters: غا is قا after
+  /// Mark and كە after Kate. English spelling tells the sounds of a name only roughly.
+  /// Null if it is no ending of a name.
+  static (String, String)? _onName(String name, String ending, String latin) {
+    if (const ['', 'نى', 'نىڭ', 'مۇ'].contains(ending) ||
+        ending.startsWith(' ')) {
+      return (ending, latin);
+    }
+    final found = _nameEndings
+        .where((forms) =>
+            ending.startsWith(forms[0].$1) &&
+            _onNameAfter.hasMatch(ending.substring(forms[0].$1.length)))
+        .firstOrNull;
+    if (found == null) return null;
+    final low = name.toLowerCase(), isSilent = _unsaidE.hasMatch(low);
+    final said = isSilent ? low.substring(0, low.length - 1) : low;
+    final isHard = _hardEnd.hasMatch(said);
+    final last = _lastVowels.firstMatch(said)?[0];
+    final isBack = isSilent
+        ? !_frontBeforeSilent.hasMatch(said)
+        : last != null && !_frontVowels.hasMatch(last);
+    final (asSaid, asLatin) = found[0];
+    final (put, putLatin) = found[1 + (isBack ? 0 : 2) + (isHard ? 1 : 0)];
+    final apart = said.endsWith('n') && putLatin.startsWith('g') ? "'" : '';
+    return (
+      put + ending.substring(asSaid.length),
+      '$apart$putLatin${latin.replaceFirst("'", '').substring(asLatin.length)}'
+    );
+  }
+
+  static final _called = RegExp(
+      r'^([A-Z][a-z]{2,}), (?!(?:and|or|but|who|whose|which|where|the|a|an) |'
+      r'[A-Z][a-z]+(?:,| (?:and|or)\b))([^,]+ [^,]+)$');
+
+  /// "Helen, this is my cousin": the name, and then what is said.
+  List<Entry>? _calledOut(String said) {
+    final found = _called.firstMatch(said);
+    if (found == null) return null;
+    final name = found[1]!, rest = found[2]!;
+    final known = _answersTo(name.toLowerCase()).firstOrNull;
+    if (known != null && known.pos != 'name') return null;
+    final answers = search(rest), best = _bestOf(rest, answers);
+    if (answers.isEmpty) return null;
+    return [
+      known ??
+          Entry(
+              pos: 'name',
+              lemma: name,
+              latin: name,
+              ipa: '',
+              stem: name,
+              meanings: [name],
+              uncertain: false),
+      ...(best != null ? [best] : answers)
+    ];
+  }
+
   /// "John and I are friends", "I went with Kevin" and "Kevin loves music" are said as
   /// of "my brother", ئاكام, and the name is put in its place.
   List<Entry>? _asBrother(String said) {
@@ -2950,8 +3049,7 @@ class UyghurDictionary {
       final at = found.start + found[0]!.indexOf(typed);
       final parts =
           search(said.replaceRange(at, at + typed.length, 'my brother'));
-      // The name as said here, or nothing if its ending goes by the sounds of a name
-      // that is not known.
+      // The name as said here, or nothing if it cannot take this ending.
       Entry? put(Entry part) {
         final ending = part.lemma.substring(5);
         final asked = const {'غا': 'to', 'دىن': 'from'}[ending];
@@ -2960,16 +3058,14 @@ class UyghurDictionary {
             : _answersTo('$asked $low')
                 .where((entry) => entry.stem == stem)
                 .firstOrNull;
-        if (form == null &&
-            !const ['', 'نى', 'نىڭ', 'مۇ'].contains(ending) &&
-            !ending.startsWith(' ')) {
-          return null;
-        }
+        final on = form != null || (known != null && asked != null)
+            ? null
+            : _onName(known?.latin ?? name, ending, part.latin.substring(4));
+        if (form == null && on == null) return null;
         return Entry(
             pos: part.pos == 'noun' ? 'name' : part.pos,
-            lemma: form?.lemma ?? (known?.lemma ?? name) + ending,
-            latin:
-                form?.latin ?? (known?.latin ?? name) + part.latin.substring(4),
+            lemma: form?.lemma ?? (known?.lemma ?? name) + on!.$1,
+            latin: form?.latin ?? (known?.latin ?? name) + on!.$2,
             ipa: '',
             stem: stem,
             meanings: [part.meanings.first.replaceFirst('my brother', name)],
@@ -3019,8 +3115,14 @@ class UyghurDictionary {
             !typed.startsWith(RegExp('[A-Z]'))) {
       return null;
     }
+    // A second name needs another to stand in for it: "Brenda and Keisha".
+    final standIn = const [('John', 'جون'), ('Tom', 'توم')]
+        .where((one) => !RegExp('\\b${one.$1}\\b').hasMatch(said))
+        .firstOrNull;
+    if (standIn == null) return null;
+    final (stand, standsAs) = standIn;
     final name = typed[0].toUpperCase() + typed.substring(1);
-    final parts = search(said.replaceFirst(RegExp('\\b$typed\\b'), 'John'));
+    final parts = search(said.replaceFirst(RegExp('\\b$typed\\b'), stand));
     // Mark is a sign first, but there is a name too. "I am Adam" is مەن Adam, with no
     // ending on the name.
     final own = known
@@ -3028,32 +3130,28 @@ class UyghurDictionary {
             entry.pos == 'name' && entry.meanings.first.startsWith(name))
         .firstOrNull;
     final lemma = own?.lemma ?? name, latin = own?.latin ?? name;
-    bool isMe(Entry part) => part.lemma == 'جونمەن';
-    // These endings are the same after any name; to, in and from go by its sounds,
-    // which its English spelling does not tell.
-    const endings = {
-      'جون': '',
-      'جونمەن': '',
-      'جوننى': 'ni',
-      'جوننىڭ': 'ning',
-      'جونمۇ': 'mu',
-    };
-    bool isName(Entry part) => endings.containsKey(part.lemma);
-    if (!parts.any(isName)) return null;
-    return [
-      for (final part in parts)
-        !isName(part)
-            ? part
-            : Entry(
-                pos: part.pos,
-                lemma:
-                    isMe(part) ? 'مەن $lemma' : lemma + part.lemma.substring(3),
-                latin: isMe(part) ? 'men $latin' : latin + endings[part.lemma]!,
-                ipa: endings[part.lemma] == '' ? own?.ipa ?? '' : '',
-                stem: own?.stem ?? name,
-                meanings: [part.meanings.first.replaceFirst('John', name)],
-                uncertain: part.uncertain)
-    ];
+    bool isMe(Entry part) => part.lemma == '${standsAs}مەن';
+    (String, String)? tail(Entry part) => !part.lemma.startsWith(standsAs) ||
+            !(part.meanings.firstOrNull ?? '').contains(stand)
+        ? null
+        : isMe(part)
+            ? ('', '')
+            : _onName(latin, part.lemma.substring(3), part.latin.substring(3));
+    if (!parts.any((part) => tail(part) != null)) return null;
+    Entry named(Entry part) {
+      final on = tail(part);
+      if (on == null) return part;
+      return Entry(
+          pos: part.pos,
+          lemma: isMe(part) ? 'مەن $lemma' : lemma + on.$1,
+          latin: isMe(part) ? 'men $latin' : latin + on.$2,
+          ipa: on.$1 == '' ? own?.ipa ?? '' : '',
+          stem: own?.stem ?? name,
+          meanings: [part.meanings.first.replaceFirst(stand, name)],
+          uncertain: part.uncertain);
+    }
+
+    return [for (final part in parts) named(part)];
   }
 
   static final _unseen =

@@ -1928,7 +1928,7 @@ public sealed partial class UyghurDictionary
         var seen = Unseen().Replace(english, "").Replace('\uFEFF', ' ');
         var said = InFull(SimplySaid(Spaces().Replace(seen, " ").Trim()));
         if (AsksSo.Match(said) is { Success: true } asks) return [.. Search(asks.Groups[1].Value), InWords("شۇنداقمۇ", "is that so") with { Pos = "interjection" }];
-        return EachSentence(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)];
+        return EachSentence(said) ?? CalledOut(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)];
     }
 
     /// <summary>"He is here, right?" and "he is here, isn't he?"</summary>
@@ -1959,6 +1959,55 @@ public sealed partial class UyghurDictionary
     private bool DoesSo(string word) =>
         AnswersTo($"he {word}") is [{ Pos: "verb" } answer] && answer.Meanings[0] == $"he {word}";
 
+    /// <summary>The endings that go by the sounds of a name: as on جون, and then on a name with back vowels, back and hard (ماكس), front, front and hard (كەيت).</summary>
+    private static readonly (string Put, string Latin)[][] NameEndings =
+    [
+        [("غا", "gha"), ("غا", "gha"), ("قا", "qa"), ("گە", "ge"), ("كە", "ke")],
+        [("غىچە", "ghiche"), ("غىچە", "ghiche"), ("قىچە", "qiche"), ("گىچە", "giche"), ("كىچە", "kiche")],
+        [("دىكى", "diki"), ("دىكى", "diki"), ("تىكى", "tiki"), ("دىكى", "diki"), ("تىكى", "tiki")],
+        [("دىن", "din"), ("دىن", "din"), ("تىن", "tin"), ("دىن", "din"), ("تىن", "tin")],
+        [("دەك", "dek"), ("دەك", "dek"), ("تەك", "tek"), ("دەك", "dek"), ("تەك", "tek")],
+        [("دا", "da"), ("دا", "da"), ("تا", "ta"), ("دە", "de"), ("تە", "te")],
+    ];
+
+    /// <summary>
+    /// An ending on a name that no entry has, and that in Latin letters: غا is قا after Mark and كە after Kate.
+    /// English spelling tells the sounds of a name only roughly. Nothing if it is no ending of a name.
+    /// </summary>
+    private static (string Put, string Latin)? OnName(string name, string ending, string latin)
+    {
+        if (ending is "" or "نى" or "نىڭ" or "مۇ" || ending.StartsWith(' ')) return (ending, latin);
+        const RegexOptions plain = RegexOptions.CultureInvariant;
+        var found = NameEndings.FirstOrDefault(forms => ending.StartsWith(forms[0].Put, StringComparison.Ordinal) && Regex.IsMatch(ending[forms[0].Put.Length..], @"^(?:مەن|سىز|مىز|مۇ)*\z", plain));
+        if (found is null) return null;
+        var low = name.ToLowerInvariant();
+        var isSilent = Regex.IsMatch(low, @"[aeiouy][^aeiouy]+e\z", plain);
+        var said = isSilent ? low[..^1] : low;
+        var isHard = Regex.IsMatch(said, @"(?:[ptksfxcq]|[cstp]h)\z", plain);
+        var last = Regex.Match(said, @"[aeou]+[iy]?(?=[^aeou]*\z)", plain);
+        var isBack = isSilent ? !Regex.IsMatch(said, @"(?:a[iy]?|e[aeiy]?)[^aeiouy]+\z", plain) : last.Success && !Regex.IsMatch(last.Value, @"(?:e|[ae][iy]|ea)\z", plain);
+        var (_, asLatin) = found[0];
+        var (put, putLatin) = found[1 + (isBack ? 0 : 2) + (isHard ? 1 : 0)];
+        var apart = said.EndsWith('n') && putLatin.StartsWith('g') ? "'" : "";
+        return (put + ending[found[0].Put.Length..], apart + putLatin + new Regex("'").Replace(latin, "", 1)[asLatin.Length..]);
+    }
+
+    [GeneratedRegex(@"^([A-Z][a-z]{2,}), (?!(?:and|or|but|who|whose|which|where|the|a|an) |[A-Z][a-z]+(?:,| (?:and|or)\b))([^,]+ [^,]+)\z")]
+    private static partial Regex Called();
+
+    /// <summary>"Helen, this is my cousin": the name, and then what is said.</summary>
+    private IReadOnlyList<Entry>? CalledOut(string said)
+    {
+        var found = Called().Match(said);
+        if (!found.Success) return null;
+        string name = found.Groups[1].Value, rest = found.Groups[2].Value;
+        var known = AnswersTo(name.ToLowerInvariant()).FirstOrDefault();
+        if (known is not null && known.Pos != "name") return null;
+        var answers = Search(rest);
+        if (answers.Count == 0) return null;
+        return [known ?? InWords(name, name) with { Pos = "name", Lemma = name, Latin = name, Ipa = "", Stem = name }, .. BestOf(rest, answers) is { } best ? [best] : answers];
+    }
+
     /// <summary>
     /// "John and I are friends", "I went with Kevin" and "Kevin loves music" are said as of "my brother",
     /// ئاكام, and the name is put in its place.
@@ -1979,14 +2028,15 @@ public sealed partial class UyghurDictionary
             var stem = known?.Stem ?? name;
             var at = found.Index + found.Value.IndexOf(typed, StringComparison.Ordinal);
             var parts = Search(said[..at] + "my brother" + said[(at + typed.Length)..]);
-            // The name as said here, or nothing if its ending goes by the sounds of a name that is not known.
+            // The name as said here, or nothing if it cannot take this ending.
             Entry? Put(Entry part)
             {
                 var ending = part.Lemma[5..];
                 var asked = ending switch { "غا" => "to", "دىن" => "from", _ => null };
                 var form = asked is null || known is null ? null : AnswersTo($"{asked} {low}").FirstOrDefault(entry => entry.Stem == stem);
-                if (form is null && ending is not ("" or "نى" or "نىڭ" or "مۇ") && !ending.StartsWith(' ')) return null;
-                return part with { Pos = part.Pos == "noun" ? "name" : part.Pos, Lemma = form?.Lemma ?? (known?.Lemma ?? name) + ending, Latin = form?.Latin ?? (known?.Latin ?? name) + part.Latin[4..], Ipa = "", Stem = stem, Meanings = [new Regex("my brother").Replace(part.Meanings[0], name, 1)] };
+                var on = form is not null || (known is not null && asked is not null) ? null : OnName(known?.Latin ?? name, ending, part.Latin[4..]);
+                if (form is null && on is null) return null;
+                return part with { Pos = part.Pos == "noun" ? "name" : part.Pos, Lemma = form?.Lemma ?? (known?.Lemma ?? name) + on!.Value.Put, Latin = form?.Latin ?? (known?.Latin ?? name) + on!.Value.Latin, Ipa = "", Stem = stem, Meanings = [new Regex("my brother").Replace(part.Meanings[0], name, 1)] };
             }
             static bool IsBrother(Entry part) => part.Stem == "ئاكا" && part.Lemma.StartsWith("ئاكام", StringComparison.Ordinal);
             var all = parts.Select(part => IsBrother(part) ? Put(part) : part).OfType<Entry>().ToList();
@@ -2018,18 +2068,20 @@ public sealed partial class UyghurDictionary
         if (typed is null) return null;
         var known = told.Success ? AnswersTo(typed.ToLowerInvariant()) : [];
         if ((known.Count > 0 && known[0].Pos == "name") || (known.Count > 0 && known[0].Pos != "noun" && !char.IsAsciiLetterUpper(typed[0]))) return null;
+        // A second name needs another to stand in for it: "Brenda and Keisha".
+        var (stand, standsAs) = Regex.IsMatch(said, @"\bJohn\b") ? ("Tom", "توم") : ("John", "جون");
+        if (Regex.IsMatch(said, $@"\b{stand}\b")) return null;
         var name = char.ToUpperInvariant(typed[0]) + typed[1..];
-        var parts = Search(new Regex($@"\b{typed}\b").Replace(said, "John", 1));
+        var parts = Search(new Regex($@"\b{typed}\b").Replace(said, stand, 1));
         // Mark is a sign first, but there is a name too. "I am Adam" is مەن Adam, with no ending on the name.
         var own = known.FirstOrDefault(entry => entry.Pos == "name" && entry.Meanings[0].StartsWith(name, StringComparison.Ordinal));
         string lemma = own?.Lemma ?? name, latin = own?.Latin ?? name;
-        static bool IsMe(Entry part) => part.Lemma == "جونمەن";
-        // These endings are the same after any name; to, in and from go by its sounds, which its English spelling does not tell.
-        static string? Ending(Entry part) => part.Lemma switch { "جون" or "جونمەن" => "", "جوننى" => "ni", "جوننىڭ" => "ning", "جونمۇ" => "mu", _ => null };
-        static bool IsName(Entry part) => Ending(part) is not null;
-        if (!parts.Any(IsName)) return null;
-        return [.. parts.Select(part => !IsName(part) ? part
-            : part with { Lemma = IsMe(part) ? "مەن " + lemma : lemma + part.Lemma[3..], Latin = IsMe(part) ? "men " + latin : latin + Ending(part), Ipa = Ending(part) == "" ? own?.Ipa ?? "" : "", Stem = own?.Stem ?? name, Meanings = [new Regex("John").Replace(part.Meanings[0], name, 1)] })];
+        bool IsMe(Entry part) => part.Lemma == standsAs + "مەن";
+        (string Put, string Latin)? Tail(Entry part) => !part.Lemma.StartsWith(standsAs, StringComparison.Ordinal) || part.Meanings.Count == 0 || !part.Meanings[0].Contains(stand, StringComparison.Ordinal) ? null
+            : IsMe(part) ? ("", "") : OnName(latin, part.Lemma[3..], part.Latin[3..]);
+        if (!parts.Any(part => Tail(part) is not null)) return null;
+        return [.. parts.Select(part => Tail(part) is not { } on ? part
+            : part with { Lemma = IsMe(part) ? "مەن " + lemma : lemma + on.Put, Latin = IsMe(part) ? "men " + latin : latin + on.Latin, Ipa = on.Put == "" ? own?.Ipa ?? "" : "", Stem = own?.Stem ?? name, Meanings = [new Regex(stand).Replace(part.Meanings[0], name, 1)] })];
     }
 
     [GeneratedRegex(@"\s+")]

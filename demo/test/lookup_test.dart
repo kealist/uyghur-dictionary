@@ -364,8 +364,10 @@ void main() {
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
     // A name is no slip for another word.
-    await type('help Kevin');
-    expect(find.text('The name “Kevin” is left out'), findsOneWidget);
+    await type('I waited until Tulsa');
+    expect(find.text('The name “Tulsa” is left out'), findsOneWidget);
+    await type('help Kelvina');
+    expect(find.textContaining('Kelvinaغا', findRichText: true), findsWidgets);
     expect(find.textContaining('kelvin'), findsNothing);
     await type('I love tiramisu');
     expect(find.text('Nothing for “tiramisu”'), findsOneWidget);
@@ -1651,12 +1653,12 @@ void main() {
         'دەرھال قايتىمەن'
       ),
       ('My name is Adam', 'مېنىڭ ئىسمىم Adam'),
-      ('Kevin is my friend', 'Kevin دوستۇم'),
+      ('Kevin is my friend', 'كېۋىن دوستۇم'),
       ('Adam will come tomorrow', 'Adam ئەتە كېلىدۇ'),
-      ('I saw Kevin yesterday', 'تۈنۈگۈن Kevinنى كۆردۈم'),
-      ('Kevin has a car', 'Kevinنىڭ ماشىنىسى بار'),
+      ('I saw Kevin yesterday', 'تۈنۈگۈن كېۋىننى كۆردۈم'),
+      ('Kevin has a car', 'كېۋىننىڭ ماشىنىسى بار'),
       ('I went with John', 'جون بىلەن كەتتىم'),
-      ('Kevin lives in Kashgar', 'Kevin قەشقەردە تۇرىدۇ'),
+      ('Kevin lives in Kashgar', 'كېۋىن قەشقەردە تۇرىدۇ'),
       ('John and I are friends', 'جون بىلەن مەن دوستمىز'),
       ('He told me that he would come', 'ئۇ ماڭا ئۇنىڭ كېلىدىغانلىقىنى ئېيتتى'),
       ('Before I go to bed I read a book', 'مەن يېتىشتىن بۇرۇن، كىتاب ئوقۇيمەن'),
@@ -1762,7 +1764,7 @@ void main() {
       ('The baby is sleeping in the other room', 'بوۋاق باشقا ئۆيدە ئۇخلاۋاتىدۇ'),
       ('Fish live in water', 'بېلىقلار سۇدا ياشايدۇ'),
       ('He opened his eyes slowly', 'ئۇ ئاستا كۆزلىرىنى ئاچتى'),
-      ('I want to speak to Kevin', 'Kevin بىلەن سۆزلەشنى خالايمەن'),
+      ('I want to speak to Kevin', 'كېۋىن بىلەن سۆزلەشنى خالايمەن'),
       ("That is my father's car", 'ئۇ ئاتامنىڭ ماشىنىسى'),
       ("Is this your brother's house", 'بۇ ئاكىڭىزنىڭ ئۆيىمۇ'),
       ('My friend helped me find a job', 'دوستۇم ماڭا خىزمەت تېپىشىمغا ياردەم بەردى'),
@@ -1792,8 +1794,8 @@ void main() {
       ('Say sorry to your sister', 'ئاچىڭىزدىن كەچۈرۈم سوراڭ'),
       ('Call me when you get home', 'سىز ئۆيگە كەلگەندە ماڭا تېلېفون قىلىڭ'),
       ('Can you help me with the dishes', 'قاچا يۇيۇشۇمغا ياردەم قىلالامسىز'),
-      ('Kevin yawned', 'Kevin ئەسنىدى'),
-      ('Kevin opens the door', 'Kevin ئىشىكنى ئاچىدۇ'),
+      ('Kevin yawned', 'كېۋىن ئەسنىدى'),
+      ('Kevin opens the door', 'كېۋىن ئىشىكنى ئاچىدۇ'),
       ('I wrote a long letter in the garden', 'باغدا ئۇزۇن خەت يازدىم'),
       ('I will speak Uyghur tomorrow', 'ئەتە ئۇيغۇرچە سۆزلەيمەن'),
       ('I speak English today', 'بۈگۈن ئىنگلىزچە سۆزلەيمەن'),
@@ -1856,15 +1858,15 @@ void main() {
       ),
       (
         'Why did Kevin leave?',
-        'Kevin نېمىشقا كەتتى'
+        'كېۋىن نېمىشقا كەتتى'
       ),
       (
         'What did Kevin say?',
-        'Kevin نېمە دېدى'
+        'كېۋىن نېمە دېدى'
       ),
       (
         'What time should Kevin work?',
-        'Kevin سائەت قانچىدە ئىشلىشى كېرەك'
+        'كېۋىن سائەت قانچىدە ئىشلىشى كېرەك'
       ),
       ('Wake him up', 'ئۇنى ئويغىتىڭ'),
       ('She woke me up at six', 'ئۇ سائەت ئالتىدە مېنى ئويغاتتى'),
@@ -2705,6 +2707,26 @@ void main() {
       (
         'He came. She left.',
         'ئۇ كەلدى. ئۇ كەتتى.'
+      ),
+      (
+        'Helen, this is my cousin',
+        'ھېلېن، بۇ نەۋرە ئاكام'
+      ),
+      (
+        'Tamika, come here',
+        'Tamika، بۇياققا كېلىڭ'
+      ),
+      (
+        'I live in Tulsa',
+        'Tulsaدا تۇرىمەن'
+      ),
+      (
+        'I gave Tamika a book',
+        'Tamikaغا كىتاب بەردىم'
+      ),
+      (
+        'The train to Tulsa is late',
+        'Tulsaغا بارىدىغان پويىز كېچىكتى'
       ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),

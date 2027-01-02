@@ -107,14 +107,18 @@ Future<void> rememberChoices() async {
     if (_textSizes.contains(size)) textSize.value = size!;
     if (!_keepingChoices) {
       _keepingChoices = true;
-      ownText.addListener(() => _saveChoice((p) => p.setString('ownText', ownText.value)));
-      meaningsShown.addListener(
-          () => _saveChoice((p) => p.setBool('meaningsShown', meaningsShown.value)));
-      saved.addListener(() => _saveChoice((p) => p.setStringList('saved', saved.value)));
-      recent.addListener(() => _saveChoice((p) => p.setStringList('recent', recent.value)));
-      chosenScript
-          .addListener(() => _saveChoice((p) => p.setString('script', chosenScript.value)));
-      textSize.addListener(() => _saveChoice((p) => p.setDouble('textSize', textSize.value)));
+      ownText.addListener(
+          () => _saveChoice((p) => p.setString('ownText', ownText.value)));
+      meaningsShown.addListener(() =>
+          _saveChoice((p) => p.setBool('meaningsShown', meaningsShown.value)));
+      saved.addListener(
+          () => _saveChoice((p) => p.setStringList('saved', saved.value)));
+      recent.addListener(
+          () => _saveChoice((p) => p.setStringList('recent', recent.value)));
+      chosenScript.addListener(
+          () => _saveChoice((p) => p.setString('script', chosenScript.value)));
+      textSize.addListener(
+          () => _saveChoice((p) => p.setDouble('textSize', textSize.value)));
     }
   } catch (error) {
     debugPrint('Choices are not kept: $error');
@@ -226,8 +230,7 @@ final _afterLatin = RegExp('(?<=[A-Za-z])[\u0600-\u06ff]+');
 /// A word in Arabic letters, written in another script.
 String inScript(String word, String script) {
   if (script == 'arabic') return word;
-  String written(String text) =>
-      uyghur.convert(text, script, from: 'arabic');
+  String written(String text) => uyghur.convert(text, script, from: 'arabic');
   return written(
       word.replaceAllMapped(_afterLatin, (ending) => written(ending[0]!)));
 }
@@ -929,7 +932,8 @@ String? sentenceShown(String typed, List<Entry> english) {
 String _saysWho(String typed, String uyghur) {
   final who = RegExp(r"^\W*(he|she|they)(['’][a-z]+)? ", caseSensitive: false)
       .firstMatch(typed);
-  if (who == null || RegExp('^(ئۇ|ئۇلار|ئۇنىڭ|ئۇلارنىڭ|ئۇنىڭغا|ئۇلارغا) ').hasMatch(uyghur)) {
+  if (who == null ||
+      RegExp('^(ئۇ|ئۇلار|ئۇنىڭ|ئۇلارنىڭ|ئۇنىڭغا|ئۇلارغا) ').hasMatch(uyghur)) {
     return uyghur;
   }
   final they = who[1]!.toLowerCase() == 'they';
@@ -944,16 +948,24 @@ String _saysWho(String typed, String uyghur) {
         '${uyghur.substring(clause + 2)}';
   }
   // "He has a car" is ئۇنىڭ ماشىنىسى بار.
-  final owns = RegExp(r"^\W*(he|she|they)( (has|have|had|does not have|do not have|did not have|doesn['’]t have|don['’]t have|didn['’]t have)|['’]s got) ",
-              caseSensitive: false)
-          .hasMatch(typed) &&
-      RegExp('(بار|يوق)( ئىدى)?[.!؟]?\$').hasMatch(uyghur);
+  final owns =
+      RegExp(r"^\W*(he|she|they)( (has|have|had|does not have|do not have|did not have|doesn['’]t have|don['’]t have|didn['’]t have)|['’]s got) ",
+                  caseSensitive: false)
+              .hasMatch(typed) &&
+          RegExp('(بار|يوق)( ئىدى)?[.!؟]?\$').hasMatch(uyghur);
   return owns
       ? '${they ? 'ئۇلارنىڭ' : 'ئۇنىڭ'} $uyghur'
       : '${they ? 'ئۇلار' : 'ئۇ'} $uyghur';
 }
 
 String? _sentenceShown(String typed, List<Entry> english) {
+  // "Helen, come here"
+  final called =
+      RegExp(r'^\s*[A-Z][a-z]{2,}, ([^,]+ [^,]+)$').firstMatch(typed);
+  if (called != null && english.length > 1 && english.first.pos == 'name') {
+    final said = _together([called[1]!]);
+    if (said != null) return '${english.first.lemma}، $said';
+  }
   final text = uyghur.inFull(typed);
   for (final end in sentenceEnds) {
     final sentences = text.trim().split(end);
@@ -1008,11 +1020,15 @@ String? _sentenceShown(String typed, List<Entry> english) {
   final who = [
     for (final clause in clauses) clause.toLowerCase().split(' ').first
   ];
-  final said = [for (final clause in clauses) _together([clause])];
+  final said = [
+    for (final clause in clauses) _together([clause])
+  ];
   if (said.contains(null)) return null;
   return [
     for (final (i, one) in said.indexed)
-      who[0] == who[1] || !whom.containsKey(who[i]) || one!.startsWith(whom[who[i]]!)
+      who[0] == who[1] ||
+              !whom.containsKey(who[i]) ||
+              one!.startsWith(whom[who[i]]!)
           ? one!
           : '${whom[who[i]]} $one'
   ].join('، ');
@@ -1036,9 +1052,7 @@ String? _twoActions(String text, List<Entry> english) {
   }
   final ordered = [
     for (final (i, clause) in clauses.indexed)
-      found[i].length == 1
-          ? found[i][0].lemma
-          : inUyghurOrder(clause, found[i])
+      found[i].length == 1 ? found[i][0].lemma : inUyghurOrder(clause, found[i])
   ];
   return ordered.contains(null) ? null : ordered.join('، ');
 }
@@ -1046,7 +1060,8 @@ String? _twoActions(String text, List<Entry> english) {
 /// "We sat by the fire and my grandfather told a story": where the second sentence begins
 /// with somebody else, and has a verb of its own. Otherwise the text as it is.
 List<String> _twoClauses(String text) {
-  if (RegExp(r'^(if|when|after|before)\b|\b(that|think|say|says|said|know|knew|who)\b',
+  if (RegExp(
+          r'^(if|when|after|before)\b|\b(that|think|say|says|said|know|knew|who)\b',
           caseSensitive: false)
       .hasMatch(text)) {
     return [text];
@@ -1054,7 +1069,8 @@ List<String> _twoClauses(String text) {
   for (final match in _newClause.allMatches(text)) {
     final clauses = [text.substring(0, match.start), text.substring(match.end)];
     if (clauses.every((clause) =>
-        RegExp(r'\b(am|is|are|was|were|have|has|had|thank)\b', caseSensitive: false)
+        RegExp(r'\b(am|is|are|was|were|have|has|had|thank)\b',
+                caseSensitive: false)
             .hasMatch(clause) ||
         searchFor(clause).any((part) =>
             part.pos == 'verb' &&
@@ -2236,7 +2252,8 @@ class _LookupPageState extends State<LookupPage> {
               Text('Nothing for ${words.map((w) => '“$w”').join(', ')}'),
             if (missing.where((word) => _isName(text, word)).toList()
                 case final names when names.isNotEmpty)
-              Text('The name ${names.map((w) => '“$w”').join(', ')} is left out'),
+              Text(
+                  'The name ${names.map((w) => '“$w”').join(', ')} is left out'),
             for (final word in missing.take(3))
               if (_isName(text, word) ? null : _likely(word) case final likely?)
                 ActionChip(

@@ -159,12 +159,12 @@ uyghur.InFull("im hungry"); // → "i am hungry"
 ```
 
 Several sentences are answered one after the other. A name that the dictionary does not
-have stays as it was typed, in Latin letters, with the Uyghur ending it needs; where the ending would
-depend on how the name is said, as in "to Kevin", the name is left out. Write it with a capital.
+have stays as it was typed, in Latin letters, with the Uyghur ending it needs. An ending that depends
+on how the name is said, as in "to Tamika", is a best guess from its English spelling. Write it with a capital.
 
 ```csharp
 uyghur.Search("I am hungry. Where is the station?").Count; // → 3
-uyghur.Search("I saw Kevin")[1].Lemma; // → "Kevinنى"
+uyghur.Search("I saw Tamika")[1].Lemma; // → "Tamikaنى"
 ```
 
 Numbers up to 999,999,999 are found in digits or in words: `21`, `21st`, `twenty-one`.
