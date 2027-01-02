@@ -305,6 +305,60 @@ String? _ordered(String text, List<Entry> parts) {
     return _lemmas(
         [...parts.sublist(1, parts.length - 1), parts.first, parts.last]);
   }
+  // "Call me if you come", "if I eat a lot": ئەگەر opens its part, and that part the sentence.
+  final given = parts.indexWhere((e) => e.lemma == 'ئەگەر');
+  if (given >= 0 &&
+      given + 1 < parts.length &&
+      parts.where((e) => e.lemma == 'ئەگەر').length == 1 &&
+      RegExp(r'^if | if ').allMatches(asked).length == 1) {
+    // "If you know the answer, raise your hand"
+    final then = given == 0 &&
+            asked.contains(', ') &&
+            _meaning(parts.last) == asked.split(', ').last
+        ? parts.last
+        : null;
+    final own =
+        parts.sublist(given + 1, parts.length - (then == null ? 0 : 1));
+    final isGiven = own.where((e) => e.pos == 'verb').length == 1 &&
+        RegExp(r'(سا|سە)(م|ڭ|ق|ك|ڭلار)?$|سىڭىز$').hasMatch(
+            own.firstWhere((e) => e.pos == 'verb').lemma) &&
+        own.every((e) => !_between.contains(e.lemma));
+    if (isGiven && (given == 0 ? asked.startsWith('if ') : given == 1)) {
+      final clause = _lemmas([
+        ...own.where((e) => e.pos != 'verb'),
+        ...own.where((e) => e.pos == 'verb')
+      ]);
+      if (given == 0) {
+        return 'ئەگەر $clause${then == null ? '' : '، ${then.lemma}'}';
+      }
+      if (RegExp(r'ڭ$').hasMatch(parts[0].lemma)) {
+        return 'ئەگەر $clause، ${parts[0].lemma}';
+      }
+    }
+  }
+  // "How many people live in this city" is بۇ شەھەردە قانچە ئادەم ياشايدۇ.
+  if (parts.length > 2 &&
+      parts[0].lemma == 'قانچە ئادەم' &&
+      parts[1].pos == 'verb') {
+    final rest = parts.sublist(2);
+    return RegExp(r'(دا|دە|تا|تە)$').hasMatch(rest.last.lemma)
+        ? _lemmas([...rest, parts[0], parts[1]])
+        : _lemmas([parts[0], ...rest, parts[1]]);
+  }
+  // "The river is deep here": where comes first.
+  if (parts.length > 2 &&
+      const ['بۇ يەردە', 'ئۇ يەردە'].contains(parts.last.lemma) &&
+      RegExp(r'^the [a-z]+ (is|was|are|were) ((very|so|too) )?[a-z]+ (here|there)$')
+          .hasMatch(asked)) {
+    return _lemmas([parts.last, ...parts.sublist(0, parts.length - 1)]);
+  }
+  // "This is a present for you", "do you have any brothers or sisters", "the sun rises in the east"
+  if (parts.length == 3 &&
+      (parts[2].lemma == 'سوۋغا' ||
+          parts[0].lemma == 'ئاكا-ئۇكىڭىز' ||
+          parts[1].lemma == 'شەرقتىن' && parts[2].lemma == 'چىقىدۇ')) {
+    return _lemmas(parts);
+  }
   // "In the city center"
   if (parts.length == 2 &&
       parts[0].lemma.endsWith('نىڭ') &&
@@ -2387,12 +2441,16 @@ String? _inOrder(String text, List<Entry> parts) {
     return '${_lemmas(parts.sublist(0, also))}، ${_lemmas(parts.sublist(also))}';
   }
   // "The more I read the more I learn" is قانچە ئوقۇسام، شۇنچە ئۆگىنىمەن.
-  if (parts.length == 4 &&
+  final soMuch = parts.indexWhere((e) => e.lemma == 'شۇنچە');
+  if (soMuch > 1 &&
+      soMuch + 1 < parts.length &&
       parts[0].lemma == 'قانچە' &&
-      parts[1].pos == 'verb' &&
-      parts[2].lemma == 'شۇنچە' &&
-      parts[3].pos == 'verb') {
-    return '${_lemmas(parts.sublist(0, 2))}، ${_lemmas(parts.sublist(2))}';
+      parts.where((e) => e.pos == 'verb').length == 2) {
+    String verbLast(List<Entry> half) => _lemmas([
+          ...half.where((e) => e.pos != 'verb'),
+          ...half.where((e) => e.pos == 'verb')
+        ]);
+    return '${verbLast(parts.sublist(0, soMuch))}، ${verbLast(parts.sublist(soMuch))}';
   }
   final answers = _described(plain, parts);
   if (answers.length < 2 || answers.length > 10) return null;

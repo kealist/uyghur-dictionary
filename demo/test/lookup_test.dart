@@ -1077,7 +1077,7 @@ void main() {
         'the teacher asked us many questions',
         'ئوقۇتقۇچى بىزدىن كۆپ سوئال سورىدى'
       ),
-      ('the sun rises in the east', 'شەرقتە كۈن چىقىدۇ'),
+      ('the sun rises in the east', 'كۈن شەرقتىن چىقىدۇ'),
       ('I would help you if I could', 'قولۇمدىن كەلسە، سىزگە ياردەم بېرەتتىم'),
       ('he hid under the bed', 'كارىۋاتنىڭ ئاستىدا يوشۇرۇندى'),
       ('she studied medicine in China', 'جۇڭگودا مېدىتسىنا ئۆگەندى'),
@@ -2157,6 +2157,66 @@ void main() {
       (
         'My hair is getting long',
         'چېچىم ئۇزۇن بولۇۋاتىدۇ'
+      ),
+      (
+        'The more I eat, the hungrier I get',
+        'قانچە يېسەم، شۇنچە قورسىقىم ئاچىدۇ'
+      ),
+      (
+        'The more you practice, the better you speak',
+        'قانچە مەشق قىلسىڭىز، شۇنچە ياخشى سۆزلەيسىز'
+      ),
+      (
+        'I work in a hospital as a nurse',
+        'دوختۇرخانىدا سېسترا بولۇپ ئىشلەيمەن'
+      ),
+      (
+        'She earns more money than her husband',
+        'ئېرىدىن كۆپ پۇل تاپىدۇ'
+      ),
+      (
+        'The dog ran after the cat',
+        'ئىت مۈشۈكنى قوغلىدى'
+      ),
+      (
+        'The bird flew away',
+        'قۇش ئۇچۇپ كەتتى'
+      ),
+      (
+        'The sun rises in the east',
+        'كۈن شەرقتىن چىقىدۇ'
+      ),
+      (
+        'How many people live in this city?',
+        'بۇ شەھەردە قانچە ئادەم ياشايدۇ'
+      ),
+      (
+        'Can you teach me how to dance?',
+        'ماڭا ئۇسسۇل ئويناشنى ئۆگىتەلەمسىز'
+      ),
+      (
+        'This is a present for you',
+        'بۇ سىزگە سوۋغا'
+      ),
+      (
+        'Do you have any brothers or sisters?',
+        'ئاكا-ئۇكىڭىز ياكى ئاچا-سىڭلىڭىز بارمۇ'
+      ),
+      (
+        'My eldest son is a student',
+        'چوڭ ئوغلۇم ئوقۇغۇچى'
+      ),
+      (
+        'The water is very cold here',
+        'بۇ يەردە سۇ بەك سوغۇق'
+      ),
+      (
+        'Call me if you come tomorrow',
+        'ئەگەر ئەتە كەلسىڭىز، ماڭا تېلېفون قىلىڭ'
+      ),
+      (
+        'If you know the answer, raise your hand',
+        'ئەگەر جاۋابنى بىلسىڭىز، قولىڭىزنى كۆتۈرۈڭ'
       ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
