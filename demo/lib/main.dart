@@ -904,7 +904,7 @@ String? _together(List<String> sentences) {
     final answers = searchFor(sentence);
     if (answers.isEmpty || missingIn(sentence, answers).isNotEmpty) return null;
     final uyghur = answers.length == 1
-        ? answers[0].lemma
+        ? _saysWho(sentence, answers[0].lemma)
         : sentenceShown(sentence, answers) ?? _wholeOf(sentence)?.lemma;
     if (uyghur == null) return null;
     final sign = switch (sentence[sentence.length - 1]) {
@@ -920,6 +920,40 @@ String? _together(List<String> sentences) {
 
 /// The whole sentence in Uyghur that is shown above the answers for its parts, or null.
 String? sentenceShown(String typed, List<Entry> english) {
+  final said = _sentenceShown(typed, english);
+  return said == null ? null : _saysWho(typed, said);
+}
+
+/// "He came" and "they came" are both كەلدى: who it was is said too, as people do,
+/// ئۇ كەلدى and ئۇلار كەلدى.
+String _saysWho(String typed, String uyghur) {
+  final who = RegExp(r"^\W*(he|she|they)(['’][a-z]+)? ", caseSensitive: false)
+      .firstMatch(typed);
+  if (who == null || RegExp('^(ئۇ|ئۇلار|ئۇنىڭ|ئۇلارنىڭ|ئۇنىڭغا|ئۇلارغا) ').hasMatch(uyghur)) {
+    return uyghur;
+  }
+  final they = who[1]!.toLowerCase() == 'they';
+  final him = they ? 'ئۇلاردا ' : 'ئۇنىڭدا ';
+  if (uyghur.contains(' $him')) return him + uyghur.replaceFirst(him, '');
+  // "He went home although I was sick": what he did comes after the other clause.
+  final clause = uyghur.indexOf('، ');
+  if (clause > 0 &&
+      RegExp(r' (when|before|after|although|though|if|while|as soon as|since) ')
+          .hasMatch(typed.split(',').first)) {
+    return '${uyghur.substring(0, clause + 2)}${they ? 'ئۇلار' : 'ئۇ'} '
+        '${uyghur.substring(clause + 2)}';
+  }
+  // "He has a car" is ئۇنىڭ ماشىنىسى بار.
+  final owns = RegExp(r"^\W*(he|she|they)( (has|have|had|does not have|do not have|did not have|doesn['’]t have|don['’]t have|didn['’]t have)|['’]s got) ",
+              caseSensitive: false)
+          .hasMatch(typed) &&
+      RegExp('(بار|يوق)( ئىدى)?[.!؟]?\$').hasMatch(uyghur);
+  return owns
+      ? '${they ? 'ئۇلارنىڭ' : 'ئۇنىڭ'} $uyghur'
+      : '${they ? 'ئۇلار' : 'ئۇ'} $uyghur';
+}
+
+String? _sentenceShown(String typed, List<Entry> english) {
   final text = uyghur.inFull(typed);
   for (final end in sentenceEnds) {
     final sentences = text.trim().split(end);

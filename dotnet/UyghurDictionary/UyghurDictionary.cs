@@ -1056,10 +1056,10 @@ public sealed partial class UyghurDictionary
     private static partial Regex Spaced();
 
     // A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
-    [GeneratedRegex(@"(?!\ufeff)[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+)*")]
+    [GeneratedRegex(@"(?!\ufeff)[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+(?:(?:['’ʼ‘`\-_‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+)*")]
     private static partial Regex InText();
 
-    [GeneratedRegex("[-‐‑–—]+")]
+    [GeneratedRegex("[-_‐‑–—]+")]
     private static partial Regex Hyphens();
 
     [GeneratedRegex(@"^\p{N}+\z")]

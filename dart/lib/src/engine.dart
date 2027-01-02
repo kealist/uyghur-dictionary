@@ -469,7 +469,7 @@ final _spaced = RegExp(r'^\s+[-‐‑]\s*$');
 
 /// A word in running text: with hyphens, apostrophes, and numbers such as 1,5.
 final _inText = RegExp(
-    r"(?!\ufeff)[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+(?:(?:['’ʼ‘`\-‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+)*",
+    r"(?!\ufeff)[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+(?:(?:['’ʼ‘`\-_‐‑–]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}\u200b-\u200f\u00ad\u2060\ufeff]+)*",
     unicode: true);
 
 /// What is left of the words being read after a state: the letters that can come next,
@@ -572,7 +572,7 @@ class UyghurDictionary {
 
   // Pairs such as ئاتا-ئانا "parents" are matched like two words, and shown with
   // their hyphen.
-  static final _hyphens = RegExp('[-‐‑–—]+');
+  static final _hyphens = RegExp('[-_‐‑–—]+');
   String _open(String word) => word.replaceAll(_hyphens, ' ');
   // Each space becomes the space or hyphen the entry has there: ئۈچ-تۆت يۈز "three or four hundred".
   String _show(String stem, String text) {

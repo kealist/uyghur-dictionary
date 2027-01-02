@@ -145,6 +145,25 @@ String? _asClauses(String asked, List<Entry> parts) {
     return joined(clause == null ? null : 'گەرچە $clause',
         inOrder(asked.substring(0, at), parts.sublist(0, though)));
   }
+  // "He will come if you call him"
+  final given = parts.indexWhere((e) => e.lemma == 'ئەگەر');
+  final whenGiven = asked.indexOf(' if ');
+  if (given > 0 &&
+      given < parts.length - 1 &&
+      whenGiven > 0 &&
+      // "I wonder if he is here" is a question.
+      !RegExp(r'\b(wonder|know|ask|asked|see|tell me|sure) if ').hasMatch(asked) &&
+      !asked.contains(',')) {
+    final clause = parts.sublist(given + 1);
+    final verbs = clause.where((e) => e.pos == 'verb').length;
+    final said = inOrder(asked.substring(whenGiven + 4), clause) ??
+        // "You call him": whom, and then the verb.
+        (verbs == 1 && clause.first.pos == 'verb' && clause.length == 2
+            ? _lemmas([clause[1], clause[0]])
+            : null);
+    return joined(said == null ? null : 'ئەگەر $said',
+        inOrder(asked.substring(0, whenGiven), parts.sublist(0, given)));
+  }
   for (final (i, part) in parts.indexed) {
     final said =
         part.meanings.first.toLowerCase().replaceFirst(RegExp('^just '), '');

@@ -36,7 +36,7 @@ export function createScripts(grammar) {
       .replace(/['’ʼ‘`](?=\u0626)/g, "") // رە‘ئىسى
       .replace(PERSIAN_YEH, "ي")
       .replaceAll("\u06cc", "ى")
-      .replace(/[\u06a9\ufb50-\ufefe]/g, (ch) => grammar.normalize[ch] ?? ch)
+      .replace(/[\u06a7\u06a9\ufb50-\ufefe]/g, (ch) => grammar.normalize[ch] ?? ch)
       .replace(/\s+/g, " ")
       .trim();
     return encodePlain(clean);
