@@ -2574,6 +2574,50 @@ void main() {
         'I love my mother and my father',
         'ئانامنى ۋە ئاتامنى ياخشى كۆرىمەن'
       ),
+      (
+        'The older one is already taller than me',
+        'چوڭى مەندىن ئاللىقاچان ئېگىزرەك'
+      ),
+      (
+        'The hotel was full, so we had to find another one',
+        'مېھمانخانا لىق تولغان ئىدى، شۇڭا باشقا بىرىنى تېپىشىمىز كېرەك ئىدى'
+      ),
+      (
+        'I bought a hat for my father and a scarf for my mother',
+        'ئاتام ئۈچۈن بۆك، ئانام ئۈچۈن شارپا سېتىۋالدىم'
+      ),
+      (
+        'There were so many people that we could not move',
+        'شۇنچىلىك كۆپ كىشى بار ئىدىكى، قوزغىيالمىدۇق'
+      ),
+      (
+        'I finished just before the bell rang',
+        'قوڭغۇراق جىرىڭلاشتىن سەل بۇرۇن، تۈگەتتىم'
+      ),
+      (
+        'Please tell him that the meeting has been moved to Friday',
+        'ئۇنىڭغا يىغىننىڭ جۈمەگە يۆتكەلگەنلىكىنى ئېيتىڭ'
+      ),
+      (
+        'An old man was playing the dutar and singing',
+        'بوۋاي دۇتار چېلىپ ناخشا ئېيتىۋاتاتتى'
+      ),
+      (
+        'I want to go back there someday',
+        'كۈنلەرنىڭ بىرىدە ئۇ يەرگە قايتىشنى خالايمەن'
+      ),
+      (
+        'The teacher let me in and gave me a pen',
+        'ئوقۇتقۇچى مېنى كىرگۈزۈپ ماڭا قەلەم بەردى'
+      ),
+      (
+        'Fortunately, the driver found it and gave it back to me',
+        'ھېلىمۇ ياخشى شوپۇر ئۇنى تېپىپ ماڭا قايتۇردى'
+      ),
+      (
+        'She made tea and told me not to worry',
+        'چاي تەييارلىدى، ماڭا ئەنسىرىمەسلىكىمنى ئېيتتى'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

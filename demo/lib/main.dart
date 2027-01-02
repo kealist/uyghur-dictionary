@@ -962,7 +962,7 @@ String? sentenceShown(String typed, List<Entry> english) {
   // "I am from America and I live in Kashgar": two sentences in one.
   var clauses = text.trim().split(_andThey);
   if (clauses.length != 2) clauses = _twoClauses(text.trim());
-  if (clauses.length != 2) return null;
+  if (clauses.length != 2) return _twoActions(text.trim(), english);
   // "He came and I left" has to say who: ئۇ كەلدى، مەن كەتتىم.
   const whom = {
     'i': 'مەن', 'you': 'سىز', 'he': 'ئۇ', 'she': 'ئۇ', 'it': 'ئۇ', //
@@ -979,6 +979,31 @@ String? sentenceShown(String typed, List<Entry> english) {
           ? one!
           : '${whom[who[i]]} $one'
   ].join('، ');
+}
+
+/// "My sister made tea and told me not to worry": what one person did, and then did,
+/// if the two together are all that was found.
+String? _twoActions(String text, List<Entry> english) {
+  final said = RegExp(
+          r'^(i|you|he|she|we|they|(?:my|your|his|her|our|their|the) [a-z]+) (.+) and ([a-z]+ .+)$')
+      .firstMatch(text.toLowerCase());
+  if (said == null) return null;
+  final who = said[1]!.contains(' ') ? 'he' : said[1]!;
+  final clauses = ['${said[1]} ${said[2]}', '$who ${said[3]}'];
+  final found = [for (final clause in clauses) searchFor(clause)];
+  if (found.any((parts) => !parts.any((part) => part.pos == 'verb')) ||
+      [for (final parts in found) ...parts.map((part) => part.lemma)]
+              .join(' ') !=
+          english.map((part) => part.lemma).join(' ')) {
+    return null;
+  }
+  final ordered = [
+    for (final (i, clause) in clauses.indexed)
+      found[i].length == 1
+          ? found[i][0].lemma
+          : inUyghurOrder(clause, found[i])
+  ];
+  return ordered.contains(null) ? null : ordered.join('، ');
 }
 
 /// "We sat by the fire and my grandfather told a story": where the second sentence begins
