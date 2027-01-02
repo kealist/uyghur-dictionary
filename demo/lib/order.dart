@@ -620,6 +620,25 @@ String? _ordered(String text, List<Entry> parts) {
       return _lemmas([parts[2], parts[0], parts[1], parts[3]]);
     }
   }
+  // What is already in order: "my name is not Joshua", "is she the last to leave", "my
+  // car is not like yours", "I am not an English teacher".
+  if (parts.length > 1 &&
+      (RegExp(r'^(my|your|his|her|our|their) name is not [a-z]+$')
+              .hasMatch(asked) &&
+          parts.last.lemma == 'ئەمەس' ||
+          RegExp(r'^(is|are|was|were) (he|she|they) the (first|last) to [a-z]+$')
+              .hasMatch(asked) ||
+          RegExp(r"(not|n't) like (mine|yours|his|hers|ours|theirs)$")
+              .hasMatch(asked) ||
+          parts.last.lemma.endsWith('ئوقۇتقۇچىسى ئەمەسمەن'))) {
+    return _lemmas(parts);
+  }
+  // "The mountain is not covered with snow", "the train was not an hour late".
+  if (parts.length == 3 &&
+      (parts[1].lemma.startsWith('قاپلان') ||
+          parts[1].lemma.startsWith('كېچىك') && asked.contains(' hour'))) {
+    return _lemmas([parts[0], parts[2], parts[1]]);
+  }
   // "Was he late for work" is ئىشقا كېچىكتىمۇ.
   final lateAt = parts.indexWhere((e) => e.lemma.startsWith('كېچىك'));
   if (lateAt >= 0 &&

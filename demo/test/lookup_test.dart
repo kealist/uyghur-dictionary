@@ -1906,6 +1906,50 @@ void main() {
         'Is the lesson over?',
         'دەرس تۈگىدىمۇ'
       ),
+      (
+        'My name is not Joshua',
+        'مېنىڭ ئىسمىم Joshua ئەمەس'
+      ),
+      (
+        'It is not used to cut bread',
+        'نان كېسىش ئۈچۈن ئىشلىتىلمەيدۇ'
+      ),
+      (
+        'Is the table made of wood?',
+        'ئۈستەل ياغاچتىن ياسالدىمۇ'
+      ),
+      (
+        'Were you tired of the noise?',
+        'شاۋقۇندىن ھېرىپ كەتتىڭىزمۇ'
+      ),
+      (
+        'The mountain is not covered with snow',
+        'تاغ قار بىلەن قاپلانمىغان'
+      ),
+      (
+        'Was the train an hour late?',
+        'پويىز بىر سائەت كېچىكتىمۇ'
+      ),
+      (
+        'Are you against this plan?',
+        'بۇ پىلانغا قارشى تۇرامسىز'
+      ),
+      (
+        'I am not an English teacher',
+        'مەن ئىنگلىز تىلى ئوقۇتقۇچىسى ئەمەسمەن'
+      ),
+      (
+        'We are not out of bread',
+        'نېنىمىز تۈگىمىدى'
+      ),
+      (
+        'My car is not like yours',
+        'ماشىنام سىزنىڭكىدەك ئەمەس'
+      ),
+      (
+        'Is the boy boiling water?',
+        'ئوغۇل سۇ قاينىتىۋاتامدۇ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
