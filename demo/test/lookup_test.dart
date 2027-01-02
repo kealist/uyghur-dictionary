@@ -2756,6 +2756,34 @@ void main() {
         'There is only one day left',
         'بىرلا كۈن قالدى'
       ),
+      (
+        'How long are you staying?',
+        'قانچە ئۇزۇن تۇرىسىز'
+      ),
+      (
+        'What would you do if you had a lot of money?',
+        'ئەگەر نۇرغۇن پۇلىڭىز بولسا، نېمە قىلاتتىڭىز'
+      ),
+      (
+        'I wonder where he lives',
+        'ئۇ قەيەردە ياشايدىكىن'
+      ),
+      (
+        'I do not know what he is doing',
+        'ئۇنىڭ نېمە قىلىۋاتقانلىقىنى بىلمەيمەن'
+      ),
+      (
+        'I need a bigger bag',
+        'ماڭا چوڭراق خالتا كېرەك'
+      ),
+      (
+        'He did not come to work',
+        'ئۇ ئىشقا كەلمىدى'
+      ),
+      (
+        'He called me yesterday',
+        'ئۇ تۈنۈگۈن ماڭا تېلېفون قىلدى'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

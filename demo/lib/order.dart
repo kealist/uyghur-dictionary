@@ -233,8 +233,8 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   final whole = said.toLowerCase();
   if (parts.length > 1) {
     final last = parts.last.lemma, before = parts.sublist(0, parts.length - 1);
-    // "I need help badly": ماڭا جىددىي ياردەم كېرەك.
     final how = parts.first.lemma;
+    // "I need help badly": ماڭا جىددىي ياردەم كېرەك.
     if (parts.length == 2 && how == 'جىددىي' && last.endsWith('كېرەك')) {
       final at = last.indexOf(' ');
       return '${last.substring(0, at)} $how${last.substring(at)}';
@@ -243,6 +243,12 @@ String? inUyghurOrder(String text, List<Entry> parts) {
     if (parts.length == 2 &&
         (how.endsWith('دەك كۆپ') || how == 'ھەر ئىككىسى')) {
       return '$how $last';
+    }
+    // "How long are you staying"
+    if (parts.length == 2 && how == 'قانچە ئۇزۇن') return '$how $last';
+    // "What would you do if you had a lot of money": here the clause comes first.
+    if (parts.length == 3 && how == 'ئەگەر' && whole.contains(' if ')) {
+      return '$how ${parts[1].lemma}، $last';
     }
     // "The weather is expected to improve"
     if (last.startsWith('دەپ كۈتۈل')) {

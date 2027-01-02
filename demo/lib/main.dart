@@ -931,6 +931,11 @@ String? sentenceShown(String typed, List<Entry> english) {
   return whole == one ? null : whole;
 }
 
+/// "I wonder where he lives": ئۇ قەيەردە ياشايدىكىن.
+final _wondersOf = RegExp(
+    r'^\W*i wonder (?:if|whether|(?:who|what|where|when|why|how)(?: [a-z]+)?) (he|she|they)\b',
+    caseSensitive: false);
+
 final _asksOf = RegExp(
     r"^\W*(?:(?:who|whom|what|where|when|why|how|which)(?: [a-z]+){0,2} )?"
     r"(?:is|are|was|were|do|does|did|has|have|had|will|can|could|would|should|must)(?:n['’]t)? "
@@ -943,7 +948,8 @@ String _saysWho(String typed, String uyghur) {
   // "He came", and "where does he live".
   final who = RegExp(r"^\W*(he|she|they)(['’][a-z]+)? ", caseSensitive: false)
           .firstMatch(typed) ??
-      _asksOf.firstMatch(typed);
+      _asksOf.firstMatch(typed) ??
+      _wondersOf.firstMatch(typed);
   if (who == null ||
       RegExp('^(ئۇ|ئۇلار|ئۇنىڭ|ئۇلارنىڭ|ئۇنىڭغا|ئۇلارغا) ').hasMatch(uyghur)) {
     return uyghur;
