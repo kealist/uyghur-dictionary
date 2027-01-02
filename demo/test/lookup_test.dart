@@ -2218,6 +2218,66 @@ void main() {
         'If you know the answer, raise your hand',
         'ئەگەر جاۋابنى بىلسىڭىز، قولىڭىزنى كۆتۈرۈڭ'
       ),
+      (
+        'I am thinking of changing my job',
+        'خىزمىتىمنى ئۆزگەرتىشنى ئويلاۋاتىمەن'
+      ),
+      (
+        'We are thinking about moving to Urumqi',
+        'ئۈرۈمچىگە كۆچۈشنى ئويلاۋاتىمىز'
+      ),
+      (
+        'It was such a beautiful day',
+        'شۇنداق گۈزەل كۈن ئىدى'
+      ),
+      (
+        'It is such a nice house',
+        'شۇنداق ئوبدان ئۆي'
+      ),
+      (
+        'She sat down and began to cry',
+        'ئولتۇرۇپ يىغلاشقا باشلىدى'
+      ),
+      (
+        'My sister sat down and began to cry',
+        'ئاچام ئولتۇرۇپ يىغلاشقا باشلىدى'
+      ),
+      (
+        'I started learning Uyghur last year',
+        'ئۆتكەن يىل ئۇيغۇرچە ئۆگىنىشكە باشلىدىم'
+      ),
+      (
+        "I don't mind waiting",
+        'كۈتۈشكە قارشى ئەمەسمەن'
+      ),
+      (
+        'Would you mind opening the window?',
+        'دېرىزىنى ئاچالامسىز'
+      ),
+      (
+        'I am interested in learning languages',
+        'تىل ئۆگىنىشكە قىزىقىمەن'
+      ),
+      (
+        'I managed to open it',
+        'ئۇنى ئاچالىدىم'
+      ),
+      (
+        'This book is easy to read',
+        'بۇ كىتابنى ئوقۇش ئاسان'
+      ),
+      (
+        'I need a pen to write with',
+        'ماڭا يازىدىغان قەلەم كېرەك'
+      ),
+      (
+        'I look forward to seeing you',
+        'سىز بىلەن كۆرۈشۈشكە تەقەززا بولۇۋاتىمەن'
+      ),
+      (
+        'Remember to call your mother',
+        'ئانىڭىزغا تېلېفون قىلىشنى ئۇنتۇماڭ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

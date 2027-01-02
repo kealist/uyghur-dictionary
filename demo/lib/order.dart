@@ -359,6 +359,56 @@ String? _ordered(String text, List<Entry> parts) {
           parts[1].lemma == 'شەرقتىن' && parts[2].lemma == 'چىقىدۇ')) {
     return _lemmas(parts);
   }
+  // "She sat down and began to cry" is ئولتۇرۇپ يىغلاشقا باشلىدى.
+  final began = parts.length - 2;
+  if (began > 0 &&
+      RegExp(' and (then )?(began|started) ').hasMatch(asked) &&
+      parts[began].lemma.startsWith('باشلى') &&
+      parts[began - 1].pos == 'verb') {
+    final first = parts[began - 1];
+    final converb =
+        uyghur.conjugate(first.stem, const ['converb', 'and-then']).firstOrNull;
+    if (converb != null) {
+      return [
+        ...parts.sublist(0, began - 1).map((e) => e.lemma),
+        // "I got up" is ئورنۇمدىن تۇردۇم, though the dictionary has ئورنىدىن تۇرماق.
+        ...first.lemma.split(' ')..removeLast(),
+        converb.split(' ').last,
+        parts.last.lemma,
+        parts[began].lemma
+      ].join(' ');
+    }
+  }
+  // "I started learning Uyghur last year": when comes before what.
+  if (parts.length == 4) {
+    final start = parts.indexWhere((e) => e.lemma.startsWith('باشلىد'));
+    if (start >= 0 &&
+        start < 2 &&
+        RegExp(r'(شكە|شقا)$').hasMatch(parts[start + 1].lemma)) {
+      final time = start == 0 ? parts[3] : parts[0];
+      final what = start == 0 ? parts[2] : parts[3];
+      if (time.lemma == 'قاچان' ||
+          RegExp(r' (last|this) (year|month|week)$|(yesterday|today)$')
+              .hasMatch(asked)) {
+        return _lemmas([time, what, parts[start + 1], parts[start]]);
+      }
+    }
+  }
+  // "It is such a big city", "she is such a kind woman"
+  if (parts.length > 1 &&
+      parts.length < 4 &&
+      parts.first.lemma == 'شۇنداق' &&
+      RegExp('^(he|she|it|they|this|that) (is|was|are|were) such ').hasMatch(asked)) {
+    return _lemmas(parts);
+  }
+  // "I need a pen to write with" is ماڭا يازىدىغان قەلەم كېرەك.
+  if (parts.length == 2 &&
+      parts[0].lemma.endsWith(' كېرەك') &&
+      parts[0].lemma.split(' ').length == 3 &&
+      RegExp(r'(ى|ي|ىي)دىغان$').hasMatch(parts[1].lemma)) {
+    final [whom, what, need] = parts[0].lemma.split(' ');
+    return '$whom ${parts[1].lemma} $what $need';
+  }
   // "In the city center"
   if (parts.length == 2 &&
       parts[0].lemma.endsWith('نىڭ') &&
