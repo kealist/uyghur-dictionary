@@ -2863,18 +2863,98 @@ class UyghurDictionary {
         _inWords('شۇنداقمۇ', 'is that so', 'interjection')
       ];
     }
-    return _asAlso(
+    return _asTongues(
         said,
-        _asCompared(
+        _asChoice(
             said,
-            _asGiven(_asDesire(_eachSentence(said) ??
-                _calledOut(said) ??
-                _asBrother(said) ??
-                _keepingName(said) ??
-                [
-                  for (final answer in _answersTo(_joinedByAnd(said)))
-                    _asNamed(answer)
-                ]))));
+            _asAlso(
+                said,
+                _asCompared(
+                    said,
+                    _asGiven(_asDesire(_eachSentence(said) ??
+                        _calledOut(said) ??
+                        _asBrother(said) ??
+                        _keepingName(said) ??
+                        [
+                          for (final answer in _answersTo(_joinedByAnd(said)))
+                            _asNamed(answer)
+                        ]))))));
+  }
+
+  static final _tongueVerb = RegExp(
+      r'\b(?:speak|spoke|know|knew|learn|stud[iy]|read|writ|wrote|teach|taught|underst)',
+      caseSensitive: false);
+  static final _firstWord = RegExp('^[a-z]+', caseSensitive: false);
+
+  /// "He speaks English and Uyghur" says both alike: ئىنگلىزچە ۋە ئۇيغۇرچە.
+  List<Entry> _asTongues(String said, List<Entry> parts) {
+    final tongues = (_english['opposite'] as Map)['tongues'] as Map;
+    if (!_tongueVerb.hasMatch(said) ||
+        !parts.any((part) =>
+            part.lemma.endsWith('چە') && tongues.containsValue(part.lemma))) {
+      return parts;
+    }
+    return [
+      for (final part in parts)
+        _asTongue(
+            part,
+            tongues[_firstWord
+                .firstMatch(part.meanings.firstOrNull ?? '')?[0]
+                ?.toLowerCase()] as String?)
+    ];
+  }
+
+  Entry _asTongue(Entry part, String? tongue) {
+    if (tongue == null ||
+        !const ['noun', 'name', 'adjective'].contains(part.pos)) {
+      return part;
+    }
+    final people = tongue.substring(0, tongue.length - 2);
+    if (!['', ' تىلى', ' تىلىنى'].any((end) => part.lemma == '$people$end')) {
+      return part;
+    }
+    final plain = _inWords(tongue, '', 'noun', tongue);
+    return Entry(
+        pos: 'noun',
+        lemma: tongue,
+        latin: plain.latin,
+        ipa: plain.ipa,
+        stem: tongue,
+        meanings: part.meanings,
+        uncertain: false);
+  }
+
+  static final _isIt = RegExp('^(?:is|are|am|was|were) ', caseSensitive: false);
+  static final _asksEnd = RegExp(r'مۇ(?:سىز|سىلەر)?$');
+
+  /// "Is it a cat or a dog" asks about both: مۈشۈكمۇ ياكى ئىتمۇ.
+  List<Entry> _asChoice(String said, List<Entry> parts) {
+    final at = parts.length - 2;
+    if (at < 1 || parts[at].lemma != 'ياكى' || !_isIt.hasMatch(said)) {
+      return parts;
+    }
+    final asked = _asksEnd.firstMatch(parts[at - 1].lemma), last = parts.last;
+    if (asked == null ||
+        !const ['noun', 'adjective', 'name'].contains(last.pos) ||
+        _asksEnd.hasMatch(last.lemma)) {
+      return parts;
+    }
+    final plain = _inWords(
+        '${last.lemma.replaceFirst(_openEnd, 'ى')}${asked[0]}',
+        '',
+        last.pos,
+        last.stem);
+    return [
+      ...parts.take(at + 1),
+      Entry(
+          pos: last.pos,
+          lemma: plain.lemma,
+          latin: plain.latin,
+          ipa: plain.ipa,
+          stem: last.stem,
+          meanings: last.meanings,
+          uncertain: false)
+    ];
   }
 
   /// "He came too", "he also came".

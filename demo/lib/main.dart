@@ -925,8 +925,17 @@ String? _together(List<String> sentences) {
 String? sentenceShown(String typed, List<Entry> english) {
   final also = _asAlso(typed, english);
   if (also != null) return also;
+  final framed = _asFramed(typed, english);
+  if (framed != null) return framed;
   final said = _sentenceShown(typed, english) ?? _asBeside(typed, english);
-  if (said != null) return _saysWhoElse(typed, _saysWho(typed, said));
+  if (said != null) {
+    // "I think Tom is at home" is توم ئۆيدە دەپ ئويلايمەن.
+    final known = said.replaceFirst(RegExp(r'(?<=.) مەن بىلىمەن$'), ' بىلىمەن');
+    final thought = _thinks.hasMatch(typed.trim()) && !said.contains('دەپ')
+        ? said.replaceFirst(RegExp(r' ئويلايمەن$'), ' دەپ ئويلايمەن')
+        : known;
+    return _saysWhoElse(typed, _saysWho(typed, thought));
+  }
   // "He is stubborn" has one answer, which does not say who.
   if (english.length != 1 || missingIn(typed, english).isNotEmpty) return null;
   final one = english.first.lemma, whole = _saysWho(typed, one);
@@ -964,6 +973,45 @@ String? _asAlso(String typed, List<Entry> english) {
   return part.pos == 'pronoun' && size == 1 ? '$marked $plain' : null;
 }
 
+final _seems = RegExp(
+    r'^(?:it )?(?:seems|looks|sounds|appears)(?: like| that| as if| as though)? (.+)$',
+    caseSensitive: false);
+final _onlyThere = RegExp(r'^(there (?:is|are|was|were)) (only|one) (.+)$',
+    caseSensitive: false);
+final _thinks = RegExp(r'^I think (?:that )?(.+)$', caseSensitive: false);
+final _honestly = RegExp(r'^(?:to be honest|honestly|after all),? (.+)$',
+    caseSensitive: false);
+final _in = RegExp(r'[دت][اە]$');
+
+/// A whole sentence with something said about it: "it seems that he came" is
+/// قارىغاندا ئۇ كەلدى, "there are only books on the shelf" تەكچىدە پەقەت كىتابلار بار.
+String? _asFramed(String typed, List<Entry> english) {
+  final text = typed.trim();
+  if (english.length < 2 || missingIn(text, english).isNotEmpty) return null;
+  final lemma = english.first.lemma;
+  final after = switch (lemma) {
+    'قارىغاندا' => _seems,
+    'راستىنى ئېيتسام' || 'نېمىلا دېگەنبىلەن' => _honestly,
+    _ => null
+  }
+      ?.firstMatch(text);
+  if (after != null) {
+    final said = _together([after[1]!]);
+    return said == null
+        ? null
+        : '$lemma${lemma.contains(' ') ? '،' : ''} $said';
+  }
+  final only = _onlyThere.firstMatch(text);
+  if (only != null && (lemma == 'پەقەت' || lemma == 'بىر')) {
+    final there = only[2]!.toLowerCase() == 'one' ? 'a ' : '';
+    final said = _together(['${only[1]} $there${only[3]}'])?.split(' ');
+    if (said == null) return null;
+    final at = said.indexWhere(_in.hasMatch) + 1;
+    return [...said.take(at), lemma, ...said.skip(at)].join(' ');
+  }
+  return null;
+}
+
 final _besideFirst = RegExp(
     r'^(for example|but|oh|now|then|so|today|tomorrow|yesterday|of course),? (.+)$',
     caseSensitive: false);
@@ -972,6 +1020,14 @@ final _besideLast = RegExp(
     caseSensitive: false);
 final _ofSomebody = RegExp(
     r"^((?:he|she|it|this|that) (?:is|was)) ([A-Z][a-z]+)['’]s ([a-z]+)([.?!]*)$",
+    caseSensitive: false);
+
+final _besideComma = RegExp(r'^([^,]+), ([^,]+)$');
+final _while = RegExp(r'^([^,]+) while [a-z]+ing [^,]+$', caseSensitive: false);
+final _both =
+    RegExp(r'^(.+) both ([a-z]+ and [a-z]+[.!]*)$', caseSensitive: false);
+final _whatFor = RegExp(
+    r"^(?:this|that) [a-z]+ is (?:for [^,]+|[a-z ]+['’]s)[.!]*$",
     caseSensitive: false);
 
 /// What is in pieces only for a word beside it, or for how it is put: "but he is my
@@ -993,6 +1049,70 @@ String? _asBeside(String typed, List<Entry> english) {
         ? null
         : '${beside[(first?[1] ?? last![2])!.toLowerCase()]} '
             '${said.replaceFirst(RegExp('^قېنى '), '')}';
+  }
+  final thinks = _thinks.firstMatch(text);
+  if (thinks != null && english.first.lemma == 'ئويلايمەن') {
+    final said = _together([thinks[1]!.replaceFirst(RegExp(r'[.!]+$'), '')]);
+    return said == null ? null : '$said دەپ ئويلايمەن';
+  }
+  // "In any case, he is your brother"
+  final comma = _besideComma.firstMatch(text);
+  if (comma != null) {
+    final before = english.first, rest = comma[2]!;
+    final alone = const [
+          'adverb',
+          'interjection',
+          'conjunction',
+          'postposition'
+        ].contains(before.pos) &&
+        before.meanings.any((m) => m
+            .toLowerCase()
+            .split(RegExp(r'[,;] ?'))
+            .contains(comma[1]!.toLowerCase()));
+    final said = alone && rest.contains(' ') ? _together([rest]) : null;
+    if (said != null) return '${before.lemma}، $said';
+  }
+  // "He chatted with me while drinking his tea"
+  final doing = english
+      .indexWhere((e) => (e.meanings.firstOrNull ?? '').startsWith('while '));
+  final during = _while.firstMatch(text);
+  if (during != null && doing > 0 && doing == english.length - 2) {
+    final said = _together([during[1]!]);
+    if (said != null) {
+      return '${english.last.lemma} ${english[doing].lemma} '
+          '${said.replaceFirst(RegExp('^ئۇ '), '')}';
+    }
+  }
+  // "I like both tea and coffee"
+  final both = _both.firstMatch(text);
+  if (both != null) return _together(['${both[1]} ${both[2]}']);
+  // "Tom is still at home"
+  if (english.length == 3 &&
+      english[1].lemma == 'تېخى' &&
+      _in.hasMatch(english[2].lemma)) {
+    return english.map((e) => e.lemma).join(' ');
+  }
+  // "I speak English and Uyghur"
+  if (english.length > 2 &&
+      english.first.pos == 'verb' &&
+      text.contains(' and ') &&
+      english.skip(1).every((e) => e.pos == 'noun' && e.lemma.endsWith('چە'))) {
+    final tongues = [for (final e in english.skip(1)) e.lemma];
+    return '${tongues.take(tongues.length - 1).join('، ')} ۋە ${tongues.last} '
+        '${english.first.lemma}';
+  }
+  // "Is your child a boy or a girl"
+  if (english.length == 4 &&
+      english[2].lemma == 'ياكى' &&
+      english[1].lemma.endsWith('مۇ') &&
+      english[3].lemma.endsWith('مۇ')) {
+    return english.map((e) => e.lemma).join(' ');
+  }
+  // "This letter is for my mother", "this book is my father's"
+  if (english.length == 3 &&
+      _whatFor.hasMatch(text) &&
+      RegExp(r'( ئۈچۈن|نىڭكى)$').hasMatch(english.last.lemma)) {
+    return english.map((e) => e.lemma).join(' ');
   }
   final whose = _ofSomebody.firstMatch(text);
   if (whose != null) {

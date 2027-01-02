@@ -1229,7 +1229,24 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     const said = inFull(simplySaid(seen.replace(/\s+/g, " ").trim()));
     const asks = ASKS_SO.exec(said);
     if (asks) return [...search(asks[1]), { ...inWords("شۇنداقمۇ", "is that so"), pos: "interjection" }];
-    return asAlso(asCompared(asGiven(asDesire(eachSentence(said) ?? calledOut(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed))), said), said);
+    return asTongues(asChoice(asAlso(asCompared(asGiven(asDesire(eachSentence(said) ?? calledOut(said) ?? asBrother(said) ?? keepingName(said) ?? answersTo(joinedByAnd(said)).map(asNamed))), said), said), said), said);
+  }
+
+  /** "He speaks English and Uyghur" says both alike: ئىنگلىزچە ۋە ئۇيغۇرچە. */
+  function asTongues(parts, said) {
+    const { tongues } = grammar.english.opposite, all = Object.values(tongues);
+    if (!/\b(?:speak|spoke|know|knew|learn|stud[iy]|read|writ|wrote|teach|taught|underst)/i.test(said) || !parts.some((part) => part.lemma.endsWith("چە") && all.includes(part.lemma))) return parts;
+    return parts.map((part) => {
+      const name = /^[a-z]+/i.exec(part.meanings[0] ?? "")?.[0].toLowerCase(), tongue = name && Object.hasOwn(tongues, name) ? tongues[name] : "", people = tongue.slice(0, -2);
+      return tongue && ["noun", "name", "adjective"].includes(part.pos) && [people, `${people} تىلى`, `${people} تىلىنى`].includes(part.lemma) ? { ...inWords(tongue, ""), pos: "noun", stem: tongue, meanings: part.meanings } : part;
+    });
+  }
+
+  /** "Is it a cat or a dog" asks about both: مۈشۈكمۇ ياكى ئىتمۇ. */
+  function asChoice(parts, said) {
+    const at = parts.length - 2, asked = /^(?:is|are|am|was|were) /i.test(said) && parts[at]?.lemma === "ياكى" ? /مۇ(?:سىز|سىلەر)?$/.exec(parts[at - 1]?.lemma) : null, last = parts[at + 1];
+    if (!asked || !["noun", "adjective", "name"].includes(last.pos) || /مۇ(?:سىز|سىلەر)?$/.test(last.lemma)) return parts;
+    return [...parts.slice(0, -1), { ...inWords(last.lemma.replace(/(?<=..)[اە]$/, "ى") + asked[0], ""), pos: last.pos, stem: last.stem, meanings: last.meanings }];
   }
 
   /** "My brother came too" is ئاكاممۇ كەلدى: whoever it is true of takes مۇ. */

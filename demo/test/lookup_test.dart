@@ -626,7 +626,7 @@ void main() {
       ('the last man who left', 'كېتىپ قالغان ئاخىرقى ئادەم'),
       (
         'I know something you do not know',
-        'سىز بىلمەيدىغان نەرسىنى مەن بىلىمەن'
+        'سىز بىلمەيدىغان نەرسىنى بىلىمەن'
       ),
       ('I saw someone you know', 'سىز بىلىدىغان ئادەمنى كۆردۈم'),
       ('I work in order to live', 'ياشاش ئۈچۈن ئىشلەيمەن'),
@@ -773,7 +773,7 @@ void main() {
         'if you see him, give him the book',
         'ئەگەر ئۇنى كۆرسىڭىز، ئۇنىڭغا كىتابنى بېرىڭ'
       ),
-      ('I know that he has a car', 'ماشىنىسى بارلىقىنى مەن بىلىمەن'),
+      ('I know that he has a car', 'ماشىنىسى بارلىقىنى بىلىمەن'),
       ('he said that he has a car', 'ئۇ ماشىنىسى بار دەپ دېدى'),
       ('it rained so we stayed at home', 'يامغۇر ياغدى، شۇڭا ئۆيدە تۇردۇق'),
       ('when the bus was late, we walked', 'ئاپتوبۇس كېچىككەندە، يۈردۇق'),
@@ -1191,7 +1191,7 @@ void main() {
       ("I know my brother's friend", 'ئاكامنىڭ دوستىنى تونۇيمەن'),
       (
         "I know my brother's book is old",
-        'ئاكامنىڭ كىتابى كونا ئىكەنلىكىنى مەن بىلىمەن'
+        'ئاكامنىڭ كىتابى كونا ئىكەنلىكىنى بىلىمەن'
       ),
       ('he came near the river', 'ئۇ دەريانىڭ يېنىغا كەلدى'),
       ('we waited for a long time', 'ئۇزۇنغىچە كۈتتۇق'),
@@ -3114,6 +3114,70 @@ void main() {
         'My brother has two thousand books',
         'ئاكامنىڭ ئىككى مىڭ كىتابى بار'
       ),
+      (
+        'It looks like my brother came',
+        'قارىغاندا ئاكام كەلدى'
+      ),
+      (
+        'It seems it will rain tomorrow',
+        'قارىغاندا ئەتە يامغۇر ياغىدۇ'
+      ),
+      (
+        'I think Tom is still at home',
+        'توم تېخى ئۆيدە دەپ ئويلايمەن'
+      ),
+      (
+        'I like both tea and coffee',
+        'چاي ۋە قەھۋەنى ياخشى كۆرىمەن'
+      ),
+      (
+        'There are only books on the shelf',
+        'تەكچىدە پەقەت كىتابلار بار'
+      ),
+      (
+        'There is one apple on the desk',
+        'ئۈستەلدە بىر ئالما بار'
+      ),
+      (
+        'He chatted with me while drinking his tea',
+        'ئۇ چېيىنى ئىچىۋاتقاندا مەن بىلەن پاراڭلاشتى'
+      ),
+      (
+        'In any case, he is your brother',
+        'قانداقلا بولمىسۇن، ئۇ ئاكىڭىز'
+      ),
+      (
+        'To be honest, I do not know',
+        'راستىنى ئېيتسام، بىلمەيمەن'
+      ),
+      (
+        'After all, he is my father',
+        'نېمىلا دېگەنبىلەن، ئۇ دادام'
+      ),
+      (
+        'This letter is for my mother',
+        'بۇ خەت ئانام ئۈچۈن'
+      ),
+      (
+        'Is it a cat or a dog?',
+        'مۈشۈكمۇ ياكى ئىتمۇ'
+      ),
+      (
+        'Is your child a boy or a girl?',
+        'بالىڭىز ئوغۇلمۇ ياكى قىزمۇ'
+      ),
+      (
+        'He speaks Uyghur and English',
+        'ئۇ ئۇيغۇرچە ۋە ئىنگلىزچە سۆزلەيدۇ'
+      ),
+      (
+        'I can speak English and Uyghur',
+        'ئىنگلىزچە ۋە ئۇيغۇرچە سۆزلىيەلەيمەن'
+      ),
+      (
+        'She is at home resting',
+        'ئۇ ئۆيدە ئارام ئېلىۋاتىدۇ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە بارالمايمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),
@@ -3255,7 +3319,7 @@ void main() {
       ),
       ('it seems that he is sick', 'كېسەل كۆرۈنىدۇ'),
       ('my brother seems sick', 'ئاكام كېسەل كۆرۈنىدۇ'),
-      ('it seems that he is a doctor', 'دوختۇرغا ئوخشايدۇ'),
+      ('it seems that he is a doctor', 'قارىغاندا ئۇ دوختۇر'),
       ('he made me go home', 'ئۇ مېنى ئۆيگە قايتىشقا زورلىدى'),
       ('my mother ate and then left', 'ئانام يېدى، ئاندىن كەتتى'),
       ('my brother then went home', 'ئاندىن ئاكام ئۆيگە قايتتى'),

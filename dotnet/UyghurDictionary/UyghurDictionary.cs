@@ -1941,7 +1941,43 @@ public sealed partial class UyghurDictionary
         var seen = Unseen().Replace(english, "").Replace('\uFEFF', ' ');
         var said = InFull(SimplySaid(Spaces().Replace(seen, " ").Trim()));
         if (AsksSo.Match(said) is { Success: true } asks) return [.. Search(asks.Groups[1].Value), InWords("شۇنداقمۇ", "is that so") with { Pos = "interjection" }];
-        return AsAlso(said, AsCompared(said, AsGiven(AsDesire(EachSentence(said) ?? CalledOut(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)]))));
+        return AsTongues(said, AsChoice(said, AsAlso(said, AsCompared(said, AsGiven(AsDesire(EachSentence(said) ?? CalledOut(said) ?? AsBrother(said) ?? KeepingName(said) ?? [.. AnswersTo(JoinedByAnd(said)).Select(AsNamed)]))))));
+    }
+
+    [GeneratedRegex(@"\b(?:speak|spoke|know|knew|learn|stud[iy]|read|writ|wrote|teach|taught|underst)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TongueVerb();
+
+    [GeneratedRegex("^[a-z]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex OpeningWord();
+
+    /// <summary>"He speaks English and Uyghur" says both alike: ئىنگلىزچە ۋە ئۇيغۇرچە.</summary>
+    private IReadOnlyList<Entry> AsTongues(string said, IReadOnlyList<Entry> parts)
+    {
+        if (!TongueVerb().IsMatch(said) || !parts.Any(part => part.Lemma.EndsWith("چە", StringComparison.Ordinal) && _tongues.ContainsValue(part.Lemma))) return parts;
+        return [.. parts.Select(part =>
+        {
+            if (part.Pos is not ("noun" or "name" or "adjective") || part.Meanings.Count == 0 || !_tongues.TryGetValue(OpeningWord().Match(part.Meanings[0]).Value.ToLowerInvariant(), out var tongue)) return part;
+            var people = tongue[..^2];
+            return part.Lemma == people || part.Lemma == people + " تىلى" || part.Lemma == people + " تىلىنى"
+                ? InWords(tongue, "") with { Pos = "noun", Stem = tongue, Meanings = part.Meanings } : part;
+        })];
+    }
+
+    [GeneratedRegex("^(?:is|are|am|was|were) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex IsIt();
+
+    [GeneratedRegex("مۇ(?:سىز|سىلەر)?$")]
+    private static partial Regex AsksEnd();
+
+    /// <summary>"Is it a cat or a dog" asks about both: مۈشۈكمۇ ياكى ئىتمۇ.</summary>
+    private IReadOnlyList<Entry> AsChoice(string said, IReadOnlyList<Entry> parts)
+    {
+        var at = parts.Count - 2;
+        if (at < 1 || parts[at].Lemma != "ياكى" || !IsIt().IsMatch(said)) return parts;
+        var asked = AsksEnd().Match(parts[at - 1].Lemma);
+        var last = parts[^1];
+        if (!asked.Success || last.Pos is not ("noun" or "adjective" or "name") || AsksEnd().IsMatch(last.Lemma)) return parts;
+        return [.. parts.Take(at + 1), InWords(OpenEnd().Replace(last.Lemma, "ى") + asked.Value, "") with { Pos = last.Pos, Stem = last.Stem, Meanings = last.Meanings }];
     }
 
     /// <summary>The comma of "1,500 books", which is one number.</summary>

@@ -133,6 +133,15 @@ const grammarJson = r'''
       ]
     },
     "plainer": [
+      {"said":"^after all,? ((?:i|you|he|she|it|we|they|the|this|that|my|your|his|her|our|their) .+)$","as":"#نېمىلا دېگەنبىلەن=after all=adverb | $1"},
+      {"said":"^(?!it seems (?:that )?(?:he|she) is [a-z]+$|.* not (?:at )?home$)(it (?:seems|looks|sounds|appears)|(?:seems|looks|sounds))( like| that| as if| as though)? ((?:there (?:is|are|was|were|will)|i|you|he|she|it|we|they) .+|(?:(?:the|this|that|my|your|his|her|our|their) )?[a-z]+ (?:am|is|are|was|were|will|can|has|have|had|does|did|came|went|got|left|knows?|likes?|lives?|works?|wants?|[a-z]+ed)\\b.*)$","as":"#قارىغاندا=$1$2=adverb | $3"},
+      {"said":"^(it|that|this) sounds like (an? .+)$","as":"$1 looks like $2","back":[["looks","sounds"]]},
+      {"said":"^(.*\\b(?:i|you|we|they|he|she) (?:[a-z]+ )?[a-z]+) both ([a-z]+) and ([a-z]+)$","as":"$1 $2 and $3","back":[["and","both and"]]},
+      {"said":"^there (is|are|was|were) only (?!one )(?!.* left$)(.+)$","as":"#پەقەت=only=adverb | there $1 $2"},
+      {"said":"^there is one ([a-z]+) (in|on|at|under|near) (.+)$","as":"#بىر=one=numeral | there is a $1 $2 $3"},
+      {"said":"^(?:to be honest|honestly),? (.+)$","as":"#راستىنى ئېيتسام=to be honest=adverb | $1"},
+      {"said":"^(.*\\b)(?:an?|the) (?:man|person|woman) worthy of respect$","as":"$1a respected man","back":[["respected man","man worthy of respect"]]},
+      {"said":"^((?:he|she|they|we|i|you) (?:am|is|are|was|were)) at home ([a-z]+ing)$","as":"$1 $2 at home"},
       {"said":"^((?:.+ )?(?:have|has|had)) two hundred (?!and |[a-z]+ hundred|to )([a-z]+)$","as":"$1 200 $2","back":[["two hundred","200"]]},
       {"said":"^((?:.+ )?(?:have|has|had)) two thousand (?!and |[a-z]+ hundred|to )([a-z]+)$","as":"$1 2000 $2","back":[["two thousand","2000"]]},
       {"said":"^((?:.+ )?(?:have|has|had)) three hundred (?!and |[a-z]+ hundred|to )([a-z]+)$","as":"$1 300 $2","back":[["three hundred","300"]]},
