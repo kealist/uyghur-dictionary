@@ -152,7 +152,8 @@ String? _asClauses(String asked, List<Entry> parts) {
       given < parts.length - 1 &&
       whenGiven > 0 &&
       // "I wonder if he is here" is a question.
-      !RegExp(r'\b(wonder|know|ask|asked|see|tell me|sure) if ').hasMatch(asked) &&
+      !RegExp(r'\b(wonder|know|ask|asked|see|tell me|sure) if ')
+          .hasMatch(asked) &&
       !asked.contains(',')) {
     final clause = parts.sublist(given + 1);
     final verbs = clause.where((e) => e.pos == 'verb').length;
@@ -232,6 +233,17 @@ String? inUyghurOrder(String text, List<Entry> parts) {
   final whole = said.toLowerCase();
   if (parts.length > 1) {
     final last = parts.last.lemma, before = parts.sublist(0, parts.length - 1);
+    // "I need help badly": ماڭا جىددىي ياردەم كېرەك.
+    final how = parts.first.lemma;
+    if (parts.length == 2 && how == 'جىددىي' && last.endsWith('كېرەك')) {
+      final at = last.indexOf(' ');
+      return '${last.substring(0, at)} $how${last.substring(at)}';
+    }
+    // "I don't have as many friends as you", "are they both teachers"
+    if (parts.length == 2 &&
+        (how.endsWith('دەك كۆپ') || how == 'ھەر ئىككىسى')) {
+      return '$how $last';
+    }
     // "The weather is expected to improve"
     if (last.startsWith('دەپ كۈتۈل')) {
       final first = _half(

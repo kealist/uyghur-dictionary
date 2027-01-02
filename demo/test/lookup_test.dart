@@ -660,7 +660,7 @@ void main() {
       ),
       ('I have had a dog for ten years', 'ئون يىلدىن بېرى ئىتىم بار'),
       ('how long have you had this car', 'بۇ ماشىنا قاچاندىن بېرى سىزدە بار'),
-      ('how long has he been ill', 'قاچاندىن بېرى كېسەل'),
+      ('how long has he been ill', 'ئۇ قاچاندىن بېرى كېسەل'),
       ('who has my key', 'ئاچقۇچۇم كىمدە بار'),
       ('what do you have in your hand', 'قولىڭىزدا نېمە بار'),
       ('we will have guests tomorrow', 'ئەتە مېھمانلىرىمىز بولىدۇ'),
@@ -1240,7 +1240,7 @@ void main() {
       ),
       (
         'why did he leave early',
-        'نېمىشقا بالدۇر كەتتى'
+        'ئۇ نېمىشقا بالدۇر كەتتى'
       ),
       (
         'most of the people here are farmers',
@@ -1722,7 +1722,7 @@ void main() {
       ('When was the house built', 'ئۆي قاچان قۇرۇلدى'),
       ('Why is the water cold', 'سۇ نېمىشقا سوغۇق'),
       ('Why is the shop closed', 'دۇكان نېمىشقا يېپىق'),
-      ('Why is he angry with me', 'مەندىن نېمىشقا خاپا'),
+      ('Why is he angry with me', 'ئۇ مەندىن نېمىشقا خاپا'),
       ('Who do you live with', 'كىم بىلەن ياشايسىز'),
       ('How old is this house', 'بۇ ئۆيگە نەچچە يىل بولدى'),
       ('Is this your first time in Kashgar', 'قەشقەرگە بىرىنچى قېتىم كېلىشىڭىزمۇ'),
@@ -1917,7 +1917,7 @@ void main() {
       ),
       (
         'Was he late for work?',
-        'ئىشقا كېچىكتىمۇ'
+        'ئۇ ئىشقا كېچىكتىمۇ'
       ),
       (
         'I am not proud of you',
@@ -1925,7 +1925,7 @@ void main() {
       ),
       (
         'Is he like my father?',
-        'ئاتامغا ئوخشامدۇ'
+        'ئۇ ئاتامغا ئوخشامدۇ'
       ),
       (
         'Is the lesson over?',
@@ -1989,7 +1989,7 @@ void main() {
       ),
       (
         'Did she go up the stairs?',
-        'پەلەمپەيدىن چىقتىمۇ'
+        'ئۇ پەلەمپەيدىن چىقتىمۇ'
       ),
       (
         "I didn't catch the bus",
@@ -2021,7 +2021,7 @@ void main() {
       ),
       (
         'Is he your best friend?',
-        'ئەڭ ياخشى دوستىڭىزمۇ'
+        'ئۇ ئەڭ ياخشى دوستىڭىزمۇ'
       ),
       (
         'He will walk into the room',
@@ -2369,11 +2369,11 @@ void main() {
       ),
       (
         'Is he mocking me?',
-        'مېنى زاڭلىق قىلىۋاتامدۇ'
+        'ئۇ مېنى زاڭلىق قىلىۋاتامدۇ'
       ),
       (
         'Are they robbing the bank?',
-        'بانكىنى بۇلاۋاتامدۇ'
+        'ئۇلار بانكىنى بۇلاۋاتامدۇ'
       ),
       (
         'My hands are trembling',
@@ -2727,6 +2727,34 @@ void main() {
       (
         'The train to Tulsa is late',
         'Tulsaغا بارىدىغان پويىز كېچىكتى'
+      ),
+      (
+        'He is stubborn',
+        'ئۇ جاھىل'
+      ),
+      (
+        'Is he a doctor?',
+        'ئۇ دوختۇرمۇ'
+      ),
+      (
+        'How many children does she have?',
+        'ئۇنىڭ قانچە بالىسى بار'
+      ),
+      (
+        'Does he still have a car?',
+        'ئۇنىڭ تېخى ماشىنىسى بارمۇ'
+      ),
+      (
+        'I need help badly',
+        'ماڭا جىددىي ياردەم كېرەك'
+      ),
+      (
+        "I don't have as many friends as you",
+        'سىزدەك كۆپ دوستۇم يوق'
+      ),
+      (
+        'There is only one day left',
+        'بىرلا كۈن قالدى'
       ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),

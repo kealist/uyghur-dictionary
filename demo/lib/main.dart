@@ -924,14 +924,26 @@ String? _together(List<String> sentences) {
 /// The whole sentence in Uyghur that is shown above the answers for its parts, or null.
 String? sentenceShown(String typed, List<Entry> english) {
   final said = _sentenceShown(typed, english);
-  return said == null ? null : _saysWho(typed, said);
+  if (said != null) return _saysWho(typed, said);
+  // "He is stubborn" has one answer, which does not say who.
+  if (english.length != 1 || missingIn(typed, english).isNotEmpty) return null;
+  final one = english.first.lemma, whole = _saysWho(typed, one);
+  return whole == one ? null : whole;
 }
+
+final _asksOf = RegExp(
+    r"^\W*(?:(?:who|whom|what|where|when|why|how|which)(?: [a-z]+){0,2} )?"
+    r"(?:is|are|was|were|do|does|did|has|have|had|will|can|could|would|should|must)(?:n['’]t)? "
+    r"(he|she|they)\b",
+    caseSensitive: false);
 
 /// "He came" and "they came" are both كەلدى: who it was is said too, as people do,
 /// ئۇ كەلدى and ئۇلار كەلدى.
 String _saysWho(String typed, String uyghur) {
+  // "He came", and "where does he live".
   final who = RegExp(r"^\W*(he|she|they)(['’][a-z]+)? ", caseSensitive: false)
-      .firstMatch(typed);
+          .firstMatch(typed) ??
+      _asksOf.firstMatch(typed);
   if (who == null ||
       RegExp('^(ئۇ|ئۇلار|ئۇنىڭ|ئۇلارنىڭ|ئۇنىڭغا|ئۇلارغا) ').hasMatch(uyghur)) {
     return uyghur;
@@ -948,12 +960,14 @@ String _saysWho(String typed, String uyghur) {
         '${uyghur.substring(clause + 2)}';
   }
   // "He has a car" is ئۇنىڭ ماشىنىسى بار.
-  final owns =
-      RegExp(r"^\W*(he|she|they)( (has|have|had|does not have|do not have|did not have|doesn['’]t have|don['’]t have|didn['’]t have)|['’]s got) ",
-                  caseSensitive: false)
-              .hasMatch(typed) &&
-          RegExp('(بار|يوق)( ئىدى)?[.!؟]?\$').hasMatch(uyghur);
-  return owns
+  final owns = RegExp(
+              r"^\W*(he|she|they)( (has|have|had|does not have|do not have|did not have|doesn['’]t have|don['’]t have|didn['’]t have)|['’]s got) ",
+              caseSensitive: false)
+          .hasMatch(typed) ||
+      RegExp(r"\b(do|does|did|has|have|had)(n['’]t)? (he|she|they)( still| even| also| ever)? (have|got)\b",
+              caseSensitive: false)
+          .hasMatch(typed);
+  return owns && RegExp('(بار|يوق)(مۇ| ئىدى| ئىدىمۇ)?[.!؟]?\$').hasMatch(uyghur)
       ? '${they ? 'ئۇلارنىڭ' : 'ئۇنىڭ'} $uyghur'
       : '${they ? 'ئۇلار' : 'ئۇ'} $uyghur';
 }
