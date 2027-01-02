@@ -174,3 +174,12 @@ test("verbs that make someone do something have every form, though no dictionary
     assert.ok(found.some((e) => e.meanings[0] === "me"), verb);
   }
 });
+
+test("words that are things and say what something is like take the ending of a thing", () => {
+  for (const [thing, lemma] of [["past", "ئۆتمۈش"], ["back", "دۈمبە"]]) {
+    for (const [asked, ending] of [["i saw his X", /نى$/], ["it is in his X", /د[ەا]$/], ["my X is good", /م$/]]) {
+      const question = asked.replace("X", thing);
+      assert.ok(search(question).some((e) => e.lemma.startsWith(lemma.slice(0, 4)) && ending.test(e.lemma)), question);
+    }
+  }
+});
