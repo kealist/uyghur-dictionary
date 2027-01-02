@@ -1023,6 +1023,24 @@ String? _asFramed(String typed, List<Entry> english) {
         ? null
         : '$lemma${lemma.contains(' ') ? '،' : ''} $said';
   }
+  // "The girl standing near the door is my friend" goes as the one sitting there.
+  final standing = _whoStands.firstMatch(text);
+  if (standing != null && lemma == 'تۇرغان') {
+    final said = _together(['${standing[1]} sitting ${standing[2]}']);
+    return said != null && said.contains('ئولتۇرۇۋاتقان')
+        ? said.replaceFirst('ئولتۇرۇۋاتقان', lemma)
+        : null;
+  }
+  // "It snows a lot here" is بۇ يەردە قار كۆپ ياغىدۇ: the word stands by what is done.
+  final much = _aLot.firstMatch(text);
+  if (much != null && english.any((e) => e.lemma == 'كۆپ')) {
+    final does = english.where((e) => e.pos == 'verb').firstOrNull?.lemma;
+    final said = _together(['${much[1]}${much[2]}']);
+    if (does == null || said == null || !said.endsWith(does)) return null;
+    final falls = RegExp('^(يامغۇر|قار) ').firstMatch(does)?[0] ?? '';
+    final verb = does.substring(falls.length);
+    return '${said.substring(0, said.length - verb.length)}كۆپ $verb';
+  }
   // "How beautiful this city is" is بۇ شەھەر نېمىدېگەن گۈزەل.
   final how = _howVery.firstMatch(text);
   if (how != null && lemma == 'نېمىدېگەن') {
@@ -1050,6 +1068,13 @@ String? _asFramed(String typed, List<Entry> english) {
   }
   return null;
 }
+
+final _whoStands = RegExp(
+    r'^(the [a-z]+) standing ((?!here\b|there\b).+ (?:is|are|was|were) [^.?!]+)[.!]*$',
+    caseSensitive: false);
+final _aLot = RegExp(
+    r'^([^,]+) a lot((?! (?:of|to|more|less|about)\b) [^,.?!]+)[.!]*$',
+    caseSensitive: false);
 
 final _besideFirst = RegExp(
     r'^(for example|but|oh|now|then|so|today|tomorrow|yesterday|of course),? (.+)$',

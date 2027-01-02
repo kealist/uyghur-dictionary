@@ -3238,6 +3238,42 @@ void main() {
         'Who did you give it to?',
         'ئۇنى كىمگە بەردىڭىز'
       ),
+      (
+        'All of us went to the city',
+        'ھەممىمىز شەھەرگە باردۇق'
+      ),
+      (
+        'We all went to the city',
+        'ھەممىمىز شەھەرگە باردۇق'
+      ),
+      (
+        'None of us came',
+        'ھېچقايسىمىز كەلمىدۇق'
+      ),
+      (
+        'None of us knows him',
+        'ھېچقايسىمىز ئۇنى تونۇمايمىز'
+      ),
+      (
+        'Some of us went home',
+        'بەزىلىرىمىز ئۆيگە قايتتۇق'
+      ),
+      (
+        'Most of us like music',
+        'كۆپچىلىكىمىز مۇزىكىنى ياخشى كۆرىمىز'
+      ),
+      (
+        'It snows a lot here.',
+        'بۇ يەردە قار كۆپ ياغىدۇ'
+      ),
+      (
+        'I worked a lot yesterday',
+        'تۈنۈگۈن كۆپ ئىشلىدىم'
+      ),
+      (
+        'The girl standing near the door is my friend',
+        'ئىشىكنىڭ يېنىدا تۇرغان قىز دوستۇم'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە بارالمايمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

@@ -2712,11 +2712,13 @@ String? _inOrder(String text, List<Entry> parts) {
     return then == null ? null : '${_lemmas(first)}، $then';
   }
   // "My father and I went to the city" is ئاتام بىلەن مەن شەھەرگە باردۇق.
-  final we = RegExp(r'^(both )?([a-z]+ )?[a-z]+ and i |^we both ')
+  final we = RegExp(
+          r'^(both )?([a-z]+ )?[a-z]+ and i |^we (both|all) |^(all|both|most|many|some|none) of us ')
       .firstMatch(text.toLowerCase());
   if (we != null &&
       parts.length > 1 &&
-      (parts[0].lemma.endsWith(' بىلەن مەن') || parts[0].lemma == 'ئىككىمىز')) {
+      RegExp(r' بىلەن مەن$|^(ئىككى|ھەممى|كۆپچىلىكى|نۇرغۇنلىرى|بەزىلىرى|ھېچقايسى)مىز$')
+          .hasMatch(parts[0].lemma)) {
     final rest = parts.sublist(1);
     final then = rest.length == 1
         ? rest[0].lemma
