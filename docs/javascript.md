@@ -112,10 +112,12 @@ guess("كېپلېرنىڭ").tags; // → ["genitive"]
 
 For a word that cannot be read, returns known words one letter away, or two when that
 finds nothing (both slips easily made, such as ئا for ئە), likeliest
-first, in Arabic script. The list is empty if the word can be read or nothing is close.
+first, in Arabic script. Words that were typed without their space or hyphen are taken
+apart. The list is empty if the word can be read or nothing is close.
 
 ```js
 suggest("كامىر"); // → ["كامىل","كامېر","كامار","كادىر","كامىرى"]
+suggest("ياردەمقىلدى"); // → ["ياردەم قىلدى"]
 ```
 
 ## Search in English: `search`

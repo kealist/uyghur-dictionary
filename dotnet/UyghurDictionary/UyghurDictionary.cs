@@ -1682,9 +1682,32 @@ public sealed partial class UyghurDictionary
         return null;
     }
 
+    /// <summary>What a word may be that has lost its space or hyphen: ياردەم قىلدى for ياردەمقىلدى, and بىر-بىرىگە for بىربىرىگە.</summary>
+    private (IEnumerable<string> Listed, IEnumerable<string> Pairs) Apart(string code)
+    {
+        List<(string Text, int Weight)> listed = [], pairs = [];
+        static bool IsPlain(Reading r) => r.Entry.Meanings.Count > 0 && !r.Tags.Contains("old-spelling");
+        int Weight(Reading r) => Distance(r) - _commonness.Value.GetValueOrDefault($"{r.Entry.Pos}|{r.Entry.Stem}");
+        for (var i = 2; i <= code.Length - 2; i++)
+        {
+            string first = Decode(code[..i]), then = Decode(code[i..]);
+            foreach (var sign in "- ")
+            {
+                var text = first + sign + then;
+                if (Analyze(text).FirstOrDefault(r => IsPlain(r) && r.Entry.Stem.Trim('-', ' ') == r.Entry.Stem && (r.Entry.Stem.Contains(sign) || r.Tags.Contains("repeated"))) is { } found)
+                    listed.Add((text, Weight(found)));
+            }
+            if ((i < 3 && code[..i] != "bu") || i > code.Length - 3) continue;
+            if (ReadSingle(first).FirstOrDefault(IsPlain) is { } one && ReadSingle(then).FirstOrDefault(IsPlain) is { } other)
+                pairs.Add(($"{first} {then}", Weight(one) + Weight(other)));
+        }
+        static IEnumerable<string> Likeliest(List<(string Text, int Weight)> found) => found.OrderBy(f => f.Weight).ThenBy(f => f.Text, StringComparer.Ordinal).Select(f => f.Text);
+        return (Likeliest(listed), Likeliest(pairs));
+    }
+
     /// <summary>
     /// Known words one letter away from a word that cannot be read, likeliest first,
-    /// in Arabic script: for كامىر, كامېر. Empty for a word that can be read.
+    /// in Arabic script: for كامىر, كامېر; or its parts, if they were typed as one. Empty for a word that can be read.
     /// </summary>
     public IReadOnlyList<string> Suggest(string word, int most = 5)
     {
@@ -1703,8 +1726,10 @@ public sealed partial class UyghurDictionary
             }
         }
         Weigh(once);
-        if (scores.Count == 0 && code.Length is >= 6 and <= 20) Weigh(TwoSlips(once));
-        return scores.OrderBy(s => s.Value).ThenBy(s => s.Key, StringComparer.Ordinal).Take(most).Select(s => s.Key).ToList();
+        var (listed, pairs) = Apart(code);
+        if (scores.Count == 0 && !listed.Any() && code.Length is >= 6 and <= 20) Weigh(TwoSlips(once));
+        List<string> near = [.. listed, .. scores.OrderBy(s => s.Value).ThenBy(s => s.Key, StringComparer.Ordinal).Select(s => s.Key)];
+        return (near.Count > 0 ? near : pairs).Distinct().Take(most).ToList();
     }
 
     // A few words whose reading the books settle, against the rules below: قىلدىكى is "did, that", not "on the hair",

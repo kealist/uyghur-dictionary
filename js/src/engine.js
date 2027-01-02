@@ -377,9 +377,26 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
     return out;
   }
 
+  /** What a word may be that has lost its space or hyphen: ياردەم قىلدى for ياردەمقىلدى, and بىر-بىرىگە for بىربىرىگە. */
+  function apart(code) {
+    const listed = [], pairs = [];
+    for (let i = 2; i <= code.length - 2; i++) {
+      const first = decode(code.slice(0, i)), then = decode(code.slice(i));
+      for (const sign of ["-", " "]) {
+        const text = first + sign + then, found = analyze(text).find((r) => r.meanings.length && !r.tags.includes("old-spelling") && !/^[- ]|[- ]$/.test(r.stem) && (r.stem.includes(sign) || r.tags.includes("repeated")));
+        if (found) listed.push([text, distance(found) - (commonness.get(`${found.pos}|${found.stem}`) ?? 0)]);
+      }
+      if ((i < 3 && code.slice(0, i) !== "bu") || i > code.length - 3) continue;
+      const two = [first, then].map((word) => readWord(word).find((r) => r.meanings.length && !r.tags.includes("old-spelling")));
+      if (two.every(Boolean)) pairs.push([`${first} ${then}`, distance(two[0]) + distance(two[1]) - (commonness.get(`${two[0].pos}|${two[0].stem}`) ?? 0) - (commonness.get(`${two[1].pos}|${two[1].stem}`) ?? 0)]);
+    }
+    const likeliest = (found) => found.sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([text]) => text);
+    return { listed: likeliest(listed), pairs: likeliest(pairs) };
+  }
+
   /**
    * Known words one letter away from a word that cannot be read, likeliest first:
-   * for كامىر, كامېر. Nothing for a word that can be read.
+   * for كامىر, كامېر; or its parts, if they were typed as one. Nothing for a word that can be read.
    */
   function suggest(word, most = 5) {
     most = Math.max(0, most);
@@ -395,8 +412,10 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
       }
     };
     weigh(once);
-    if (!scores.size && code.length >= 6 && code.length <= 20) weigh(twoSlips(once));
-    return [...scores].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).slice(0, most).map(([text]) => text);
+    const { listed, pairs } = apart(code);
+    if (!scores.size && !listed.length && code.length >= 6 && code.length <= 20) weigh(twoSlips(once));
+    const near = [...scores].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([text]) => text);
+    return [...new Set([...listed, ...near, ...(near.length || listed.length ? [] : pairs)])].slice(0, most);
   }
 
   // How many words the longest entry has that begins with a word.

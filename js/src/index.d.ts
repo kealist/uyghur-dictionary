@@ -57,8 +57,8 @@ export interface Dictionary {
    */
   guess(word: string): Reading | null;
   /**
-   * Known words one letter away from a word that cannot be read, likeliest first,
-   * in Arabic script; at most five unless you say otherwise. Empty for a word that can be read.
+   * Known words one letter away from a word that cannot be read, or its parts if they were
+   * typed as one: ياردەم قىلدى for ياردەمقىلدى. Likeliest first, in Arabic script; at most five unless you say otherwise. Empty for a word that can be read.
    */
   suggest(word: string, most?: number): string[];
   /** Dictionary entries for a word, verb stem or infinitive. */

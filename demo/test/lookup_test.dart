@@ -212,6 +212,27 @@ void main() {
     }
   });
 
+  testWidgets('takes apart words that were typed as one', (tester) async {
+    Future<void> type(String text) async {
+      await tester.enterText(find.byType(TextField).first, text);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(const DemoApp());
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await type('ياردەمقىلدى');
+    expect(find.text('Did you mean one of these?'), findsOneWidget);
+    expect(find.textContaining('to help'), findsWidgets);
+    // No entry has both words, so each is shown by itself.
+    for (final text in ['كىتابئوقۇدۇم', 'مەن كىتابئوقۇدۇم']) {
+      await type(text);
+      expect(find.textContaining('book', skipOffstage: false), findsWidgets);
+      expect(find.textContaining('to read', skipOffstage: false), findsWidgets);
+    }
+  });
+
   testWidgets('finds a word split by a stray space', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));

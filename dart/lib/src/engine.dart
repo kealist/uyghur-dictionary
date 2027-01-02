@@ -2479,8 +2479,49 @@ class UyghurDictionary {
   /// Letters: anything longer is no word, and would take too long to guess at.
   static const _longest = 40;
 
+  /// What a word may be that has lost its space or hyphen: ياردەم قىلدى for
+  /// ياردەمقىلدى, and بىر-بىرىگە for بىربىرىگە.
+  (List<String> listed, List<String> pairs) _apart(String code) {
+    final listed = <String, int>{}, pairs = <String, int>{};
+    bool isPlain(Reading r) =>
+        r.entry.meanings.isNotEmpty && !r.tags.contains('old-spelling');
+    int weight(Reading r) =>
+        _distance(r) - (_commonness['${r.entry.pos}|${r.entry.stem}'] ?? 0);
+    for (var i = 2; i <= code.length - 2; i++) {
+      final first = _decode(code.substring(0, i));
+      final then = _decode(code.substring(i));
+      for (final sign in const ['-', ' ']) {
+        final text = '$first$sign$then';
+        final found = analyze(text)
+            .where((r) =>
+                isPlain(r) &&
+                !_openEnded.hasMatch(r.entry.stem) &&
+                (r.entry.stem.contains(sign) || r.tags.contains('repeated')))
+            .firstOrNull;
+        if (found != null) listed[text] = weight(found);
+      }
+      if (i < 3 && code.substring(0, i) != 'bu' || i > code.length - 3) {
+        continue;
+      }
+      final one = _readWord(first).where(isPlain).firstOrNull;
+      final other = _readWord(then).where(isPlain).firstOrNull;
+      if (one != null && other != null) {
+        pairs['$first $then'] = weight(one) + weight(other);
+      }
+    }
+    return (_likeliest(listed), _likeliest(pairs));
+  }
+
+  static final _openEnded = RegExp(r'^[- ]|[- ]$');
+
+  static List<String> _likeliest(Map<String, int> scores) =>
+      scores.keys.toList()
+        ..sort((a, b) =>
+            scores[a] != scores[b] ? scores[a]! - scores[b]! : a.compareTo(b));
+
   /// Known words one letter away from a word that cannot be read, likeliest
-  /// first, in Arabic script: for كامىر, كامېر. Empty for a word that can be read.
+  /// first, in Arabic script: for كامىر, كامېر; or its parts, if they were typed
+  /// as one. Empty for a word that can be read.
   List<String> suggest(String word, {int most = 5}) {
     final code =
         _scripts.candidates(word).expand((codes) => codes).firstOrNull ?? '';
@@ -2500,14 +2541,20 @@ class UyghurDictionary {
       }
     }
 
+    if (most <= 0) return [];
     weigh(once);
-    if (scores.isEmpty && code.length >= 6 && code.length <= 20) {
+    final (listed, pairs) = _apart(code);
+    if (scores.isEmpty &&
+        listed.isEmpty &&
+        code.length >= 6 &&
+        code.length <= 20) {
       weigh(_twoSlips(once));
     }
-    final best = scores.keys.toList()
-      ..sort((a, b) =>
-          scores[a] != scores[b] ? scores[a]! - scores[b]! : a.compareTo(b));
-    return most <= 0 ? [] : best.take(most).toList();
+    return {
+      ...listed,
+      ..._likeliest(scores),
+      if (scores.isEmpty && listed.isEmpty) ...pairs,
+    }.take(most).toList();
   }
 
   // A few words whose reading the books settle, against the rules below:

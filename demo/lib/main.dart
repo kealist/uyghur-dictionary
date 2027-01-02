@@ -1003,6 +1003,15 @@ List<Reading> _readAnew(String word) {
   return uyghur.analyze(word);
 }
 
+/// A suggested spelling as it can be shown. Two words that were typed as one, such as
+/// كىتاب ئوقۇدۇم, are no entry, so each is shown by itself.
+List<String> _asEntries(String close) => matchesFor(close).isNotEmpty
+    ? [close]
+    : [
+        for (final part in close.split(' '))
+          if (matchesFor(part).isNotEmpty) part,
+      ];
+
 /// One match per dictionary word, likeliest first. A word's noun and adjective
 /// senses go together; its less likely grammar is left out.
 /// In a text, [readings] are those the whole text gave.
@@ -1209,10 +1218,11 @@ class _WordByWord extends StatelessWidget {
                     child: Text('“${word.text}” is not in the dictionary. '
                         'Did you mean this?'),
                   ),
-                  _MatchTile(matchesFor(close).first, script,
-                      key: ValueKey((i, close)),
-                      open: false,
-                      showWritten: true),
+                  for (final part in {..._asEntries(close)})
+                    _MatchTile(matchesFor(part).first, script,
+                        key: ValueKey((i, part)),
+                        open: false,
+                        showWritten: true),
                 ])
               else if (uyghur.guess(word.text) case final guess?)
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1315,7 +1325,12 @@ class _NotFound extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final close = uyghur.suggest(word), guess = uyghur.guess(word);
+    final close = [
+      for (final other in uyghur.suggest(word))
+        // Two words typed as one are less likely than a slip in an English word.
+        if (better == null || matchesFor(other).isNotEmpty) other,
+    ];
+    final guess = uyghur.guess(word);
     final isLost = close.isEmpty && guess == null;
     final message = isLost && better == null
         ? '“$word” is not in the dictionary. Check the spelling, '
@@ -1335,7 +1350,7 @@ class _NotFound extends StatelessWidget {
         ResultList(
           title: 'Did you mean one of these?',
           children: [
-            for (final other in close)
+            for (final other in {...close.expand(_asEntries)})
               _MatchTile(matchesFor(other).first, script,
                   key: ValueKey((word, other)), open: false, showWritten: true),
           ],
