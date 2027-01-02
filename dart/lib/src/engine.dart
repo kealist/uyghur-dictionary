@@ -3014,6 +3014,17 @@ class UyghurDictionary {
   /// "In kashgar" is "in Kashgar": the capitals of names, as the dictionary word
   /// behind the answer has them.
   Entry _asNamed(Entry answer) {
+    // "My Uyghur" is marked as the language on the way.
+    if (answer.meanings.firstOrNull?.contains('_tongue') ?? false) {
+      answer = Entry(
+          pos: answer.pos,
+          lemma: answer.lemma,
+          latin: answer.latin,
+          ipa: answer.ipa,
+          stem: answer.stem,
+          meanings: [answer.meanings.first.replaceFirst('_tongue', '')],
+          uncertain: answer.uncertain);
+    }
     if (answer.meanings.length != 1 ||
         answer.meanings[0].isEmpty ||
         RegExp('[A-Z][a-z]').hasMatch(answer.meanings[0])) {

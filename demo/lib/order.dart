@@ -92,6 +92,24 @@ String _lemmas(List<Entry> answers) => answers.map((e) => e.lemma).join(' ');
 String? _half(String text, List<Entry> parts) =>
     parts.length == 1 ? parts[0].lemma : inUyghurOrder(text, parts);
 
+/// A verb and one other word, if nothing else has put them in order: the verb is last,
+/// after who does it or after a thing with an ending.
+String? _verbLast(List<Entry> parts) {
+  if (parts.length != 2) return null;
+  bool isDone(Entry part) =>
+      part.pos == 'verb' &&
+      !RegExp(r'(ماق|مەك|لىق|لىك)$').hasMatch(part.lemma);
+  final [one, other] = parts;
+  if (isDone(one) &&
+      other.pos != 'verb' &&
+      _takesEnding.hasMatch(other.lemma)) {
+    return _lemmas([other, one]);
+  }
+  return isDone(other) && const ['noun', 'name'].contains(one.pos)
+      ? _lemmas(parts)
+      : null;
+}
+
 const _joining = '(?:even if|even though|as soon as|if|when|whenever|while|before|'
     'after|because|although|since|until)';
 final _clauseFirst = RegExp('^$_joining ');
@@ -169,7 +187,8 @@ String? inUyghurOrder(String text, List<Entry> parts) => (_ordered(
             text, parts) ??
         _asItStands(text.trim().toLowerCase(), parts) ??
         _asOfHim(text.trim().toLowerCase(), parts) ??
-        _asClauses(text.trim().toLowerCase(), parts))
+        _asClauses(text.trim().toLowerCase(), parts) ??
+        _verbLast(parts))
     // "Mr. Smith" is Smith ئەپەندى.
     ?.replaceFirstMapped(RegExp(r'(^| )(ئەپەندى|خانىم) ([^ ]+?)(نىڭ|نى|مۇ)?(?= |$)'),
         (m) => RegExp(r'\b(mr|mrs|ms|miss)\b', caseSensitive: false)
@@ -600,6 +619,15 @@ String? _ordered(String text, List<Entry> parts) {
         parts.length == 4 && parts[2].lemma == 'ماڭا') {
       return _lemmas([parts[2], parts[0], parts[1], parts[3]]);
     }
+  }
+  // "Was he late for work" is ئىشقا كېچىكتىمۇ.
+  final lateAt = parts.indexWhere((e) => e.lemma.startsWith('كېچىك'));
+  if (lateAt >= 0 &&
+      lateAt == parts.length - 2 &&
+      asked.contains(' late for ') &&
+      (_takesEnding.hasMatch(parts.last.lemma) ||
+          parts.last.lemma.endsWith(' ئۈچۈن'))) {
+    return _lemmas([...parts.take(lateAt), parts.last, parts[lateAt]]);
   }
   // "We are out of bread" is نېنىمىز تۈگىدى.
   if (parts.length == 2 &&

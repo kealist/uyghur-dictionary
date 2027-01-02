@@ -1878,6 +1878,34 @@ void main() {
         'The woman who helped me was my teacher',
         'ماڭا ياردەم بەرگەن ئايال ئوقۇتقۇچىم'
       ),
+      (
+        'Is the teacher reading a book?',
+        'ئوقۇتقۇچى كىتاب ئوقۇۋاتامدۇ'
+      ),
+      (
+        'Are the children playing in the garden?',
+        'بالىلار باغدا ئويناۋاتامدۇ'
+      ),
+      (
+        'We are not moving to Kashgar',
+        'قەشقەرگە كۆچۈۋاتمايمىز'
+      ),
+      (
+        'Was he late for work?',
+        'ئىشقا كېچىكتىمۇ'
+      ),
+      (
+        'I am not proud of you',
+        'سىزدىن پەخىرلەنمەيمەن'
+      ),
+      (
+        'Is he like my father?',
+        'ئاتامغا ئوخشامدۇ'
+      ),
+      (
+        'Is the lesson over?',
+        'دەرس تۈگىدىمۇ'
+      ),
       ('I might not be able to come', 'بەلكىم كېلەلمەيمەن'),
       ('we will be unable to go tomorrow', 'ئەتە كېتەلمەيمىز'),
       ('I might be able to help you', 'بەلكىم سىزگە ياردەم بېرەلەيمەن'),

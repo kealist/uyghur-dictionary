@@ -2049,6 +2049,8 @@ public sealed partial class UyghurDictionary
     /// <summary>"In kashgar" is "in Kashgar": the capitals of names, as the dictionary word behind the answer has them.</summary>
     private Entry AsNamed(Entry answer)
     {
+        // "My Uyghur" is marked as the language on the way.
+        if (answer.Meanings is [{ } marked, ..] && marked.Contains("_tongue", StringComparison.Ordinal)) answer = answer with { Meanings = [marked.Replace("_tongue", "", StringComparison.Ordinal)] };
         if (answer.Meanings.Count != 1 || answer.Meanings[0] is not { Length: > 0 } meaning || Regex.IsMatch(meaning, "[A-Z][a-z]")) return answer;
         var names = Lookup(answer.Stem).Where(entry => entry.Stem == answer.Stem)
             .SelectMany(entry => entry.Meanings.SelectMany(one => Regex.Matches(one, @"\b[A-Z][a-z]+", RegexOptions.ECMAScript).Select(match => match.Value))).ToHashSet();

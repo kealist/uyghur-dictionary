@@ -1292,6 +1292,8 @@ export function createDictionary(grammar, lexicon, extraMeanings = {}) {
 
   /** "In kashgar" is "in Kashgar": the capitals of names, as the dictionary word behind the answer has them. */
   function asNamed(answer) {
+    // "My Uyghur" is marked as the language on the way.
+    if (answer.meanings[0]?.includes("_tongue")) answer = { ...answer, meanings: [answer.meanings[0].replace("_tongue", "")] };
     const [meaning, ...others] = answer.meanings;
     if (others.length || !meaning || /[A-Z][a-z]/.test(meaning)) return answer;
     const names = new Set(lookup(answer.stem).filter((entry) => entry.stem === answer.stem).flatMap((entry) => entry.meanings.flatMap((one) => one.match(/\b[A-Z][a-z]+/g) ?? [])));
