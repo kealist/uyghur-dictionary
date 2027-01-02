@@ -152,11 +152,11 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'بولىشى');
+    await tester.enterText(find.byType(TextField).first, 'بەرەمسىز');
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.textContaining('Did you mean'), findsOneWidget);
-    expect(find.textContaining('بولۇش'), findsWidgets);
+    expect(find.textContaining('بېرەمسىز'), findsWidgets);
   });
 
   testWidgets('keeps a long sentence in sight', (tester) async {
@@ -274,7 +274,7 @@ void main() {
     await tester.pumpWidget(const DemoApp());
     await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'بولىشى');
+    await tester.enterText(find.byType(TextField).first, 'بەرەمسىز');
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Did you mean one of these?'), findsNothing);
     await tester.pump(const Duration(milliseconds: 350));

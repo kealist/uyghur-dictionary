@@ -24,7 +24,7 @@ decline("باش", ["his-her-its-their"]); // → ["بېشى"]
 
 // Search in English, and correct a misspelt word
 search("house")[0].lemma; // → "ئۆي"
-suggest("بولىشى")[0]; // → "بولۇشى"
+suggest("بەرەمسىز")[0]; // → "بېرەمسىز"
 
 // Page through the words in alphabetical order
 browse({ pos: "verb", start: "ياز", count: 2 }).entries.map((e) => e.lemma); // → ["يازدۇرماق","يازغۇرماق"]
